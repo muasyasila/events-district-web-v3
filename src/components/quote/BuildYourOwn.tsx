@@ -5,9 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus, Minus, Trash2, ShoppingCart, Package, Sparkles,
   Tent, Sofa, Lamp, Flower2, X, Send, Mail, Calendar,
-  CheckCircle2, ChevronRight, Crown, Star, Eye, Users
+  CheckCircle2, Crown, Star, Eye, Users
 } from 'lucide-react'
-import Link from 'next/link'
 import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
 
@@ -20,46 +19,29 @@ const gold = {
   border: 'rgba(212, 175, 55, 0.25)',
 }
 
-// ─── All Buildable Items (merged from all tiers with images) ─────────────────
-const ALL_ITEMS: BuildableItem[] = [
-  // Tents & Structures
-  { id: 1, name: 'Basic Tent 10x10', category: 'tents', sourceTier: 'essential', basePrice: 15000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop' },
-  { id: 2, name: 'BLine Tent 20x20', category: 'tents', sourceTier: 'signature', basePrice: 45000, unitType: 'each', popular: true, image: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop' },
-  { id: 3, name: 'Premium Tent 30x30', category: 'tents', sourceTier: 'luxury', basePrice: 85000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop' },
-  { id: 4, name: 'Sidewalls (set of 4)', category: 'tents', sourceTier: 'luxury', basePrice: 12000, unitType: 'set', popular: false, image: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop' },
-  
-  // Furniture
-  { id: 5, name: 'Basic Chair', category: 'furniture', sourceTier: 'essential', basePrice: 150, unitType: 'per_guest', popular: false, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
-  { id: 6, name: 'Chiavari Chair', category: 'furniture', sourceTier: 'signature', basePrice: 350, unitType: 'per_guest', popular: true, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
-  { id: 7, name: 'Tiffany Chair', category: 'furniture', sourceTier: 'luxury', basePrice: 500, unitType: 'per_guest', popular: false, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
-  { id: 8, name: 'Round Table (seats 8)', category: 'furniture', sourceTier: 'essential', basePrice: 4000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
-  { id: 9, name: 'Rectangle Table (seats 6)', category: 'furniture', sourceTier: 'signature', basePrice: 3500, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
-  
-  // Decor & Lighting
-  { id: 10, name: 'Fairy Lights (100ft)', category: 'decor', sourceTier: 'essential', basePrice: 8000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop' },
-  { id: 11, name: 'Fairy Lights (200ft)', category: 'decor', sourceTier: 'signature', basePrice: 15000, unitType: 'each', popular: true, image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop' },
-  { id: 12, name: 'Uplighting (set of 4)', category: 'decor', sourceTier: 'luxury', basePrice: 12000, unitType: 'set', popular: false, image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop' },
-  { id: 13, name: 'Champagne Wall', category: 'decor', sourceTier: 'luxury', basePrice: 25000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop' },
-  
-  // Florals
-  { id: 14, name: 'Centrepiece (per table)', category: 'florals', sourceTier: 'essential', basePrice: 2500, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop' },
-  { id: 15, name: 'Bouquet', category: 'florals', sourceTier: 'signature', basePrice: 5000, unitType: 'each', popular: true, image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop' },
-  { id: 16, name: 'Floral Arch', category: 'florals', sourceTier: 'luxury', basePrice: 20000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop' },
-  { id: 17, name: 'Ceiling Florals', category: 'florals', sourceTier: 'luxury', basePrice: 35000, unitType: 'set', popular: false, image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop' },
+// ─── Default Wedding Items (fallback) ─────────────────────────────────────────
+const DEFAULT_WEDDING_ITEMS: BuildableItem[] = [
+  { id: 1, name: 'BLine Tent 20x20', category: 'tents', sourceTier: 'signature', basePrice: 45000, unitType: 'each', popular: true, image: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop' },
+  { id: 2, name: 'Chiavari Chair', category: 'furniture', sourceTier: 'signature', basePrice: 350, unitType: 'per_guest', popular: true, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
+  { id: 3, name: 'Tiffany Chair', category: 'furniture', sourceTier: 'luxury', basePrice: 500, unitType: 'per_guest', popular: false, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
+  { id: 4, name: 'Round Table (seats 8)', category: 'furniture', sourceTier: 'essential', basePrice: 4000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
+  { id: 5, name: 'Fairy Lights (100ft)', category: 'decor', sourceTier: 'essential', basePrice: 8000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop' },
+  { id: 6, name: 'Centrepiece', category: 'florals', sourceTier: 'essential', basePrice: 2500, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop' },
+  { id: 7, name: 'Floral Arch', category: 'florals', sourceTier: 'luxury', basePrice: 20000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop' },
 ]
 
-// ─── Categories for sidebar ──────────────────────────────────────────────────
-const CATEGORIES = [
-  { id: 'tents', name: 'Tents & Structures', icon: Tent, color: '#D4AF37' },
-  { id: 'furniture', name: 'Furniture', icon: Sofa, color: '#D4AF37' },
-  { id: 'decor', name: 'Decor & Lighting', icon: Lamp, color: '#D4AF37' },
-  { id: 'florals', name: 'Florals', icon: Flower2, color: '#D4AF37' },
+// ─── Default Wedding Categories (fallback) ────────────────────────────────────
+const DEFAULT_WEDDING_CATEGORIES = [
+  { id: 'tents', name: 'Tents & Structures', icon: Tent },
+  { id: 'furniture', name: 'Furniture', icon: Sofa },
+  { id: 'decor', name: 'Decor & Lighting', icon: Lamp },
+  { id: 'florals', name: 'Florals', icon: Flower2 },
 ]
 
 // ─── Tier source badges ──────────────────────────────────────────────────────
 const TIER_CONFIG_BY_SOURCE = {
   essential: { label: 'Essential', color: '#9CA3AF', bg: 'rgba(156,163,175,0.15)', icon: null },
-  signature: { label: 'Signature', color: '#3B82F6', bg: 'rgba(59,130,246,0.15)', icon: Star },
+  signature: { label: 'Signature', color: '#3B82F6', bg: 'rgba(59,130,246,0.15)', icon: null },
   luxury: { label: 'Luxury', color: '#D4AF37', bg: 'rgba(212,175,55,0.15)', icon: Crown },
   standalone: { label: 'Add-on', color: '#8B5CF6', bg: 'rgba(139,92,246,0.15)', icon: Sparkles },
 }
@@ -86,25 +68,7 @@ function getItemQuantity(item: BuildableItem, guestCount: number): number {
   return 1
 }
 
-function getCategoryDisplayName(categoryId: string): string {
-  const mapping: Record<string, string> = {
-    'tents': 'Tents & Structures',
-    'furniture': 'Furniture',
-    'decor': 'Decor & Lighting',
-    'florals': 'Florals',
-  }
-  return mapping[categoryId] || categoryId
-}
-
-// Function to get image URL for an item by name (used in cart)
-function getImageForItem(itemName: string, category?: string): string {
-  const foundItem = ALL_ITEMS.find(i => i.name === itemName)
-  if (foundItem?.image) return foundItem.image
-  if (category && defaultImages[category]) return defaultImages[category]
-  return defaultImages['decor']
-}
-
-// ─── Image Modal Component (same as packages mode) ───────────────────────────
+// ─── Image Modal Component ───────────────────────────────────────────────────
 function ImageModal({ imageUrl, itemName, onClose }: { imageUrl: string; itemName: string; onClose: () => void }) {
   return (
     <motion.div
@@ -150,12 +114,24 @@ interface BuildYourOwnProps {
   guestCount: number
   onGuestCountChange: (count: number) => void
   onClose?: () => void
+  serviceItems?: BuildableItem[]
+  serviceCategories?: Array<{ id: string; name: string; icon: any }>
+  serviceName?: string
+  serviceId?: number 
 }
 
 // ─── Main Component ──────────────────────────────────────────────────────────
-export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildYourOwnProps) {
+export function BuildYourOwn({ 
+  guestCount, 
+  onGuestCountChange, 
+  onClose,
+  serviceItems = DEFAULT_WEDDING_ITEMS,
+  serviceCategories = DEFAULT_WEDDING_CATEGORIES,
+  serviceName = 'Wedding',
+  serviceId = 1
+}: BuildYourOwnProps) {
   const [cart, setCart] = useState<CartItem[]>([])
-  const [selectedCategory, setSelectedCategory] = useState('tents')
+  const [selectedCategory, setSelectedCategory] = useState(serviceCategories[0]?.id || 'tents')
   const [showEmailModal, setShowEmailModal] = useState(false)
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
@@ -215,8 +191,8 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
 
   // Generate unique token for saved quote
   const generateToken = () => {
-    return 'quote_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
-  }
+  return 'qt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10)
+}
 
   // Save quote to localStorage and generate private link
   const saveQuote = useCallback(async (customerEmail: string, customerName: string) => {
@@ -244,7 +220,7 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
     return { token, privateLink, quoteData }
   }, [cart, cartTotal, guestCount])
 
-  // Handle email send
+  // Handle email send - Now saves to database
   const handleSendQuote = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email) {
@@ -254,14 +230,59 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
     
     setSending(true)
     try {
-      const { privateLink } = await saveQuote(email, name)
+      const token = generateToken()
+      const expiresAt = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString()
+      
+      // Save to database via API - USING serviceId PROP
+      const response = await fetch('/api/save-quote', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    token: token,
+    customer_name: name,
+    customer_email: email,
+    customer_phone: null,
+    service_id: serviceId,
+    quote_type: 'build_your_own',
+    guest_count: guestCount,
+    items_snapshot: cart,
+    total_price: cartTotal,
+    expires_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString()
+  })
+})
+      
+      if (!response.ok) {
+        throw new Error('Failed to save quote')
+      }
+      
+      const result = await response.json()
+      
+      // Also save to localStorage as backup
+      const quoteData: SavedQuote = {
+        id: token,
+        token: token,
+        createdAt: new Date().toISOString(),
+        expiresAt: expiresAt,
+        customerEmail: email,
+        customerName: name,
+        items: cart,
+        guestCount: guestCount,
+        total: cartTotal,
+        viewedCount: 0,
+        pdfDownloaded: false
+      }
+      
+      const savedQuotes = JSON.parse(localStorage.getItem('savedBuildQuotes') || '[]')
+      savedQuotes.push(quoteData)
+      localStorage.setItem('savedBuildQuotes', JSON.stringify(savedQuotes))
+      
+      const privateLink = `${window.location.origin}/quote/build/${token}`
       setSavedQuoteLink(privateLink)
       
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      
       setShowSuccess(true)
-      toast.success(`Quote sent to ${email}! Check your inbox.`)
+      toast.success(`Quote saved! Check your email for the private link.`)
     } catch (error) {
+      console.error('Error saving quote:', error)
       toast.error('Failed to save quote. Please try again.')
     } finally {
       setSending(false)
@@ -278,7 +299,7 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
     if (onClose) onClose()
   }
 
-  const filteredItems = ALL_ITEMS.filter(item => item.category === selectedCategory)
+  const filteredItems = serviceItems.filter(item => item.category === selectedCategory)
 
   // Guest count adjustment handlers
   const increaseGuests = () => {
@@ -286,22 +307,30 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
   }
 
   const decreaseGuests = () => {
-    onGuestCountChange(Math.max(50, guestCount - 50))
+    onGuestCountChange(Math.max(20, guestCount - 50))
+  }
+
+  // Get image URL for an item
+  const getImageForItem = (itemName: string, category?: string): string => {
+    const foundItem = serviceItems.find(i => i.name === itemName)
+    if (foundItem?.image) return foundItem.image
+    if (category && defaultImages[category]) return defaultImages[category]
+    return defaultImages['decor']
   }
 
   return (
     <div className="w-full">
       <Toaster position="top-center" richColors />
       
-      {/* Header with guest count */}
+      {/* Header */}
       <div className="flex items-center justify-between mb-6 pb-4 border-b" style={{ borderColor: gold.border }}>
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
             <Package size={14} className="text-black" />
           </div>
           <div>
-            <h3 className="text-lg font-light text-foreground">Build Your Own Package</h3>
-            <p className="text-[10px] text-foreground/40">Select items from our entire collection</p>
+            <h3 className="text-lg font-light text-foreground">Build Your {serviceName} Package</h3>
+            <p className="text-[10px] text-foreground/40">Select items from our {serviceName.toLowerCase()} collection</p>
           </div>
         </div>
         {onClose && (
@@ -311,7 +340,7 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
         )}
       </div>
 
-      {/* Guest count control - with increase/decrease buttons */}
+      {/* Guest count control */}
       <div className="mb-6 p-4 rounded-xl border" style={{ borderColor: gold.border, background: gold.glow }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -342,7 +371,7 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
       <div className="grid lg:grid-cols-4 gap-6">
         {/* Left: Categories */}
         <div className="space-y-1">
-          {CATEGORIES.map(cat => {
+          {serviceCategories.map(cat => {
             const Icon = cat.icon
             const isActive = selectedCategory === cat.id
             return (
@@ -363,16 +392,15 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
           })}
         </div>
 
-        {/* Center: Items Grid with Images */}
+        {/* Center: Items Grid */}
         <div className="lg:col-span-2">
           <div className="grid gap-3 max-h-[500px] overflow-y-auto pr-2">
             {filteredItems.map(item => {
-              const tierConfig = TIER_CONFIG_BY_SOURCE[item.sourceTier]
-              const IconComponent = tierConfig.icon
+              const tierConfig = TIER_CONFIG_BY_SOURCE[item.sourceTier as keyof typeof TIER_CONFIG_BY_SOURCE] || TIER_CONFIG_BY_SOURCE.standalone
               const isInCart = cart.some(c => c.itemId === item.id)
               const quantity = getItemQuantity(item, guestCount)
               const totalPrice = item.basePrice * quantity
-              const imageUrl = item.image || defaultImages[item.category]
+              const imageUrl = item.image || defaultImages[item.category] || defaultImages['decor']
               
               return (
                 <motion.div
@@ -383,7 +411,7 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
                   style={{ borderColor: isInCart ? gold.light : gold.border, background: gold.glow }}
                 >
                   <div className="flex items-center gap-3 flex-1">
-                    {/* Thumbnail with click to expand */}
+                    {/* Thumbnail */}
                     <div 
                       className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 cursor-pointer group"
                       onClick={() => setExpandedImage({ url: imageUrl, name: item.name })}
@@ -401,13 +429,14 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
                     <div className="flex-1">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <span className="text-sm font-medium text-foreground">{item.name}</span>
-                        <span
-                          className="text-[8px] px-2 py-0.5 rounded-full font-medium flex items-center gap-1"
-                          style={{ background: tierConfig.bg, color: tierConfig.color }}
-                        >
-                          {IconComponent && <IconComponent size={8} />}
-                          {tierConfig.label}
-                        </span>
+                        {item.sourceTier !== 'standalone' && (
+                          <span
+                            className="text-[8px] px-2 py-0.5 rounded-full font-medium"
+                            style={{ background: tierConfig.bg, color: tierConfig.color }}
+                          >
+                            {tierConfig.label}
+                          </span>
+                        )}
                         {item.popular && (
                           <span className="text-[8px] px-2 py-0.5 rounded-full font-medium" style={{ background: gold.light + '20', color: gold.light }}>
                             🔥 Popular
@@ -445,7 +474,7 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
           </div>
         </div>
 
-        {/* Right: Cart with Images */}
+        {/* Right: Cart */}
         <div className="lg:col-span-1">
           <div
             className="rounded-xl border p-4 sticky top-24"
@@ -467,12 +496,11 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
               <>
                 <div className="space-y-3 max-h-[300px] overflow-y-auto mb-4">
                   {cart.map(item => {
-                    const tierConfig = TIER_CONFIG_BY_SOURCE[item.sourceTier as keyof typeof TIER_CONFIG_BY_SOURCE]
+                    const tierConfig = TIER_CONFIG_BY_SOURCE[item.sourceTier as keyof typeof TIER_CONFIG_BY_SOURCE] || TIER_CONFIG_BY_SOURCE.standalone
                     const itemImage = getImageForItem(item.name)
                     return (
                       <div key={item.itemId} className="flex flex-col gap-1 pb-2 border-b border-foreground/10">
                         <div className="flex items-center gap-2">
-                          {/* Cart item thumbnail with click to expand */}
                           <div 
                             className="relative w-8 h-8 rounded-md overflow-hidden flex-shrink-0 cursor-pointer group"
                             onClick={() => setExpandedImage({ url: itemImage, name: item.name })}
@@ -490,12 +518,14 @@ export function BuildYourOwn({ guestCount, onGuestCountChange, onClose }: BuildY
                             <div className="flex justify-between items-start">
                               <div>
                                 <span className="text-xs text-foreground">{item.name}</span>
-                                <span
-                                  className="text-[8px] px-1.5 py-0.5 rounded-full ml-2"
-                                  style={{ background: tierConfig.bg, color: tierConfig.color }}
-                                >
-                                  {tierConfig.label}
-                                </span>
+                                {item.sourceTier !== 'standalone' && (
+                                  <span
+                                    className="text-[8px] px-1.5 py-0.5 rounded-full ml-2"
+                                    style={{ background: tierConfig.bg, color: tierConfig.color }}
+                                  >
+                                    {tierConfig.label}
+                                  </span>
+                                )}
                               </div>
                               <button
                                 onClick={() => removeFromCart(item.itemId)}

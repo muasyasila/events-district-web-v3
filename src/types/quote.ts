@@ -54,3 +54,10 @@ export interface BuildCategory {
   icon: React.ComponentType<{ size?: number }>
   color: string
 }
+
+// Service category for BuildYourOwn component
+export interface ServiceCategory {
+  id: string
+  name: string
+  icon: React.ComponentType<{ size?: number }>
+}

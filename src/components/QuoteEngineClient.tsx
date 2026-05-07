@@ -12,7 +12,8 @@ import Link from 'next/link'
 import { toast, Toaster } from 'sonner'
 import { ItemWithImage } from '@/components/quote/ItemWithImage'
 import { BuildYourOwn } from '@/components/quote/BuildYourOwn'
-
+import { BuildableItem, ServiceCategory } from '@/types/quote'
+import { supabase } from '@/lib/supabase'
 
 // ─── Gold palette ─────────────────────────────────────────────────────────────
 const gold = {
@@ -34,9 +35,10 @@ interface InventoryItem {
   basePrice: number
   unitType: string
   image?: string
+  sourceTier: string
 }
 
-// ─── Tier configs (exact match to your previous UI) ──────────────────────────
+// ─── Tier configs ──────────────────────────────────────────────────────────
 const TIER_CONFIG = {
   essential: {
     label: 'Essential',
@@ -73,105 +75,8 @@ const TIER_CONFIG = {
   },
 } as const
 
-// ─── MOCK INVENTORY DATA (for Wedding packages) ──────────────────────────────
-const MOCK_INVENTORY: Record<SetupType, Record<TierType, Record<string, InventoryItem[]>>> = {
-  theater: {
-    essential: {
-      'Tents & Structures': [{ id: 1, name: 'BLine Tent 20x20', category: 'Tents', basePrice: 45000, unitType: 'each' }],
-      Furniture: [
-        { id: 2, name: 'Chiavari Chair', category: 'Furniture', basePrice: 350, unitType: 'per_guest' },
-        { id: 3, name: 'Round Table (seats 8)', category: 'Furniture', basePrice: 4000, unitType: 'each' },
-      ],
-      'Decor & Lighting': [
-        { id: 4, name: 'Fairy Lights (100ft)', category: 'Decor', basePrice: 8000, unitType: 'each' },
-      ],
-      Florals: [
-        { id: 5, name: 'Centrepiece (per table)', category: 'Florals', basePrice: 2500, unitType: 'each' },
-      ],
-    },
-    signature: {
-      'Tents & Structures': [{ id: 1, name: 'BLine Tent 20x20', category: 'Tents', basePrice: 45000, unitType: 'each' }],
-      Furniture: [
-        { id: 6, name: 'Tiffany Chair', category: 'Furniture', basePrice: 500, unitType: 'per_guest' },
-        { id: 3, name: 'Round Table (seats 8)', category: 'Furniture', basePrice: 4000, unitType: 'each' },
-      ],
-      'Decor & Lighting': [
-        { id: 4, name: 'Fairy Lights (100ft)', category: 'Decor', basePrice: 8000, unitType: 'each' },
-        { id: 7, name: 'Uplighting (set of 4)', category: 'Decor', basePrice: 12000, unitType: 'set' },
-      ],
-      Florals: [
-        { id: 5, name: 'Centrepiece (per table)', category: 'Florals', basePrice: 2500, unitType: 'each' },
-        { id: 8, name: 'Bouquet', category: 'Florals', basePrice: 5000, unitType: 'each' },
-      ],
-    },
-    luxury: {
-      'Tents & Structures': [{ id: 9, name: 'Premium Tent 30x30', category: 'Tents', basePrice: 85000, unitType: 'each' }],
-      Furniture: [
-        { id: 6, name: 'Tiffany Chair', category: 'Furniture', basePrice: 500, unitType: 'per_guest' },
-        { id: 10, name: 'Rectangle Table (seats 6)', category: 'Furniture', basePrice: 3500, unitType: 'each' },
-      ],
-      'Decor & Lighting': [
-        { id: 11, name: 'Fairy Lights (200ft)', category: 'Decor', basePrice: 15000, unitType: 'each' },
-        { id: 7, name: 'Uplighting (set of 4)', category: 'Decor', basePrice: 12000, unitType: 'set' },
-      ],
-      Florals: [
-        { id: 5, name: 'Centrepiece (per table)', category: 'Florals', basePrice: 2500, unitType: 'each' },
-        { id: 12, name: 'Floral Arch', category: 'Florals', basePrice: 20000, unitType: 'each' },
-      ],
-    },
-  },
-  restaurant: {
-    essential: {
-      'Tents & Structures': [{ id: 1, name: 'BLine Tent 20x20', category: 'Tents', basePrice: 45000, unitType: 'each' }],
-      Furniture: [
-        { id: 2, name: 'Chiavari Chair', category: 'Furniture', basePrice: 350, unitType: 'per_guest' },
-        { id: 3, name: 'Round Table (seats 8)', category: 'Furniture', basePrice: 4000, unitType: 'each' },
-      ],
-      'Decor & Lighting': [{ id: 4, name: 'Fairy Lights (100ft)', category: 'Decor', basePrice: 8000, unitType: 'each' }],
-      Florals: [{ id: 5, name: 'Centrepiece (per table)', category: 'Florals', basePrice: 2500, unitType: 'each' }],
-    },
-    signature: {
-      'Tents & Structures': [{ id: 1, name: 'BLine Tent 20x20', category: 'Tents', basePrice: 45000, unitType: 'each' }],
-      Furniture: [
-        { id: 6, name: 'Tiffany Chair', category: 'Furniture', basePrice: 500, unitType: 'per_guest' },
-        { id: 3, name: 'Round Table (seats 8)', category: 'Furniture', basePrice: 4000, unitType: 'each' },
-      ],
-      'Decor & Lighting': [
-        { id: 4, name: 'Fairy Lights (100ft)', category: 'Decor', basePrice: 8000, unitType: 'each' },
-        { id: 7, name: 'Uplighting (set of 4)', category: 'Decor', basePrice: 12000, unitType: 'set' },
-      ],
-      Florals: [
-        { id: 5, name: 'Centrepiece (per table)', category: 'Florals', basePrice: 2500, unitType: 'each' },
-        { id: 8, name: 'Bouquet', category: 'Florals', basePrice: 5000, unitType: 'each' },
-      ],
-    },
-    luxury: {
-      'Tents & Structures': [{ id: 9, name: 'Premium Tent 30x30', category: 'Tents', basePrice: 85000, unitType: 'each' }],
-      Furniture: [
-        { id: 6, name: 'Tiffany Chair', category: 'Furniture', basePrice: 500, unitType: 'per_guest' },
-        { id: 10, name: 'Rectangle Table (seats 6)', category: 'Furniture', basePrice: 3500, unitType: 'each' },
-      ],
-      'Decor & Lighting': [
-        { id: 11, name: 'Fairy Lights (200ft)', category: 'Decor', basePrice: 15000, unitType: 'each' },
-        { id: 7, name: 'Uplighting (set of 4)', category: 'Decor', basePrice: 12000, unitType: 'set' },
-      ],
-      Florals: [
-        { id: 5, name: 'Centrepiece (per table)', category: 'Florals', basePrice: 2500, unitType: 'each' },
-        { id: 12, name: 'Floral Arch', category: 'Florals', basePrice: 20000, unitType: 'each' },
-      ],
-    },
-  },
-}
-
-const categoryNames: Record<string, string> = {
-  'Tents & Structures': 'Tents & Structures',
-  'Furniture': 'Furniture',
-  'Decor & Lighting': 'Decor & Lighting',
-  'Florals': 'Florals',
-}
-
-// ─── Helper functions (NO multipliers – direct price × quantity) ─────────────
-function getItemTotalCost(item: InventoryItem, pax: number, _multiplier: number): number {
+// ─── Helper functions ────────────────────────────────────────────────────────
+function getItemTotalCost(item: InventoryItem, pax: number): number {
   let quantity = 1
   if (item.unitType === 'per_guest') {
     quantity = Math.ceil(pax)
@@ -183,15 +88,15 @@ function getItemTotalCost(item: InventoryItem, pax: number, _multiplier: number)
   return item.basePrice * quantity
 }
 
-function getScaledQuantity(pax: number, _rule: string, _baseQty: number, itemName: string): number {
+function getScaledQuantity(pax: number, itemName: string): number {
   if (itemName.includes('Chair')) return pax
   if (itemName.includes('Table')) return Math.ceil(pax / 8)
   if (itemName.includes('Centrepiece')) return Math.ceil(pax / 8)
   return 1
 }
 
-function calculateTierTotal(items: InventoryItem[], pax: number, multiplier: number): number {
-  return items.reduce((sum, item) => sum + getItemTotalCost(item, pax, multiplier), 0)
+function calculateTierTotal(items: InventoryItem[], pax: number): number {
+  return items.reduce((sum, item) => sum + getItemTotalCost(item, pax), 0)
 }
 
 // ─── Animated price counter ───────────────────────────────────────────────────
@@ -270,10 +175,13 @@ function GuestSlider({ pax, onChange }: { pax: number; onChange: (v: number) => 
   )
 }
 
-
+// ─── Props Interface ─────────────────────────────────────────────────────────
+interface QuoteEngineClientProps {
+  serviceSlug?: 'wedding' | 'birthday' | 'graduation' | 'picnic'
+}
 
 // ─── Main QuoteEngineClient Component ─────────────────────────────────────────
-export function QuoteEngineClient() {
+export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClientProps) {
   // Mode switcher state
   const [mode, setMode] = useState<'packages' | 'build'>('packages')
   
@@ -296,10 +204,16 @@ export function QuoteEngineClient() {
     message: ''
   })
   const [customQuoteSending, setCustomQuoteSending] = useState(false)
+  
+  // Database states
+  const [loading, setLoading] = useState(true)
+  const [buildItems, setBuildItems] = useState<BuildableItem[]>([])
+  const [buildCategories, setBuildCategories] = useState<ServiceCategory[]>([])
+  const [packagesList, setPackagesList] = useState<any[]>([])
+  const [categoryNamesMap, setCategoryNamesMap] = useState<Record<string, string>>({})
 
   const heroRef = useRef<HTMLDivElement>(null)
   const [showSticky, setShowSticky] = useState(false)
-  const multiplier = 1.0 // No multipliers – simple pricing
 
   useEffect(() => {
     const onScroll = () => {
@@ -310,15 +224,161 @@ export function QuoteEngineClient() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const currentInventory = MOCK_INVENTORY[setup]
-  const tiers: TierType[] = ['essential', 'signature', 'luxury']
+  // Fetch wedding data from Supabase
+  useEffect(() => {
+    async function fetchWeddingData() {
+      try {
+        // Get Wedding service
+        const { data: serviceData, error: serviceError } = await supabase
+          .from('services')
+          .select('id')
+          .eq('slug', 'wedding')
+          .single()
+        
+        if (serviceError) throw serviceError
+        
+        // Get categories for Wedding
+        const { data: categoriesData, error: categoriesError } = await supabase
+          .from('categories')
+          .select('*')
+          .eq('service_id', serviceData.id)
+          .eq('is_active', true)
+          .order('display_order', { ascending: true })
+        
+        if (categoriesError) throw categoriesError
+        
+        // Build category name map
+        const catNameMap: Record<string, string> = {}
+        categoriesData.forEach((cat: any) => {
+          catNameMap[cat.name] = cat.name
+          catNameMap[cat.name.toLowerCase().replace(/\s+/g, '_')] = cat.name
+        })
+        setCategoryNamesMap(catNameMap)
+        
+        // Map categories for Build Your Own
+        const mappedCategories: ServiceCategory[] = categoriesData.map((cat: any) => ({
+          id: cat.name.toLowerCase().replace(/\s+/g, '_'),
+          name: cat.name,
+          icon: Theater,
+        }))
+        setBuildCategories(mappedCategories)
+        
+        // Get items for Wedding (for Build Your Own mode)
+        const { data: itemsData, error: itemsError } = await supabase
+          .from('items')
+          .select('*')
+          .eq('service_id', serviceData.id)
+          .eq('is_active', true)
+        
+        if (itemsError) throw itemsError
+        
+        // Map category names to items
+        const categoryIdToName: Record<number, string> = {}
+        categoriesData.forEach((cat: any) => {
+          categoryIdToName[cat.id] = cat.name.toLowerCase().replace(/\s+/g, '_')
+        })
+        
+        const mappedItems: BuildableItem[] = itemsData.map((item: any) => ({
+          id: item.id,
+          name: item.name,
+          category: categoryIdToName[item.category_id] || 'uncategorized',
+          sourceTier: item.source_tier as 'essential' | 'signature' | 'luxury' | 'standalone',
+          basePrice: item.base_price,
+          unitType: item.unit_type as 'each' | 'per_guest' | 'set',
+          image: item.image_url,
+          popular: item.popular,
+        }))
+        setBuildItems(mappedItems)
+        
+        // Get packages for Wedding - using any[] to avoid complex type errors
+        const { data: packagesData, error: packagesError } = await supabase
+          .from('packages')
+          .select(`
+            id,
+            name,
+            base_price,
+            description,
+            package_items (
+              quantity_included,
+              items (
+                id,
+                name,
+                base_price,
+                unit_type,
+                image_url,
+                source_tier
+              )
+            )
+          `)
+          .eq('service_id', serviceData.id)
+          .eq('is_active', true)
+          .order('display_order', { ascending: true })
+        
+        if (packagesError) throw packagesError
+        
+        setPackagesList(packagesData || [])
+        setLoading(false)
+      } catch (error) {
+        console.error('Error fetching wedding data:', error)
+        toast.error('Failed to load wedding data')
+        setLoading(false)
+      }
+    }
+    
+    fetchWeddingData()
+  }, [])
+
+  // Helper to get items for selected tier
+  const getItemsForTier = useCallback((tier: TierType): InventoryItem[] => {
+    const tierNameMap: Record<TierType, string> = {
+      essential: 'Essential',
+      signature: 'Signature',
+      luxury: 'Luxury'
+    }
+    
+    const selectedPackage = packagesList.find((p: any) => p.name === tierNameMap[tier])
+    if (!selectedPackage) return []
+    
+    const items: InventoryItem[] = []
+    
+    if (selectedPackage.package_items && Array.isArray(selectedPackage.package_items)) {
+      selectedPackage.package_items.forEach((pi: any) => {
+        if (pi.items) {
+          const item = pi.items
+          items.push({
+            id: item.id,
+            name: item.name,
+            category: 'Furniture',
+            basePrice: item.base_price,
+            unitType: item.unit_type,
+            image: item.image_url || undefined,
+            sourceTier: item.source_tier
+          })
+        }
+      })
+    }
+    
+    return items
+  }, [packagesList])
 
   const getTierTotal = useCallback((tier: TierType): number => {
-    const items = Object.values(currentInventory[tier] || {}).flat()
-    return calculateTierTotal(items, pax, multiplier)
-  }, [currentInventory, pax])
+    const items = getItemsForTier(tier)
+    return calculateTierTotal(items, pax)
+  }, [getItemsForTier, pax])
 
-  const getGroupedItems = (tier: TierType) => currentInventory[tier] || {}
+  const getGroupedItems = useCallback((tier: TierType): Record<string, InventoryItem[]> => {
+    const items = getItemsForTier(tier)
+    const grouped: Record<string, InventoryItem[]> = {}
+    
+    items.forEach(item => {
+      if (!grouped[item.category]) {
+        grouped[item.category] = []
+      }
+      grouped[item.category].push(item)
+    })
+    
+    return grouped
+  }, [getItemsForTier])
 
   const toggleCategory = (tier: TierType, cat: string) => {
     setExpandedCategories(prev => ({ ...prev, [`${tier}-${cat}`]: !prev[`${tier}-${cat}`] }))
@@ -336,6 +396,7 @@ export function QuoteEngineClient() {
     setSending(false)
   }
 
+  // Updated handleCustomQuoteSubmit - Now saves to database via API
   const handleCustomQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!customQuoteData.name || !customQuoteData.email) {
@@ -343,19 +404,43 @@ export function QuoteEngineClient() {
       return
     }
     setCustomQuoteSending(true)
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    toast.success(`Custom quote request sent! We'll respond within 24 hours.`)
-    setShowCustomQuoteForm(false)
-    setCustomQuoteData({
-      name: '',
-      email: '',
-      phone: '',
-      eventType: 'wedding',
-      eventDate: '',
-      guests: pax,
-      message: ''
-    })
-    setCustomQuoteSending(false)
+    
+    try {
+      const response = await fetch('/api/save-custom-quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: customQuoteData.name,
+          customer_email: customQuoteData.email,
+          customer_phone: customQuoteData.phone || null,
+          event_type: customQuoteData.eventType,
+          event_date: customQuoteData.eventDate || null,
+          guest_count: customQuoteData.guests,
+          message: customQuoteData.message
+        })
+      })
+      
+      if (!response.ok) {
+        throw new Error('Failed to save request')
+      }
+      
+      toast.success(`Custom quote request sent! We'll respond within 24 hours.`)
+      setShowCustomQuoteForm(false)
+      setCustomQuoteData({
+        name: '',
+        email: '',
+        phone: '',
+        eventType: 'wedding',
+        eventDate: '',
+        guests: pax,
+        message: ''
+      })
+    } catch (error) {
+      console.error('Error saving custom quote:', error)
+      toast.error('Failed to send request. Please try again.')
+    } finally {
+      setCustomQuoteSending(false)
+    }
   }
 
   const activeTotal = selectedTier ? getTierTotal(selectedTier) : 0
@@ -376,6 +461,16 @@ export function QuoteEngineClient() {
 
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1)
   const minDate = tomorrow.toISOString().split('T')[0]
+
+  const tiers: TierType[] = ['essential', 'signature', 'luxury']
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-amber-500/30 border-t-amber-500 rounded-full animate-spin" />
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -580,12 +675,13 @@ export function QuoteEngineClient() {
                           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.4 }} className="overflow-hidden border-t" style={{ borderColor: gold.border }}>
                             <div className="px-5 py-5 space-y-3">
                               {Object.entries(groupedItems).map(([cat, items]) => {
-                                const catTotal = items.reduce((s, item) => s + getItemTotalCost(item, pax, multiplier), 0)
+                                const catTotal = items.reduce((s, item) => s + getItemTotalCost(item, pax), 0)
                                 const isExpanded = isCatExpanded(tier, cat)
+                                const displayCatName = categoryNamesMap[cat] || cat
                                 return (
                                   <div key={cat} className="rounded-xl border overflow-hidden" style={{ borderColor: gold.border }}>
                                     <button onClick={() => toggleCategory(tier, cat)} className="w-full flex items-center justify-between px-4 py-3 text-left transition-colors hover:bg-foreground/3" style={{ background: gold.glow }}>
-                                      <div><p className="text-[9px] uppercase tracking-wider text-foreground/35">{categoryNames[cat] || cat}</p><p className="text-xs font-medium text-foreground mt-0.5">KES {catTotal.toLocaleString()}</p></div>
+                                      <div><p className="text-[9px] uppercase tracking-wider text-foreground/35">{displayCatName}</p><p className="text-xs font-medium text-foreground mt-0.5">KES {catTotal.toLocaleString()}</p></div>
                                       <motion.div animate={{ rotate: isExpanded ? 180 : 0 }}><ChevronDown size={13} className="text-foreground/40" /></motion.div>
                                     </button>
                                     <AnimatePresence>
@@ -599,8 +695,8 @@ export function QuoteEngineClient() {
                                         >
                                           <div className="px-3 py-3 space-y-2 border-t" style={{ borderColor: gold.border }}>
                                             {items.map(item => {
-                                              const scaledQty = getScaledQuantity(pax, '', 1, item.name)
-                                              const itemTotal = getItemTotalCost(item, pax, multiplier)
+                                              const scaledQty = getScaledQuantity(pax, item.name)
+                                              const itemTotal = getItemTotalCost(item, pax)
                                               return (
                                                 <ItemWithImage
                                                   key={item.id}
@@ -608,6 +704,7 @@ export function QuoteEngineClient() {
                                                   quantity={scaledQty}
                                                   price={itemTotal}
                                                   category={cat}
+                                                  imageUrl={item.image}
                                                 />
                                               )
                                             })}
@@ -619,7 +716,7 @@ export function QuoteEngineClient() {
                                 )
                               })}
                               
-                              {/* EMAIL & BOOK BUTTONS - Inside each tier, below the breakdown */}
+                              {/* EMAIL & BOOK BUTTONS */}
                               <div className="flex gap-2 pt-4 mt-2 border-t" style={{ borderColor: gold.border }}>
                                 <button
                                   onClick={() => setShowEmail(true)}
@@ -646,7 +743,7 @@ export function QuoteEngineClient() {
               })}
             </div>
 
-            {/* TRANSPORT DISCLAIMER - Added below packages */}
+            {/* TRANSPORT DISCLAIMER */}
             <div className="mt-6">
               <div className="rounded-xl p-4 flex items-center gap-3 border" style={{ borderColor: 'rgba(239, 68, 68, 0.3)', background: 'rgba(239, 68, 68, 0.08)' }}>
                 <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(239, 68, 68, 0.15)' }}>
@@ -675,10 +772,9 @@ export function QuoteEngineClient() {
             )}
           </div>
 
-          {/* CUSTOM QUOTE PLAYGROUND - REQUEST A QUOTE SECTION */}
+          {/* CUSTOM QUOTE SECTION */}
           <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-16 md:py-20">
             <div className="flex flex-col md:flex-row gap-6 justify-center">
-              {/* Request Custom Quote Button - Clean gold styling */}
               <button
                 onClick={() => setShowCustomQuoteForm(true)}
                 className="inline-flex items-center justify-center gap-3 px-8 py-4 border rounded-2xl text-foreground transition-all duration-300 hover:scale-105 group"
@@ -693,23 +789,6 @@ export function QuoteEngineClient() {
                   <p className="text-[10px] text-foreground/35">Tell us your vision, we'll build it for you</p>
                 </div>
                 <ArrowRight size={16} className="text-foreground/40 group-hover:translate-x-1 transition-transform" />
-              </button>
-
-              {/* Build Your Own Package Button - Opens the mode switcher */}
-              <button
-                onClick={() => setMode('build')}
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 border rounded-2xl text-foreground transition-all duration-300 hover:scale-105 group"
-                style={{ borderColor: gold.border, background: gold.glow }}
-              >
-                <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
-                  <Package size={18} className="text-black" />
-                </div>
-                <div className="text-left">
-                  <p className="text-xs uppercase tracking-wider text-foreground/50">Build from scratch</p>
-                  <p className="text-base font-semibold group-hover:text-amber-400 transition-colors">Build Your Own Package</p>
-                  <p className="text-[10px] text-foreground/35">Select individual items that match your vision</p>
-                </div>
-                <ChevronRight size={16} className="text-foreground/40 group-hover:translate-x-1 transition-transform" />
               </button>
             </div>
           </div>
@@ -736,7 +815,10 @@ export function QuoteEngineClient() {
           <BuildYourOwn 
             guestCount={pax} 
             onGuestCountChange={setPax} 
-            onClose={() => setMode('packages')} 
+            onClose={() => setMode('packages')}
+            serviceItems={buildItems}
+            serviceCategories={buildCategories}
+            serviceName="Wedding"
           />
         </div>
       )}
@@ -758,7 +840,7 @@ export function QuoteEngineClient() {
         )}
       </AnimatePresence>
 
-      {/* CUSTOM QUOTE REQUEST MODAL - Fully functional */}
+      {/* CUSTOM QUOTE REQUEST MODAL */}
       <AnimatePresence>
         {showCustomQuoteForm && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => setShowCustomQuoteForm(false)}>
@@ -799,7 +881,6 @@ export function QuoteEngineClient() {
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
                   />
                   
-                  {/* Fixed Event Type Dropdown */}
                   <div className="relative">
                     <select
                       value={customQuoteData.eventType}
@@ -817,7 +898,6 @@ export function QuoteEngineClient() {
                     <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground/40 pointer-events-none" />
                   </div>
                   
-                  {/* Date input with calendar icon */}
                   <div className="relative">
                     <input
                       type="date"
@@ -829,7 +909,6 @@ export function QuoteEngineClient() {
                     <Calendar size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground/40 pointer-events-none" />
                   </div>
                   
-                  {/* Fixed Number Input with working up/down */}
                   <div className="relative">
                     <input
                       type="number"

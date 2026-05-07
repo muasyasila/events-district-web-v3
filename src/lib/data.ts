@@ -1,0 +1,139 @@
+import { supabase } from './supabase'
+
+// Fetch all services
+export async function getServices() {
+  const { data, error } = await supabase
+    .from('services')
+    .select('*')
+    .eq('is_active', true)
+    .order('display_order', { ascending: true })
+  
+  if (error) throw error
+  return data
+}
+
+// Fetch categories for a specific service
+export async function getCategoriesForService(serviceId: number) {
+  const { data, error } = await supabase
+    .from('categories')
+    .select('*')
+    .eq('service_id', serviceId)
+    .eq('is_active', true)
+    .order('display_order', { ascending: true })
+  
+  if (error) throw error
+  return data
+}
+
+// Fetch items for Build Your Own mode (by service)
+export async function getItemsForService(serviceId: number) {
+  const { data, error } = await supabase
+    .from('items')
+    .select(`
+      *,
+      categories (
+        id,
+        name
+      )
+    `)
+    .eq('service_id', serviceId)
+    .eq('is_active', true)
+  
+  if (error) throw error
+  
+  // Transform to match BuildableItem interface
+  return data.map((item: any) => ({
+    id: item.id,
+    name: item.name,
+    category: item.categories?.name?.toLowerCase().replace(/\s+/g, '_') || 'decor',
+    sourceTier: item.source_tier as 'essential' | 'signature' | 'luxury' | 'standalone',
+    basePrice: item.base_price,
+    unitType: item.unit_type as 'each' | 'per_guest' | 'set',
+    image: item.image_url,
+    popular: item.popular,
+  }))
+}
+
+// Fetch packages for Wedding (service_id = 1)
+export async function getPackagesForWedding() {
+  const { data, error } = await supabase
+    .from('packages')
+    .select(`
+      *,
+      package_items (
+        quantity_included,
+        items (
+          id,
+          name,
+          base_price,
+          unit_type,
+          image_url
+        )
+      )
+    `)
+    .eq('service_id', 1)
+    .eq('is_active', true)
+    .order('display_order', { ascending: true })
+  
+  if (error) throw error
+  return data
+}
+
+// Save a quote to database
+export async function saveQuote(quoteData: {
+  token: string
+  customer_name?: string
+  customer_email: string
+  customer_phone?: string
+  service_id: number
+  package_id?: number
+  quote_type: string
+  guest_count: number
+  items_snapshot: any
+  total_price: number
+  expires_at: string
+}) {
+  const { data, error } = await supabase
+    .from('quotes')
+    .insert([quoteData])
+    .select()
+    .single()
+  
+  if (error) throw error
+  return data
+}
+
+// Save a custom quote request
+export async function saveCustomQuoteRequest(requestData: {
+  service_id?: number
+  service_name_other?: string
+  customer_name: string
+  customer_email: string
+  customer_phone?: string
+  event_type?: string
+  event_date?: string
+  guest_count?: number
+  budget_range?: string
+  message?: string
+}) {
+  const { data, error } = await supabase
+    .from('custom_quote_requests')
+    .insert([requestData])
+    .select()
+    .single()
+  
+  if (error) throw error
+  return data
+}
+
+// Get a quote by token (for private link)
+export async function getQuoteByToken(token: string) {
+  const { data, error } = await supabase
+    .from('quotes')
+    .select('*')
+    .eq('token', token)
+    .single()
+  
+  if (error) throw error
+  return data
+}

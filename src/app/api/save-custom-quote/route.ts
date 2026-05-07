@@ -1,0 +1,58 @@
+import { supabase } from '@/lib/supabase'
+import { NextResponse } from 'next/server'
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json()
+    
+    const { 
+      service_id,
+      service_name_other,
+      customer_name,
+      customer_email,
+      customer_phone,
+      event_type,
+      event_date,
+      guest_count,
+      budget_range,
+      message
+    } = body
+    
+    // Validate required fields
+    if (!customer_name || !customer_email) {
+      return NextResponse.json({ 
+        error: 'Name and email are required' 
+      }, { status: 400 })
+    }
+    
+    // Insert custom quote request into database
+    const { data, error } = await supabase
+      .from('custom_quote_requests')
+      .insert([{
+        service_id: service_id || null,
+        service_name_other: service_name_other || null,
+        customer_name,
+        customer_email,
+        customer_phone: customer_phone || null,
+        event_type: event_type || null,
+        event_date: event_date || null,
+        guest_count: guest_count || null,
+        budget_range: budget_range || null,
+        message: message || null,
+        status: 'pending',
+        created_at: new Date().toISOString()
+      }])
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Supabase insert error:', error)
+      return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+    
+    return NextResponse.json({ success: true, request: data })
+  } catch (error: any) {
+    console.error('API error:', error)
+    return NextResponse.json({ error: error.message }, { status: 500 })
+  }
+}
