@@ -86,7 +86,7 @@ export function PicnicQuoteClient() {
         
         setCategories(mappedCategories)
         
-        // Get items for Picnic
+        // Get items for Picnic - INCLUDING quantity_rule and max_capacity
         const { data: itemsData, error: itemsError } = await supabase
           .from('items')
           .select('*')
@@ -111,6 +111,8 @@ export function PicnicQuoteClient() {
           unitType: item.unit_type as 'each' | 'per_guest' | 'set',
           image: item.image_url,
           popular: item.popular,
+          quantityRule: item.quantity_rule,
+          maxCapacity: item.max_capacity
         }))
         
         setItems(mappedItems)
@@ -195,7 +197,6 @@ export function PicnicQuoteClient() {
           serviceItems={items}
           serviceCategories={categories}
           serviceName="Picnic"
-          serviceId={4} 
         />
       </div>
 

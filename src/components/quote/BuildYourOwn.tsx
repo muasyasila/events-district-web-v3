@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus, Minus, Trash2, ShoppingCart, Package, Sparkles,
   Tent, Sofa, Lamp, Flower2, X, Send, Mail, Calendar,
-  CheckCircle2, Crown, Star, Eye, Users
+  CheckCircle2, Crown, Star, Eye, Users, Theater, Coffee
 } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
@@ -54,8 +54,24 @@ const defaultImages: Record<string, string> = {
   'florals': 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop',
 }
 
-// ─── Helper functions ────────────────────────────────────────────────────────
+// ─── Helper functions with per_capacity support ────────────────────────────────
 function getItemQuantity(item: BuildableItem, guestCount: number): number {
+  // First check if item has quantityRule property
+  const rule = (item as any).quantityRule || ''
+  const maxCapacity = (item as any).maxCapacity || 0
+  
+  // Use rule if available
+  if (rule === 'per_guest') {
+    return guestCount
+  }
+  if (rule === 'per_table') {
+    return Math.ceil(guestCount / 8)
+  }
+  if (rule === 'per_capacity' && maxCapacity > 0) {
+    return Math.ceil(guestCount / maxCapacity)
+  }
+  
+  // Fallback to name-based logic
   if (item.unitType === 'per_guest') {
     return guestCount
   }
@@ -64,6 +80,10 @@ function getItemQuantity(item: BuildableItem, guestCount: number): number {
   }
   if (item.name.includes('Centrepiece')) {
     return Math.ceil(guestCount / 8)
+  }
+  if (item.name.includes('Tent') || item.name.includes('Marquee') || item.name.includes('Canopy')) {
+    const capacity = maxCapacity > 0 ? maxCapacity : 100
+    return Math.ceil(guestCount / capacity)
   }
   return 1
 }
@@ -117,7 +137,9 @@ interface BuildYourOwnProps {
   serviceItems?: BuildableItem[]
   serviceCategories?: Array<{ id: string; name: string; icon: any }>
   serviceName?: string
-  serviceId?: number 
+  serviceId?: number
+  setupType?: string
+  onSetupTypeChange?: (type: 'theater' | 'restaurant') => void
 }
 
 // ─── Main Component ──────────────────────────────────────────────────────────
@@ -128,7 +150,9 @@ export function BuildYourOwn({
   serviceItems = DEFAULT_WEDDING_ITEMS,
   serviceCategories = DEFAULT_WEDDING_CATEGORIES,
   serviceName = 'Wedding',
-  serviceId = 1
+  serviceId = 1,
+  setupType = 'theater',
+  onSetupTypeChange
 }: BuildYourOwnProps) {
   const [cart, setCart] = useState<CartItem[]>([])
   const [selectedCategory, setSelectedCategory] = useState(serviceCategories[0]?.id || 'tents')
@@ -139,6 +163,17 @@ export function BuildYourOwn({
   const [showSuccess, setShowSuccess] = useState(false)
   const [savedQuoteLink, setSavedQuoteLink] = useState('')
   const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
+
+  // Local setup type state
+  const [localSetupType, setLocalSetupType] = useState<'theater' | 'restaurant'>(setupType as 'theater' | 'restaurant')
+
+  // Handle setup type change
+  const handleSetupTypeChange = (newType: 'theater' | 'restaurant') => {
+    setLocalSetupType(newType)
+    if (onSetupTypeChange) {
+      onSetupTypeChange(newType)
+    }
+  }
 
   // Add item to cart
   const addToCart = useCallback((item: BuildableItem) => {
@@ -220,7 +255,7 @@ export function BuildYourOwn({
     return { token, privateLink, quoteData }
   }, [cart, cartTotal, guestCount])
 
-  // Handle email send - Now saves to database
+  // Handle email send - Now saves to database with setup_type
   const handleSendQuote = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email) {
@@ -233,7 +268,7 @@ export function BuildYourOwn({
       const token = generateToken()
       const expiresAt = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString()
       
-      // Save to database via API - USING serviceId PROP
+      // Save to database via API - INCLUDING setup_type
       const response = await fetch('/api/save-quote', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -247,7 +282,8 @@ export function BuildYourOwn({
     guest_count: guestCount,
     items_snapshot: cart,
     total_price: cartTotal,
-    expires_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString()
+    expires_at: expiresAt,
+    setup_type: localSetupType
   })
 })
       
@@ -341,7 +377,7 @@ export function BuildYourOwn({
       </div>
 
       {/* Guest count control */}
-      <div className="mb-6 p-4 rounded-xl border" style={{ borderColor: gold.border, background: gold.glow }}>
+      <div className="mb-4 p-4 rounded-xl border" style={{ borderColor: gold.border, background: gold.glow }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Users size={14} className="text-foreground/40" />
@@ -366,6 +402,39 @@ export function BuildYourOwn({
           </div>
         </div>
         <p className="text-[9px] text-foreground/30 mt-2">Adjust guest count to update per-guest item quantities</p>
+      </div>
+
+      {/* Setup Type Selector - Theater vs Restaurant */}
+      <div className="mb-6">
+        <div className="flex gap-3">
+          <button
+            onClick={() => handleSetupTypeChange('theater')}
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+              localSetupType === 'theater' ? 'text-black' : 'text-foreground/40 border'
+            }`}
+            style={localSetupType === 'theater' ? { background: gold.metallic } : { borderColor: gold.border }}
+          >
+            <Theater size={16} />
+            Theater Style
+            <span className="text-[8px] ml-1 opacity-60">Rows facing forward</span>
+          </button>
+          <button
+            onClick={() => handleSetupTypeChange('restaurant')}
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+              localSetupType === 'restaurant' ? 'text-black' : 'text-foreground/40 border'
+            }`}
+            style={localSetupType === 'restaurant' ? { background: gold.metallic } : { borderColor: gold.border }}
+          >
+            <Coffee size={16} />
+            Restaurant Style
+            <span className="text-[8px] ml-1 opacity-60">Tables for dining</span>
+          </button>
+        </div>
+        <p className="text-[9px] text-foreground/30 text-center mt-2">
+          {localSetupType === 'theater' 
+            ? '🎭 Theater setup: Chairs only arranged in rows' 
+            : '🍽️ Restaurant setup: Tables with chairs for dining'}
+        </p>
       </div>
 
       <div className="grid lg:grid-cols-4 gap-6">

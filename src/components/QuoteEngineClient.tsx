@@ -36,6 +36,8 @@ interface InventoryItem {
   unitType: string
   image?: string
   sourceTier: string
+  quantityRule: string
+  maxCapacity: number
 }
 
 // ─── Tier configs ──────────────────────────────────────────────────────────
@@ -75,23 +77,40 @@ const TIER_CONFIG = {
   },
 } as const
 
-// ─── Helper functions ────────────────────────────────────────────────────────
+// ─── Helper functions with per_capacity support ────────────────────────────────
 function getItemTotalCost(item: InventoryItem, pax: number): number {
+  const rule = item.quantityRule || 'fixed'
+  const maxCapacity = item.maxCapacity || 0
   let quantity = 1
-  if (item.unitType === 'per_guest') {
-    quantity = Math.ceil(pax)
-  } else if (item.name.includes('Table')) {
-    quantity = Math.ceil(pax / 8)
-  } else if (item.name.includes('Centrepiece')) {
-    quantity = Math.ceil(pax / 8)
+
+  switch (rule) {
+    case 'per_guest':
+      quantity = Math.ceil(pax)
+      break
+    case 'per_table':
+      quantity = Math.ceil(pax / 8)
+      break
+    case 'per_capacity':
+      if (maxCapacity > 0) {
+        quantity = Math.ceil(pax / maxCapacity)
+      }
+      break
+    case 'fixed':
+    default:
+      quantity = 1
+      break
   }
+
   return item.basePrice * quantity
 }
 
-function getScaledQuantity(pax: number, itemName: string): number {
+function getScaledQuantity(pax: number, itemName: string, item?: InventoryItem): number {
   if (itemName.includes('Chair')) return pax
   if (itemName.includes('Table')) return Math.ceil(pax / 8)
   if (itemName.includes('Centrepiece')) return Math.ceil(pax / 8)
+  if (item?.quantityRule === 'per_capacity' && item.maxCapacity > 0) {
+    return Math.ceil(pax / item.maxCapacity)
+  }
   return 1
 }
 
@@ -287,10 +306,12 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
           unitType: item.unit_type as 'each' | 'per_guest' | 'set',
           image: item.image_url,
           popular: item.popular,
+          quantityRule: item.quantity_rule,
+          maxCapacity: item.max_capacity
         }))
         setBuildItems(mappedItems)
         
-        // Get packages for Wedding - using any[] to avoid complex type errors
+        // Get packages for Wedding - including setup_type filtering
         const { data: packagesData, error: packagesError } = await supabase
           .from('packages')
           .select(`
@@ -300,13 +321,16 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
             description,
             package_items (
               quantity_included,
+              setup_type,
               items (
                 id,
                 name,
                 base_price,
                 unit_type,
                 image_url,
-                source_tier
+                source_tier,
+                quantity_rule,
+                max_capacity
               )
             )
           `)
@@ -328,7 +352,7 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
     fetchWeddingData()
   }, [])
 
-  // Helper to get items for selected tier
+  // Helper to get items for selected tier - NOW FILTERS BY SETUP TYPE
   const getItemsForTier = useCallback((tier: TierType): InventoryItem[] => {
     const tierNameMap: Record<TierType, string> = {
       essential: 'Essential',
@@ -343,7 +367,8 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
     
     if (selectedPackage.package_items && Array.isArray(selectedPackage.package_items)) {
       selectedPackage.package_items.forEach((pi: any) => {
-        if (pi.items) {
+        // Filter by current setup type (theater or restaurant)
+        if (pi.setup_type === setup && pi.items) {
           const item = pi.items
           items.push({
             id: item.id,
@@ -352,14 +377,16 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
             basePrice: item.base_price,
             unitType: item.unit_type,
             image: item.image_url || undefined,
-            sourceTier: item.source_tier
+            sourceTier: item.source_tier,
+            quantityRule: item.quantity_rule || 'fixed',
+            maxCapacity: item.max_capacity || 0
           })
         }
       })
     }
     
     return items
-  }, [packagesList])
+  }, [packagesList, setup])
 
   const getTierTotal = useCallback((tier: TierType): number => {
     const items = getItemsForTier(tier)
@@ -695,7 +722,7 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
                                         >
                                           <div className="px-3 py-3 space-y-2 border-t" style={{ borderColor: gold.border }}>
                                             {items.map(item => {
-                                              const scaledQty = getScaledQuantity(pax, item.name)
+                                              const scaledQty = getScaledQuantity(pax, item.name, item)
                                               const itemTotal = getItemTotalCost(item, pax)
                                               return (
                                                 <ItemWithImage
@@ -772,9 +799,10 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
             )}
           </div>
 
-          {/* CUSTOM QUOTE SECTION */}
+          {/* CUSTOM QUOTE SECTION - WITH BUILD YOUR OWN BUTTON ADDED */}
           <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-16 md:py-20">
             <div className="flex flex-col md:flex-row gap-6 justify-center">
+              {/* Request Custom Quote Button */}
               <button
                 onClick={() => setShowCustomQuoteForm(true)}
                 className="inline-flex items-center justify-center gap-3 px-8 py-4 border rounded-2xl text-foreground transition-all duration-300 hover:scale-105 group"
@@ -789,6 +817,23 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
                   <p className="text-[10px] text-foreground/35">Tell us your vision, we'll build it for you</p>
                 </div>
                 <ArrowRight size={16} className="text-foreground/40 group-hover:translate-x-1 transition-transform" />
+              </button>
+
+              {/* Build Your Own Package Button - Added next to Request Custom Quote */}
+              <button
+                onClick={() => setMode('build')}
+                className="inline-flex items-center justify-center gap-3 px-8 py-4 border rounded-2xl text-foreground transition-all duration-300 hover:scale-105 group"
+                style={{ borderColor: gold.border, background: gold.glow }}
+              >
+                <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
+                  <Package size={18} className="text-black" />
+                </div>
+                <div className="text-left">
+                  <p className="text-xs uppercase tracking-wider text-foreground/50">Build from scratch</p>
+                  <p className="text-base font-semibold group-hover:text-amber-400 transition-colors">Build Your Own Package</p>
+                  <p className="text-[10px] text-foreground/35">Select individual items that match your vision</p>
+                </div>
+                <ChevronRight size={16} className="text-foreground/40 group-hover:translate-x-1 transition-transform" />
               </button>
             </div>
           </div>
@@ -819,6 +864,8 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
             serviceItems={buildItems}
             serviceCategories={buildCategories}
             serviceName="Wedding"
+            serviceId={1}
+            setupType={setup}
           />
         </div>
       )}

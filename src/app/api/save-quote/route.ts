@@ -40,6 +40,7 @@ export async function POST(request: Request) {
         guest_count,
         items_snapshot,
         total_price,
+        setup_type: body.setup_type || 'theater', 
         status: 'active',
         viewed_count: 0,
         pdf_downloaded: false,

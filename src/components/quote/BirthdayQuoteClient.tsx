@@ -88,7 +88,7 @@ export function BirthdayQuoteClient() {
         
         setCategories(mappedCategories)
         
-        // Get items for Birthday
+        // Get items for Birthday - INCLUDING quantity_rule and max_capacity
         const { data: itemsData, error: itemsError } = await supabase
           .from('items')
           .select('*')
@@ -97,17 +97,6 @@ export function BirthdayQuoteClient() {
         
         if (itemsError) throw itemsError
         
-        const mappedItems: BuildableItem[] = itemsData.map((item: any) => ({
-          id: item.id,
-          name: item.name,
-          category: item.category_id ? String(item.category_id) : 'uncategorized',
-          sourceTier: item.source_tier as 'essential' | 'signature' | 'luxury' | 'standalone',
-          basePrice: item.base_price,
-          unitType: item.unit_type as 'each' | 'per_guest' | 'set',
-          image: item.image_url,
-          popular: item.popular,
-        }))
-        
         // Map category names to items
         const categoryMap: Record<number, string> = {}
         categoriesData.forEach((cat: any) => {
@@ -115,12 +104,20 @@ export function BirthdayQuoteClient() {
           categoryMap[cat.id] = categoryKey
         })
         
-        const finalItems = mappedItems.map(item => ({
-          ...item,
-          category: categoryMap[item.category as unknown as number] || 'uncategorized'
+        const mappedItems: BuildableItem[] = itemsData.map((item: any) => ({
+          id: item.id,
+          name: item.name,
+          category: categoryMap[item.category_id] || 'uncategorized',
+          sourceTier: item.source_tier as 'essential' | 'signature' | 'luxury' | 'standalone',
+          basePrice: item.base_price,
+          unitType: item.unit_type as 'each' | 'per_guest' | 'set',
+          image: item.image_url,
+          popular: item.popular,
+          quantityRule: item.quantity_rule,
+          maxCapacity: item.max_capacity
         }))
         
-        setItems(finalItems)
+        setItems(mappedItems)
         setLoading(false)
       } catch (error) {
         console.error('Error fetching birthday data:', error)
@@ -202,7 +199,6 @@ export function BirthdayQuoteClient() {
           serviceItems={items}
           serviceCategories={categories}
           serviceName="Birthday"
-          serviceId={2}
         />
       </div>
 
@@ -225,6 +221,35 @@ export function BirthdayQuoteClient() {
           </button>
         </div>
       </div>
+
+      {/* CUSTOM QUOTE MODAL */}
+      <AnimatePresence>
+        {showCustomQuoteForm && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => setShowCustomQuoteForm(false)}>
+            <motion.div initial={{ y: 20, scale: 0.95 }} animate={{ y: 0, scale: 1 }} exit={{ y: 20, scale: 0.95 }} transition={{ duration: 0.25 }} onClick={e => e.stopPropagation()} className="w-full max-w-md rounded-2xl overflow-hidden bg-background border" style={{ borderColor: gold.border }}>
+              <div className="h-px w-full" style={{ background: gold.metallic }} />
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <p className="text-[9px] uppercase tracking-[0.3em] mb-1" style={{ color: gold.light }}>Custom Quote</p>
+                    <h3 className="text-lg font-light text-foreground">Tell us your vision</h3>
+                  </div>
+                  <button onClick={() => setShowCustomQuoteForm(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                    <X size={16} className="text-foreground/50" />
+                  </button>
+                </div>
+                <form onSubmit={handleCustomQuoteSubmit} className="space-y-4">
+                  <input type="text" placeholder="Your name" className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors" required />
+                  <input type="email" placeholder="Your email" className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors" required />
+                  <input type="tel" placeholder="Phone (optional)" className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors" />
+                  <textarea placeholder="Tell us about your event..." rows={3} className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors resize-none" />
+                  <button type="submit" disabled={customQuoteSending} className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-50" style={{ background: gold.metallic }}>{customQuoteSending ? "Sending..." : "Send Request"}</button>
+                </form>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* EMAIL MODAL */}
       <AnimatePresence>

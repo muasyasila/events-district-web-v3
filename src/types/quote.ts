@@ -11,6 +11,8 @@ export interface BuildableItem {
   image?: string
   description?: string
   popular?: boolean
+  quantityRule?: string
+  maxCapacity?: number
 }
 
 // User's cart item

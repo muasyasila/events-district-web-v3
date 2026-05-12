@@ -86,7 +86,7 @@ export function GraduationQuoteClient() {
         
         setCategories(mappedCategories)
         
-        // Get items for Graduation
+        // Get items for Graduation - INCLUDING quantity_rule and max_capacity
         const { data: itemsData, error: itemsError } = await supabase
           .from('items')
           .select('*')
@@ -111,6 +111,8 @@ export function GraduationQuoteClient() {
           unitType: item.unit_type as 'each' | 'per_guest' | 'set',
           image: item.image_url,
           popular: item.popular,
+          quantityRule: item.quantity_rule,
+          maxCapacity: item.max_capacity
         }))
         
         setItems(mappedItems)
@@ -195,7 +197,6 @@ export function GraduationQuoteClient() {
           serviceItems={items}
           serviceCategories={categories}
           serviceName="Graduation"
-          serviceId={3}
         />
       </div>
 

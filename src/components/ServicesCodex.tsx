@@ -63,7 +63,7 @@ const CATEGORIES: Category[] = [
         hasBuildYourOwn: true,  // ✅ Wedding HAS Build Your Own
         hasCustomQuote: true,   // ✅ Wedding HAS custom quote
         related: ['Rehearsal Dinners', 'Bridal Showers', 'Cakes & Confectionery'], 
-        quoteHref: '/quote', 
+        quoteHref: '/quote/wedding', 
         quoteCta: 'Get Instant Quote' 
       },
       { 

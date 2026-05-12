@@ -34,6 +34,7 @@ type Quote = {
   created_at: string
   expires_at: string
   service_id: number
+  setup_type: string
   items_snapshot: any
 }
 
@@ -522,6 +523,12 @@ export default function AdminDashboard() {
                       <span className="text-[9px] px-2 py-0.5 rounded-full" style={{ background: getServiceInfo(selectedQuote.service_id || 1).bg, color: getServiceInfo(selectedQuote.service_id || 1).color }}>
                         {getServiceInfo(selectedQuote.service_id || 1).emoji} {getServiceInfo(selectedQuote.service_id || 1).name}
                       </span>
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Setup Type</p>
+                    <p className="text-sm text-foreground">
+                      {selectedQuote.setup_type === 'theater' ? '🎭 Theater Style' : selectedQuote.setup_type === 'restaurant' ? '🍽️ Restaurant Style' : '—'}
                     </p>
                   </div>
                 </div>

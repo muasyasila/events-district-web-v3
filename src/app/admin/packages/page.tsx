@@ -1,0 +1,788 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { supabase } from '@/lib/supabase'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Plus, Edit2, Trash2, X, Check, Package as PackageIcon, Layers, Theater, Coffee, Eye } from 'lucide-react'
+
+const gold = {
+  light: '#D4AF37',
+  metallic: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%)',
+  shadow: 'rgba(212, 175, 55, 0.20)',
+  glow: 'rgba(212, 175, 55, 0.07)',
+  border: 'rgba(212, 175, 55, 0.25)',
+}
+
+type Package = {
+  id: number
+  name: string
+  description: string
+  base_price: number
+  display_order: number
+  is_active: boolean
+}
+
+type Item = {
+  id: number
+  name: string
+  base_price: number
+  image_url: string
+  category?: string
+}
+
+type PackageItem = {
+  package_id: number
+  item_id: number
+  quantity_included: number
+  setup_type: string
+}
+
+// Default images by category for fallback
+const defaultImages: Record<string, string> = {
+  'tents': 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=100&h=100&fit=crop',
+  'furniture': 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=100&h=100&fit=crop',
+  'decor': 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=100&h=100&fit=crop',
+  'florals': 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=100&h=100&fit=crop',
+}
+
+// Image Modal Component
+function ImageModal({ imageUrl, itemName, onClose }: { imageUrl: string; itemName: string; onClose: () => void }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ scale: 0.95, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.95, opacity: 0 }}
+        className="max-w-2xl w-full bg-background rounded-2xl overflow-hidden border"
+        style={{ borderColor: 'rgba(212,175,55,0.3)' }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="relative">
+          <img src={imageUrl} alt={itemName} className="w-full h-80 object-cover" />
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors"
+          >
+            <X size={16} className="text-white" />
+          </button>
+        </div>
+        <div className="p-6">
+          <h3 className="text-xl font-light mb-2">{itemName}</h3>
+          <button
+            onClick={onClose}
+            className="mt-4 w-full py-2 rounded-full text-sm border border-foreground/20 text-foreground/60 hover:text-foreground transition-colors"
+          >
+            Close
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  )
+}
+
+export default function AdminPackagesPage() {
+  const [packages, setPackages] = useState<Package[]>([])
+  const [items, setItems] = useState<Item[]>([])
+  const [packageItems, setPackageItems] = useState<PackageItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showModal, setShowModal] = useState(false)
+  const [showItemsModal, setShowItemsModal] = useState(false)
+  const [showEditItemModal, setShowEditItemModal] = useState(false)
+  const [editingPackage, setEditingPackage] = useState<Package | null>(null)
+  const [editingPackageItem, setEditingPackageItem] = useState<PackageItem | null>(null)
+  const [selectedPackageId, setSelectedPackageId] = useState<number | null>(null)
+  const [selectedSetupType, setSelectedSetupType] = useState<'theater' | 'restaurant'>('theater')
+  const [editQuantity, setEditQuantity] = useState<number>(0)
+  const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    base_price: 0,
+    display_order: 0,
+    is_active: true
+  })
+
+  useEffect(() => {
+    fetchPackages()
+    fetchItems()
+  }, [])
+
+  async function fetchPackages() {
+    const { data, error } = await supabase
+      .from('packages')
+      .select('*')
+      .eq('service_id', 1)
+      .order('display_order')
+    
+    if (!error && data) {
+      setPackages(data)
+    }
+    setLoading(false)
+  }
+
+  async function fetchItems() {
+    const { data, error } = await supabase
+      .from('items')
+      .select('id, name, base_price, image_url')
+      .eq('service_id', 1)
+      .eq('is_active', true)
+    
+    if (!error && data) {
+      setItems(data)
+    }
+  }
+
+  async function fetchPackageItems(packageId: number) {
+    const { data, error } = await supabase
+      .from('package_items')
+      .select('*')
+      .eq('package_id', packageId)
+    
+    if (!error && data) {
+      setPackageItems(data)
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    
+    if (editingPackage) {
+      const { error } = await supabase
+        .from('packages')
+        .update(formData)
+        .eq('id', editingPackage.id)
+      
+      if (!error) {
+        alert('Package updated successfully')
+        setShowModal(false)
+        fetchPackages()
+      } else {
+        alert('Error updating package: ' + error.message)
+      }
+    } else {
+      const { error } = await supabase
+        .from('packages')
+        .insert([{ ...formData, service_id: 1 }])
+      
+      if (!error) {
+        alert('Package created successfully')
+        setShowModal(false)
+        fetchPackages()
+      } else {
+        alert('Error creating package: ' + error.message)
+      }
+    }
+  }
+
+  async function deletePackage(id: number) {
+    if (confirm('Are you sure? This will remove all items from this package.')) {
+      const { error } = await supabase
+        .from('packages')
+        .delete()
+        .eq('id', id)
+      
+      if (!error) {
+        alert('Package deleted')
+        fetchPackages()
+      } else {
+        alert('Error deleting package: ' + error.message)
+      }
+    }
+  }
+
+  async function addItemToPackage(itemId: number, quantity: number, setupType: string) {
+    const { error } = await supabase
+      .from('package_items')
+      .insert([{
+        package_id: selectedPackageId,
+        item_id: itemId,
+        quantity_included: quantity,
+        setup_type: setupType
+      }])
+    
+    if (!error) {
+      alert('Item added to package')
+      fetchPackageItems(selectedPackageId!)
+    } else {
+      alert('Error adding item: ' + error.message)
+    }
+  }
+
+  async function updatePackageItem(itemId: number, quantity: number) {
+    const { error } = await supabase
+      .from('package_items')
+      .update({ quantity_included: quantity })
+      .eq('package_id', selectedPackageId)
+      .eq('item_id', itemId)
+      .eq('setup_type', editingPackageItem?.setup_type)
+    
+    if (!error) {
+      alert('Item updated successfully')
+      setShowEditItemModal(false)
+      fetchPackageItems(selectedPackageId!)
+    } else {
+      alert('Error updating item: ' + error.message)
+    }
+  }
+
+  async function removeItemFromPackage(itemId: number, setupType: string) {
+    if (confirm('Remove this item from the package?')) {
+      const { error } = await supabase
+        .from('package_items')
+        .delete()
+        .eq('package_id', selectedPackageId)
+        .eq('item_id', itemId)
+        .eq('setup_type', setupType)
+      
+      if (!error) {
+        alert('Item removed from package')
+        fetchPackageItems(selectedPackageId!)
+      } else {
+        alert('Error removing item: ' + error.message)
+      }
+    }
+  }
+
+  function openCreateModal() {
+    setEditingPackage(null)
+    setFormData({
+      name: '',
+      description: '',
+      base_price: 0,
+      display_order: packages.length,
+      is_active: true
+    })
+    setShowModal(true)
+  }
+
+  function openEditModal(pkg: Package) {
+    setEditingPackage(pkg)
+    setFormData({
+      name: pkg.name,
+      description: pkg.description || '',
+      base_price: pkg.base_price,
+      display_order: pkg.display_order,
+      is_active: pkg.is_active
+    })
+    setShowModal(true)
+  }
+
+  function openItemsModal(packageId: number) {
+    setSelectedPackageId(packageId)
+    fetchPackageItems(packageId)
+    setShowItemsModal(true)
+  }
+
+  function openEditItemModal(item: PackageItem) {
+    setEditingPackageItem(item)
+    setEditQuantity(item.quantity_included)
+    setShowEditItemModal(true)
+  }
+
+  // Helper to get image URL for an item
+  function getItemImage(item: Item): string {
+    if (item.image_url) return item.image_url
+    return defaultImages['decor']
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-2 border-amber-500/30 border-t-amber-500 rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-light text-foreground">Packages</h1>
+          <p className="text-foreground/40 text-sm mt-1">Manage wedding packages (Essential, Signature, Luxury)</p>
+        </div>
+        <button
+          onClick={openCreateModal}
+          className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+          style={{ background: gold.metallic }}
+        >
+          <Plus size={14} /> Add Package
+        </button>
+      </div>
+
+      <div className="grid gap-4">
+        {packages.map((pkg) => (
+          <div
+            key={pkg.id}
+            className="rounded-xl border p-5"
+            style={{ borderColor: gold.border, background: gold.glow }}
+          >
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <div className="flex items-center gap-3">
+                  <h3 className="text-lg font-light text-foreground">{pkg.name}</h3>
+                  <span className={`text-[9px] px-2 py-0.5 rounded-full ${
+                    pkg.is_active ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'
+                  }`}>
+                    {pkg.is_active ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                {pkg.description && (
+                  <p className="text-foreground/60 text-sm mt-2">{pkg.description}</p>
+                )}
+                <p className="text-sm font-medium mt-2" style={{ color: gold.light }}>KES {pkg.base_price.toLocaleString()}</p>
+                <p className="text-foreground/30 text-[10px] mt-1">Order: {pkg.display_order}</p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => openItemsModal(pkg.id)}
+                  className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/10"
+                  style={{ borderColor: gold.border }}
+                >
+                  <Layers size={12} className="inline mr-1" /> Manage Items
+                </button>
+                <button
+                  onClick={() => openEditModal(pkg)}
+                  className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
+                >
+                  <Edit2 size={16} className="text-foreground/40" />
+                </button>
+                <button
+                  onClick={() => deletePackage(pkg.id)}
+                  className="p-2 rounded-full hover:bg-red-500/10 transition-colors"
+                >
+                  <Trash2 size={16} className="text-red-500/60" />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {packages.length === 0 && (
+        <div className="text-center py-12">
+          <p className="text-foreground/40">No packages yet. Click "Add Package" to create one.</p>
+        </div>
+      )}
+
+      {/* Package Modal */}
+      <AnimatePresence>
+        {showModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setShowModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-md rounded-2xl bg-background border"
+              style={{ borderColor: gold.border }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
+                <h2 className="text-lg font-light text-foreground">
+                  {editingPackage ? 'Edit Package' : 'New Package'}
+                </h2>
+                <button onClick={() => setShowModal(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                  <X size={18} className="text-foreground/50" />
+                </button>
+              </div>
+              
+              <form onSubmit={handleSubmit} className="p-5 space-y-4">
+                <div>
+                  <label className="text-xs text-foreground/50 mb-1 block">Package Name *</label>
+                  <input
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-xs text-foreground/50 mb-1 block">Description</label>
+                  <textarea
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    rows={2}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors resize-none"
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-xs text-foreground/50 mb-1 block">Base Price (KES) *</label>
+                  <input
+                    type="number"
+                    value={formData.base_price}
+                    onChange={(e) => setFormData({ ...formData, base_price: parseInt(e.target.value) })}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-xs text-foreground/50 mb-1 block">Display Order</label>
+                  <input
+                    type="number"
+                    value={formData.display_order}
+                    onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) })}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                  />
+                </div>
+                
+                <div className="flex gap-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border"
+                    style={{ borderColor: gold.border }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+                    style={{ background: gold.metallic }}
+                  >
+                    <Check size={12} className="inline mr-1" /> Save
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Manage Items Modal */}
+      <AnimatePresence>
+        {showItemsModal && selectedPackageId && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setShowItemsModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-3xl rounded-2xl bg-background border"
+              style={{ borderColor: gold.border }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
+                <h2 className="text-lg font-light text-foreground">
+                  Manage Package Items
+                </h2>
+                <button onClick={() => setShowItemsModal(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                  <X size={18} className="text-foreground/50" />
+                </button>
+              </div>
+              
+              <div className="p-5 max-h-[70vh] overflow-y-auto">
+                {/* Setup Type Selector for adding items */}
+                <div className="mb-6">
+                  <h3 className="text-sm font-medium text-foreground mb-3">Select Setup Type for New Items</h3>
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSetupType('theater')}
+                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                        selectedSetupType === 'theater' ? 'text-black' : 'text-foreground/40 border'
+                      }`}
+                      style={selectedSetupType === 'theater' ? { background: gold.metallic } : { borderColor: gold.border }}
+                    >
+                      <Theater size={14} /> Theater Style
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSetupType('restaurant')}
+                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                        selectedSetupType === 'restaurant' ? 'text-black' : 'text-foreground/40 border'
+                      }`}
+                      style={selectedSetupType === 'restaurant' ? { background: gold.metallic } : { borderColor: gold.border }}
+                    >
+                      <Coffee size={14} /> Restaurant Style
+                    </button>
+                  </div>
+                </div>
+
+                {/* Add Item Section with Images */}
+                <div className="mb-8">
+                  <h3 className="text-sm font-medium text-foreground mb-3">Add Item to Package ({selectedSetupType === 'theater' ? 'Theater' : 'Restaurant'})</h3>
+                  <div className="grid gap-3 max-h-60 overflow-y-auto">
+                    {items.map((item) => {
+                      const isAlreadyInPackage = packageItems.some(pi => pi.item_id === item.id && pi.setup_type === selectedSetupType)
+                      if (isAlreadyInPackage) return null
+                      const itemImage = getItemImage(item)
+                      
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between p-3 rounded-lg border"
+                          style={{ borderColor: gold.border }}
+                        >
+                          <div className="flex items-center gap-3">
+                            {/* Item Thumbnail with click to expand */}
+                            <div 
+                              className="relative w-12 h-12 rounded-lg overflow-hidden cursor-pointer group flex-shrink-0"
+                              onClick={() => setExpandedImage({ url: itemImage, name: item.name })}
+                            >
+                              <img 
+                                src={itemImage} 
+                                alt={item.name} 
+                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                              />
+                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <Eye size={14} className="text-white" />
+                              </div>
+                            </div>
+                            <div>
+                              <p className="text-sm text-foreground">{item.name}</p>
+                              <p className="text-xs text-foreground/40">KES {item.base_price.toLocaleString()}</p>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => {
+                              const qty = prompt('Enter quantity:', '1')
+                              if (qty) {
+                                addItemToPackage(item.id, parseInt(qty), selectedSetupType)
+                              }
+                            }}
+                            className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-bold text-black"
+                            style={{ background: gold.metallic }}
+                          >
+                            Add
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  {items.filter(item => !packageItems.some(pi => pi.item_id === item.id && pi.setup_type === selectedSetupType)).length === 0 && (
+                    <p className="text-foreground/40 text-sm text-center py-4">All items already added to {selectedSetupType === 'theater' ? 'Theater' : 'Restaurant'} setup</p>
+                  )}
+                </div>
+
+                {/* Current Items by Setup Type with Images */}
+                <div>
+                  <h3 className="text-sm font-medium text-foreground mb-3">Items in Package</h3>
+                  
+                  {/* Theater Items */}
+                  <div className="mb-6">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Theater size={14} className="text-foreground/60" />
+                      <h4 className="text-xs font-medium text-foreground/80">Theater Style</h4>
+                    </div>
+                    {packageItems.filter(pi => pi.setup_type === 'theater').length === 0 ? (
+                      <p className="text-foreground/40 text-sm pl-6">No theater items yet.</p>
+                    ) : (
+                      <div className="space-y-2 pl-6">
+                        {packageItems.filter(pi => pi.setup_type === 'theater').map((pi) => {
+                          const item = items.find(i => i.id === pi.item_id)
+                          const itemImage = item ? getItemImage(item) : defaultImages['decor']
+                          return (
+                            <div
+                              key={`theater-${pi.item_id}`}
+                              className="flex items-center justify-between p-3 rounded-lg border"
+                              style={{ borderColor: gold.border }}
+                            >
+                              <div className="flex items-center gap-3">
+                                {/* Item Thumbnail with click to expand */}
+                                <div 
+                                  className="relative w-12 h-12 rounded-lg overflow-hidden cursor-pointer group flex-shrink-0"
+                                  onClick={() => item && setExpandedImage({ url: itemImage, name: item.name })}
+                                >
+                                  <img 
+                                    src={itemImage} 
+                                    alt={item?.name || 'Item'} 
+                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                                  />
+                                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                    <Eye size={14} className="text-white" />
+                                  </div>
+                                </div>
+                                <div>
+                                  <p className="text-sm text-foreground">{item?.name || 'Unknown'}</p>
+                                  <p className="text-xs text-foreground/40">Quantity: {pi.quantity_included}</p>
+                                </div>
+                              </div>
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => openEditItemModal(pi)}
+                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
+                                  style={{ borderColor: gold.border }}
+                                >
+                                  <Edit2 size={10} className="inline mr-1" /> Edit Qty
+                                </button>
+                                <button
+                                  onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
+                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border text-red-500 border-red-500/30 hover:bg-red-500/10"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Restaurant Items */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <Coffee size={14} className="text-foreground/60" />
+                      <h4 className="text-xs font-medium text-foreground/80">Restaurant Style</h4>
+                    </div>
+                    {packageItems.filter(pi => pi.setup_type === 'restaurant').length === 0 ? (
+                      <p className="text-foreground/40 text-sm pl-6">No restaurant items yet.</p>
+                    ) : (
+                      <div className="space-y-2 pl-6">
+                        {packageItems.filter(pi => pi.setup_type === 'restaurant').map((pi) => {
+                          const item = items.find(i => i.id === pi.item_id)
+                          const itemImage = item ? getItemImage(item) : defaultImages['decor']
+                          return (
+                            <div
+                              key={`restaurant-${pi.item_id}`}
+                              className="flex items-center justify-between p-3 rounded-lg border"
+                              style={{ borderColor: gold.border }}
+                            >
+                              <div className="flex items-center gap-3">
+                                {/* Item Thumbnail with click to expand */}
+                                <div 
+                                  className="relative w-12 h-12 rounded-lg overflow-hidden cursor-pointer group flex-shrink-0"
+                                  onClick={() => item && setExpandedImage({ url: itemImage, name: item.name })}
+                                >
+                                  <img 
+                                    src={itemImage} 
+                                    alt={item?.name || 'Item'} 
+                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                                  />
+                                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                    <Eye size={14} className="text-white" />
+                                  </div>
+                                </div>
+                                <div>
+                                  <p className="text-sm text-foreground">{item?.name || 'Unknown'}</p>
+                                  <p className="text-xs text-foreground/40">Quantity: {pi.quantity_included}</p>
+                                </div>
+                              </div>
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => openEditItemModal(pi)}
+                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
+                                  style={{ borderColor: gold.border }}
+                                >
+                                  <Edit2 size={10} className="inline mr-1" /> Edit Qty
+                                </button>
+                                <button
+                                  onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
+                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border text-red-500 border-red-500/30 hover:bg-red-500/10"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Edit Item Quantity Modal */}
+      <AnimatePresence>
+        {showEditItemModal && editingPackageItem && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setShowEditItemModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-md rounded-2xl bg-background border"
+              style={{ borderColor: gold.border }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
+                <h2 className="text-lg font-light text-foreground">Edit Item Quantity</h2>
+                <button onClick={() => setShowEditItemModal(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                  <X size={18} className="text-foreground/50" />
+                </button>
+              </div>
+              
+              <div className="p-5">
+                <div className="mb-4">
+                  <p className="text-sm text-foreground/60 mb-1">Item</p>
+                  <p className="text-foreground">{items.find(i => i.id === editingPackageItem.item_id)?.name || 'Unknown'}</p>
+                </div>
+                <div className="mb-4">
+                  <p className="text-sm text-foreground/60 mb-1">Setup Type</p>
+                  <p className="text-foreground capitalize">{editingPackageItem.setup_type}</p>
+                </div>
+                <div>
+                  <label className="text-xs text-foreground/50 mb-1 block">Quantity</label>
+                  <input
+                    type="number"
+                    value={editQuantity}
+                    onChange={(e) => setEditQuantity(parseInt(e.target.value))}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                    required
+                  />
+                </div>
+                <div className="flex gap-3 pt-6">
+                  <button
+                    type="button"
+                    onClick={() => setShowEditItemModal(false)}
+                    className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border"
+                    style={{ borderColor: gold.border }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => updatePackageItem(editingPackageItem.item_id, editQuantity)}
+                    className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+                    style={{ background: gold.metallic }}
+                  >
+                    <Check size={12} className="inline mr-1" /> Save
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Image Expand Modal */}
+      <AnimatePresence>
+        {expandedImage && (
+          <ImageModal
+            imageUrl={expandedImage.url}
+            itemName={expandedImage.name}
+            onClose={() => setExpandedImage(null)}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
