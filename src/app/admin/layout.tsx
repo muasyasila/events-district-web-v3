@@ -3,8 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { 
-  LayoutDashboard, Package, ShoppingBag, Tag, Layers, LogOut,
-  Home, Calendar, Users, Settings
+  LayoutDashboard, Package, ShoppingBag, Tag, Layers, LogOut
 } from 'lucide-react'
 
 const gold = {
@@ -37,12 +36,10 @@ export default function AdminLayout({
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="h-px w-full" style={{ background: gold.metallic }} />
-      
-      <div className="flex">
-        {/* Sidebar */}
-        <aside className="w-64 min-h-screen border-r" style={{ borderColor: gold.border }}>
-          <div className="p-6">
+      <div className="flex min-h-screen">
+        {/* Sidebar - fixed/sticky */}
+        <aside className="fixed left-0 top-0 w-64 h-full border-r flex flex-col" style={{ borderColor: gold.border, background: 'var(--background)' }}>
+          <div className="flex-1 overflow-y-auto p-6">
             <div className="flex items-center gap-2 mb-8">
               <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
                 <Package size={14} className="text-black" />
@@ -71,22 +68,25 @@ export default function AdminLayout({
                 )
               })}
             </nav>
-            
-            <div className="absolute bottom-6 left-6 right-6">
-              <button
-                onClick={handleLogout}
-                className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-foreground/50 hover:text-foreground hover:bg-foreground/5 w-full transition-all"
-              >
-                <LogOut size={16} />
-                Logout
-              </button>
-            </div>
+          </div>
+          
+          {/* Logout button - fixed at bottom of sidebar */}
+          <div className="p-6 border-t" style={{ borderColor: gold.border }}>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-foreground/50 hover:text-foreground hover:bg-foreground/5 w-full transition-all"
+            >
+              <LogOut size={16} />
+              Logout
+            </button>
           </div>
         </aside>
         
-        {/* Main Content */}
-        <main className="flex-1 p-8">
-          {children}
+        {/* Main Content - with margin to account for fixed sidebar */}
+        <main className="flex-1 ml-64 min-h-screen">
+          <div className="p-8">
+            {children}
+          </div>
         </main>
       </div>
     </div>

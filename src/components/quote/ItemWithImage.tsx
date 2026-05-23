@@ -35,22 +35,31 @@ const defaultImages: Record<string, string> = {
 
 export function ItemWithImage({ name, quantity, price, category = 'decor', imageUrl }: ItemWithImageProps) {
   const [isExpanded, setIsExpanded] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
   
   const imgSrc = imageUrl || defaultImages[category] || defaultImages['decor']
   
   return (
     <>
-      {/* Item row with thumbnail */}
-      <div className="flex items-center justify-between py-2 group cursor-pointer" onClick={() => setIsExpanded(true)}>
+      {/* Item row */}
+      <div className="flex items-center justify-between py-2 cursor-pointer" onClick={() => setIsExpanded(true)}>
         <div className="flex items-center gap-3 flex-1">
-          {/* Thumbnail */}
-          <div className="relative w-10 h-10 rounded-lg overflow-hidden flex-shrink-0">
+          {/* Thumbnail with hover effect using JavaScript state */}
+          <div 
+            className="relative w-10 h-10 rounded-lg overflow-hidden flex-shrink-0"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+          >
             <img 
               src={imgSrc} 
               alt={name} 
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+              className="w-full h-full object-cover transition-transform duration-300"
+              style={{ transform: isHovered ? 'scale(1.1)' : 'scale(1)' }}
             />
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+            <div 
+              className="absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity duration-300"
+              style={{ opacity: isHovered ? 1 : 0 }}
+            >
               <Eye size={12} className="text-white" />
             </div>
           </div>

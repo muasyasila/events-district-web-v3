@@ -1,9 +1,9 @@
-import { QuoteEngineClient } from '@/components/QuoteEngineClient'
+import { ServicesCodex } from '@/components/ServicesCodex'
 
-export default function QuotePage() {
+export default function QuoteLandingPage() {
   return (
-    <main className="min-h-screen">
-      <QuoteEngineClient />
-    </main>
+    <div className="min-h-screen bg-background">
+      <ServicesCodex />
+    </div>
   )
 }
