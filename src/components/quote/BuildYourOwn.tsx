@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo, useCallback } from 'react'
+import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus, Minus, Trash2, ShoppingCart, Package, Sparkles,
@@ -9,6 +9,8 @@ import {
 } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
+// Add this import at the top
+import { getActiveQuoteBuilders } from '@/lib/urgency'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -163,6 +165,8 @@ export function BuildYourOwn({
   const [showSuccess, setShowSuccess] = useState(false)
   const [savedQuoteLink, setSavedQuoteLink] = useState('')
   const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
+  // Add this state
+  const [activeViewers, setActiveViewers] = useState(0)
 
   // Local setup type state
   const [localSetupType, setLocalSetupType] = useState<'theater' | 'restaurant'>(setupType as 'theater' | 'restaurant')
@@ -174,6 +178,16 @@ export function BuildYourOwn({
       onSetupTypeChange(newType)
     }
   }
+
+  // Add this useEffect
+  useEffect(() => {
+    const updateViewers = () => {
+      setActiveViewers(getActiveQuoteBuilders())
+    }
+    updateViewers()
+    const interval = setInterval(updateViewers, 30000)
+    return () => clearInterval(interval)
+  }, [])
 
   // Add item to cart
   const addToCart = useCallback((item: BuildableItem) => {
@@ -554,6 +568,24 @@ export function BuildYourOwn({
               <span className="text-xs font-medium text-foreground">Your Build</span>
               <span className="text-[10px] text-foreground/40 ml-auto">{cart.length} items</span>
             </div>
+
+            {/* Add this JSX in the cart section (below the header) */}
+            {activeViewers > 0 && (
+              <div className="mb-3 pb-2 border-b border-amber-500/20">
+                <div className="flex items-center justify-center gap-1.5 text-[9px]">
+                  <div className="flex -space-x-1">
+                    {[...Array(Math.min(3, activeViewers))].map((_, i) => (
+                      <div key={i} className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
+                        <span className="text-[6px]">👤</span>
+                      </div>
+                    ))}
+                  </div>
+                  <span className="text-amber-500">
+                    {activeViewers} {activeViewers === 1 ? 'person is' : 'people are'} viewing this page
+                  </span>
+                </div>
+              </div>
+            )}
 
             {cart.length === 0 ? (
               <div className="text-center py-8">

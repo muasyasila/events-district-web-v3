@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Calendar, ArrowLeft, AlertTriangle, Package, Eye, Download, Phone, MessageCircle, Mail, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { ExpirationTimer } from '@/components/ui/ExpirationTimer'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -216,22 +217,22 @@ export default function ViewBuildQuotePage() {
       
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-          <Link href="/quote/wedding" className="text-xs text-foreground/40 hover:text-foreground flex items-center gap-1">
-            <ArrowLeft size={12} /> Back to Quote Builder
-          </Link>
-          <div className="flex items-center gap-4">
-            {expiresAt && (
-              <div className="flex items-center gap-2 text-[10px] text-foreground/40">
-                <Calendar size={10} />
-                Expires: {new Date(expiresAt).toLocaleDateString()}
-              </div>
-            )}
-            <div className="flex items-center gap-2 text-[10px] text-foreground/40">
-              <Eye size={10} />
-              Quote ID: {quote.token?.slice(-8) || 'N/A'}
-            </div>
-          </div>
-        </div>
+  <Link href="/quote/wedding" className="text-xs text-foreground/40 hover:text-foreground flex items-center gap-1">
+    <ArrowLeft size={12} /> Back to Quote Builder
+  </Link>
+  <div className="flex items-center gap-4">
+    {expiresAt && (
+      <div className="flex items-center gap-2 text-[10px] text-foreground/40">
+        <Calendar size={10} />
+        Expires: {new Date(expiresAt).toLocaleDateString()}
+      </div>
+    )}
+{expiresAt && <ExpirationTimer expiresAt={expiresAt} className="text-[10px]" />}    <div className="flex items-center gap-2 text-[10px] text-foreground/40">
+      <Eye size={10} />
+      Quote ID: {quote.token?.slice(-8) || 'N/A'}
+    </div>
+  </div>
+</div>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}

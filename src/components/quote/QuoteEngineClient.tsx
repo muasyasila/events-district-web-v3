@@ -14,6 +14,9 @@ import { ItemWithImage } from '@/components/quote/ItemWithImage'
 import { BuildYourOwn } from '@/components/quote/BuildYourOwn'
 import { BuildableItem, ServiceCategory } from '@/types/quote'
 import { supabase } from '@/lib/supabase'
+import { UrgencyBar } from '@/components/ui/UrgencyBar'
+import { ScarcityBadge } from '@/components/ui/ScarcityBadge'
+
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -580,8 +583,10 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
         </div>
       </div>
 
+      <UrgencyBar />
+
       {/* CONFIGURATOR CONTROLS */}
-      <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-10">
+      <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-10 pt-6">
         <div className="rounded-2xl border p-6 md:p-8" style={{ borderColor: gold.border, background: gold.glow }}>
           <div className="grid md:grid-cols-2 gap-8 md:gap-12">
             <div>
@@ -682,9 +687,11 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
                             {isLuxury && <Crown size={18} style={{ color: cfg.text, opacity: 0.7 }} />}
                             {tier === 'signature' && <Star size={16} style={{ color: cfg.text, opacity: 0.7 }} />}
                           </div>
+                          
                           <div className="mb-3">
                             <div className="flex items-baseline gap-1" style={{ color: cfg.text }}><span className="text-xs opacity-60">KES</span><span className="text-4xl font-light tabular-nums"><AnimatedPrice value={total} /></span></div>
                             <p className="text-[10px] mt-1" style={{ color: cfg.sub }}>for {pax} guests · {setup} setup</p>
+                          <ScarcityBadge tier={tier} />
                           </div>
                           <p className="text-xs leading-relaxed" style={{ color: cfg.sub }}>{cfg.tagline}</p>
                         </div>
