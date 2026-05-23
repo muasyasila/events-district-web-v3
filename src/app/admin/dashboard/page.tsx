@@ -13,11 +13,11 @@ import {
 import Link from 'next/link'
 
 const gold = {
-  light: '#D4AF37',
-  metallic: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%)',
-  shadow: 'rgba(212, 175, 55, 0.20)',
-  glow: 'rgba(212, 175, 55, 0.07)',
-  border: 'rgba(212, 175, 55, 0.25)',
+  light: 'var(--gold-light)',
+  metallic: 'var(--gold-metallic)',
+  shadow: 'var(--gold-shadow)',
+  glow: 'var(--gold-glow)',
+  border: 'var(--gold-border)',
 }
 
 type Quote = {
@@ -69,15 +69,15 @@ export default function AdminDashboard() {
   })
 
   // Helper function to get service name and badge
-  const getServiceInfo = (serviceId: number) => {
-    const services: Record<number, { name: string; emoji: string; color: string; bg: string }> = {
-      1: { name: 'Wedding', emoji: '💒', color: '#D4AF37', bg: 'rgba(212,175,55,0.15)' },
-      2: { name: 'Birthday', emoji: '🎂', color: '#3B82F6', bg: 'rgba(59,130,246,0.15)' },
-      3: { name: 'Graduation', emoji: '🎓', color: '#8B5CF6', bg: 'rgba(139,92,246,0.15)' },
-      4: { name: 'Picnic', emoji: '🧺', color: '#10B981', bg: 'rgba(16,185,129,0.15)' },
-    }
-    return services[serviceId] || { name: 'Unknown', emoji: '❓', color: '#666', bg: 'rgba(102,102,102,0.15)' }
+const getServiceInfo = (serviceId: number) => {
+  const services: Record<number, { name: string; emoji: string; color: string; bg: string }> = {
+    1: { name: 'Wedding', emoji: '💒', color: 'var(--gold-light)', bg: 'rgba(212,175,55,0.15)' },
+    2: { name: 'Birthday', emoji: '🎂', color: '#3B82F6', bg: 'rgba(59,130,246,0.15)' },
+    3: { name: 'Graduation', emoji: '🎓', color: '#8B5CF6', bg: 'rgba(139,92,246,0.15)' },
+    4: { name: 'Picnic', emoji: '🧺', color: '#10B981', bg: 'rgba(16,185,129,0.15)' },
   }
+  return services[serviceId] || { name: 'Unknown', emoji: '❓', color: '#666', bg: 'rgba(102,102,102,0.15)' }
+}
 
   useEffect(() => {
     // Check if admin is logged in

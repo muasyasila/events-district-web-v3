@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 
+
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
   light:    'var(--gold-light)',
@@ -287,11 +288,11 @@ const TIER_CONFIG = {
   },
   luxury: {
     label: 'Luxury',
-    bg: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%)',
-    border: 'rgba(212, 175, 55, 0.55)',
+    bg: 'var(--gold-metallic)',
+    border: 'var(--gold-border)',
     text: '#1a1400',
     subText: 'rgba(26,20,0,0.6)',
-    glow: 'rgba(212,175,55,0.25)',
+    glow: 'var(--gold-glow)',
     badge: 'The full experience',
   },
 } as const

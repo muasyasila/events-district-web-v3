@@ -13,12 +13,13 @@ import { BuildableItem, ServiceCategory } from '@/types/quote'
 import { supabase } from '@/lib/supabase'
 import { Gift } from 'lucide-react'
 
+// ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
-  light: '#D4AF37',
-  metallic: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%)',
-  shadow: 'rgba(212, 175, 55, 0.20)',
-  glow: 'rgba(212, 175, 55, 0.07)',
-  border: 'rgba(212, 175, 55, 0.25)',
+  light: 'var(--gold-light)',
+  metallic: 'var(--gold-metallic)',
+  shadow: 'var(--gold-shadow)',
+  glow: 'var(--gold-glow)',
+  border: 'var(--gold-border)',
 }
 
 const iconMap: Record<string, any> = {

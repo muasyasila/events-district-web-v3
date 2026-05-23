@@ -8,9 +8,9 @@ import { Calendar, ArrowLeft, AlertTriangle, Package, Eye, Download, Phone, Mess
 import { supabase } from '@/lib/supabase'
 
 const gold = {
-  light: '#D4AF37',
-  metallic: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%)',
-  border: 'rgba(212, 175, 55, 0.25)',
+  light: 'var(--gold-light)',
+  metallic: 'var(--gold-metallic)',
+  border: 'var(--gold-border)',
 }
 
 // Default images by category

@@ -43,3 +43,6 @@ export function GoldLink({ children, href, className = '' }: { children: React.R
     </a>
   )
 }
+
+// Re-export for convenience
+export { GoldRule as default }

@@ -15,13 +15,13 @@ import { BuildYourOwn } from '@/components/quote/BuildYourOwn'
 import { BuildableItem, ServiceCategory } from '@/types/quote'
 import { supabase } from '@/lib/supabase'
 
-// ─── Gold palette ─────────────────────────────────────────────────────────────
+// ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
-  light:    '#D4AF37',
-  metallic: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%)',
-  shadow:   'rgba(212, 175, 55, 0.20)',
-  glow:     'rgba(212, 175, 55, 0.07)',
-  border:   'rgba(212, 175, 55, 0.25)',
+  light:    'var(--gold-light)',
+  metallic: 'var(--gold-metallic)',
+  shadow:   'var(--gold-shadow)',
+  glow:     'var(--gold-glow)',
+  border:   'var(--gold-border)',
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -68,11 +68,11 @@ const TIER_CONFIG = {
     label: 'Luxury',
     badge: 'The full experience',
     tagline: 'The event people talk about for years.',
-    bg: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 40%, #D4AF37 80%, #B8960C 100%)',
-    border: 'rgba(212, 175, 55, 0.60)',
+    bg: 'var(--gold-metallic)',
+    border: 'var(--gold-border)',
     text: '#1a1400',
     sub: 'rgba(26,20,0,0.60)',
-    glow: 'rgba(212,175,55,0.28)',
+    glow: 'var(--gold-glow)',
     includes: ['Everything in Signature', 'Custom lighting design', 'Champagne wall', 'Photo booth setup', 'Day-of coordinator', 'Full venue transformation'],
   },
 } as const
@@ -476,7 +476,7 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
     const colors = {
       essential: { bg: 'linear-gradient(135deg, #4B5563 0%, #9CA3AF 100%)', border: '#9CA3AF', text: '#F9FAFB' },
       signature: { bg: 'linear-gradient(135deg, #1E3A5F 0%, #2563EB 100%)', border: '#3B82F6', text: '#DBEAFE' },
-      luxury: { bg: gold.metallic, border: gold.light, text: '#1a1400' }
+      luxury: { bg: 'var(--gold-metallic)', border: 'var(--gold-light)', text: '#1a1400' }
     }
     const color = colors[tier]
     return {

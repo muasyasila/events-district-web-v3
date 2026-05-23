@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from 'next-themes'
-import Navigation from '@/components/Navigation'
-import LuxuryFooter from '@/components/Footer'
+import Navigation from '@/components/layout/Navigation'
+import LuxuryFooter from '@/components/layout/Footer'
 
 const inter = Inter({ subsets: ['latin'] })
 

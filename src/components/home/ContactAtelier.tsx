@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { ArrowRight, MapPin, Mail, Calendar, Phone, ChevronDown, Check, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 
+
 // Gold colors now use CSS variables - NO hardcoded values
 
 const EVENT_TYPES = [

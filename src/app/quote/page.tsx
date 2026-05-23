@@ -1,4 +1,4 @@
-import { ServicesCodex } from '@/components/ServicesCodex'
+import { ServicesCodex } from '@/components/quote/ServicesCodex'
 
 export default function QuoteLandingPage() {
   return (

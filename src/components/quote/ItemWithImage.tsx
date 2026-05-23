@@ -71,7 +71,7 @@ export function ItemWithImage({ name, quantity, price, category = 'decor', image
         </div>
         
         <div className="text-right">
-          <span className="text-sm font-medium" style={{ color: '#D4AF37' }}>
+          <span className="text-sm font-medium" style={{ color: 'var(--gold-light)' }}>
             KES {price.toLocaleString()}
           </span>
         </div>
@@ -109,7 +109,7 @@ export function ItemWithImage({ name, quantity, price, category = 'decor', image
                 <p className="text-foreground/60 text-sm mb-2">
                   Quantity: {quantity}
                 </p>
-                <p className="text-lg font-medium" style={{ color: '#D4AF37' }}>
+                <p className="text-lg font-medium" style={{ color: 'var(--gold-light)' }}>
                   Total: KES {price.toLocaleString()}
                 </p>
                 <button

@@ -7,10 +7,10 @@ import { motion } from 'framer-motion'
 import { Lock, Mail, ArrowRight } from 'lucide-react'
 
 const gold = {
-  light: '#D4AF37',
-  metallic: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%)',
-  shadow: 'rgba(212, 175, 55, 0.20)',
-  border: 'rgba(212, 175, 55, 0.25)',
+  light: 'var(--gold-light)',
+  metallic: 'var(--gold-metallic)',
+  shadow: 'var(--gold-shadow)',
+  border: 'var(--gold-border)',
 }
 
 export default function AdminLoginPage() {
@@ -49,8 +49,7 @@ export default function AdminLoginPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="w-full max-w-md p-8 rounded-2xl border"
-        style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.03)' }}
-      >
+style={{ borderColor: gold.border, background: 'var(--gold-glow)' }}      >
         <div className="text-center mb-8">
           <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: gold.metallic }}>
             <Lock size={24} className="text-black" />

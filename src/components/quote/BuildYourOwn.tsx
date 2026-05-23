@@ -10,13 +10,13 @@ import {
 import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
 
-// ─── Gold palette ─────────────────────────────────────────────────────────────
+// ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
-  light: '#D4AF37',
-  metallic: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%)',
-  shadow: 'rgba(212, 175, 55, 0.20)',
-  glow: 'rgba(212, 175, 55, 0.07)',
-  border: 'rgba(212, 175, 55, 0.25)',
+  light: 'var(--gold-light)',
+  metallic: 'var(--gold-metallic)',
+  shadow: 'var(--gold-shadow)',
+  glow: 'var(--gold-glow)',
+  border: 'var(--gold-border)',
 }
 
 // ─── Default Wedding Items (fallback) ─────────────────────────────────────────
@@ -38,11 +38,11 @@ const DEFAULT_WEDDING_CATEGORIES = [
   { id: 'florals', name: 'Florals', icon: Flower2 },
 ]
 
-// ─── Tier source badges ──────────────────────────────────────────────────────
+// ─── Tier source badges - NOW USES CSS VARIABLES ──────────────────────────────
 const TIER_CONFIG_BY_SOURCE = {
   essential: { label: 'Essential', color: '#9CA3AF', bg: 'rgba(156,163,175,0.15)', icon: null },
   signature: { label: 'Signature', color: '#3B82F6', bg: 'rgba(59,130,246,0.15)', icon: null },
-  luxury: { label: 'Luxury', color: '#D4AF37', bg: 'rgba(212,175,55,0.15)', icon: Crown },
+  luxury: { label: 'Luxury', color: 'var(--gold-light)', bg: 'var(--gold-glow)', icon: Crown },
   standalone: { label: 'Add-on', color: '#8B5CF6', bg: 'rgba(139,92,246,0.15)', icon: Sparkles },
 }
 
