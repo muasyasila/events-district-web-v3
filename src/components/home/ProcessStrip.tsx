@@ -68,7 +68,7 @@ export default function ProcessStrip() {
         >
           <SectionLabel>How it works</SectionLabel>
           <h2 className="text-2xl md:text-3xl font-light text-foreground">
-            From first call to first dance —{' '}
+            From first call to first dance -{' '}
             <span className="italic" style={{ color: 'var(--gold-light)' }}>four steps.</span>
           </h2>
         </motion.div>

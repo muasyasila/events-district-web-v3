@@ -31,7 +31,7 @@ const EVENT_TYPES = [
     tag: '01',
     category: 'Romance',
     title: 'Weddings & Ceremonies',
-    description: 'Where two souls become one story. We design the backdrop to your most important chapter — from ceremony arches to reception tablescapes that leave guests speechless.',
+    description: 'Where two souls become one story. We design the backdrop to your most important chapter - from ceremony arches to reception tablescapes that leave guests speechless.',
     img: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&h=600&fit=crop',
     tags: ['Ceremony Arches', 'Aisle Styling', 'Reception Décor'],
     href: '/quote',
@@ -91,7 +91,7 @@ export default function EventShowcase() {
               <br />We give it form.
             </h2>
             <p className="text-foreground/55 text-base md:text-lg leading-relaxed max-w-md">
-              From intimate proposals to 1,000-guest galas — we curate spaces that feel
+              From intimate proposals to 1,000-guest galas - we curate spaces that feel
               inevitable. Like they could only ever have existed exactly this way.
             </p>
           </div>

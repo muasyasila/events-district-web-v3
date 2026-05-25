@@ -137,7 +137,7 @@ export function ContactAtelier() {
               </span>
             </h2>
             <p className="text-sm text-foreground/50 leading-relaxed max-w-sm">
-              From the heart of Nairobi to the most exclusive destinations — we translate
+              From the heart of Nairobi to the most exclusive destinations - we translate
               your vision into an experience your guests never forget.
             </p>
           </div>
@@ -247,7 +247,7 @@ export function ContactAtelier() {
                       <StepDots step={1} />
                       <h3 className="text-xl font-light text-foreground mb-1">Tell us about your event</h3>
                       <p className="text-sm text-foreground/45 mb-8 leading-relaxed">
-                        Just two quick details — we'll handle the rest.
+                        Just two quick details, we'll handle the rest.
                       </p>
 
                       <div className="mb-7">

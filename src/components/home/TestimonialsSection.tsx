@@ -16,7 +16,7 @@ const TESTIMONIALS = [
     event: 'Garden Wedding · Nairobi',
     avatar: 'https://randomuser.me/api/portraits/women/44.jpg',
     rating: 5,
-    quote: "Events District didn't just decorate our venue — they translated our entire love story into a physical space. Every single guest spent the evening asking who designed it.",
+    quote: "Events District didn't just decorate our venue, they translated our entire love story into a physical space. Every single guest spent the evening asking who designed it.",
     keyWord: 'Love story made physical',
     category: 'Wedding',
   },
