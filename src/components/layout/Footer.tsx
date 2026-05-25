@@ -118,7 +118,7 @@ export default function LuxuryFooter() {
 
             <p className="text-sm text-foreground/50 font-light leading-relaxed">
               Creating extraordinary moments through exceptional design. 
-              We transform your vision into unforgettable experiences — 
+              We transform your vision into unforgettable experiences, 
               across Kenya and beyond.
             </p>
 

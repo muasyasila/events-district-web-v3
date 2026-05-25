@@ -36,7 +36,7 @@ export default function BrandStatement() {
           
           <div className="max-w-4xl">
             <h2 className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.1] text-foreground mb-6">
-              We don't just decorate spaces —{' '}
+              We don't just decorate spaces -{' '}
               <span
                 className="italic bg-clip-text text-transparent"
                 style={{ backgroundImage: 'var(--gold-metallic)', WebkitBackgroundClip: 'text' }}
@@ -46,7 +46,7 @@ export default function BrandStatement() {
             </h2>
             
             <p className="text-base md:text-lg text-foreground/55 leading-relaxed max-w-2xl mb-8">
-              Every event tells a story. Our role is to make that story unforgettable — 
+              Every event tells a story. Our role is to make that story unforgettable - 
               through intentional design, impeccable execution, and a commitment to 
               excellence that never wavers.
             </p>
