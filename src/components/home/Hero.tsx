@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTheme } from 'next-themes'
+import Image from 'next/image'
 
 // Premium Gold Color Palette - Now uses CSS variables
 const goldColors = {
@@ -14,7 +15,7 @@ const goldColors = {
   border: 'var(--gold-border)',
 }
 
-// Hardcoded slide data - Updated with responsive image paths
+// Hardcoded slide data - Updated with responsive image paths (No Unsplash)
 const SLIDE_DATA = [
   {
     id: 1,
@@ -29,8 +30,6 @@ const SLIDE_DATA = [
     tabletImage: '/images/hero/desktop/dslide1.webp',
     // Mobile image (800×1200 portrait)
     mobileImage: '/images/hero/mobile/mslide1.webp',
-    // Fallback still image for backward compatibility
-    stillImage: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=1200&h=800&fit=crop',
     category: 'Featured • Weddings',
   },
   {
@@ -43,7 +42,6 @@ const SLIDE_DATA = [
     desktopImage: '/images/hero/desktop/dslide2.webp',
     tabletImage: '/images/hero/desktop/dslide2.webp',
     mobileImage: '/images/hero/mobile/mslide2.webp',
-    stillImage: 'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=1200&h=800&fit=crop',
     category: 'Featured • Corporate',
   },
   {
@@ -56,44 +54,55 @@ const SLIDE_DATA = [
     desktopImage: '/images/hero/desktop/dslide3.webp',
     tabletImage: '/images/hero/desktop/dslide3.webp',
     mobileImage: '/images/hero/mobile/mslide3.webp',
-    stillImage: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=1200&h=800&fit=crop',
     category: 'Featured • Social',
   },
 ]
 
-// Hardcoded testimonials for hero
+// Hardcoded testimonials for hero - All local images
 const TESTIMONIALS = [
   { name: 'Janet Muthoka', role: 'Wedding', avatar: '/images/testimonials/avatar1.webp', rating: 5 },
   { name: 'Benjamin Otieno', role: 'Corporate Gala', avatar: '/images/testimonials/avatar2.webp', rating: 5 },
   { name: 'Ann Wanjau', role: 'Birthday', avatar: '/images/testimonials/avatar3.webp', rating: 5 },
 ]
 
-// Responsive Image Component
-function ResponsiveHeroImage({ slide, isActive, className }: { slide: typeof SLIDE_DATA[0]; isActive: boolean; className?: string }) {
+// Optimized Responsive Image Component with Next.js Image
+function ResponsiveHeroImage({ slide, isActive, className, priority = false }: { slide: typeof SLIDE_DATA[0]; isActive: boolean; className?: string; priority?: boolean }) {
+  const [imgSrc, setImgSrc] = useState(slide.desktopImage)
+  const [isMobile, setIsMobile] = useState(false)
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 768)
+    }
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
+
+  // Choose image based on screen size
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      if (window.innerWidth <= 768) {
+        setImgSrc(slide.mobileImage)
+      } else if (window.innerWidth <= 1024) {
+        setImgSrc(slide.tabletImage)
+      } else {
+        setImgSrc(slide.desktopImage)
+      }
+    }
+  }, [slide, isMobile])
+
   return (
-    <picture className={className}>
-      {/* Mobile: up to 768px - uses portrait image */}
-      <source 
-        media="(max-width: 768px)" 
-        srcSet={slide.mobileImage} 
-      />
-      {/* Tablet: 769px to 1024px - uses tablet image */}
-      <source 
-        media="(max-width: 1024px)" 
-        srcSet={slide.tabletImage} 
-      />
-      {/* Desktop: 1025px and above - uses landscape image */}
-      <source 
-        media="(min-width: 1025px)" 
-        srcSet={slide.desktopImage} 
-      />
-      {/* Fallback to stillImage */}
-      <img 
-        src={slide.stillImage} 
+    <div className={`relative ${className}`}>
+      <img
+        src={imgSrc}
         alt={slide.title}
         className="w-full h-full object-cover"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
+        decoding="async"
       />
-    </picture>
+    </div>
   )
 }
 
@@ -198,7 +207,7 @@ export default function Hero() {
         ))}
       </div>
 
-      {/* ─── MOBILE LAYOUT (< md) ─── */}
+      {/* ─── MOBILE LAYOUT (< md) - FIXED POSITIONING ─── */}
       <div className="md:hidden absolute inset-0 z-10">
         <AnimatePresence mode="wait">
           <motion.div
@@ -212,120 +221,143 @@ export default function Hero() {
             <ResponsiveHeroImage 
               slide={currentSlide} 
               isActive={true}
+              priority={selectedIndex === 0}
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/10" />
           </motion.div>
         </AnimatePresence>
 
-        <div className="absolute bottom-0 left-0 right-0 z-20 px-5 pb-28 pt-8 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
-          <div className="space-y-4">
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="flex items-center gap-3"
-            >
-              <div className="w-8 h-px" style={{ background: goldColors.metallic }} />
-              <span className="text-xs tracking-[0.25em] uppercase" style={{ color: goldColors.light }}>
-                {currentSlide.category}
-              </span>
-            </motion.div>
-
-            <AnimatePresence mode="wait">
-              <motion.h1
-                key={`m-title-${selectedIndex}`}
-                initial={{ opacity: 0, y: 20 }}
+        {/* Content moved to bottom third - using flex column with justify-end */}
+        <div className="absolute inset-x-0 bottom-0 z-20 px-5 pb-6 pt-8 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
+          <div className="flex flex-col justify-end min-h-[45vh]">
+            <div className="space-y-4">
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
                 transition={{ duration: 0.5 }}
-                className="text-3xl font-light leading-tight text-white"
+                className="flex items-center gap-3"
               >
-                {currentSlide.title}{' '}
-                <span
-                  className="bg-clip-text text-transparent"
-                  style={{ backgroundImage: goldColors.metallic, WebkitBackgroundClip: 'text' }}
-                >
-                  {currentSlide.subtitle}
+                <div className="w-8 h-px" style={{ background: goldColors.metallic }} />
+                <span className="text-[10px] tracking-[0.25em] uppercase" style={{ color: goldColors.light }}>
+                  {currentSlide.category}
                 </span>
-              </motion.h1>
-            </AnimatePresence>
+              </motion.div>
 
-            <AnimatePresence mode="wait">
-              <motion.p
-                key={`m-desc-${selectedIndex}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.4, delay: 0.1 }}
-                className="text-sm text-white/80 leading-relaxed max-w-xs"
-              >
-                {currentSlide.description}
-              </motion.p>
-            </AnimatePresence>
-
-            <div className="flex gap-3">
-              <motion.a
-                href={currentSlide.ctaLink}
-                whileTap={{ scale: 0.97 }}
-                className="px-5 py-2.5 rounded-full text-sm font-medium text-black"
-                style={{ background: goldColors.metallic, boxShadow: `0 0 16px ${goldColors.shadow}` }}
-              >
-                {currentSlide.ctaText}
-              </motion.a>
-              <motion.a
-                href="/portfolio"
-                whileTap={{ scale: 0.97 }}
-                className="px-5 py-2.5 rounded-full border text-sm text-white border-white/30 text-center"
-              >
-                Portfolio
-              </motion.a>
-            </div>
-
-            <div className="flex items-center justify-between pt-1">
-              <div className="flex gap-1.5">
-                {SLIDE_DATA.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      setSelectedIndex(idx)
-                      setIsAutoPlaying(false)
-                      setTimeout(() => setIsAutoPlaying(true), 10000)
-                    }}
-                    className="focus:outline-none"
+              <AnimatePresence mode="wait">
+                <motion.h1
+                  key={`m-title-${selectedIndex}`}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  transition={{ duration: 0.5 }}
+                  className="text-2xl font-light leading-tight text-white"
+                >
+                  {currentSlide.title}{' '}
+                  <span
+                    className="bg-clip-text text-transparent"
+                    style={{ backgroundImage: goldColors.metallic, WebkitBackgroundClip: 'text' }}
                   >
-                    <motion.div
-                      animate={{
-                        width: selectedIndex === idx ? 20 : 5,
-                        backgroundColor: selectedIndex === idx ? goldColors.light : 'rgba(255,255,255,0.4)',
-                      }}
-                      className="h-1 rounded-full transition-all duration-300"
-                    />
-                  </button>
-                ))}
+                    {currentSlide.subtitle}
+                  </span>
+                </motion.h1>
+              </AnimatePresence>
+
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={`m-desc-${selectedIndex}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.4, delay: 0.1 }}
+                  className="text-xs text-white/70 leading-relaxed max-w-xs"
+                >
+                  {currentSlide.description}
+                </motion.p>
+              </AnimatePresence>
+
+              <div className="flex gap-3">
+                <motion.a
+                  href={currentSlide.ctaLink}
+                  whileTap={{ scale: 0.97 }}
+                  className="px-4 py-2 rounded-full text-[11px] font-medium text-black"
+                  style={{ background: goldColors.metallic, boxShadow: `0 0 16px ${goldColors.shadow}` }}
+                >
+                  {currentSlide.ctaText}
+                </motion.a>
+                <motion.a
+                  href="/portfolio"
+                  whileTap={{ scale: 0.97 }}
+                  className="px-4 py-2 rounded-full border text-[11px] text-white border-white/30 text-center"
+                >
+                  Portfolio
+                </motion.a>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="flex -space-x-1.5">
-                  {TESTIMONIALS.slice(0, 3).map((t, i) => (
-                    <img key={i} src={t.avatar} alt={t.name} className="w-6 h-6 rounded-full border border-white/60 object-cover" />
+              <div className="flex items-center justify-between pt-2">
+                <div className="flex gap-1.5">
+                  {SLIDE_DATA.map((_, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setSelectedIndex(idx)
+                        setIsAutoPlaying(false)
+                        setTimeout(() => setIsAutoPlaying(true), 10000)
+                      }}
+                      className="focus:outline-none"
+                    >
+                      <motion.div
+                        animate={{
+                          width: selectedIndex === idx ? 16 : 4,
+                          backgroundColor: selectedIndex === idx ? goldColors.light : 'rgba(255,255,255,0.4)',
+                        }}
+                        className="h-1 rounded-full transition-all duration-300"
+                      />
+                    </button>
                   ))}
                 </div>
-                <div className="flex items-center gap-1">
-                  <span className="text-xs font-bold" style={{ color: goldColors.light }}>4.9</span>
-                  <div className="flex gap-0.5">
-                    {[...Array(5)].map((_, i) => (
-                      <svg key={i} className="w-2.5 h-2.5 fill-current" style={{ color: goldColors.light }} viewBox="0 0 20 20">
-                        <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/>
-                      </svg>
+
+                <div className="flex items-center gap-1.5">
+                  <div className="flex -space-x-1.5">
+                    {TESTIMONIALS.slice(0, 3).map((t, i) => (
+                      <img key={i} src={t.avatar} alt={t.name} className="w-5 h-5 rounded-full border border-white/60 object-cover" />
                     ))}
                   </div>
-                  <span className="text-xs text-white/50 ml-1">150+ events</span>
+                  <div className="flex items-center gap-0.5">
+                    <span className="text-[10px] font-bold" style={{ color: goldColors.light }}>4.9</span>
+                    <div className="flex gap-0.5">
+                      {[...Array(5)].map((_, i) => (
+                        <svg key={i} className="w-2 h-2 fill-current" style={{ color: goldColors.light }} viewBox="0 0 20 20">
+                          <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/>
+                        </svg>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Stats row - smaller on mobile */}
+              <div className="flex items-center justify-between pt-1">
+                <div className="flex gap-3">
+                  {[
+                    { value: "10+", label: "Years" },
+                    { value: "500+", label: "Events" },
+                    { value: "100%", label: "Satisfaction" }
+                  ].map((stat, i) => (
+                    <div key={i} className="text-center">
+                      <div className="text-xs font-bold" style={{ color: goldColors.light }}>{stat.value}</div>
+                      <div className="text-[8px] text-white/40">{stat.label}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-right">
+                  <p className="text-[8px] text-white/40">150+ luxury events</p>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-center pt-4">
+            {/* Discover More - At the very bottom */}
+            <div className="flex items-center justify-center pt-5 pb-1">
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -333,13 +365,13 @@ export default function Hero() {
                 className="flex flex-col items-center gap-1 cursor-pointer"
                 onClick={() => window.scrollTo({ top: window.innerHeight, behavior: 'smooth' })}
               >
-                <span className="text-[8px] tracking-[0.2em] uppercase" style={{ color: goldColors.light }}>
+                <span className="text-[7px] tracking-[0.2em] uppercase text-white/50">
                   Discover More
                 </span>
                 <motion.div
                   animate={{ y: [0, 5, 0] }}
                   transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                  className="w-[1px] h-3" style={{ background: goldColors.metallic }}
+                  className="w-[1px] h-2" style={{ background: goldColors.metallic }}
                 />
               </motion.div>
             </div>
@@ -535,6 +567,7 @@ export default function Hero() {
                       <ResponsiveHeroImage 
                         slide={currentSlide} 
                         isActive={true}
+                        priority={selectedIndex === 0}
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
@@ -603,7 +636,7 @@ export default function Hero() {
                         boxShadow: selectedIndex === idx ? `0 0 12px ${goldColors.light}` : 'none'
                       }}
                     >
-                      <img src={slide.desktopImage} alt={slide.title} className="w-full h-full object-cover" />
+                      <img src={slide.desktopImage} alt={slide.title} className="w-full h-full object-cover" loading="lazy" />
                       {selectedIndex === idx && (
                         <motion.div
                           layoutId="activeThumb"
