@@ -1,15 +1,510 @@
-import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import type { Metadata, Viewport } from 'next'
+import { Inter, Playfair_Display } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from 'next-themes'
 import Navigation from '@/components/layout/Navigation'
 import LuxuryFooter from '@/components/layout/Footer'
+import { Analytics } from '@vercel/analytics/react'
+import { SpeedInsights } from '@vercel/speed-insights/next'
+import Script from 'next/script'
 
-const inter = Inter({ subsets: ['latin'] })
+// Optimize fonts for performance and SEO
+const inter = Inter({ 
+  subsets: ['latin'],
+  display: 'swap',
+  preload: true,
+  variable: '--font-inter',
+})
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-playfair',
+  preload: true,
+})
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
+  ],
+}
 
 export const metadata: Metadata = {
-  title: 'Events District',
-  description: 'Luxury event design and decoration',
+  metadataBase: new URL('https://eventsdistrict.com'),
+  title: {
+    default: 'Events District | Premier Luxury Event Design & Décor Studio - Nairobi, Kenya',
+    template: '%s | Events District | Luxury Event Design'
+  },
+  description: 'Kenya\'s award-winning event design studio. From breathtaking weddings to corporate galas, birthday celebrations to luxury picnics — we create extraordinary experiences through exceptional design. Free quote available.',
+  
+  // Comprehensive keywords for maximum SEO reach
+  keywords: [
+    // Primary keywords
+    'event decor',
+    'wedding decor',
+    'event design',
+    'luxury events',
+    
+    // Service-specific
+    'wedding decor Kenya',
+    'wedding planner Nairobi',
+    'birthday decor Nairobi',
+    'graduation decor Kenya',
+    'corporate event planners',
+    'luxury picnic setup',
+    'party decorators',
+    'event stylist Kenya',
+    'wedding decorations',
+    'party decorations Nairobi',
+    
+    // Location-based (Geo SEO)
+    'Nairobi events',
+    'Kenya events',
+    'event decorators Nairobi',
+    'wedding planner Kenya',
+    'event management Nairobi',
+    'event design studio Nairobi',
+    'luxury event planners Kenya',
+    'corporate event decorators Nairobi',
+    'wedding decorators Karen Nairobi',
+    'event planners Westlands',
+    'event decor Lavington',
+    'wedding planner Mombasa',
+    'event decor Kisumu',
+    
+    // Long-tail keywords
+    'best event decorators in Nairobi',
+    'affordable wedding decor Kenya',
+    'luxury event design services',
+    'professional event stylists near me',
+    'event decoration companies in Kenya',
+    'wedding decoration packages Nairobi',
+    'corporate event styling Kenya',
+    'birthday party decorators Nairobi',
+  ].join(', '),
+  
+  authors: [{ name: 'Events District', url: 'https://eventsdistrict.com/about' }],
+  creator: 'Events District',
+  publisher: 'Events District',
+  generator: 'Next.js',
+  
+  robots: {
+    index: true,
+    follow: true,
+    nocache: false,
+    googleBot: {
+      index: true,
+      follow: true,
+      noimageindex: false,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  
+  // Canonical and language alternatives
+  alternates: {
+    canonical: 'https://eventsdistrict.com',
+    languages: {
+      'en': 'https://eventsdistrict.com',
+      'en-US': 'https://eventsdistrict.com',
+      'en-KE': 'https://eventsdistrict.com/ke',
+      'sw': 'https://eventsdistrict.com/sw',
+    },
+  },
+  
+  // Open Graph for social media (Facebook, LinkedIn, etc.)
+  openGraph: {
+    title: 'Events District | Kenya\'s Premier Luxury Event Design Studio',
+    description: 'Transform your vision into reality with Kenya\'s most trusted event designers. From intimate gatherings to grand celebrations, we create unforgettable experiences.',
+    url: 'https://eventsdistrict.com',
+    siteName: 'Events District',
+    images: [
+      {
+        url: '/og-image.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Events District - Luxury Event Design Studio Nairobi',
+        type: 'image/jpeg',
+      },
+      {
+        url: '/og-image-square.jpg',
+        width: 600,
+        height: 600,
+        alt: 'Events District Logo',
+        type: 'image/jpeg',
+      },
+    ],
+    locale: 'en_KE',
+    type: 'website',
+    emails: ['hello@eventsdistrict.com'],
+    phoneNumbers: ['+254768842000', '+254722967379', '+254707057070'],
+    countryName: 'Kenya',
+    // Additional OG tags
+    determiner: 'the',
+    audio: [],
+    videos: [],
+  },
+  
+  // Twitter Card for optimal Twitter sharing
+  twitter: {
+    card: 'summary_large_image',
+    site: '@eventsdistrict',
+    siteId: 'eventsdistrict',
+    creator: '@eventsdistrict',
+    creatorId: 'eventsdistrict',
+    title: 'Events District | Luxury Event Design & Décor',
+    description: 'Kenya\'s premier event design studio. Get your free wedding quote today.',
+    images: {
+      url: '/twitter-image.jpg',
+      alt: 'Events District - Professional Event Design',
+    },
+  },
+  
+  // Favicons and app icons
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+      { url: '/apple-touch-icon-152x152.png', sizes: '152x152', type: 'image/png' },
+    ],
+    other: [
+      {
+        rel: 'mask-icon',
+        url: '/safari-pinned-tab.svg',
+        color: '#D4AF37',
+      },
+      {
+        rel: 'apple-touch-startup-image',
+        url: '/apple-splash.png',
+      },
+    ],
+  },
+  
+  manifest: '/site.webmanifest',
+  
+  // Verification for search consoles
+  verification: {
+    google: 'your-google-verification-code', // Replace after Google Search Console setup
+    yandex: 'your-yandex-verification-code', // Optional: For Yandex search
+    other: {
+      'msvalidate.01': 'your-bing-verification-code', // Bing Webmaster Tools
+      'facebook-domain-verification': 'your-facebook-verification-code', // Facebook Business
+      'p:domain_verify': 'your-pinterest-verification-code', // Pinterest
+    },
+  },
+  
+  // Categorization for better search understanding
+  category: 'event-design',
+  classification: 'Event Design & Décor Services | Wedding Planning | Corporate Events',
+  
+  // Additional metadata
+  applicationName: 'Events District',
+  referrer: 'origin-when-cross-origin',
+  formatDetection: {
+    email: true,
+    address: true,
+    telephone: true,
+  },
+  
+  // Bookmark and social links
+  bookmarks: ['https://eventsdistrict.com'],
+  
+  // Apple specific
+  appleWebApp: {
+    title: 'Events District',
+    statusBarStyle: 'black-translucent',
+    capable: true,
+  },
+  
+  // Geo-targeting (Critical for local SEO)
+  other: {
+    // Geo positioning for local search
+    'geo.region': 'KE-30', // Nairobi county code
+    'geo.placename': 'Nairobi',
+    'geo.position': '-1.286389;36.817223',
+    'ICBM': '-1.286389, 36.817223',
+    
+    // Contact information
+    'contact:email': 'hello@eventsdistrict.com',
+    'contact:phone': '+254768842000',
+    'contact:phone:wa': '+254768842000',
+    
+    // Business hours (schema.org compatible)
+    'business:hours': 'Mon-Fri 09:00-18:00, Sat 10:00-16:00',
+    
+    // Service areas
+    'area:served': 'Nairobi, Mombasa, Kisumu, Nakuru, Eldoret, Kenya',
+    
+    // Languages supported
+    'language': 'English, Swahili',
+    
+    // Currency
+    'currency': 'KES',
+    
+    // Price range indicator
+    'price:range': '$$$',
+    
+    'format-detection': 'telephone=yes',
+  },
+}
+
+// Structured Data for rich results
+const localBusinessSchema = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  "@id": "https://eventsdistrict.com/#localbusiness",
+  "name": "Events District",
+  "alternateName": "Events District Studio",
+  "description": "Kenya's premier event design studio specializing in weddings, corporate events, social celebrations, and luxury experiences.",
+  "url": "https://eventsdistrict.com",
+  "logo": "https://eventsdistrict.com/logo.png",
+  "image": "https://eventsdistrict.com/og-image.jpg",
+  "priceRange": "KES 15,000 - KES 2,000,000+",
+  "telephone": "+254768842000",
+  "email": "hello@eventsdistrict.com",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Karen Shopping Centre",
+    "addressLocality": "Nairobi",
+    "addressRegion": "Nairobi County",
+    "postalCode": "00509",
+    "addressCountry": "KE"
+  },
+  "geo": {
+    "@type": "GeoCoordinates",
+    "latitude": -1.286389,
+    "longitude": 36.817223
+  },
+  "openingHoursSpecification": [
+    {
+      "@type": "OpeningHoursSpecification",
+      "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+      "opens": "09:00",
+      "closes": "18:00"
+    },
+    {
+      "@type": "OpeningHoursSpecification",
+      "dayOfWeek": "Saturday",
+      "opens": "10:00",
+      "closes": "16:00"
+    }
+  ],
+  "sameAs": [
+    "https://instagram.com/eventsdistrict",
+    "https://facebook.com/eventsdistrict",
+    "https://twitter.com/eventsdistrict",
+    "https://linkedin.com/company/eventsdistrict",
+    "https://pinterest.com/eventsdistrict",
+    "https://tiktok.com/@eventsdistrict"
+  ],
+  "serviceArea": {
+    "@type": "Country",
+    "name": "Kenya"
+  },
+  "hasOfferCatalog": {
+    "@type": "OfferCatalog",
+    "name": "Event Design Services",
+    "itemListElement": [
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Wedding Decor",
+          "description": "Complete wedding decoration services including ceremonies and receptions",
+          "provider": {
+            "@type": "LocalBusiness",
+            "name": "Events District"
+          }
+        }
+      },
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Corporate Events",
+          "description": "Professional corporate event design and execution",
+          "provider": {
+            "@type": "LocalBusiness",
+            "name": "Events District"
+          }
+        }
+      },
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Social Celebrations",
+          "description": "Birthday, graduation, and social event decorations",
+          "provider": {
+            "@type": "LocalBusiness",
+            "name": "Events District"
+          }
+        }
+      },
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Luxury Picnics",
+          "description": "Bespoke luxury picnic setups",
+          "provider": {
+            "@type": "LocalBusiness",
+            "name": "Events District"
+          }
+        }
+      }
+    ]
+  },
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "4.9",
+    "ratingCount": "150",
+    "bestRating": "5",
+    "worstRating": "1",
+    "reviewCount": "150"
+  },
+  "potentialAction": {
+    "@type": "ReserveAction",
+    "target": {
+      "@type": "EntryPoint",
+      "urlTemplate": "https://eventsdistrict.com/contact",
+      "inLanguage": "en",
+      "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+      ]
+    }
+  }
+}
+
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://eventsdistrict.com/#organization",
+  "name": "Events District",
+  "url": "https://eventsdistrict.com",
+  "logo": {
+    "@type": "ImageObject",
+    "url": "https://eventsdistrict.com/logo.png",
+    "width": "512",
+    "height": "512"
+  },
+  "contactPoint": [
+    {
+      "@type": "ContactPoint",
+      "telephone": "+254768842000",
+      "contactType": "customer service",
+      "areaServed": "KE",
+      "availableLanguage": ["English", "Swahili"],
+      "responseTime": "within 1 hour"
+    },
+    {
+      "@type": "ContactPoint",
+      "telephone": "+254722967379",
+      "contactType": "sales",
+      "areaServed": "KE",
+      "availableLanguage": ["English", "Swahili"]
+    }
+  ],
+  "founder": {
+    "@type": "Person",
+    "name": "Events District Team"
+  },
+  "foundingDate": "2014",
+  "foundingLocation": "Nairobi, Kenya",
+  "numberOfEmployees": {
+    "@type": "QuantitativeValue",
+    "value": "15"
+  },
+  "award": [
+    "Best Event Design Studio - Kenya 2023",
+    "Luxury Wedding Planner of the Year 2023"
+  ],
+  "brand": {
+    "@type": "Brand",
+    "name": "Events District",
+    "logo": "https://eventsdistrict.com/logo.png"
+  }
+}
+
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": "https://eventsdistrict.com/#website",
+  "name": "Events District",
+  "url": "https://eventsdistrict.com",
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": {
+      "@type": "EntryPoint",
+      "urlTemplate": "https://eventsdistrict.com/services?q={search_term_string}"
+    },
+    "query-input": "required name=search_term_string"
+  },
+  "inLanguage": "en"
+}
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://eventsdistrict.com"
+    }
+  ]
+}
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What event decor services do you offer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "We offer comprehensive event design services including weddings, birthdays, graduations, corporate events, luxury picnics, galas, and private celebrations."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do you offer instant quotes?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes! We offer instant quotes for weddings, birthdays, graduations, and luxury picnics through our online quote engine."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where are you located?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "We are based in Nairobi, Kenya and serve clients across the country including Mombasa, Kisumu, Nakuru, and Eldoret."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How far in advance should I book?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "We recommend booking 3-6 months in advance for weddings and large events. For smaller events, 1-2 months is typically sufficient."
+      }
+    }
+  ]
 }
 
 export default function RootLayout({
@@ -18,8 +513,46 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${playfair.variable}`}>
+      <head>
+        {/* Preconnect to external resources for faster loading */}
+        <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="dns-prefetch" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        
+        {/* Performance hints */}
+        <link rel="preload" href="/og-image.jpg" as="image" type="image/jpeg" />
+        <link rel="preload" href="/logo.png" as="image" type="image/png" />
+        
+        {/* Security headers (can be moved to middleware for production) */}
+        <meta httpEquiv="X-Content-Type-Options" content="nosniff" />
+        <meta httpEquiv="X-Frame-Options" content="DENY" />
+        <meta httpEquiv="X-XSS-Protection" content="1; mode=block" />
+        
+        {/* Schema.org markup for rich results */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        />
+      </head>
+      <body className={`${inter.className} antialiased`}>
         <ThemeProvider 
           attribute="class" 
           defaultTheme="dark" 
@@ -33,6 +566,51 @@ export default function RootLayout({
           </main>
           <LuxuryFooter />
         </ThemeProvider>
+        
+        {/* Analytics and Performance Monitoring */}
+        <Analytics />
+        <SpeedInsights />
+        
+        {/* Google Analytics (replace with your measurement ID) */}
+        <Script
+          src={`https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX`}
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-XXXXXXXXXX');
+          `}
+        </Script>
+        
+        {/* Facebook Pixel (replace with your pixel ID) */}
+        <Script id="facebook-pixel" strategy="afterInteractive">
+          {`
+            !function(f,b,e,v,n,t,s)
+            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+            n.queue=[];t=b.createElement(e);t.async=!0;
+            t.src=v;s=b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t,s)}(window, document,'script',
+            'https://connect.facebook.net/en_US/fbevents.js');
+            fbq('init', 'YOUR-PIXEL-ID');
+            fbq('track', 'PageView');
+          `}
+        </Script>
+        
+        {/* Microsoft Clarity (optional - for heatmaps) */}
+        <Script id="microsoft-clarity" strategy="lazyOnload">
+          {`
+            (function(c,l,a,r,i,t,y){
+              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+              t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+            })(window, document, "clarity", "script", "YOUR-CLARITY-ID");
+          `}
+        </Script>
       </body>
     </html>
   )

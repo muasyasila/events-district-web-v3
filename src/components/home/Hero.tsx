@@ -14,7 +14,7 @@ const goldColors = {
   border: 'var(--gold-border)',
 }
 
-// Hardcoded slide data
+// Hardcoded slide data - Updated with responsive image paths
 const SLIDE_DATA = [
   {
     id: 1,
@@ -23,6 +23,13 @@ const SLIDE_DATA = [
     description: 'We design immersive environments that transform your vision into unforgettable experiences.',
     ctaText: 'Explore Collections',
     ctaLink: '/quote',
+    // Desktop image (1920×1080)
+    desktopImage: '/images/hero/desktop/dslide1.webp',
+    // Tablet image (1024×768)
+    tabletImage: '/images/hero/desktop/dslide1.webp',
+    // Mobile image (800×1200 portrait)
+    mobileImage: '/images/hero/mobile/mslide1.webp',
+    // Fallback still image for backward compatibility
     stillImage: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=1200&h=800&fit=crop',
     category: 'Featured • Weddings',
   },
@@ -33,6 +40,9 @@ const SLIDE_DATA = [
     description: 'From intimate gatherings to grand galas, every detail is curated with precision and artistry.',
     ctaText: 'View Portfolio',
     ctaLink: '/portfolio',
+    desktopImage: '/images/hero/desktop/dslide2.webp',
+    tabletImage: '/images/hero/desktop/dslide2.webp',
+    mobileImage: '/images/hero/mobile/mslide2.webp',
     stillImage: 'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=1200&h=800&fit=crop',
     category: 'Featured • Corporate',
   },
@@ -43,6 +53,9 @@ const SLIDE_DATA = [
     description: 'Creating spaces that feel as beautiful as they look, with a standard of excellence you can trust.',
     ctaText: 'Get Quote',
     ctaLink: '/quote',
+    desktopImage: '/images/hero/desktop/dslide3.webp',
+    tabletImage: '/images/hero/desktop/dslide3.webp',
+    mobileImage: '/images/hero/mobile/mslide3.webp',
     stillImage: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=1200&h=800&fit=crop',
     category: 'Featured • Social',
   },
@@ -50,10 +63,39 @@ const SLIDE_DATA = [
 
 // Hardcoded testimonials for hero
 const TESTIMONIALS = [
-  { name: 'Sarah & Michael', role: 'Wedding', avatar: 'https://randomuser.me/api/portraits/women/44.jpg', rating: 5 },
-  { name: 'James Waweru', role: 'Corporate Gala', avatar: 'https://randomuser.me/api/portraits/men/32.jpg', rating: 5 },
-  { name: 'Priya Patel', role: 'Birthday', avatar: 'https://randomuser.me/api/portraits/women/68.jpg', rating: 5 },
+  { name: 'Janet Muthoka', role: 'Wedding', avatar: '/images/testimonials/avatar1.webp', rating: 5 },
+  { name: 'Benjamin Otieno', role: 'Corporate Gala', avatar: '/images/testimonials/avatar2.webp', rating: 5 },
+  { name: 'Ann Wanjau', role: 'Birthday', avatar: '/images/testimonials/avatar3.webp', rating: 5 },
 ]
+
+// Responsive Image Component
+function ResponsiveHeroImage({ slide, isActive, className }: { slide: typeof SLIDE_DATA[0]; isActive: boolean; className?: string }) {
+  return (
+    <picture className={className}>
+      {/* Mobile: up to 768px - uses portrait image */}
+      <source 
+        media="(max-width: 768px)" 
+        srcSet={slide.mobileImage} 
+      />
+      {/* Tablet: 769px to 1024px - uses tablet image */}
+      <source 
+        media="(max-width: 1024px)" 
+        srcSet={slide.tabletImage} 
+      />
+      {/* Desktop: 1025px and above - uses landscape image */}
+      <source 
+        media="(min-width: 1025px)" 
+        srcSet={slide.desktopImage} 
+      />
+      {/* Fallback to stillImage */}
+      <img 
+        src={slide.stillImage} 
+        alt={slide.title}
+        className="w-full h-full object-cover"
+      />
+    </picture>
+  )
+}
 
 export default function Hero() {
   const { theme, resolvedTheme } = useTheme()
@@ -167,9 +209,9 @@ export default function Hero() {
             transition={{ duration: 0.7 }}
             className="absolute inset-0"
           >
-            <img
-              src={currentSlide.stillImage}
-              alt={currentSlide.title}
+            <ResponsiveHeroImage 
+              slide={currentSlide} 
+              isActive={true}
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/10" />
@@ -466,7 +508,7 @@ export default function Hero() {
             </motion.div>
           </div>
 
-          {/* RIGHT: Carousel */}
+          {/* RIGHT: Carousel with responsive images */}
           <div className="relative flex flex-col justify-center">
             <div className="relative">
               <motion.div
@@ -490,9 +532,9 @@ export default function Hero() {
                       transition={{ duration: 0.6 }}
                       className="absolute inset-0"
                     >
-                      <img
-                        src={currentSlide.stillImage}
-                        alt={currentSlide.title}
+                      <ResponsiveHeroImage 
+                        slide={currentSlide} 
+                        isActive={true}
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
@@ -538,7 +580,7 @@ export default function Hero() {
                 </div>
               </div>
 
-              {/* Thumbnails */}
+              {/* Thumbnails - use desktop images for thumbnails */}
               <div className="flex justify-center gap-2 mt-4">
                 {SLIDE_DATA.map((slide, idx) => (
                   <button
@@ -561,7 +603,7 @@ export default function Hero() {
                         boxShadow: selectedIndex === idx ? `0 0 12px ${goldColors.light}` : 'none'
                       }}
                     >
-                      <img src={slide.stillImage} alt={slide.title} className="w-full h-full object-cover" />
+                      <img src={slide.desktopImage} alt={slide.title} className="w-full h-full object-cover" />
                       {selectedIndex === idx && (
                         <motion.div
                           layoutId="activeThumb"

@@ -141,7 +141,9 @@ export default function LuxuryFooter() {
             <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: gold.border }}>
               {[
                 { icon: <Mail size={12} />, text: 'hello@eventsdistrict.com', href: 'mailto:hello@eventsdistrict.com' },
-                { icon: <Phone size={12} />, text: '+254 700 000 000', href: 'tel:+254700000000' },
+                { icon: <Phone size={12} />, text: '+254 768 842 000', href: 'tel:+254768842000' },
+                { icon: <Phone size={12} />, text: '+254 722 967 379', href: 'tel:+254722967379' },
+                { icon: <Phone size={12} />, text: '+254 707 057 070', href: 'tel:+254707057070' },
                 { icon: <MapPin size={12} />, text: 'Nairobi, Kenya', href: undefined },
               ].map((item, i) => (
                 <div key={i} className="flex items-center gap-2.5">
@@ -276,9 +278,14 @@ export default function LuxuryFooter() {
 
             <p className="text-[10px] text-foreground/28 order-3">
               Made by{' '}
-              <span className="text-foreground/40 hover:text-foreground transition-colors cursor-default">
+              <a 
+                href="https://curtissila.vercel.app/" 
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-foreground/40 hover:text-foreground transition-colors cursor-pointer"
+              >
                 Muasya Sila
-              </span>
+              </a>
             </p>
           </div>
         </div>

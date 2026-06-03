@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
+import { scheduleQuoteEmails } from '@/lib/emailQueue'
 
 export async function POST(request: Request) {
   try {
@@ -53,6 +54,17 @@ export async function POST(request: Request) {
     if (error) {
       console.error('Supabase insert error:', error)
       return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+    
+    // After successfully saving the quote, add:
+    if (data) {
+      // Schedule email sequence
+      await scheduleQuoteEmails(
+        data.token,
+        data.customer_email,
+        data.customer_name || '',
+        data.expires_at
+      )
     }
     
     return NextResponse.json({ success: true, quote: data })
