@@ -259,8 +259,8 @@ export const metadata: Metadata = {
   },
 }
 
-// Structured Data for rich results
-const localBusinessSchema = {
+// Structured Data for rich results - Converted to strings for Script component
+const localBusinessSchemaString = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
   "@id": "https://eventsdistrict.com/#localbusiness",
@@ -386,9 +386,9 @@ const localBusinessSchema = {
       ]
     }
   }
-}
+})
 
-const organizationSchema = {
+const organizationSchemaString = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "Organization",
   "@id": "https://eventsdistrict.com/#organization",
@@ -436,9 +436,9 @@ const organizationSchema = {
     "name": "Events District",
     "logo": "https://eventsdistrict.com/logo.png"
   }
-}
+})
 
-const websiteSchema = {
+const websiteSchemaString = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "WebSite",
   "@id": "https://eventsdistrict.com/#website",
@@ -453,9 +453,9 @@ const websiteSchema = {
     "query-input": "required name=search_term_string"
   },
   "inLanguage": "en"
-}
+})
 
-const breadcrumbSchema = {
+const breadcrumbSchemaString = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   "itemListElement": [
@@ -466,9 +466,9 @@ const breadcrumbSchema = {
       "item": "https://eventsdistrict.com"
     }
   ]
-}
+})
 
-const faqSchema = {
+const faqSchemaString = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
@@ -505,7 +505,7 @@ const faqSchema = {
       }
     }
   ]
-}
+})
 
 export default function RootLayout({
   children,
@@ -529,28 +529,6 @@ export default function RootLayout({
         <meta httpEquiv="X-Content-Type-Options" content="nosniff" />
         <meta httpEquiv="X-Frame-Options" content="DENY" />
         <meta httpEquiv="X-XSS-Protection" content="1; mode=block" />
-        
-        {/* Schema.org markup for rich results */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-        />
       </head>
       <body className={`${inter.className} antialiased`}>
         <ThemeProvider 
@@ -570,6 +548,38 @@ export default function RootLayout({
         {/* Analytics and Performance Monitoring */}
         <Analytics />
         <SpeedInsights />
+        
+        {/* Schema.org markup for rich results - Moved to body with Script component */}
+        <Script
+          id="local-business-schema"
+          type="application/ld+json"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{ __html: localBusinessSchemaString }}
+        />
+        <Script
+          id="organization-schema"
+          type="application/ld+json"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{ __html: organizationSchemaString }}
+        />
+        <Script
+          id="website-schema"
+          type="application/ld+json"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{ __html: websiteSchemaString }}
+        />
+        <Script
+          id="breadcrumb-schema"
+          type="application/ld+json"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{ __html: breadcrumbSchemaString }}
+        />
+        <Script
+          id="faq-schema"
+          type="application/ld+json"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{ __html: faqSchemaString }}
+        />
         
         {/* Google Analytics (replace with your measurement ID) */}
         <Script

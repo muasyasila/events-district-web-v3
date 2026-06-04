@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Grid, Heart, Star, Camera, ChevronRight, 
@@ -157,10 +157,12 @@ const PORTFOLIO_ITEMS = [
   }
 ]
 
-// Project Modal Component - Fully Responsive
+// Project Modal Component - Fully Responsive with fixed gallery thumbnails
 function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]; onClose: () => void }) {
   const [copied, setCopied] = useState(false)
   const [selectedImage, setSelectedImage] = useState(0)
+  const touchStartX = useRef<number>(0)
+  const touchEndX = useRef<number>(0)
   
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href)
@@ -193,6 +195,26 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
     return () => clearInterval(interval)
   }, [project.gallery.length])
 
+  // Touch swipe handlers for gallery
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX
+  }
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    touchEndX.current = e.changedTouches[0].clientX
+    const swipeDistance = touchStartX.current - touchEndX.current
+    
+    if (Math.abs(swipeDistance) > 50) {
+      if (swipeDistance > 0) {
+        // Swipe left - next image
+        setSelectedImage((prev) => (prev + 1) % project.gallery.length)
+      } else {
+        // Swipe right - previous image
+        setSelectedImage((prev) => (prev > 0 ? prev - 1 : project.gallery.length - 1))
+      }
+    }
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -205,171 +227,180 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
         initial={{ scale: 0.95, y: 20 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.95, y: 20 }}
-        className="relative w-full max-w-5xl mx-4 my-8 bg-background rounded-2xl overflow-hidden border max-h-[90vh] overflow-y-auto"
+        className="relative w-full max-w-5xl mx-4 my-8 bg-background rounded-2xl overflow-hidden border"
         style={{ borderColor: gold.border }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="fixed top-4 right-4 z-10 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors backdrop-blur-sm md:absolute md:top-4 md:right-4"
-        >
-          <X size={20} className="text-white" />
-        </button>
+        {/* Scrollable Content Container */}
+        <div className="max-h-[90vh] overflow-y-auto">
+          {/* Close Button */}
+          <button
+            onClick={onClose}
+            className="fixed top-4 right-4 z-10 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors backdrop-blur-sm md:absolute md:top-4 md:right-4"
+          >
+            <X size={20} className="text-white" />
+          </button>
 
-        {/* Hero Image with Touch Swipe Support and Smooth Animation */}
-        <div 
-          className="relative h-64 md:h-96 cursor-pointer overflow-hidden"
-          onTouchStart={(e) => {
-            const touchStart = e.touches[0].clientX
-            const handleTouchEnd = (endEvent: TouchEvent) => {
-              const touchEnd = endEvent.changedTouches[0].clientX
-              if (touchStart - touchEnd > 50) {
-                setSelectedImage((prev) => (prev + 1) % project.gallery.length)
-              } else if (touchEnd - touchStart > 50) {
+          {/* Hero Image with Touch Swipe Support and Smooth Animation */}
+          <div 
+            className="relative h-64 md:h-96 cursor-pointer overflow-hidden"
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={selectedImage}
+                src={project.gallery[selectedImage]}
+                alt={project.title}
+                className="w-full h-full object-cover absolute inset-0"
+                initial={{ opacity: 0, scale: 1.1 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.4, ease: "easeInOut" }}
+              />
+            </AnimatePresence>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
+            
+            {/* Navigation Arrows */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
                 setSelectedImage((prev) => (prev > 0 ? prev - 1 : project.gallery.length - 1))
-              }
-              window.removeEventListener('touchend', handleTouchEnd)
-            }
-            window.addEventListener('touchend', handleTouchEnd)
-          }}
-        >
-          <AnimatePresence mode="wait">
-            <motion.img
-              key={selectedImage}
-              src={project.gallery[selectedImage]}
-              alt={project.title}
-              className="w-full h-full object-cover absolute inset-0"
-              initial={{ opacity: 0, scale: 1.1 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.4, ease: "easeInOut" }}
-            />
-          </AnimatePresence>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
-          
-          {/* Navigation Arrows */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              setSelectedImage((prev) => (prev > 0 ? prev - 1 : project.gallery.length - 1))
-            }}
-            className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors backdrop-blur-sm z-10"
-          >
-            <ChevronRight size={20} className="text-white rotate-180" />
-          </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              setSelectedImage((prev) => (prev + 1) % project.gallery.length)
-            }}
-            className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors backdrop-blur-sm z-10"
-          >
-            <ChevronRight size={20} className="text-white" />
-          </button>
-          
-          {/* Image Counter */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-black/50 backdrop-blur-sm text-white text-[10px] z-10">
-            {selectedImage + 1} / {project.gallery.length}
-          </div>
-          
-          {/* Category Badge */}
-          <div className="absolute top-4 left-4 z-10">
-            <span className="text-[9px] uppercase tracking-wider px-2 py-1 rounded-full bg-black/50 backdrop-blur-sm text-white">
-              {project.category}
-            </span>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="p-5 md:p-8">
-          <div className="grid lg:grid-cols-3 gap-6 md:gap-8">
-            {/* Main Content - Left Side */}
-            <div className="lg:col-span-2 space-y-6">
-              <div>
-                <h2 className="text-2xl md:text-3xl font-light text-foreground mb-2">{project.title}</h2>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-foreground/50">
-                  <div className="flex items-center gap-1">
-                    <Calendar size={12} />
-                    <span>{project.date}</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <MapPin size={12} />
-                    <span>{project.location}</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Users size={12} />
-                    <span>{project.guests} guests</span>
-                  </div>
-                </div>
-                <p className="text-foreground/60 mt-4 leading-relaxed text-sm md:text-base">
-                  {project.description}
-                </p>
-              </div>
-
-              {/* Highlights */}
-              <div>
-                <h3 className="text-sm font-medium text-foreground mb-3">Event Highlights</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {project.highlights.map((highlight, idx) => (
-                    <div key={idx} className="flex items-center gap-2 text-xs text-foreground/60">
-                      <ChevronRight size={12} style={{ color: gold.light }} />
-                      <span>{highlight}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Gallery Thumbnails */}
-              <div>
-                <h3 className="text-sm font-medium text-foreground mb-3">Gallery</h3>
-                <div className="flex gap-2 overflow-x-auto pb-2">
-                  {project.gallery.map((img, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setSelectedImage(idx)}
-                      className={`relative w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 transition-all ${
-                        selectedImage === idx ? 'ring-2 ring-amber-500' : 'opacity-60'
-                      }`}
-                    >
-                      <img src={img} alt={`${project.title} ${idx + 1}`} className="w-full h-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              </div>
+              }}
+              className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors backdrop-blur-sm z-10"
+            >
+              <ChevronRight size={20} className="text-white rotate-180" />
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setSelectedImage((prev) => (prev + 1) % project.gallery.length)
+              }}
+              className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors backdrop-blur-sm z-10"
+            >
+              <ChevronRight size={20} className="text-white" />
+            </button>
+            
+            {/* Image Counter */}
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-black/50 backdrop-blur-sm text-white text-[10px] z-10">
+              {selectedImage + 1} / {project.gallery.length}
             </div>
+            
+            {/* Category Badge */}
+            <div className="absolute top-4 left-4 z-10">
+              <span className="text-[9px] uppercase tracking-wider px-2 py-1 rounded-full bg-black/50 backdrop-blur-sm text-white">
+                {project.category}
+              </span>
+            </div>
+          </div>
 
-            {/* Sidebar - Right Side */}
-            <div className="space-y-5">
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row lg:flex-col gap-2">
-                <Link
-                  href="/contact"
-                  className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-[10px] uppercase tracking-wider font-bold text-black transition-all hover:scale-105"
-                  style={{ background: gold.metallic }}
-                >
-                  Inquire About This Event <ExternalLink size={12} />
-                </Link>
-                <button
-                  onClick={handleShare}
-                  className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-[10px] uppercase tracking-wider border hover:bg-foreground/5 transition-colors"
-                  style={{ borderColor: gold.border }}
-                >
-                  {copied ? <Check size={12} /> : <Share2 size={12} />}
-                  {copied ? 'Link Copied!' : 'Share This Project'}
-                </button>
+          {/* Content with proper padding to prevent cutoff */}
+          <div className="p-5 md:p-8">
+            <div className="grid lg:grid-cols-3 gap-6 md:gap-8">
+              {/* Main Content - Left Side */}
+              <div className="lg:col-span-2 space-y-6">
+                <div>
+                  <h2 className="text-2xl md:text-3xl font-light text-foreground mb-2">{project.title}</h2>
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-foreground/50">
+                    <div className="flex items-center gap-1">
+                      <Calendar size={12} />
+                      <span>{project.date}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <MapPin size={12} />
+                      <span>{project.location}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Users size={12} />
+                      <span>{project.guests} guests</span>
+                    </div>
+                  </div>
+                  <p className="text-foreground/60 mt-4 leading-relaxed text-sm md:text-base">
+                    {project.description}
+                  </p>
+                </div>
+
+                {/* Highlights */}
+                <div>
+                  <h3 className="text-sm font-medium text-foreground mb-3">Event Highlights</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {project.highlights.map((highlight, idx) => (
+                      <div key={idx} className="flex items-center gap-2 text-xs text-foreground/60">
+                        <ChevronRight size={12} style={{ color: gold.light }} />
+                        <span>{highlight}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Gallery Thumbnails - Fixed: images stay fully visible with gold border */}
+                <div>
+                  <h3 className="text-sm font-medium text-foreground mb-3">Gallery</h3>
+                  <div className="flex gap-3 overflow-x-auto pb-3 scrollbar-thin scrollbar-track-transparent">
+                    {project.gallery.map((img, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setSelectedImage(idx)}
+                        className="relative flex-shrink-0 transition-all duration-200 focus:outline-none"
+                      >
+                        <div
+                          className={`w-20 h-20 rounded-lg overflow-hidden transition-all duration-200 ${
+                            selectedImage === idx 
+                              ? 'border-2 border-solid shadow-sm' 
+                              : 'opacity-60 hover:opacity-100'
+                          }`}
+                          style={selectedImage === idx ? { borderColor: gold.light, borderWidth: '2px', boxShadow: `0 0 8px ${gold.light}` } : {}}
+                        >
+                          <img 
+                            src={img} 
+                            alt={`${project.title} ${idx + 1}`} 
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        {selectedImage === idx && (
+                          <div 
+                            className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full"
+                            style={{ background: gold.metallic }}
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
-              {/* Similar Projects CTA */}
-              <div className="rounded-xl p-4 border text-center" style={{ borderColor: gold.border, background: gold.glow }}>
-                <p className="text-xs text-foreground/60 mb-2">Inspired by this event?</p>
-                <Link
-                  href="/quote"
-                  className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider"
-                  style={{ color: gold.light }}
-                >
-                  Get Your Quote <ArrowRight size={10} />
-                </Link>
+              {/* Sidebar - Right Side */}
+              <div className="space-y-5">
+                {/* Action Buttons */}
+                <div className="flex flex-col sm:flex-row lg:flex-col gap-2">
+                  <Link
+                    href="/contact"
+                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-[10px] uppercase tracking-wider font-bold text-black transition-all hover:scale-105"
+                    style={{ background: gold.metallic }}
+                  >
+                    Inquire About This Event <ExternalLink size={12} />
+                  </Link>
+                  <button
+                    onClick={handleShare}
+                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-[10px] uppercase tracking-wider border hover:bg-foreground/5 transition-colors"
+                    style={{ borderColor: gold.border }}
+                  >
+                    {copied ? <Check size={12} /> : <Share2 size={12} />}
+                    {copied ? 'Link Copied!' : 'Share This Project'}
+                  </button>
+                </div>
+
+                {/* Similar Projects CTA */}
+                <div className="rounded-xl p-4 border text-center" style={{ borderColor: gold.border, background: gold.glow }}>
+                  <p className="text-xs text-foreground/60 mb-2">Inspired by this event?</p>
+                  <Link
+                    href="/quote"
+                    className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider"
+                    style={{ color: gold.light }}
+                  >
+                    Get Your Quote <ArrowRight size={10} />
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

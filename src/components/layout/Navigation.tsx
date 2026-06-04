@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { Sun, Moon, ChevronDown, Calculator, BookOpen, Briefcase, Users, Heart, Coffee, Crown, Sparkles, Calendar, MessageCircle, Clock, PartyPopper, Cake, GraduationCap, Gift, Music, Globe, Building, Church, ArrowRight, Images } from "lucide-react"
+import { Sun, Moon, ChevronDown, Calculator, BookOpen, Briefcase, Users, Heart, Coffee, Crown, Calendar, MessageCircle, Clock, PartyPopper, Cake, GraduationCap, Gift, Music, Globe, Building, Church, ArrowRight, Images } from "lucide-react"
 import { useTheme } from "next-themes"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -78,15 +78,19 @@ export default function Navigation() {
   if (!mounted) return null
 
   const isActiveLink = (href: string) => {
-    if (href === '/quote') return pathname === '/quote'
+    if (href === '/quote/wedding') return pathname === '/quote/wedding'
+    if (href === '/quote/birthday') return pathname === '/quote/birthday'
+    if (href === '/quote/graduation') return pathname === '/quote/graduation'
+    if (href === '/quote/picnic') return pathname === '/quote/picnic'
     if (href === '/portfolio') return pathname === '/portfolio'
+    if (href === '/quote') return pathname === '/quote'
     return pathname === href
   }
 
   const allServices = {
     romance: [
-      { name: "Wedding Decor", href: "/quote", icon: <Heart size={13} />, description: "Ceremony arches, aisle styling, reception centerpieces", available: false },
-      { name: "Engagement Parties", href: "/contact", icon: <Sparkles size={13} />, description: "Romantic setups, proposal backdrops" },
+      { name: "Wedding Decor", href: "/quote/wedding", icon: <Heart size={13} />, description: "Ceremony arches, aisle styling, reception centerpieces", available: false },
+      { name: "Engagement Parties", href: "/contact", icon: <Heart size={13} />, description: "Romantic setups, proposal backdrops" },
       { name: "Bridal Showers", href: "/contact", icon: <Gift size={13} />, description: "Feminine, elegant decor with custom backdrops" },
       { name: "Rehearsal Dinners", href: "/contact", icon: <Coffee size={13} />, description: "Sophisticated table settings, ambient lighting" },
       { name: "Anniversary Celebrations", href: "/contact", icon: <Heart size={13} />, description: "Milestone anniversaries, vow renewals" },
@@ -97,12 +101,12 @@ export default function Navigation() {
       { name: "Graduation Parties", href: "/quote/graduation", icon: <GraduationCap size={13} />, description: "Personal celebrations, achievement backdrops" },
       { name: "Baby Showers", href: "/contact", icon: <PartyPopper size={13} />, description: "Gender reveal setups, whimsical themes" },
       { name: "Picnic Dates", href: "/quote/picnic", icon: <Coffee size={13} />, description: "Luxury picnic setups with cushions, florals" },
-      { name: "Surprise Parties", href: "/contact", icon: <Sparkles size={13} />, description: "Full reveal setups, dramatic entrances" },
+      { name: "Surprise Parties", href: "/contact", icon: <PartyPopper size={13} />, description: "Full reveal setups, dramatic entrances" },
       { name: "Memorial Services", href: "/contact", icon: <Heart size={13} />, description: "Celebrations of life, tribute events" },
     ],
     corporate: [
       { name: "Corporate Events", href: "/contact", icon: <Briefcase size={13} />, description: "Branded environments, stage design" },
-      { name: "Product Launches", href: "/contact", icon: <Sparkles size={13} />, description: "Immersive brand activations" },
+      { name: "Product Launches", href: "/contact", icon: <Briefcase size={13} />, description: "Immersive brand activations" },
       { name: "Gala Dinners", href: "/contact", icon: <Crown size={13} />, description: "Luxurious table settings, red carpet" },
       { name: "Award Ceremonies", href: "/contact", icon: <TrophyIcon size={13} />, description: "Stage grandeur, trophy displays" },
       { name: "Conferences", href: "/contact", icon: <Users size={13} />, description: "Speaker stages, registration branding" },
@@ -127,8 +131,7 @@ export default function Navigation() {
   }
 
   const resources = [
-    { name: "Wedding Quote", href: "/quote", icon: <Calculator size={13} />, description: "Instant pricing for weddings" },
-    { name: "Free Checklist", href: "/#get-quote", icon: <Sparkles size={13} />, description: "Wedding planning guide" },
+    { name: "Wedding Quote", href: "/quote/wedding", icon: <Calculator size={13} />, description: "Instant pricing for weddings" },
   ]
 
   const company = [
@@ -211,7 +214,7 @@ export default function Navigation() {
 
             {[
               { href: '/portfolio', label: 'Portfolio', icon: <Images size={11} /> },
-              { href: '/quote', label: 'Quote', icon: <Calculator size={11} /> },
+              { href: '/quote/wedding', label: 'Quote', icon: <Calculator size={11} /> },
             ].map(link => (
               <Link
                 key={link.href}
@@ -296,7 +299,7 @@ export default function Navigation() {
             >
               <div className="h-px w-full" style={{ background: goldColors.metallic }} />
               <div className="container mx-auto px-6 py-8">
-                <div className="grid grid-cols-6 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
                   {serviceCategories.map((cat) => (
                     <div key={cat.key}>
                       <p className="text-[9px] uppercase tracking-[0.3em] mb-4 pb-2 border-b" style={{ color: goldColors.light, borderColor: goldColors.light + '30' }}>
@@ -351,10 +354,10 @@ export default function Navigation() {
                       </div>
                       <p className={`text-sm font-medium mb-1 ${isDark ? 'text-white' : 'text-black'}`}>Wedding Decor</p>
                       <p className={`text-[10px] leading-relaxed mb-3 ${isDark ? 'text-white/50' : 'text-black/50'}`}>
-                        Get a tailored quote — packages available
+                        Get a tailored quote - packages available
                       </p>
                       <Link
-                        href="/quote"
+                        href="/quote/wedding"
                         onClick={() => setOpenDropdown(null)}
                         className="block text-center py-2 text-[10px] uppercase tracking-widest font-bold rounded-full text-black"
                         style={{ background: goldColors.metallic }}
@@ -389,7 +392,7 @@ export default function Navigation() {
             >
               <div className="h-px w-full" style={{ background: goldColors.metallic }} />
               <div className="container mx-auto px-6 py-6">
-                <div className="flex gap-4 max-w-lg">
+                <div className="flex flex-col sm:flex-row gap-4 max-w-2xl">
                   {resources.map((item) => (
                     <Link
                       key={item.name}
@@ -423,7 +426,7 @@ export default function Navigation() {
             >
               <div className="h-px w-full" style={{ background: goldColors.metallic }} />
               <div className="container mx-auto px-6 py-6">
-                <div className="flex gap-4 max-w-lg">
+                <div className="flex flex-col sm:flex-row gap-4 max-w-2xl">
                   {company.map((item) => (
                     <Link
                       key={item.name}
@@ -494,7 +497,7 @@ export default function Navigation() {
                   <div className="w-1 h-1 rounded-full" style={{ background: goldColors.light }} />
                   <span className="text-[9px] uppercase tracking-[0.3em]" style={{ color: goldColors.light }}>Quote</span>
                 </div>
-                <Link href="/quote" onClick={() => setIsOpen(false)}>
+                <Link href="/quote/wedding" onClick={() => setIsOpen(false)}>
                   <p className={`text-xl font-light mb-1 ${isDark ? 'text-white' : 'text-black'}`}>Wedding Quote</p>
                   <p className={`text-xs mb-3 ${isDark ? 'text-white/50' : 'text-black/50'}`}>Get instant pricing for weddings</p>
                   <span
@@ -562,6 +565,15 @@ export default function Navigation() {
                                 </div>
                               </Link>
                             ))}
+                            <Link
+                              href="/services"
+                              onClick={() => setIsOpen(false)}
+                              className="inline-flex items-center gap-1 mt-2 text-[10px] group transition-all px-2 py-2"
+                              style={{ color: goldColors.light }}
+                            >
+                              <span>View all {cat.services.length} services</span>
+                              <ArrowRight size={9} className="group-hover:translate-x-0.5 transition-transform" />
+                            </Link>
                           </div>
                         </motion.div>
                       )}
