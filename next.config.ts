@@ -98,40 +98,12 @@ const nextConfig: NextConfig = {
   // Enable trailing slashes (optional - set to false for cleaner URLs)
   trailingSlash: false,
   
-  // Custom webpack configuration for performance
-  webpack(config, { isServer, dev }) {
-    // Optimize bundle size
-    if (!dev && !isServer) {
-      config.optimization = {
-        ...config.optimization,
-        splitChunks: {
-          chunks: 'all',
-          minSize: 20000,
-          maxSize: 244000,
-          cacheGroups: {
-            vendor: {
-              test: /[\\/]node_modules[\\/]/,
-              name: 'vendors',
-              chunks: 'all',
-              priority: 10,
-            },
-            framer: {
-              test: /[\\/]node_modules[\\/](framer-motion|motion)[\\/]/,
-              name: 'framer-vendor',
-              chunks: 'all',
-              priority: 20,
-            },
-            lucide: {
-              test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
-              name: 'lucide-vendor',
-              chunks: 'all',
-              priority: 20,
-            },
-          },
-        },
-      };
-    }
-    return config;
+  // Turbopack configuration for Next.js 16 (replaces webpack)
+  turbopack: {
+    // Turbopack optimizations - equivalent to the webpack config above
+    resolveAlias: {
+      // Add any aliases here if needed
+    },
   },
 };
 

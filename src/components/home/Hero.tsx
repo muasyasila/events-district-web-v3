@@ -65,9 +65,10 @@ const TESTIMONIALS = [
   { name: 'Ann Wanjau', role: 'Birthday', avatar: '/images/testimonials/avatar3.webp', rating: 5 },
 ]
 
-// Optimized Responsive Image Component with Next.js Image
+// Optimized Responsive Image Component with smooth transitions
 function ResponsiveHeroImage({ slide, isActive, className, priority = false }: { slide: typeof SLIDE_DATA[0]; isActive: boolean; className?: string; priority?: boolean }) {
   const [imgSrc, setImgSrc] = useState(slide.desktopImage)
+  const [imageLoaded, setImageLoaded] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
@@ -82,13 +83,9 @@ function ResponsiveHeroImage({ slide, isActive, className, priority = false }: {
   // Choose image based on screen size
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      if (window.innerWidth <= 768) {
-        setImgSrc(slide.mobileImage)
-      } else if (window.innerWidth <= 1024) {
-        setImgSrc(slide.tabletImage)
-      } else {
-        setImgSrc(slide.desktopImage)
-      }
+      const newSrc = window.innerWidth <= 768 ? slide.mobileImage : slide.desktopImage
+      setImgSrc(newSrc)
+      setImageLoaded(false)
     }
   }, [slide, isMobile])
 
@@ -97,7 +94,9 @@ function ResponsiveHeroImage({ slide, isActive, className, priority = false }: {
       <img
         src={imgSrc}
         alt={slide.title}
-        className="w-full h-full object-cover"
+        className="w-full h-full object-cover transition-opacity duration-500"
+        style={{ opacity: imageLoaded ? 1 : 0 }}
+        onLoad={() => setImageLoaded(true)}
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
@@ -114,6 +113,8 @@ export default function Hero() {
   const [mounted, setMounted] = useState(false)
   const [particles, setParticles] = useState<Array<{ left: string; top: string; delay: number; duration: number }>>([])
   const autoPlayRef = useRef<NodeJS.Timeout | undefined>(undefined)
+  const touchStartX = useRef<number>(0)
+  const touchEndX = useRef<number>(0)
 
   // Generate particles only on client side to prevent hydration mismatch
   useEffect(() => {
@@ -137,9 +138,10 @@ export default function Hero() {
     setSelectedIndex((prev) => (prev - 1 + SLIDE_DATA.length) % SLIDE_DATA.length)
   }, [])
 
+  // Increased auto-play duration to 8 seconds for better reading time
   useEffect(() => {
     if (isAutoPlaying && SLIDE_DATA.length > 0) {
-      autoPlayRef.current = setInterval(nextSlide, 5000)
+      autoPlayRef.current = setInterval(nextSlide, 8000)
     }
     return () => {
       if (autoPlayRef.current) clearInterval(autoPlayRef.current)
@@ -152,16 +154,38 @@ export default function Hero() {
       if (e.key === 'ArrowLeft') {
         prevSlide()
         setIsAutoPlaying(false)
-        setTimeout(() => setIsAutoPlaying(true), 10000)
+        setTimeout(() => setIsAutoPlaying(true), 15000)
       } else if (e.key === 'ArrowRight') {
         nextSlide()
         setIsAutoPlaying(false)
-        setTimeout(() => setIsAutoPlaying(true), 10000)
+        setTimeout(() => setIsAutoPlaying(true), 15000)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [prevSlide, nextSlide, SLIDE_DATA.length])
+
+  // Touch swipe handlers for mobile
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX
+  }
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    touchEndX.current = e.changedTouches[0].clientX
+    const swipeDistance = touchStartX.current - touchEndX.current
+    
+    if (Math.abs(swipeDistance) > 50) {
+      if (swipeDistance > 0) {
+        // Swipe left - next slide
+        nextSlide()
+      } else {
+        // Swipe right - previous slide
+        prevSlide()
+      }
+      setIsAutoPlaying(false)
+      setTimeout(() => setIsAutoPlaying(true), 15000)
+    }
+  }
 
   const handleMouseEnter = () => setIsAutoPlaying(false)
   const handleMouseLeave = () => setIsAutoPlaying(true)
@@ -170,7 +194,12 @@ export default function Hero() {
   const currentSlide = SLIDE_DATA[selectedIndex]
 
   return (
-    <section className="relative w-full overflow-hidden" style={{ minHeight: heroHeight, height: heroHeight }}>
+    <section 
+      className="relative w-full overflow-hidden" 
+      style={{ minHeight: heroHeight, height: heroHeight }}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
 
       {/* ─── Background ─── */}
       <div className="absolute inset-0 overflow-hidden">
@@ -207,15 +236,15 @@ export default function Hero() {
         ))}
       </div>
 
-      {/* ─── MOBILE LAYOUT (< md) - FIXED POSITIONING ─── */}
+      {/* ─── MOBILE LAYOUT (< md) - CONTENT AT BOTTOM WITH DISCOVER MORE AT VERY BOTTOM ─── */}
       <div className="md:hidden absolute inset-0 z-10">
         <AnimatePresence mode="wait">
           <motion.div
             key={`mobile-bg-${selectedIndex}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.7 }}
+            initial={{ opacity: 0, scale: 1.05 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.8, ease: "easeInOut" }}
             className="absolute inset-0"
           >
             <ResponsiveHeroImage 
@@ -224,14 +253,14 @@ export default function Hero() {
               priority={selectedIndex === 0}
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/10" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
           </motion.div>
         </AnimatePresence>
 
-        {/* Content moved to bottom third - using flex column with justify-end */}
-        <div className="absolute inset-x-0 bottom-0 z-20 px-5 pb-6 pt-8 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
-          <div className="flex flex-col justify-end min-h-[45vh]">
-            <div className="space-y-4">
+        {/* Content at bottom - push to very bottom with discover more at the end */}
+        <div className="absolute inset-x-0 bottom-0 z-20 px-5 pb-4 pt-8 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
+          <div className="flex flex-col justify-end">
+            <div className="space-y-3">
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -294,7 +323,7 @@ export default function Hero() {
                 </motion.a>
               </div>
 
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex items-center justify-between pt-1">
                 <div className="flex gap-1.5">
                   {SLIDE_DATA.map((_, idx) => (
                     <button
@@ -302,7 +331,7 @@ export default function Hero() {
                       onClick={() => {
                         setSelectedIndex(idx)
                         setIsAutoPlaying(false)
-                        setTimeout(() => setIsAutoPlaying(true), 10000)
+                        setTimeout(() => setIsAutoPlaying(true), 15000)
                       }}
                       className="focus:outline-none"
                     >
@@ -356,8 +385,8 @@ export default function Hero() {
               </div>
             </div>
 
-            {/* Discover More - At the very bottom */}
-            <div className="flex items-center justify-center pt-5 pb-1">
+            {/* Discover More - At the very bottom with proper spacing */}
+            <div className="flex items-center justify-center pt-6 pb-1">
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -540,7 +569,7 @@ export default function Hero() {
             </motion.div>
           </div>
 
-          {/* RIGHT: Carousel with responsive images */}
+          {/* RIGHT: Carousel with responsive images and smooth transitions */}
           <div className="relative flex flex-col justify-center">
             <div className="relative">
               <motion.div
@@ -561,7 +590,7 @@ export default function Hero() {
                       initial={{ opacity: 0, scale: 1.05 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
-                      transition={{ duration: 0.6 }}
+                      transition={{ duration: 0.8, ease: "easeInOut" }}
                       className="absolute inset-0"
                     >
                       <ResponsiveHeroImage 
@@ -595,7 +624,7 @@ export default function Hero() {
                         onClick={() => {
                           setSelectedIndex(idx)
                           setIsAutoPlaying(false)
-                          setTimeout(() => setIsAutoPlaying(true), 10000)
+                          setTimeout(() => setIsAutoPlaying(true), 15000)
                         }}
                         className="focus:outline-none group/dot"
                       >
@@ -621,7 +650,7 @@ export default function Hero() {
                     onClick={() => {
                       setSelectedIndex(idx)
                       setIsAutoPlaying(false)
-                      setTimeout(() => setIsAutoPlaying(true), 10000)
+                      setTimeout(() => setIsAutoPlaying(true), 15000)
                     }}
                     className="focus:outline-none"
                   >
