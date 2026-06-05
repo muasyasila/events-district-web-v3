@@ -294,13 +294,13 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
           </div>
 
           {/* Content with proper padding - No horizontal overflow */}
-          <div className="p-5 md:p-8 w-full overflow-x-hidden">
-            <div className="grid lg:grid-cols-3 gap-6 md:gap-8">
+          <div className="p-4 md:p-8 w-full overflow-x-hidden">
+            <div className="grid lg:grid-cols-3 gap-5 md:gap-8">
               {/* Main Content - Left Side */}
-              <div className="lg:col-span-2 space-y-6 overflow-x-hidden">
+              <div className="lg:col-span-2 space-y-5 md:space-y-6 overflow-x-hidden">
                 <div className="w-full overflow-x-hidden">
-                  <h2 className="text-2xl md:text-3xl font-light text-foreground mb-2 break-words">{project.title}</h2>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-foreground/50">
+                  <h2 className="text-xl md:text-2xl lg:text-3xl font-light text-foreground mb-2 break-words">{project.title}</h2>
+                  <div className="flex flex-wrap items-center gap-2 md:gap-3 text-xs text-foreground/50">
                     <div className="flex items-center gap-1">
                       <Calendar size={12} />
                       <span>{project.date}</span>
@@ -314,28 +314,28 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
                       <span>{project.guests} guests</span>
                     </div>
                   </div>
-                  <p className="text-foreground/60 mt-4 leading-relaxed text-sm md:text-base break-words">
+                  <p className="text-foreground/60 mt-3 md:mt-4 leading-relaxed text-xs md:text-sm break-words">
                     {project.description}
                   </p>
                 </div>
 
                 {/* Highlights */}
                 <div>
-                  <h3 className="text-sm font-medium text-foreground mb-3">Event Highlights</h3>
+                  <h3 className="text-sm font-medium text-foreground mb-2 md:mb-3">Event Highlights</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {project.highlights.map((highlight, idx) => (
                       <div key={idx} className="flex items-center gap-2 text-xs text-foreground/60">
                         <ChevronRight size={12} style={{ color: gold.light }} />
-                        <span>{highlight}</span>
+                        <span className="break-words">{highlight}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                {/* Gallery Thumbnails - Horizontal scrollable only */}
+                {/* Gallery Thumbnails - Horizontal scrollable only, no watermark */}
                 <div>
-                  <h3 className="text-sm font-medium text-foreground mb-3">Gallery</h3>
-                  <div className="flex gap-3 overflow-x-auto overflow-y-hidden pb-3 scrollbar-thin scrollbar-track-transparent">
+                  <h3 className="text-sm font-medium text-foreground mb-2 md:mb-3">Gallery</h3>
+                  <div className="flex gap-2 md:gap-3 overflow-x-auto overflow-y-hidden pb-3 scrollbar-thin scrollbar-track-transparent">
                     {project.gallery.map((img, idx) => (
                       <button
                         key={idx}
@@ -343,9 +343,9 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
                         className="relative flex-shrink-0 transition-all duration-200 focus:outline-none"
                       >
                         <div
-                          className={`w-20 h-20 rounded-lg overflow-hidden transition-all duration-200 ${
+                          className={`w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden transition-all duration-200 ${
                             selectedImage === idx 
-                              ? 'ring-2 ring-offset-2 ring-offset-background ring-[#D4AF37]' 
+                              ? 'ring-2 ring-offset-1 md:ring-offset-2 ring-offset-background ring-[#D4AF37]' 
                               : 'opacity-60 hover:opacity-100'
                           }`}
                         >
@@ -357,7 +357,7 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
                         </div>
                         {selectedImage === idx && (
                           <div 
-                            className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full"
+                            className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 md:w-6 h-0.5 rounded-full"
                             style={{ background: gold.metallic }}
                           />
                         )}
@@ -368,19 +368,19 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
               </div>
 
               {/* Sidebar - Right Side */}
-              <div className="space-y-5 overflow-x-hidden">
+              <div className="space-y-4 md:space-y-5 overflow-x-hidden">
                 {/* Action Buttons */}
                 <div className="flex flex-col sm:flex-row lg:flex-col gap-2">
                   <Link
                     href="/contact"
-                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-[10px] uppercase tracking-wider font-bold text-black transition-all hover:scale-105 text-center"
+                    className="flex items-center justify-center gap-2 py-2.5 px-3 md:px-4 rounded-full text-[9px] md:text-[10px] uppercase tracking-wider font-bold text-black transition-all hover:scale-105 text-center"
                     style={{ background: gold.metallic }}
                   >
                     Inquire About This Event <ExternalLink size={12} />
                   </Link>
                   <button
                     onClick={handleShare}
-                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-[10px] uppercase tracking-wider border hover:bg-foreground/5 transition-colors"
+                    className="flex items-center justify-center gap-2 py-2.5 px-3 md:px-4 rounded-full text-[9px] md:text-[10px] uppercase tracking-wider border hover:bg-foreground/5 transition-colors"
                     style={{ borderColor: gold.border }}
                   >
                     {copied ? <Check size={12} /> : <Share2 size={12} />}
@@ -389,11 +389,11 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
                 </div>
 
                 {/* Similar Projects CTA */}
-                <div className="rounded-xl p-4 border text-center" style={{ borderColor: gold.border, background: gold.glow }}>
+                <div className="rounded-xl p-3 md:p-4 border text-center" style={{ borderColor: gold.border, background: gold.glow }}>
                   <p className="text-xs text-foreground/60 mb-2">Inspired by this event?</p>
                   <Link
                     href="/quote"
-                    className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider"
+                    className="inline-flex items-center gap-1 text-[9px] md:text-[10px] uppercase tracking-wider"
                     style={{ color: gold.light }}
                   >
                     Get Your Quote <ArrowRight size={10} />
@@ -429,9 +429,9 @@ function PortfolioCard({ item, onClick }: { item: typeof PORTFOLIO_ITEMS[0]; onC
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
         {/* Content Overlay - Mobile friendly */}
-        <div className="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-500 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
-          <h3 className="text-white text-base md:text-lg font-light mb-1 break-words">{item.title}</h3>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-white/70 text-[10px]">
+        <div className="absolute inset-x-0 bottom-0 p-3 md:p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-500 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
+          <h3 className="text-white text-sm md:text-base lg:text-lg font-light mb-1 break-words">{item.title}</h3>
+          <div className="flex flex-wrap items-center gap-x-2 md:gap-x-3 gap-y-1 text-white/70 text-[8px] md:text-[10px]">
             <span className="flex items-center gap-1">
               <MapPin size={10} />
               {item.location}
@@ -443,7 +443,7 @@ function PortfolioCard({ item, onClick }: { item: typeof PORTFOLIO_ITEMS[0]; onC
             </span>
           </div>
           <div className="flex items-center gap-2 mt-2">
-            <span className="text-[8px] uppercase tracking-wider" style={{ color: gold.light }}>
+            <span className="text-[7px] md:text-[8px] uppercase tracking-wider" style={{ color: gold.light }}>
               View Project
             </span>
             <ChevronRight size={10} className="text-white" />
@@ -451,8 +451,8 @@ function PortfolioCard({ item, onClick }: { item: typeof PORTFOLIO_ITEMS[0]; onC
         </div>
 
         {/* Category Badge - Always visible on mobile */}
-        <div className="absolute top-3 left-3 md:top-4 md:left-4">
-          <span className="text-[8px] uppercase tracking-wider px-2 py-1 rounded-full bg-black/60 backdrop-blur-sm text-white">
+        <div className="absolute top-2 left-2 md:top-3 md:left-3">
+          <span className="text-[7px] md:text-[8px] uppercase tracking-wider px-1.5 py-0.5 md:px-2 md:py-1 rounded-full bg-black/60 backdrop-blur-sm text-white">
             {item.category}
           </span>
         </div>
@@ -464,22 +464,22 @@ function PortfolioCard({ item, onClick }: { item: typeof PORTFOLIO_ITEMS[0]; onC
 // Stats Section - Honest and transparent
 function StatsSection() {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 py-8 border-y" style={{ borderColor: gold.border }}>
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 py-6 md:py-8 border-y" style={{ borderColor: gold.border }}>
       <div className="text-center">
-        <div className="text-2xl md:text-3xl font-light" style={{ color: gold.light }}>500+</div>
-        <div className="text-[10px] uppercase tracking-wider text-foreground/40 mt-1">Events Executed</div>
+        <div className="text-xl md:text-2xl lg:text-3xl font-light" style={{ color: gold.light }}>500+</div>
+        <div className="text-[8px] md:text-[10px] uppercase tracking-wider text-foreground/40 mt-1">Events Executed</div>
       </div>
       <div className="text-center">
-        <div className="text-2xl md:text-3xl font-light" style={{ color: gold.light }}>98%</div>
-        <div className="text-[10px] uppercase tracking-wider text-foreground/40 mt-1">Happy Clients</div>
+        <div className="text-xl md:text-2xl lg:text-3xl font-light" style={{ color: gold.light }}>98%</div>
+        <div className="text-[8px] md:text-[10px] uppercase tracking-wider text-foreground/40 mt-1">Happy Clients</div>
       </div>
       <div className="text-center">
-        <div className="text-2xl md:text-3xl font-light" style={{ color: gold.light }}>10+</div>
-        <div className="text-[10px] uppercase tracking-wider text-foreground/40 mt-1">Years Experience</div>
+        <div className="text-xl md:text-2xl lg:text-3xl font-light" style={{ color: gold.light }}>10+</div>
+        <div className="text-[8px] md:text-[10px] uppercase tracking-wider text-foreground/40 mt-1">Years Experience</div>
       </div>
       <div className="text-center">
-        <div className="text-2xl md:text-3xl font-light" style={{ color: gold.light }}>100%</div>
-        <div className="text-[10px] uppercase tracking-wider text-foreground/40 mt-1">Commitment</div>
+        <div className="text-xl md:text-2xl lg:text-3xl font-light" style={{ color: gold.light }}>100%</div>
+        <div className="text-[8px] md:text-[10px] uppercase tracking-wider text-foreground/40 mt-1">Commitment</div>
       </div>
     </div>
   )
@@ -507,7 +507,7 @@ export default function PortfolioPage() {
       <div className="h-px w-full" style={{ background: gold.metallic }} />
 
       {/* Hero Section - Mobile Responsive */}
-      <section className="relative overflow-hidden pt-20 pb-12 md:pt-32 md:pb-20">
+      <section className="relative overflow-hidden pt-16 pb-10 md:pt-32 md:pb-20">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-0 right-0 w-[30rem] h-[30rem] md:w-[40rem] md:h-[40rem] rounded-full opacity-30"
             style={{ background: `radial-gradient(circle, ${gold.glow} 0%, transparent 70%)` }} />
@@ -520,20 +520,20 @@ export default function PortfolioPage() {
             transition={{ duration: 0.7 }}
             className="text-center max-w-3xl mx-auto"
           >
-            <div className="flex justify-center mb-5 md:mb-6">
-              <div className="w-10 h-px md:w-12" style={{ background: gold.metallic }} />
+            <div className="flex justify-center mb-4 md:mb-5">
+              <div className="w-8 h-px md:w-12" style={{ background: gold.metallic }} />
             </div>
-            <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-light text-foreground mb-3 md:mb-4">
+            <h1 className="text-2xl md:text-4xl lg:text-5xl xl:text-6xl font-light text-foreground mb-2 md:mb-3">
               Our{' '}
               <span className="italic bg-clip-text text-transparent" style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}>
                 work
               </span>
             </h1>
-            <p className="text-foreground/60 text-sm md:text-base max-w-2xl mx-auto px-4">
+            <p className="text-foreground/60 text-xs md:text-sm lg:text-base max-w-2xl mx-auto px-4">
               A curated selection of our favorite events. Each project tells a unique story of creativity, precision, and unforgettable moments.
             </p>
             {/* Copyright Notice */}
-            <p className="text-foreground/30 text-[9px] mt-3">
+            <p className="text-foreground/30 text-[8px] md:text-[9px] mt-2 md:mt-3">
               © All images are protected by copyright. Unauthorized use is prohibited.
             </p>
           </motion.div>
@@ -546,8 +546,8 @@ export default function PortfolioPage() {
       </div>
 
       {/* Filter Section - Scrollable on mobile */}
-      <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-8 md:py-12">
-        <div className="flex flex-nowrap md:flex-wrap justify-start md:justify-center gap-2 overflow-x-auto pb-2 md:pb-0">
+      <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-12">
+        <div className="flex flex-nowrap md:flex-wrap justify-start md:justify-center gap-1.5 md:gap-2 overflow-x-auto pb-2 md:pb-0">
           {CATEGORIES.map(cat => {
             const Icon = cat.icon
             const isActive = activeCategory === cat.id
@@ -555,7 +555,7 @@ export default function PortfolioPage() {
               <button
                 key={cat.id}
                 onClick={() => setActiveCategory(cat.id)}
-                className={`flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-full text-[9px] md:text-[10px] uppercase tracking-wider transition-all duration-300 whitespace-nowrap ${
+                className={`flex items-center gap-1 md:gap-1.5 px-2.5 md:px-3 py-1 md:py-1.5 rounded-full text-[8px] md:text-[9px] lg:text-[10px] uppercase tracking-wider transition-all duration-300 whitespace-nowrap ${
                   isActive ? 'text-black' : 'text-foreground/50'
                 }`}
                 style={isActive ? { background: gold.metallic } : { border: `1px solid ${gold.border}` }}
@@ -569,10 +569,10 @@ export default function PortfolioPage() {
       </div>
 
       {/* Portfolio Grid - Responsive */}
-      <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-16 md:pb-20">
+      <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-12 md:pb-20">
         <motion.div
           layout
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 lg:gap-6"
         >
           <AnimatePresence mode="popLayout">
             {filteredItems.map(item => (
@@ -587,38 +587,38 @@ export default function PortfolioPage() {
 
         {/* Empty State */}
         {filteredItems.length === 0 && (
-          <div className="text-center py-16 md:py-20">
-            <p className="text-foreground/40 text-sm">No projects found in this category.</p>
+          <div className="text-center py-12 md:py-16">
+            <p className="text-foreground/40 text-xs md:text-sm">No projects found in this category.</p>
           </div>
         )}
       </div>
 
       {/* CTA Section - Mobile Responsive */}
-      <section className="relative overflow-hidden py-12 md:py-20 border-t" style={{ borderColor: gold.border }}>
+      <section className="relative overflow-hidden py-10 md:py-20 border-t" style={{ borderColor: gold.border }}>
         <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-xl md:text-2xl lg:text-3xl font-light text-foreground mb-3 md:mb-4">
+            <h2 className="text-lg md:text-xl lg:text-2xl xl:text-3xl font-light text-foreground mb-2 md:mb-3">
               Ready to create your own{' '}
               <span className="italic" style={{ color: gold.light }}>story?</span>
             </h2>
-            <p className="text-foreground/50 text-xs md:text-sm mb-6 md:mb-8 max-w-md mx-auto px-4">
+            <p className="text-foreground/50 text-[10px] md:text-xs lg:text-sm mb-4 md:mb-6 max-w-md mx-auto px-4">
               Let's bring your vision to life with the same excellence you've seen.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center px-4">
+            <div className="flex flex-col sm:flex-row gap-2 md:gap-3 justify-center px-4">
               <Link
                 href="/contact"
-                className="px-6 md:px-8 py-2.5 md:py-3 rounded-full text-[9px] md:text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-105 text-center"
+                className="px-4 md:px-6 py-2 md:py-2.5 rounded-full text-[8px] md:text-[9px] lg:text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-105 text-center"
                 style={{ background: gold.metallic, boxShadow: `0 4px 20px ${gold.shadow}` }}
               >
                 Start Your Project
               </Link>
               <Link
                 href="/quote"
-                className="px-6 md:px-8 py-2.5 md:py-3 rounded-full text-[9px] md:text-[10px] uppercase tracking-widest border transition-all hover:bg-foreground/5 text-center"
+                className="px-4 md:px-6 py-2 md:py-2.5 rounded-full text-[8px] md:text-[9px] lg:text-[10px] uppercase tracking-widest border transition-all hover:bg-foreground/5 text-center"
                 style={{ borderColor: gold.border }}
               >
                 Get a Quote
@@ -629,8 +629,8 @@ export default function PortfolioPage() {
       </section>
 
       {/* Footer Copyright */}
-      <div className="text-center py-4 border-t" style={{ borderColor: gold.border }}>
-        <p className="text-[8px] text-foreground/30">
+      <div className="text-center py-3 md:py-4 border-t" style={{ borderColor: gold.border }}>
+        <p className="text-[7px] md:text-[8px] text-foreground/30">
           © {new Date().getFullYear()} Events District. All rights reserved. All images are protected by copyright law.
         </p>
       </div>
