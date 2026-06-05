@@ -158,7 +158,7 @@ const PORTFOLIO_ITEMS = [
   }
 ]
 
-// Project Modal Component - Fully Responsive with fixed gallery thumbnails
+// Project Modal Component - Fixed: No horizontal scroll, only vertical
 function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]; onClose: () => void }) {
   const [copied, setCopied] = useState(false)
   const [selectedImage, setSelectedImage] = useState(0)
@@ -196,7 +196,7 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
     return () => clearInterval(interval)
   }, [project.gallery.length])
 
-  // Touch swipe handlers for gallery
+  // Touch swipe handlers for gallery images only
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX
   }
@@ -207,10 +207,8 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
     
     if (Math.abs(swipeDistance) > 50) {
       if (swipeDistance > 0) {
-        // Swipe left - next image
         setSelectedImage((prev) => (prev + 1) % project.gallery.length)
       } else {
-        // Swipe right - previous image
         setSelectedImage((prev) => (prev > 0 ? prev - 1 : project.gallery.length - 1))
       }
     }
@@ -232,8 +230,8 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
         style={{ borderColor: gold.border }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Scrollable Content Container */}
-        <div className="max-h-[90vh] overflow-y-auto">
+        {/* Scrollable Content Container - Vertical only, no horizontal overflow */}
+        <div className="max-h-[90vh] overflow-y-auto overflow-x-hidden">
           {/* Close Button */}
           <button
             onClick={onClose}
@@ -295,13 +293,13 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
             </div>
           </div>
 
-          {/* Content with proper padding to prevent cutoff */}
-          <div className="p-5 md:p-8">
+          {/* Content with proper padding - No horizontal overflow */}
+          <div className="p-5 md:p-8 w-full overflow-x-hidden">
             <div className="grid lg:grid-cols-3 gap-6 md:gap-8">
               {/* Main Content - Left Side */}
-              <div className="lg:col-span-2 space-y-6">
-                <div>
-                  <h2 className="text-2xl md:text-3xl font-light text-foreground mb-2">{project.title}</h2>
+              <div className="lg:col-span-2 space-y-6 overflow-x-hidden">
+                <div className="w-full overflow-x-hidden">
+                  <h2 className="text-2xl md:text-3xl font-light text-foreground mb-2 break-words">{project.title}</h2>
                   <div className="flex flex-wrap items-center gap-3 text-xs text-foreground/50">
                     <div className="flex items-center gap-1">
                       <Calendar size={12} />
@@ -316,7 +314,7 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
                       <span>{project.guests} guests</span>
                     </div>
                   </div>
-                  <p className="text-foreground/60 mt-4 leading-relaxed text-sm md:text-base">
+                  <p className="text-foreground/60 mt-4 leading-relaxed text-sm md:text-base break-words">
                     {project.description}
                   </p>
                 </div>
@@ -334,23 +332,22 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
                   </div>
                 </div>
 
-                {/* Gallery Thumbnails - Fixed: images stay fully visible with gold border */}
+                {/* Gallery Thumbnails - Horizontal scrollable only */}
                 <div>
                   <h3 className="text-sm font-medium text-foreground mb-3">Gallery</h3>
-                  <div className="flex gap-3 overflow-x-auto pb-3 scrollbar-thin scrollbar-track-transparent">
+                  <div className="flex gap-3 overflow-x-auto overflow-y-hidden pb-3 scrollbar-thin scrollbar-track-transparent">
                     {project.gallery.map((img, idx) => (
                       <button
                         key={idx}
                         onClick={() => setSelectedImage(idx)}
-                        className="relative flex-shrink-0 transition-all duration-200 focus:outline-none protected-image-container"
+                        className="relative flex-shrink-0 transition-all duration-200 focus:outline-none"
                       >
                         <div
                           className={`w-20 h-20 rounded-lg overflow-hidden transition-all duration-200 ${
                             selectedImage === idx 
-                              ? 'border-2 border-solid shadow-sm' 
+                              ? 'ring-2 ring-offset-2 ring-offset-background ring-[#D4AF37]' 
                               : 'opacity-60 hover:opacity-100'
                           }`}
-                          style={selectedImage === idx ? { borderColor: gold.light, borderWidth: '2px', boxShadow: `0 0 8px ${gold.light}` } : {}}
                         >
                           <img 
                             src={img} 
@@ -371,12 +368,12 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
               </div>
 
               {/* Sidebar - Right Side */}
-              <div className="space-y-5">
+              <div className="space-y-5 overflow-x-hidden">
                 {/* Action Buttons */}
                 <div className="flex flex-col sm:flex-row lg:flex-col gap-2">
                   <Link
                     href="/contact"
-                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-[10px] uppercase tracking-wider font-bold text-black transition-all hover:scale-105"
+                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-[10px] uppercase tracking-wider font-bold text-black transition-all hover:scale-105 text-center"
                     style={{ background: gold.metallic }}
                   >
                     Inquire About This Event <ExternalLink size={12} />
@@ -433,7 +430,7 @@ function PortfolioCard({ item, onClick }: { item: typeof PORTFOLIO_ITEMS[0]; onC
 
         {/* Content Overlay - Mobile friendly */}
         <div className="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-500 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
-          <h3 className="text-white text-base md:text-lg font-light mb-1">{item.title}</h3>
+          <h3 className="text-white text-base md:text-lg font-light mb-1 break-words">{item.title}</h3>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-white/70 text-[10px]">
             <span className="flex items-center gap-1">
               <MapPin size={10} />
