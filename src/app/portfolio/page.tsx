@@ -240,9 +240,9 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
             <X size={20} className="text-white" />
           </button>
 
-          {/* Hero Image with Touch Swipe Support and Smooth Animation */}
+          {/* Hero Image with Touch Swipe Support - Fixed cropping */}
           <div 
-            className="relative h-64 md:h-96 cursor-pointer overflow-hidden protected-image-container"
+            className="relative h-64 md:h-96 cursor-pointer overflow-hidden protected-image-container bg-black"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
@@ -251,8 +251,8 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
                 key={selectedImage}
                 src={project.gallery[selectedImage]}
                 alt={project.title}
-                className="w-full h-full object-cover absolute inset-0"
-                initial={{ opacity: 0, scale: 1.1 }}
+                className="w-full h-full object-cover object-center absolute inset-0"
+                initial={{ opacity: 0, scale: 1.05 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.4, ease: "easeInOut" }}
@@ -332,21 +332,21 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
                   </div>
                 </div>
 
-                {/* Gallery Thumbnails - Horizontal scrollable only, no watermark */}
+                {/* Gallery Thumbnails - Fixed gold glow ring */}
                 <div>
                   <h3 className="text-sm font-medium text-foreground mb-2 md:mb-3">Gallery</h3>
-                  <div className="flex gap-2 md:gap-3 overflow-x-auto overflow-y-hidden pb-3 scrollbar-thin scrollbar-track-transparent">
+                  <div className="flex gap-2 md:gap-3 overflow-x-auto overflow-y-hidden pb-4 scrollbar-thin scrollbar-track-transparent">
                     {project.gallery.map((img, idx) => (
                       <button
                         key={idx}
                         onClick={() => setSelectedImage(idx)}
-                        className="relative flex-shrink-0 transition-all duration-200 focus:outline-none"
+                        className="relative flex-shrink-0 focus:outline-none"
                       >
                         <div
-                          className={`w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden transition-all duration-200 ${
+                          className={`w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden transition-all duration-300 border-2 ${
                             selectedImage === idx 
-                              ? 'ring-2 ring-offset-1 md:ring-offset-2 ring-offset-background ring-[#D4AF37]' 
-                              : 'opacity-60 hover:opacity-100'
+                              ? 'border-[#D4AF37] shadow-[0_0_10px_rgba(212,175,55,0.5)]' 
+                              : 'border-transparent opacity-60 hover:opacity-100'
                           }`}
                         >
                           <img 
