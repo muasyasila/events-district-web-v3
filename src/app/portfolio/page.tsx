@@ -8,6 +8,7 @@ import {
   Share2, Copy, Check, ExternalLink, ArrowRight
 } from 'lucide-react'
 import Link from 'next/link'
+import { ProtectImages } from '@/components/ui/ProtectImages'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -243,7 +244,7 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
 
           {/* Hero Image with Touch Swipe Support and Smooth Animation */}
           <div 
-            className="relative h-64 md:h-96 cursor-pointer overflow-hidden"
+            className="relative h-64 md:h-96 cursor-pointer overflow-hidden protected-image-container"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
@@ -341,7 +342,7 @@ function ProjectModal({ project, onClose }: { project: typeof PORTFOLIO_ITEMS[0]
                       <button
                         key={idx}
                         onClick={() => setSelectedImage(idx)}
-                        className="relative flex-shrink-0 transition-all duration-200 focus:outline-none"
+                        className="relative flex-shrink-0 transition-all duration-200 focus:outline-none protected-image-container"
                       >
                         <div
                           className={`w-20 h-20 rounded-lg overflow-hidden transition-all duration-200 ${
@@ -419,7 +420,7 @@ function PortfolioCard({ item, onClick }: { item: typeof PORTFOLIO_ITEMS[0]; onC
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 20 }}
       transition={{ duration: 0.4 }}
-      className="group cursor-pointer"
+      className="group cursor-pointer protected-image-container"
       onClick={onClick}
     >
       <div className="relative overflow-hidden rounded-xl aspect-[4/3]">
@@ -501,7 +502,10 @@ export default function PortfolioPage() {
   }, [activeCategory])
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background portfolio-protected">
+      {/* Protect Images Component */}
+      <ProtectImages />
+      
       {/* Gold Line */}
       <div className="h-px w-full" style={{ background: gold.metallic }} />
 
@@ -530,6 +534,10 @@ export default function PortfolioPage() {
             </h1>
             <p className="text-foreground/60 text-sm md:text-base max-w-2xl mx-auto px-4">
               A curated selection of our favorite events. Each project tells a unique story of creativity, precision, and unforgettable moments.
+            </p>
+            {/* Copyright Notice */}
+            <p className="text-foreground/30 text-[9px] mt-3">
+              © All images are protected by copyright. Unauthorized use is prohibited.
             </p>
           </motion.div>
         </div>
@@ -622,6 +630,13 @@ export default function PortfolioPage() {
           </motion.div>
         </div>
       </section>
+
+      {/* Footer Copyright */}
+      <div className="text-center py-4 border-t" style={{ borderColor: gold.border }}>
+        <p className="text-[8px] text-foreground/30">
+          © {new Date().getFullYear()} Events District. All rights reserved. All images are protected by copyright law.
+        </p>
+      </div>
 
       {/* Project Modal */}
       <AnimatePresence>
