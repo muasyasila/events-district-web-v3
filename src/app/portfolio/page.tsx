@@ -47,20 +47,21 @@ const PORTFOLIO_ITEMS = [
   },
   {
     id: 2,
-    title: 'Corporate Gala Excellence',
+    title: 'The Makini Awards',
     category: 'corporate',
     location: 'Nairobi, Kenya',
-    guests: 450,
-    date: 'December 2024',
-    description: 'High-impact corporate branding meets luxury event design. This annual gala featured custom lighting, immersive brand experiences, and seamless execution for 450 VIP guests.',
+    guests: 300,
+    date: 'March 2025',
+    description: 'The Makini Awards is the premier event hosted by Nafisika Trust, a non-profit organization in Kenya that partners with the Kenya Prisons Service to rehabilitate inmates and build capacity for correctional officers. The awards recognize excellence, innovation, and unwavering commitment to prison reforms across Kenya.',
     highlights: [
-      'Custom-branded LED wall installations',
-      'Interactive photo booth with GIF printing',
-      'Celebrity guest appearance',
-      'After-party with live DJ'
+      'Awards presented to outstanding correctional officers and prison institutions',
+      'Categories include "Most Effective Education Center" and more',
+      'High-ranking government and business officials in attendance',
+      'Supporting rehabilitation and economic empowerment programs',
+      'Recognizing excellence in prison reforms across Kenya'
     ],
-    image: '/images/portfolio/corporate-1/hero.webp',
-    gallery: Array.from({ length: 15 }, (_, i) => `/images/portfolio/corporate-1/${i + 1}.webp`),
+    image: '/images/portfolio/corporate-makini-awards/hero.webp',
+    gallery: Array.from({ length: 11 }, (_, i) => `/images/portfolio/corporate-makini-awards/${i + 1}.webp`),
   },
   {
     id: 3,
@@ -76,8 +77,8 @@ const PORTFOLIO_ITEMS = [
       'Professional photographer on-site',
       'Champagne bar with premium selections'
     ],
-    image: '/images/portfolio/social-1/hero.webp',
-    gallery: Array.from({ length: 12 }, (_, i) => `/images/portfolio/social-1/${i + 1}.webp`),
+    image: '/images/portfolio/ngasia-1/hero.webp',
+    gallery: Array.from({ length: 14 }, (_, i) => `/images/portfolio/ngasia-1/${i + 1}.webp`),
   },
   {
     id: 4,
@@ -97,39 +98,42 @@ const PORTFOLIO_ITEMS = [
     gallery: Array.from({ length: 8 }, (_, i) => `/images/portfolio/social-2/${i + 1}.webp`),
   },
   {
-    id: 5,
-    title: 'Ultra-Luxury Wedding',
-    category: 'wedding',
-    location: 'Mombasa, Kenya',
-    guests: 350,
-    date: 'October 2024',
-    description: 'A multi-day wedding celebration with custom floral installations, oceanfront ceremony, and a reception under the stars.',
-    highlights: [
-      'Oceanfront ceremony setup',
-      'Multi-day event coordination',
-      'International catering team',
-      'Custom furniture and lounge areas'
-    ],
-    image: '/images/portfolio/wedding-2/hero.webp',
-    gallery: Array.from({ length: 30 }, (_, i) => `/images/portfolio/wedding-2/${i + 1}.webp`),
-  },
+  id: 5,
+  title: 'Ultra-Luxury Wedding',
+  category: 'wedding',
+  location: 'Mombasa, Kenya',
+  guests: 350,
+  date: 'October 2024',
+  description: 'A magnificent multi-day wedding celebration set against the stunning Indian Ocean coastline. This ultra-luxury wedding featured custom floral installations, an oceanfront ceremony at sunset, and a reception under a canopy of stars. Every detail was meticulously curated to create an unforgettable experience for the couple and their 350 guests.',
+  highlights: [
+    'Oceanfront ceremony setup with panoramic views',
+    'Multi-day event coordination across 3 days',
+    'International catering team serving global cuisine',
+    'Custom furniture and luxury lounge areas',
+    'Fireworks display over the ocean',
+    'Traditional and modern fusion decor'
+  ],
+  image: '/images/portfolio/wedding-2/hero.webp',
+  gallery: Array.from({ length: 15 }, (_, i) => `/images/portfolio/wedding-2/${i + 1}.webp`),
+},
   {
-    id: 6,
-    title: 'Product Launch Spectacular',
-    category: 'corporate',
-    location: 'Nairobi, Kenya',
-    guests: 600,
-    date: 'November 2024',
-    description: 'High-energy product launch with interactive brand zones, immersive AV, and celebrity performances.',
-    highlights: [
-      'Interactive product demo zones',
-      'Celebrity endorsement activation',
-      'Social media influencer lounge',
-      'Live streaming setup'
-    ],
-    image: '/images/portfolio/corporate-2/hero.webp',
-    gallery: Array.from({ length: 20 }, (_, i) => `/images/portfolio/corporate-2/${i + 1}.webp`),
-  }
+  id: 6,
+  title: 'University Graduation Ceremony',
+  category: 'social',
+  location: 'Nairobi, Kenya',
+  guests: 500,
+  date: 'June 2025',
+  description: 'A grand graduation ceremony celebrating academic excellence. The event featured a magnificent stage design, branded backdrops, and elegant decor that honored the graduates and their achievements.',
+  highlights: [
+    'Custom stage design with university branding',
+    'Photo backdrops for graduate portraits',
+    'Elegant floral arrangements throughout the venue',
+    'Directional signage and wayfinding',
+    'VIP lounge area for faculty and families'
+  ],
+  image: '/images/portfolio/university-graduation/hero.webp',
+  gallery: Array.from({ length: 42 }, (_, i) => `/images/portfolio/university-graduation/${i + 1}.webp`),
+},
 ]
 
 // Single Image View Modal Component with Navigation - Keyboard navigation fixed

@@ -1,9 +1,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const inputFolder = './public/images/portfolio/wedding-1';
+const inputFolder = './public/images/portfolio/ngasia-1';
 const files = fs.readdirSync(inputFolder).filter(f => 
-  f.endsWith('.jpeg') || f.endsWith('.jpg')
+  f.endsWith('.jpeg') || f.endsWith('.jpeg')
 );
 
 console.log(`⚠️  About to delete ${files.length} original JPEG files...\n`);
