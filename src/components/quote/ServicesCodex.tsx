@@ -284,7 +284,7 @@ const TIER_CONFIG = {
     text: '#DBEAFE',
     subText: 'rgba(219,234,254,0.65)',
     glow: 'rgba(59,130,246,0.18)',
-    badge: 'Most popular',
+    badge: 'Most popular (As choosen)',
   },
   luxury: {
     label: 'Luxury',
@@ -309,7 +309,7 @@ function TierCards({
 }) {
   if (pricingLoading) {
     return (
-      <div className="grid grid-cols-3 gap-3 mb-5">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
         {['essential','signature','luxury'].map(t => (
           <div key={t} className="h-24 rounded-xl animate-pulse" style={{ background: 'rgba(255,255,255,0.04)' }} />
         ))}
@@ -319,8 +319,8 @@ function TierCards({
 
   return (
     <div className="mb-5">
-      <p className="text-[9px] uppercase tracking-[0.3em] mb-3" style={{ color: gold.light }}>Choose your package</p>
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+      <p className="text-[9px] uppercase tracking-[0.3em] mb-3 text-left" style={{ color: gold.light }}>Choose your package</p>
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-3 items-stretch">
         {(['essential','signature','luxury'] as const).map((tier) => {
           const cfg = TIER_CONFIG[tier]
           const price = tiers[tier]
@@ -331,7 +331,7 @@ function TierCards({
             <Link
               key={tier}
               href={href}
-              className="group relative flex flex-col rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-0.5"
+              className="group relative flex flex-col rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-0.5 text-left"
               style={{
                 border: `1px solid ${cfg.border}`,
                 boxShadow: `0 4px 20px ${cfg.glow}`,
@@ -344,29 +344,35 @@ function TierCards({
                   style={{ background: 'linear-gradient(135deg, transparent 30%, rgba(255,255,255,0.15) 50%, transparent 70%)', backgroundSize: '200% 200%' }}
                 />
               )}
-              <div className="relative z-10 flex flex-col h-full p-3 sm:p-4">
-                <div className="text-[8px] uppercase tracking-wider mb-2 font-medium" style={{ color: cfg.subText }}>
-                  {cfg.badge}
+              <div className="relative z-10 flex flex-col h-full p-2.5 sm:p-4 justify-between">
+                <div>
+                  {/* Badge: Left aligned, clear hierarchy */}
+                  <div className="text-[7px] sm:text-[8px] uppercase tracking-wider mb-1 font-medium leading-[1.2] opacity-80" style={{ color: cfg.subText }}>
+                    {cfg.badge}
+                  </div>
+                  {/* Label: Left aligned, clear hierarchy */}
+                  <p className="text-[10px] sm:text-[13px] font-bold uppercase tracking-wide leading-tight mb-2" style={{ color: cfg.text }}>
+                    {cfg.label}
+                  </p>
                 </div>
-                <p className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: cfg.text }}>
-                  {cfg.label}
-                </p>
-                <p className="text-base sm:text-lg font-light leading-none mb-3" style={{ color: cfg.text }}>
-                  {(price / 1000).toFixed(0)}
-                  <span className="text-[10px] ml-0.5 font-normal">K</span>
-                </p>
-                <div className="mt-auto flex items-center gap-1" style={{ color: cfg.subText }}>
-                  <span className="text-[9px] uppercase tracking-wider">Select</span>
-                  <ArrowRight size={9} className="group-hover:translate-x-0.5 transition-transform" />
+                
+                <div>
+                  {/* Price: Left aligned */}
+                  <p className="text-sm sm:text-xl font-light leading-none mb-2" style={{ color: cfg.text }}>
+                    {(price / 1000).toFixed(0)}
+                    <span className="text-[9px] ml-0.5 font-normal">K</span>
+                  </p>
+                  {/* Select CTA: Left aligned */}
+                  <div className="flex items-center gap-1" style={{ color: cfg.subText }}>
+                    <span className="text-[8px] uppercase tracking-wider font-semibold">Select</span>
+                    <ArrowRight size={8} className="group-hover:translate-x-0.5 transition-transform" />
+                  </div>
                 </div>
               </div>
             </Link>
           )
         })}
       </div>
-      <p className="text-[9px] text-foreground/35 mt-2">
-        Click any package to open the quote engine with your selection pre-filled.
-      </p>
     </div>
   )
 }
