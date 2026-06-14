@@ -348,7 +348,7 @@ function TierCards({
                 />
               )}
               
-              {/* Layout: flex-col with h-full and explicit centering for the label */}
+              {/* Layout: flex-col with h-full */}
               <div className="relative z-10 flex flex-col h-full p-2.5 lg:p-3">
                 
                 {/* Badge (Fixed at top) */}
@@ -397,6 +397,7 @@ interface DrawerProps {
 function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClose, onRelatedClick }: DrawerProps) {
   const [formMode, setFormMode] = useState<'idle' | 'consult' | 'chat'>('idle')
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', date: '', time: '', message: '', question: '' })
+  const drawerRef = useRef<HTMLDivElement>(null)
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1)
   const minDate = tomorrow.toISOString().split('T')[0]
 
@@ -404,6 +405,20 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
     setFormMode('idle')
     setFormData({ name: '', email: '', phone: '', date: '', time: '', message: '', question: '' })
   }, [service?.name])
+
+  // Smooth scroll to drawer when opened
+  useEffect(() => {
+    if (service && drawerRef.current) {
+      // Small delay to allow DOM to update
+      setTimeout(() => {
+        drawerRef.current?.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'start',
+          inline: 'nearest'
+        })
+      }, 100)
+    }
+  }, [service])
 
   if (!service) return null
 
@@ -423,6 +438,7 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
 
   return (
     <motion.div
+      ref={drawerRef}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
@@ -628,8 +644,12 @@ export function ServicesCodex() {
         setActiveCatIdx(catIdx)
         setMobileExpandedCat(catIdx)
         setActiveService(svc)
+        // Smooth scroll to the clicked service
         setTimeout(() => {
-          sectionRef.current?.querySelector('[data-drawer]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+          const element = document.getElementById(`service-${svc.name.replace(/\s+/g, '-')}`)
+          if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
         }, 100)
         return
       }
@@ -767,9 +787,10 @@ export function ServicesCodex() {
                   const isActive = activeService?.name === service.name
                   const isHovered = hoveredService === service.name
                   const hasPricing = service.hasPackages && pricing[service.name]?.essential > 0
+                  const serviceId = `service-${service.name.replace(/\s+/g, '-')}`
 
                   return (
-                    <div key={service.name}>
+                    <div key={service.name} id={serviceId}>
                       <motion.button
                         initial={{ opacity: 0, x: 8 }}
                         animate={{ opacity: 1, x: 0 }}
@@ -898,8 +919,9 @@ export function ServicesCodex() {
                       <div className="border-t px-4 pb-4 pt-2 space-y-1" style={{ borderColor: gold.border }}>
                         {cat.services.map((service) => {
                           const isActive = activeService?.name === service.name
+                          const serviceId = `mobile-service-${service.name.replace(/\s+/g, '-')}`
                           return (
-                            <div key={service.name}>
+                            <div key={service.name} id={serviceId}>
                               <button
                                 onClick={() => handleServiceClick(service)}
                                 className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all duration-200 ${isActive ? 'bg-foreground/5' : 'hover:bg-foreground/3'}`}
