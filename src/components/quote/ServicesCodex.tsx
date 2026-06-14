@@ -284,7 +284,7 @@ const TIER_CONFIG = {
     text: '#DBEAFE',
     subText: 'rgba(219,234,254,0.65)',
     glow: 'rgba(59,130,246,0.18)',
-    badge: 'Most popular (As choosen)',
+    badge: 'Most popular choice',
   },
   luxury: {
     label: 'Luxury',
@@ -309,8 +309,8 @@ function TierCards({
 }) {
   if (pricingLoading) {
     return (
-      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
-        {['essential','signature','luxury'].map(t => (
+      <div className="grid grid-cols-3 gap-1.5 lg:gap-2 mb-5">
+        {['essential', 'signature', 'luxury'].map((t) => (
           <div key={t} className="h-24 rounded-xl animate-pulse" style={{ background: 'rgba(255,255,255,0.04)' }} />
         ))}
       </div>
@@ -319,9 +319,12 @@ function TierCards({
 
   return (
     <div className="mb-5">
-      <p className="text-[9px] uppercase tracking-[0.3em] mb-3 text-left" style={{ color: gold.light }}>Choose your package</p>
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-3 items-stretch">
-        {(['essential','signature','luxury'] as const).map((tier) => {
+      <p className="text-[9px] uppercase tracking-[0.3em] mb-3 text-left" style={{ color: gold.light }}>
+        Choose your package
+      </p>
+      
+      <div className="grid grid-cols-3 gap-1.5 lg:gap-2 items-stretch">
+        {(['essential', 'signature', 'luxury'] as const).map((tier) => {
           const cfg = TIER_CONFIG[tier]
           const price = tiers[tier]
           const href = `${quoteHref}?tier=${tier}`
@@ -344,27 +347,30 @@ function TierCards({
                   style={{ background: 'linear-gradient(135deg, transparent 30%, rgba(255,255,255,0.15) 50%, transparent 70%)', backgroundSize: '200% 200%' }}
                 />
               )}
-              <div className="relative z-10 flex flex-col h-full p-2.5 sm:p-4 justify-between">
-                <div>
-                  {/* Badge: Left aligned, clear hierarchy */}
-                  <div className="text-[7px] sm:text-[8px] uppercase tracking-wider mb-1 font-medium leading-[1.2] opacity-80" style={{ color: cfg.subText }}>
-                    {cfg.badge}
-                  </div>
-                  {/* Label: Left aligned, clear hierarchy */}
-                  <p className="text-[10px] sm:text-[13px] font-bold uppercase tracking-wide leading-tight mb-2" style={{ color: cfg.text }}>
+              
+              {/* Layout: flex-col with h-full and explicit centering for the label */}
+              <div className="relative z-10 flex flex-col h-full p-2.5 lg:p-3">
+                
+                {/* Badge (Fixed at top) */}
+                <div className="text-[7px] lg:text-[8px] uppercase tracking-wider font-medium opacity-80 leading-[1.2]" style={{ color: cfg.subText }}>
+                  {cfg.badge}
+                </div>
+
+                {/* Label (Centered vertically in the remaining space) */}
+                <div className="flex-grow flex items-center py-2">
+                  <p className="text-[11px] lg:text-[14px] font-bold uppercase tracking-wide leading-tight" style={{ color: cfg.text }}>
                     {cfg.label}
                   </p>
                 </div>
                 
-                <div>
-                  {/* Price: Left aligned */}
-                  <p className="text-sm sm:text-xl font-light leading-none mb-2" style={{ color: cfg.text }}>
+                {/* Price and Select (Fixed at bottom) */}
+                <div className="flex flex-col gap-1.5">
+                  <p className="text-sm lg:text-xl font-light leading-none" style={{ color: cfg.text }}>
                     {(price / 1000).toFixed(0)}
-                    <span className="text-[9px] ml-0.5 font-normal">K</span>
+                    <span className="text-[8px] lg:text-[10px] ml-0.5 font-normal">K</span>
                   </p>
-                  {/* Select CTA: Left aligned */}
                   <div className="flex items-center gap-1" style={{ color: cfg.subText }}>
-                    <span className="text-[8px] uppercase tracking-wider font-semibold">Select</span>
+                    <span className="text-[8px] lg:text-[9px] uppercase tracking-wider font-semibold">Select</span>
                     <ArrowRight size={8} className="group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </div>
@@ -376,6 +382,7 @@ function TierCards({
     </div>
   )
 }
+
 
 // ─── Service drawer ────────────────────────────────────────────────────────────
 interface DrawerProps {
