@@ -16,6 +16,8 @@ import { BuildableItem, ServiceCategory } from '@/types/quote'
 import { supabase } from '@/lib/supabase'
 import { UrgencyBar } from '@/components/ui/UrgencyBar'
 import { ScarcityBadge } from '@/components/ui/ScarcityBadge'
+import { useSearchParams } from 'next/navigation'
+
 
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
@@ -237,6 +239,17 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
   const heroRef = useRef<HTMLDivElement>(null)
   const [showSticky, setShowSticky] = useState(false)
 
+  const searchParams = useSearchParams()
+
+useEffect(() => {
+    const buildParam = searchParams.get('build')
+    const modeParam = searchParams.get('mode')
+    
+    if (buildParam === 'true' || modeParam === 'build') {
+      setMode('build')
+    }
+  }, [searchParams])
+
   useEffect(() => {
     const onScroll = () => {
       if (!heroRef.current) return
@@ -245,6 +258,7 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
 
   // Fetch wedding data from Supabase
   useEffect(() => {

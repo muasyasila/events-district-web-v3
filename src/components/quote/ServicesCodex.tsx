@@ -503,15 +503,15 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                   )}
                   
                   {/* Option 2: Build Your Own (if service has it) */}
-                  {service.hasBuildYourOwn && service.quoteHref && (
-                    <Link
-                      href={`${service.quoteHref}?mode=build`}
-                      className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold border border-foreground/20 hover:border-foreground/40 transition-colors"
-                    >
-                      <Calculator size={12} />
-                      Build Your Own Quote
-                    </Link>
-                  )}
+{service.hasBuildYourOwn && service.quoteHref && (
+  <Link
+    href={`${service.quoteHref}?build=true`}
+    className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold border border-foreground/20 hover:border-foreground/40 transition-colors"
+  >
+    <Calculator size={12} />
+    Build Your Own Quote
+  </Link>
+)}
                   
                   {/* Option 3: Custom Quote (if service has it - all services should have this) */}
                   {service.hasCustomQuote !== false && (
