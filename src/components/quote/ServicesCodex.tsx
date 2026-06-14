@@ -45,7 +45,7 @@ interface Category {
   services: Service[]
 }
 
-// ─── MOCK DATA (exact match to your previous UI) ─────────────────────────────
+// ───  ─────────────────────────────
 const CATEGORIES: Category[] = [
   {
     id: 'romance',
@@ -58,11 +58,11 @@ const CATEGORIES: Category[] = [
         name: 'Wedding Decor', 
         shortDesc: 'Ceremony arches, aisle styling, reception centrepieces', 
         fullDesc: 'From intimate ceremonies to grand receptions, we create immersive wedding environments. Our team handles everything from floral installations to lighting design, ensuring your special day reflects your unique love story perfectly.', 
-        image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=700&h=500&fit=crop', 
+        image: '/images/services/wedding-decor.webp', 
         trending: true, 
-        hasPackages: true,      // ✅ Wedding HAS packages
-        hasBuildYourOwn: true,  // ✅ Wedding HAS Build Your Own
-        hasCustomQuote: true,   // ✅ Wedding HAS custom quote
+        hasPackages: true,
+        hasBuildYourOwn: true,
+        hasCustomQuote: true,
         related: ['Rehearsal Dinners', 'Bridal Showers', 'Cakes & Confectionery'], 
         quoteHref: '/quote/wedding', 
         quoteCta: 'Get Instant Quote' 
@@ -72,16 +72,16 @@ const CATEGORIES: Category[] = [
         shortDesc: 'Romantic setups, proposal backdrops', 
         fullDesc: 'Create the perfect moment with our bespoke engagement setups. From intimate dinner styling to dramatic proposal backdrops, we ensure your question gets the "yes" it deserves.', 
         image: 'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=700&h=500&fit=crop', 
-        hasPackages: false,      // ❌ No packages
-        hasBuildYourOwn: false,  // ❌ No Build Your Own
-        hasCustomQuote: true,    // ✅ Only custom quote
+        hasPackages: false,
+        hasBuildYourOwn: false,
+        hasCustomQuote: true,
         related: ['Picnic Dates', 'Wedding Decor', 'Dining Experiences'] 
       },
       { 
         name: 'Bridal Showers', 
         shortDesc: 'Feminine, elegant decor with custom backdrops', 
         fullDesc: 'Celebrate the bride-to-be with our elegant shower designs. Custom backdrops, sweet tables, and feminine touches that make for perfect photo opportunities.', 
-        image: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=700&h=500&fit=crop', 
+        image: '/images/services/bridal-showers.webp', 
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
@@ -111,7 +111,7 @@ const CATEGORIES: Category[] = [
         name: 'Traditional Ceremonies', 
         shortDesc: 'Cultural celebrations, recommitment ceremonies', 
         fullDesc: 'Reaffirm your love with intimate ceremonies designed for recommitment. Elegant styling that honours your years together while creating new memories.', 
-        image: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=700&h=500&fit=crop', 
+        image: '/images/services/traditional-ceremonies.webp', 
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
@@ -132,9 +132,9 @@ const CATEGORIES: Category[] = [
         fullDesc: 'From first birthdays to centenarian celebrations, we design age-appropriate themes that wow guests. Balloon installations, photo backdrops, and custom signage personalised for the guest of honour.', 
         image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=700&h=500&fit=crop', 
         trending: true, 
-        hasPackages: false,      // ❌ NO packages for Birthday
-        hasBuildYourOwn: true,   // ✅ YES Build Your Own
-        hasCustomQuote: true,    // ✅ YES custom quote
+        hasPackages: false,
+        hasBuildYourOwn: true,
+        hasCustomQuote: true,
         related: ['Surprise Parties', 'Cakes & Confectionery', 'Bar & Lounge'], 
         quoteHref: '/quote/birthday', 
         quoteCta: 'Build Your Quote' 
@@ -143,10 +143,10 @@ const CATEGORIES: Category[] = [
         name: 'Graduation Parties', 
         shortDesc: 'Achievement backdrops, celebration setups', 
         fullDesc: 'Celebrate academic achievements with style. Custom backdrops for photos, themed décor for school colours, and setups that honour the graduate in unforgettable fashion.', 
-        image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=700&h=500&fit=crop', 
-        hasPackages: false,      // ❌ NO packages
-        hasBuildYourOwn: true,   // ✅ YES Build Your Own
-        hasCustomQuote: true,    // ✅ YES custom quote
+        image: '/images/services/graduation-parties.webp', 
+        hasPackages: false,
+        hasBuildYourOwn: true,
+        hasCustomQuote: true,
         related: ['Graduation Ceremonies', 'Birthday Decor', 'Catering Presentation'], 
         quoteHref: '/quote/graduation', 
         quoteCta: 'Build Your Quote' 
@@ -155,20 +155,20 @@ const CATEGORIES: Category[] = [
         name: 'Baby Showers', 
         shortDesc: 'Gender reveals, whimsical themes', 
         fullDesc: 'Welcome new life with our whimsical baby shower designs. Gender reveal setups, dessert tables, and themes that range from classic to contemporary.', 
-        image: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=700&h=500&fit=crop', 
+        image: '/images/services/baby-showers.webp', 
         hasPackages: false,
-        hasBuildYourOwn: false,  // ❌ NO Build Your Own
-        hasCustomQuote: true,    // ✅ Only custom quote
+        hasBuildYourOwn: false,
+        hasCustomQuote: true,
         related: ['Bridal Showers', 'Cakes & Confectionery', 'Picnic Dates'] 
       },
       { 
         name: 'Picnic Dates', 
         shortDesc: 'Luxury picnic setups, florals, grazing platters', 
         fullDesc: 'Romantic outdoor experiences complete with low tables, luxury cushions, grazing platters, and fresh florals. Perfect for proposals or anniversaries.', 
-        image: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=700&h=500&fit=crop', 
-        hasPackages: false,      // ❌ NO packages
-        hasBuildYourOwn: true,   // ✅ YES Build Your Own
-        hasCustomQuote: true,    // ✅ YES custom quote
+        image: '/images/services/picnic-dates.webp', 
+        hasPackages: false,
+        hasBuildYourOwn: true,
+        hasCustomQuote: true,
         related: ['Engagement Parties', 'Anniversary Celebrations', 'Catering Presentation'], 
         quoteHref: '/quote/picnic', 
         quoteCta: 'Build Your Quote' 
@@ -177,7 +177,7 @@ const CATEGORIES: Category[] = [
         name: 'Surprise Parties', 
         shortDesc: 'Reveal setups, dramatic entrances', 
         fullDesc: 'The art of the surprise. We coordinate reveal moments, dramatic entrances, and custom signage that makes the guest of honour feel truly special.', 
-        image: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=700&h=500&fit=crop', 
+        image: '/images/services/surprise-parties.webp', 
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
@@ -187,7 +187,7 @@ const CATEGORIES: Category[] = [
         name: 'Memorial Services', 
         shortDesc: 'Celebrations of life, tribute events', 
         fullDesc: 'Honour loved ones with dignity and grace. We create serene environments for celebrations of life, with thoughtful touches that reflect their legacy.', 
-        image: 'https://images.unsplash.com/photo-1495147466023-ac5c588e2e94?w=700&h=500&fit=crop', 
+        image: '/images/services/memorial-services.webp', 
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
@@ -202,12 +202,12 @@ const CATEGORIES: Category[] = [
     tagline: 'Your brand, made physical.',
     heroImg: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&q=80&w=900&h=1200',
     services: [
-      { name: 'Corporate Events', shortDesc: 'Branded environments, stage design', fullDesc: 'Professional events that reflect your brand identity. Networking lounges, branded stages, and environments designed for business and pleasure.', image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=700&h=500&fit=crop', related: ['Conferences', 'Product Launches', 'Gala Dinners'] },
-      { name: 'Product Launches', shortDesc: 'Immersive brand activations', fullDesc: 'Make your product unforgettable with immersive activations. Interactive displays, press-ready backdrops, and experiences that generate buzz.', image: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?w=700&h=500&fit=crop', trending: true, related: ['Trade Shows', 'Corporate Events', 'Conferences'] },
-      { name: 'Gala Dinners', shortDesc: 'Luxurious table settings, red carpet', fullDesc: 'Black-tie affairs executed with precision. Red carpet experiences, luxurious table settings, and dramatic lighting for unforgettable evenings.', image: 'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=700&h=500&fit=crop', related: ['Award Ceremonies', 'Charity Galas', 'Corporate Events'] },
-      { name: 'Award Ceremonies', shortDesc: 'Stage grandeur, trophy displays, VIP lounges', fullDesc: 'Celebrate excellence with grandeur. Trophy displays, VIP lounges, and stage designs that honour achievement in style.', image: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=700&h=500&fit=crop', related: ['Gala Dinners', 'Conferences', 'Corporate Events'] },
-      { name: 'Conferences', shortDesc: 'Speaker stages, registration branding', fullDesc: 'Professional conferences that inspire. Speaker stages, branded registration areas, and breakout rooms designed for learning and connection.', image: 'https://images.unsplash.com/photo-1544531586-fde5298cdd40?w=700&h=500&fit=crop', related: ['Corporate Events', 'Trade Shows', 'Product Launches'] },
-      { name: 'Trade Shows', shortDesc: 'Booth design, branded activations', fullDesc: 'Stand out on the exhibition floor with custom booth designs and branded activations that draw crowds and drive engagement.', image: 'https://images.unsplash.com/photo-1551818255-e6e10975bc17?w=700&h=500&fit=crop', related: ['Product Launches', 'Conferences', 'Corporate Events'] },
+      { name: 'Corporate Events', shortDesc: 'Branded environments, stage design', fullDesc: 'Professional events that reflect your brand identity. Networking lounges, branded stages, and environments designed for business and pleasure.', image: '/images/services/corporate-events.webp', related: ['Conferences', 'Product Launches', 'Gala Dinners'] },
+      { name: 'Product Launches', shortDesc: 'Immersive brand activations', fullDesc: 'Make your product unforgettable with immersive activations. Interactive displays, press-ready backdrops, and experiences that generate buzz.', image: '/images/services/product-launches.webp', trending: true, related: ['Trade Shows', 'Corporate Events', 'Conferences'] },
+      { name: 'Gala Dinners', shortDesc: 'Luxurious table settings, red carpet', fullDesc: 'Black-tie affairs executed with precision. Red carpet experiences, luxurious table settings, and dramatic lighting for unforgettable evenings.', image: '/images/services/gala-dinners.webp', related: ['Award Ceremonies', 'Charity Galas', 'Corporate Events'] },
+      { name: 'Award Ceremonies', shortDesc: 'Stage grandeur, trophy displays, VIP lounges', fullDesc: 'Celebrate excellence with grandeur. Trophy displays, VIP lounges, and stage designs that honour achievement in style.', image: '/images/services/award-ceremonies.webp', related: ['Gala Dinners', 'Conferences', 'Corporate Events'] },
+      { name: 'Conferences', shortDesc: 'Speaker stages, registration branding', fullDesc: 'Professional conferences that inspire. Speaker stages, branded registration areas, and breakout rooms designed for learning and connection.', image: '/images/services/conferences.webp', related: ['Corporate Events', 'Trade Shows', 'Product Launches'] },
+      { name: 'Trade Shows', shortDesc: 'Booth design, branded activations', fullDesc: 'Stand out on the exhibition floor with custom booth designs and branded activations that draw crowds and drive engagement.', image: '/images/services/trade-shows.webp', related: ['Product Launches', 'Conferences', 'Corporate Events'] },
     ]
   },
   {
@@ -215,14 +215,14 @@ const CATEGORIES: Category[] = [
     title: 'Institutional & Scale',
     short: 'Institutional',
     tagline: 'Large scale. No detail missed.',
-    heroImg: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&q=80&w=900&h=1200',
+    heroImg: '/images/services/institutional-scale.webp',
     services: [
-      { name: 'Graduation Ceremonies', shortDesc: 'Full school/university décor', fullDesc: 'Large-scale commencement ceremonies for entire institutions. Stage design, photo opportunities, directional signage, and branded backdrops for thousands of guests.', image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=700&h=500&fit=crop', related: ['University Events', 'Community Festivals', 'Conferences'] },
-      { name: 'University Events', shortDesc: "Freshers' balls, alumni galas", fullDesc: "Campus celebrations that become traditions. Freshers balls, alumni reunions, and faculty recognition nights designed for academic communities.", image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=700&h=500&fit=crop', related: ['Graduation Ceremonies', 'Gala Dinners', 'Corporate Events'] },
-      { name: 'Charity Galas', shortDesc: 'Elegant décor, mission-driven', fullDesc: 'Fundraising events that inspire generosity. Elegant décor aligned with your mission, creating atmospheres where donors feel connected to your cause.', image: 'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=700&h=500&fit=crop', related: ['Gala Dinners', 'Community Festivals', 'Award Ceremonies'] },
-      { name: 'Community Festivals', shortDesc: 'Large-scale installations, multiple stages', fullDesc: 'Bring communities together with large-scale installations, multiple stages, and experiential zones that celebrate culture and connection.', image: 'https://images.unsplash.com/photo-1533174072545-7a4ce6eadca9?w=700&h=500&fit=crop', related: ['Graduation Ceremonies', 'Charity Galas', 'Trade Shows'] },
-      { name: 'Political Events', shortDesc: 'Rallies, inaugurations, diplomatic functions', fullDesc: 'Professional staging for political and diplomatic occasions. Podium design, backdrop branding, and secure environment styling.', image: 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=700&h=500&fit=crop', related: ['Corporate Events', 'Conferences', 'Community Festivals'] },
-      { name: 'Religious Ceremonies', shortDesc: 'Weddings, baptisms, cultural celebrations', fullDesc: 'Respectful and beautiful décor for religious and cultural ceremonies. We honour traditions while bringing visual excellence to sacred spaces.', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=700&h=500&fit=crop', related: ['Wedding Decor', 'Community Festivals', 'Anniversary Celebrations'] },
+      { name: 'Graduation Ceremonies', shortDesc: 'Full school/university décor', fullDesc: 'Large-scale commencement ceremonies for entire institutions. Stage design, photo opportunities, directional signage, and branded backdrops for thousands of guests.', image: '/images/services/graduation-ceremonies.webp', related: ['University Events', 'Community Festivals', 'Conferences'] },
+      { name: 'University Events', shortDesc: "Freshers' balls, alumni galas", fullDesc: "Campus celebrations that become traditions. Freshers balls, alumni reunions, and faculty recognition nights designed for academic communities.", image: '/images/services/university-events.webp', related: ['Graduation Ceremonies', 'Gala Dinners', 'Corporate Events'] },
+      { name: 'Charity Galas', shortDesc: 'Elegant décor, mission-driven', fullDesc: 'Fundraising events that inspire generosity. Elegant décor aligned with your mission, creating atmospheres where donors feel connected to your cause.', image: '/images/services/charity-galas.webp', related: ['Gala Dinners', 'Community Festivals', 'Award Ceremonies'] },
+      { name: 'Community Festivals', shortDesc: 'Large-scale installations, multiple stages', fullDesc: 'Bring communities together with large-scale installations, multiple stages, and experiential zones that celebrate culture and connection.', image: '/images/services/community-festivals.webp', related: ['Graduation Ceremonies', 'Charity Galas', 'Trade Shows'] },
+      { name: 'Political Events', shortDesc: 'Rallies, inaugurations, diplomatic functions', fullDesc: 'Professional staging for political and diplomatic occasions. Podium design, backdrop branding, and secure environment styling.', image: '/images/services/political-events.webp', related: ['Corporate Events', 'Conferences', 'Community Festivals'] },
+      { name: 'Religious Ceremonies', shortDesc: 'Weddings, baptisms, cultural celebrations', fullDesc: 'Respectful and beautiful décor for religious and cultural ceremonies. We honour traditions while bringing visual excellence to sacred spaces.', image: '/images/services/religious-ceremonies.webp', related: ['Wedding Decor', 'Community Festivals', 'Anniversary Celebrations'] },
     ]
   },
   {
@@ -232,12 +232,12 @@ const CATEGORIES: Category[] = [
     tagline: 'Food is art. So is its presentation.',
     heroImg: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&q=80&w=900&h=1200',
     services: [
-      { name: 'Catering Presentation', shortDesc: 'Food stations, buffet styling', fullDesc: 'Elevate your culinary offerings with artful presentation. Food stations, buffet styling, and chef table setups that make dining an experience in itself.', image: 'https://images.unsplash.com/photo-1555244162-803794f237d3?w=700&h=500&fit=crop', related: ['Dining Experiences', 'Bar & Lounge', 'Wedding Decor'] },
+      { name: 'Catering Presentation', shortDesc: 'Food stations, buffet styling', fullDesc: 'Elevate your culinary offerings with artful presentation. Food stations, buffet styling, and chef table setups that make dining an experience in itself.', image: '/images/services/catering-presentation.webp', related: ['Dining Experiences', 'Bar & Lounge', 'Wedding Decor'] },
       { name: 'Bar & Lounge', shortDesc: 'Champagne walls, signature cocktail stations', fullDesc: 'Sophisticated drinking experiences. Champagne walls, signature cocktail stations, and lounge vignettes that encourage conversation and look stunning on camera.', image: 'https://images.unsplash.com/photo-1470337458703-46ad1756a187?w=700&h=500&fit=crop', trending: true, related: ['Catering Presentation', 'Dining Experiences', 'Corporate Events'] },
       { name: 'Cakes & Confectionery', shortDesc: 'Custom cake displays, dessert tables', fullDesc: 'Showcase sweet creations with custom displays. Tiered cake stands, dessert tablescapes, and pastry installations that look as good as they taste.', image: 'https://images.unsplash.com/photo-1535141192574-5d4897c12636?w=700&h=500&fit=crop', related: ['Baby Showers', 'Bridal Showers', 'Wedding Decor'] },
       { name: 'Dining Experiences', shortDesc: 'Tablescaping, thematic dining rooms', fullDesc: 'Immersive dining environments. Thematic tablescaping, room transformations, and sensory details that turn meals into lasting memories.', image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=700&h=500&fit=crop', related: ['Catering Presentation', 'Gala Dinners', 'Anniversary Celebrations'] },
       { name: 'Food Festivals', shortDesc: 'Outdoor culinary events, tasting stations', fullDesc: 'Large-scale culinary celebrations. Multiple vendor styling, tasting stations, and outdoor dining environments that bring food communities together.', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=700&h=500&fit=crop', related: ['Community Festivals', 'Catering Presentation', 'Trade Shows'] },
-      { name: 'Private Chef Experiences', shortDesc: 'Intimate dining, chef table styling', fullDesc: 'Exclusive dining experiences in private settings. Chef table styling, intimate lighting, and personalised touches for truly memorable meals.', image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=700&h=500&fit=crop', related: ['Dining Experiences', 'Catering Presentation', 'Anniversary Celebrations'] },
+      { name: 'Private Chef Experiences', shortDesc: 'Intimate dining, chef table styling', fullDesc: 'Exclusive dining experiences in private settings. Chef table styling, intimate lighting, and personalised touches for truly memorable meals.', image: '/images/services/private-chef-experiences.webp', related: ['Dining Experiences', 'Catering Presentation', 'Anniversary Celebrations'] },
     ]
   },
 ]
