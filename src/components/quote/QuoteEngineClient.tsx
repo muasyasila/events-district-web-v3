@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
+import React, { useState, useMemo, useRef, useEffect, useCallback, Suspense } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus, Minus, ChevronDown, Crown,
@@ -206,6 +206,18 @@ interface QuoteEngineClientProps {
 
 // ─── Main QuoteEngineClient Component ─────────────────────────────────────────
 export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClientProps) {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-amber-500/30 border-t-amber-500 rounded-full animate-spin" />
+      </div>
+    }>
+      <QuoteEngineClientInner serviceSlug={serviceSlug} />
+    </Suspense>
+  )
+}
+
+function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientProps) {
   // Mode switcher state
   const [mode, setMode] = useState<'packages' | 'build'>('packages')
   
