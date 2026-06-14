@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus, Minus, Trash2, ShoppingCart, Package, Sparkles,
   Tent, Sofa, Lamp, Flower2, X, Send, Mail, Calendar,
-  CheckCircle2, Crown, Star, Eye, Users, Theater, Coffee
+  CheckCircle2, Crown, Star, Eye, Users, Theater, Coffee, Info, AlertCircle
 } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
@@ -90,6 +90,109 @@ function getItemQuantity(item: BuildableItem, guestCount: number): number {
   return 1
 }
 
+// Helper to check if an item should be auto-calculated
+function isAutoCalculatedItem(item: BuildableItem | CartItem): boolean {
+  return item.unitType === 'per_guest' || 
+         item.name.includes('Table') || 
+         item.name.includes('Centrepiece') ||
+         item.name.includes('Chair') ||
+         item.name.includes('Tent') ||
+         item.name.includes('Marquee') ||
+         item.name.includes('Canopy') ||
+         (item as any).quantityRule === 'per_guest' ||
+         (item as any).quantityRule === 'per_table' ||
+         (item as any).quantityRule === 'per_capacity'
+}
+
+// Helper to get user-friendly explanation for auto-calculated items
+function getAutoCalculationExplanation(itemName: string, guestCount: number, quantity: number, originalItem?: BuildableItem): string {
+  if (itemName.includes('Chair')) {
+    return `For ${guestCount} guests, you need ${quantity} chairs (one per guest).`
+  }
+  if (itemName.includes('Table')) {
+    const tablesNeeded = Math.ceil(guestCount / 8)
+    return `Each table seats 8 guests. With ${guestCount} guests, you need ${tablesNeeded} tables.`
+  }
+  if (itemName.includes('Centrepiece')) {
+    const centrepiecesNeeded = Math.ceil(guestCount / 8)
+    return `Typically one centrepiece per table. With ${guestCount} guests (${Math.ceil(guestCount / 8)} tables), you need ${centrepiecesNeeded} centrepieces.`
+  }
+  if (itemName.includes('Tent') || itemName.includes('Marquee') || itemName.includes('Canopy')) {
+    const maxCapacity = (originalItem as any)?.maxCapacity || 100
+    const tentsNeeded = Math.ceil(guestCount / maxCapacity)
+    return `Each tent fits up to ${maxCapacity} guests. With ${guestCount} guests, you need ${tentsNeeded} tent(s).`
+  }
+  return `This item's quantity is automatically calculated based on your guest count of ${guestCount}.`
+}
+
+// Warning Modal Component
+function WarningModal({ isOpen, onClose, title, message, onAction, actionLabel }: { 
+  isOpen: boolean; 
+  onClose: () => void; 
+  title: string; 
+  message: React.ReactNode;
+  onAction?: () => void;
+  actionLabel?: string;
+}) {
+  if (!isOpen) return null
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ scale: 0.95, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.95, opacity: 0 }}
+        className="relative w-full max-w-md bg-background rounded-2xl overflow-hidden border"
+        style={{ borderColor: gold.border }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="h-px w-full" style={{ background: gold.metallic }} />
+        <div className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <AlertCircle size={20} style={{ color: gold.light }} />
+              <h3 className="text-lg font-light text-foreground">{title}</h3>
+            </div>
+            <button onClick={onClose} className="p-1 rounded-full hover:bg-foreground/10 transition-colors">
+              <X size={16} className="text-foreground/50" />
+            </button>
+          </div>
+          <div className="text-foreground/60 text-sm mb-6">
+            {message}
+          </div>
+          <div className="flex gap-3">
+            {onAction && actionLabel && (
+              <button
+                onClick={() => {
+                  onAction()
+                  onClose()
+                }}
+                className="flex-1 py-2.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black"
+                style={{ background: gold.metallic }}
+              >
+                {actionLabel}
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="flex-1 py-2.5 rounded-full text-[10px] uppercase tracking-widest font-medium border"
+              style={{ borderColor: gold.border }}
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  )
+}
+
 // ─── Image Modal Component ───────────────────────────────────────────────────
 function ImageModal({ imageUrl, itemName, onClose }: { imageUrl: string; itemName: string; onClose: () => void }) {
   return (
@@ -159,6 +262,8 @@ export function BuildYourOwn({
   const [cart, setCart] = useState<CartItem[]>([])
   const [selectedCategory, setSelectedCategory] = useState(serviceCategories[0]?.id || 'tents')
   const [showEmailModal, setShowEmailModal] = useState(false)
+  const [showWarningModal, setShowWarningModal] = useState(false)
+  const [warningData, setWarningData] = useState<{ title: string; message: React.ReactNode; onAction?: () => void; actionLabel?: string } | null>(null)
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [sending, setSending] = useState(false)
@@ -219,8 +324,39 @@ export function BuildYourOwn({
     toast.info('Item removed')
   }, [cart])
 
-  // Update quantity
-  const updateQuantity = useCallback((itemId: number, newQuantity: number) => {
+  // Update quantity with warning modal instead of toast
+  const updateQuantity = useCallback((itemId: number, newQuantity: number, cartItem: CartItem) => {
+    // Find the original item to get its properties
+    const originalItem = serviceItems.find(i => i.id === itemId)
+    if (!originalItem) return
+    
+    // Check if this item should be auto-calculated
+    const isAutoCalculated = isAutoCalculatedItem(originalItem)
+    
+    // Calculate the correct quantity for this guest count
+    const correctQuantity = getItemQuantity(originalItem, guestCount)
+    
+    // If it's an auto-calculated item and user is trying to change it
+    if (isAutoCalculated && newQuantity !== correctQuantity) {
+      const explanation = getAutoCalculationExplanation(cartItem.name, guestCount, correctQuantity, originalItem)
+      
+      setWarningData({
+        title: `${cartItem.name}`,
+        message: (
+          <div className="space-y-2">
+            <p>{explanation}</p>
+            <p className="text-foreground/50 text-xs">Quantity cannot be manually adjusted.</p>
+            <p className="text-foreground/50 text-xs">Adjust the guest count above to change this quantity automatically.</p>
+          </div>
+        ),
+        actionLabel: 'Got it',
+        onAction: () => {}
+      })
+      setShowWarningModal(true)
+      return
+    }
+    
+    // For non-auto-calculated items, allow normal changes
     if (newQuantity <= 0) {
       removeFromCart(itemId)
       return
@@ -231,7 +367,49 @@ export function BuildYourOwn({
       }
       return c
     }))
-  }, [cart, removeFromCart])
+  }, [cart, guestCount, removeFromCart, serviceItems])
+
+  // When guest count changes, update all auto-calculated items in cart
+  useEffect(() => {
+    let updatedCart = [...cart]
+    let hasChanges = false
+    
+    updatedCart = updatedCart.map(cartItem => {
+      const originalItem = serviceItems.find(i => i.id === cartItem.itemId)
+      if (originalItem && isAutoCalculatedItem(originalItem)) {
+        const newQuantity = getItemQuantity(originalItem, guestCount)
+        if (cartItem.quantity !== newQuantity) {
+          hasChanges = true
+          return {
+            ...cartItem,
+            quantity: newQuantity,
+            total: cartItem.unitPrice * newQuantity
+          }
+        }
+      }
+      return cartItem
+    })
+    
+    if (hasChanges) {
+      setCart(updatedCart)
+      // Show modal notification instead of toast
+      setWarningData({
+        title: 'Guest Count Updated',
+        message: (
+          <div className="space-y-2">
+            <p>Guest count updated to <strong>{guestCount}</strong> guests.</p>
+            <p>Auto-calculated items (chairs, tables, tents, centrepieces) have been updated automatically.</p>
+            <p className="text-foreground/50 text-xs">Review your cart below to confirm quantities.</p>
+          </div>
+        ),
+        actionLabel: 'Review Cart',
+        onAction: () => {
+          document.getElementById('cart-section')?.scrollIntoView({ behavior: 'smooth' })
+        }
+      })
+      setShowWarningModal(true)
+    }
+  }, [guestCount, cart, serviceItems])
 
   // Calculate total
   const cartTotal = useMemo(() => {
@@ -372,6 +550,23 @@ export function BuildYourOwn({
     <div className="w-full">
       <Toaster position="top-center" richColors />
       
+      {/* Warning Modal */}
+      <AnimatePresence>
+        {showWarningModal && warningData && (
+          <WarningModal
+            isOpen={showWarningModal}
+            onClose={() => {
+              setShowWarningModal(false)
+              setWarningData(null)
+            }}
+            title={warningData.title}
+            message={warningData.message}
+            onAction={warningData.onAction}
+            actionLabel={warningData.actionLabel}
+          />
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <div className="flex items-center justify-between mb-6 pb-4 border-b" style={{ borderColor: gold.border }}>
         <div className="flex items-center gap-3">
@@ -493,7 +688,7 @@ export function BuildYourOwn({
                   className="flex items-center justify-between p-3 rounded-xl border transition-all hover:border-amber-500/30"
                   style={{ borderColor: isInCart ? gold.light : gold.border, background: gold.glow }}
                 >
-                  <div className="flex items-center gap-3 flex-1">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
                     {/* Thumbnail */}
                     <div 
                       className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 cursor-pointer group"
@@ -509,39 +704,44 @@ export function BuildYourOwn({
                       </div>
                     </div>
                     
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <span className="text-sm font-medium text-foreground">{item.name}</span>
+                        <span className="text-sm font-medium text-foreground truncate">{item.name}</span>
                         {item.sourceTier !== 'standalone' && (
                           <span
-                            className="text-[8px] px-2 py-0.5 rounded-full font-medium"
+                            className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0"
                             style={{ background: tierConfig.bg, color: tierConfig.color }}
                           >
                             {tierConfig.label}
                           </span>
                         )}
                         {item.popular && (
-                          <span className="text-[8px] px-2 py-0.5 rounded-full font-medium" style={{ background: gold.light + '20', color: gold.light }}>
+                          <span className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0" style={{ background: gold.light + '20', color: gold.light }}>
                             🔥 Popular
                           </span>
                         )}
+                        {isAutoCalculatedItem(item) && (
+                          <span className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0" style={{ background: gold.glow, color: gold.light }}>
+                            Auto-calculated
+                          </span>
+                        )}
                       </div>
-                      <p className="text-[10px] text-foreground/40">
+                      <p className="text-[10px] text-foreground/40 truncate">
                         {item.unitType === 'per_guest' ? `KES ${item.basePrice.toLocaleString()} per guest` : `KES ${item.basePrice.toLocaleString()} each`}
                       </p>
-                      <p className="text-[9px] text-foreground/30 mt-1">
+                      <p className="text-[9px] text-foreground/30 mt-1 truncate">
                         Quantity needed: {quantity} {item.unitType === 'per_guest' ? 'for ' + guestCount + ' guests' : ''}
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <p className="text-sm font-medium" style={{ color: gold.light }}>
+                  <div className="flex flex-col items-end gap-2 flex-shrink-0 ml-2">
+                    <p className="text-sm font-medium whitespace-nowrap" style={{ color: gold.light }}>
                       KES {totalPrice.toLocaleString()}
                     </p>
                     <button
                       onClick={() => addToCart(item)}
                       disabled={isInCart}
-                      className={`px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-bold transition-all ${
+                      className={`px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-bold transition-all whitespace-nowrap ${
                         isInCart 
                           ? 'bg-foreground/10 text-foreground/30 cursor-not-allowed'
                           : 'text-black hover:scale-105'
@@ -557,9 +757,10 @@ export function BuildYourOwn({
           </div>
         </div>
 
-        {/* Right: Cart */}
+        {/* Right: Cart - Redesigned without horizontal scroll */}
         <div className="lg:col-span-1">
           <div
+            id="cart-section"
             className="rounded-xl border p-4 sticky top-24"
             style={{ borderColor: gold.border, background: gold.glow }}
           >
@@ -569,7 +770,7 @@ export function BuildYourOwn({
               <span className="text-[10px] text-foreground/40 ml-auto">{cart.length} items</span>
             </div>
 
-            {/* Add this JSX in the cart section (below the header) */}
+            {/* Active viewers */}
             {activeViewers > 0 && (
               <div className="mb-3 pb-2 border-b border-amber-500/20">
                 <div className="flex items-center justify-center gap-1.5 text-[9px]">
@@ -595,15 +796,20 @@ export function BuildYourOwn({
               </div>
             ) : (
               <>
-                <div className="space-y-3 max-h-[300px] overflow-y-auto mb-4">
+                <div className="space-y-3 max-h-[300px] overflow-y-auto mb-4 pr-1">
                   {cart.map(item => {
                     const tierConfig = TIER_CONFIG_BY_SOURCE[item.sourceTier as keyof typeof TIER_CONFIG_BY_SOURCE] || TIER_CONFIG_BY_SOURCE.standalone
                     const itemImage = getImageForItem(item.name)
+                    const originalItem = serviceItems.find(i => i.id === item.itemId)
+                    const isAutoCalculated = isAutoCalculatedItem(item)
+                    const correctQuantity = isAutoCalculated && originalItem ? getItemQuantity(originalItem, guestCount) : item.quantity
+                    const isCorrect = correctQuantity === item.quantity
+                    
                     return (
-                      <div key={item.itemId} className="flex flex-col gap-1 pb-2 border-b border-foreground/10">
-                        <div className="flex items-center gap-2">
+                      <div key={item.itemId} className="flex flex-col gap-2 pb-3 border-b border-foreground/10 w-full">
+                        <div className="flex items-start gap-2 w-full">
                           <div 
-                            className="relative w-8 h-8 rounded-md overflow-hidden flex-shrink-0 cursor-pointer group"
+                            className="relative w-10 h-10 rounded-md overflow-hidden flex-shrink-0 cursor-pointer group"
                             onClick={() => setExpandedImage({ url: itemImage, name: item.name })}
                           >
                             <img 
@@ -615,57 +821,110 @@ export function BuildYourOwn({
                               <Eye size={10} className="text-white" />
                             </div>
                           </div>
-                          <div className="flex-1">
-                            <div className="flex justify-between items-start">
-                              <div>
-                                <span className="text-xs text-foreground">{item.name}</span>
-                                {item.sourceTier !== 'standalone' && (
-                                  <span
-                                    className="text-[8px] px-1.5 py-0.5 rounded-full ml-2"
-                                    style={{ background: tierConfig.bg, color: tierConfig.color }}
+                          <div className="flex-1 min-w-0 w-full">
+                            <div className="flex flex-col w-full">
+                              <div className="flex flex-wrap items-start justify-between gap-1 w-full">
+                                <div className="flex items-center gap-1 flex-wrap flex-1">
+                                  <span className="text-xs text-foreground font-medium break-words">{item.name}</span>
+                                  {isAutoCalculated && (
+                                    <div className="relative group/tooltip inline-flex">
+                                      <Info size={10} className="text-foreground/30 cursor-help flex-shrink-0" />
+                                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded text-[9px] whitespace-nowrap bg-black/80 text-white opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-50">
+                                        {getAutoCalculationExplanation(item.name, guestCount, correctQuantity, originalItem)}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1 flex-shrink-0">
+                                  {item.sourceTier !== 'standalone' && (
+                                    <span
+                                      className="text-[8px] px-1.5 py-0.5 rounded-full"
+                                      style={{ background: tierConfig.bg, color: tierConfig.color }}
+                                    >
+                                      {tierConfig.label}
+                                    </span>
+                                  )}
+                                  <button
+                                    onClick={() => removeFromCart(item.itemId)}
+                                    className="text-foreground/30 hover:text-red-500 transition-colors"
                                   >
-                                    {tierConfig.label}
-                                  </span>
-                                )}
+                                    <Trash2 size={12} />
+                                  </button>
+                                </div>
                               </div>
-                              <button
-                                onClick={() => removeFromCart(item.itemId)}
-                                className="text-foreground/30 hover:text-red-500 transition-colors"
-                              >
-                                <Trash2 size={12} />
-                              </button>
                             </div>
                           </div>
                         </div>
-                        <div className="flex justify-between items-center pl-10">
+                        
+                        <div className="flex flex-wrap items-center justify-between gap-2 pl-12 w-full">
                           <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => updateQuantity(item.itemId, item.quantity - (item.unitType === 'per_guest' ? 10 : 1))}
-                              className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors"
-                            >
-                              <Minus size={10} className="text-foreground/50" />
-                            </button>
-                            <span className="text-xs text-foreground/60">{item.quantity}</span>
-                            <button
-                              onClick={() => updateQuantity(item.itemId, item.quantity + (item.unitType === 'per_guest' ? 10 : 1))}
-                              className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors"
-                            >
-                              <Plus size={10} className="text-foreground/50" />
-                            </button>
+                            {isAutoCalculated ? (
+                              <div className="flex items-center gap-1 flex-wrap">
+                                <span className="text-xs text-foreground/60">{item.quantity}</span>
+                                <span className="text-[8px] text-foreground/30 italic">
+                                  (based on {guestCount} guests)
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                <button
+                                  onClick={() => updateQuantity(item.itemId, item.quantity - 1, item)}
+                                  className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors"
+                                >
+                                  <Minus size={10} className="text-foreground/50" />
+                                </button>
+                                <span className="text-xs text-foreground/60 min-w-[20px] text-center">{item.quantity}</span>
+                                <button
+                                  onClick={() => updateQuantity(item.itemId, item.quantity + 1, item)}
+                                  className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors"
+                                >
+                                  <Plus size={10} className="text-foreground/50" />
+                                </button>
+                              </div>
+                            )}
                           </div>
-                          <p className="text-xs font-medium" style={{ color: gold.light }}>
+                          <p className="text-xs font-medium whitespace-nowrap" style={{ color: gold.light }}>
                             KES {item.total.toLocaleString()}
                           </p>
                         </div>
+                        
+                        {isAutoCalculated && !isCorrect && (
+                          <div className="text-[9px] text-amber-500/80 pl-12 mt-1">
+                            ⚠️ Should be {correctQuantity} for {guestCount} guests. 
+                            <button 
+                              onClick={() => {
+                                if (originalItem) {
+                                  const newQuantity = getItemQuantity(originalItem, guestCount)
+                                  setCart(cart.map(c => {
+                                    if (c.itemId === item.itemId) {
+                                      return { ...c, quantity: newQuantity, total: c.unitPrice * newQuantity }
+                                    }
+                                    return c
+                                  }))
+                                  setWarningData({
+                                    title: 'Quantity Updated',
+                                    message: `${item.name} updated to ${newQuantity} for ${guestCount} guests.`,
+                                    actionLabel: 'Got it',
+                                    onAction: () => {}
+                                  })
+                                  setShowWarningModal(true)
+                                }
+                              }}
+                              className="underline ml-1 hover:text-amber-600 transition-colors"
+                            >
+                              Update now
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )
                   })}
                 </div>
 
                 <div className="pt-3 border-t" style={{ borderColor: gold.border }}>
-                  <div className="flex justify-between mb-4">
+                  <div className="flex justify-between items-center mb-4">
                     <span className="text-sm text-foreground/60">Total</span>
-                    <span className="text-lg font-light" style={{ color: gold.light }}>
+                    <span className="text-lg font-light whitespace-nowrap" style={{ color: gold.light }}>
                       KES {cartTotal.toLocaleString()}
                     </span>
                   </div>
