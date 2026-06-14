@@ -252,6 +252,20 @@ const MOCK_PRICING: Record<string, PricingTiers> = {
   'Picnic Dates': { essential: 15000, signature: 35000, luxury: 65000 },
 }
 
+// Helper function to scroll to element with navbar offset
+const scrollToElementWithOffset = (elementId: string, offset: number = 80) => {
+  const element = document.getElementById(elementId)
+  if (element) {
+    const elementPosition = element.getBoundingClientRect().top + window.scrollY
+    const offsetPosition = elementPosition - offset
+    
+    window.scrollTo({
+      top: offsetPosition,
+      behavior: 'smooth'
+    })
+  }
+}
+
 // ─── Shared atoms ──────────────────────────────────────────────────────────────
 function GoldRule({ className = '' }: { className?: string }) {
   return <div className={`h-px flex-shrink-0 ${className}`} style={{ background: gold.metallic }} />
@@ -406,16 +420,21 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
     setFormData({ name: '', email: '', phone: '', date: '', time: '', message: '', question: '' })
   }, [service?.name])
 
-  // Smooth scroll to drawer when opened
+  // Smooth scroll to drawer when opened with navbar offset
   useEffect(() => {
     if (service && drawerRef.current) {
-      // Small delay to allow DOM to update
       setTimeout(() => {
-        drawerRef.current?.scrollIntoView({ 
-          behavior: 'smooth', 
-          block: 'start',
-          inline: 'nearest'
-        })
+        const element = drawerRef.current
+        if (element) {
+          const navbarHeight = window.innerWidth < 768 ? 64 : 80
+          const elementPosition = element.getBoundingClientRect().top + window.scrollY
+          const offsetPosition = elementPosition - navbarHeight - 20
+          
+          window.scrollTo({
+            top: offsetPosition,
+            behavior: 'smooth'
+          })
+        }
       }, 100)
     }
   }, [service])
@@ -644,11 +663,19 @@ export function ServicesCodex() {
         setActiveCatIdx(catIdx)
         setMobileExpandedCat(catIdx)
         setActiveService(svc)
-        // Smooth scroll to the clicked service
+        // Smooth scroll to the clicked service with navbar offset
         setTimeout(() => {
-          const element = document.getElementById(`service-${svc.name.replace(/\s+/g, '-')}`)
+          const elementId = `service-${svc.name.replace(/\s+/g, '-')}`
+          const element = document.getElementById(elementId)
           if (element) {
-            element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            const navbarHeight = window.innerWidth < 768 ? 64 : 80
+            const elementPosition = element.getBoundingClientRect().top + window.scrollY
+            const offsetPosition = elementPosition - navbarHeight - 20
+            
+            window.scrollTo({
+              top: offsetPosition,
+              behavior: 'smooth'
+            })
           }
         }, 100)
         return
