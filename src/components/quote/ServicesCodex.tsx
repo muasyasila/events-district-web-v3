@@ -6,7 +6,7 @@ import {
   ArrowRight, X, Send, Calendar, MessageCircle,
   Calculator, Sparkles, ChevronRight, CheckCircle2, Heart, Star, Users, Crown, Gift, PartyPopper,
   Briefcase, Building, GraduationCap, Globe, Music, Church, Landmark, Utensils, Wine, Coffee, Cake,
-  Package // Added for Packages icon
+  Package
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -29,9 +29,9 @@ interface Service {
   price?: number
   image: string
   trending?: boolean
-  hasPackages?: boolean      // Package mode (Wedding only)
-  hasBuildYourOwn?: boolean  // Build Your Own mode (Wedding, Birthday, Graduation, Picnic)
-  hasCustomQuote?: boolean   // Custom quote request (All services)
+  hasPackages?: boolean
+  hasBuildYourOwn?: boolean
+  hasCustomQuote?: boolean
   related: string[]
   quoteHref?: string
   quoteCta?: string
@@ -45,7 +45,7 @@ interface Category {
   services: Service[]
 }
 
-// ───  ─────────────────────────────
+// ─── CATEGORIES DATA ─────────────────────────────────────────────────────────
 const CATEGORIES: Category[] = [
   {
     id: 'romance',
@@ -252,20 +252,6 @@ const MOCK_PRICING: Record<string, PricingTiers> = {
   'Picnic Dates': { essential: 15000, signature: 35000, luxury: 65000 },
 }
 
-// Helper function to scroll to element with navbar offset
-const scrollToElementWithOffset = (elementId: string, offset: number = 80) => {
-  const element = document.getElementById(elementId)
-  if (element) {
-    const elementPosition = element.getBoundingClientRect().top + window.scrollY
-    const offsetPosition = elementPosition - offset
-    
-    window.scrollTo({
-      top: offsetPosition,
-      behavior: 'smooth'
-    })
-  }
-}
-
 // ─── Shared atoms ──────────────────────────────────────────────────────────────
 function GoldRule({ className = '' }: { className?: string }) {
   return <div className={`h-px flex-shrink-0 ${className}`} style={{ background: gold.metallic }} />
@@ -362,22 +348,15 @@ function TierCards({
                 />
               )}
               
-              {/* Layout: flex-col with h-full */}
               <div className="relative z-10 flex flex-col h-full p-2.5 lg:p-3">
-                
-                {/* Badge (Fixed at top) */}
                 <div className="text-[7px] lg:text-[8px] uppercase tracking-wider font-medium opacity-80 leading-[1.2]" style={{ color: cfg.subText }}>
                   {cfg.badge}
                 </div>
-
-                {/* Label (Centered vertically in the remaining space) */}
                 <div className="flex-grow flex items-center py-2">
                   <p className="text-[11px] lg:text-[14px] font-bold uppercase tracking-wide leading-tight" style={{ color: cfg.text }}>
                     {cfg.label}
                   </p>
                 </div>
-                
-                {/* Price and Select (Fixed at bottom) */}
                 <div className="flex flex-col gap-1.5">
                   <p className="text-sm lg:text-xl font-light leading-none" style={{ color: cfg.text }}>
                     {(price / 1000).toFixed(0)}
@@ -397,6 +376,17 @@ function TierCards({
   )
 }
 
+// Utility function for smooth scroll with navbar offset - FIXED to account for navbar
+const smoothScrollToElement = (element: HTMLElement, offset: number = 120) => {
+  const elementPosition = element.getBoundingClientRect().top + window.scrollY
+  // Use a larger offset (120px) to ensure content is fully visible below navbar
+  const offsetPosition = elementPosition - offset
+  
+  window.scrollTo({
+    top: offsetPosition,
+    behavior: 'smooth'
+  })
+}
 
 // ─── Service drawer ────────────────────────────────────────────────────────────
 interface DrawerProps {
@@ -420,22 +410,25 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
     setFormData({ name: '', email: '', phone: '', date: '', time: '', message: '', question: '' })
   }, [service?.name])
 
-  // Smooth scroll to drawer when opened with navbar offset
+  // Smooth scroll to drawer when opened - FIXED with larger offset and delay
   useEffect(() => {
     if (service && drawerRef.current) {
+      // Add a longer delay to ensure the DOM is fully rendered
       setTimeout(() => {
         const element = drawerRef.current
         if (element) {
-          const navbarHeight = window.innerWidth < 768 ? 64 : 80
-          const elementPosition = element.getBoundingClientRect().top + window.scrollY
-          const offsetPosition = elementPosition - navbarHeight - 20
+          // Get navbar height (adjust based on your actual navbar)
+          const navbarHeight = 80 // Default navbar height in pixels
+          const elementRect = element.getBoundingClientRect()
+          const absoluteElementTop = elementRect.top + window.scrollY
+          const scrollToPosition = absoluteElementTop - navbarHeight - 20 // Extra 20px padding
           
           window.scrollTo({
-            top: offsetPosition,
+            top: scrollToPosition,
             behavior: 'smooth'
           })
         }
-      }, 100)
+      }, 150)
     }
   }, [service])
 
@@ -505,7 +498,6 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
 
             {!service.hasPackages && (
               <div className="flex items-center gap-3 px-4 py-3 rounded-xl mb-5" style={{ background: gold.glow, border: `1px solid ${gold.border}` }}>
-                
                 <p className="text-xs text-foreground/60 leading-snug">
                   Pricing is custom-quoted based on your event size, venue, and vision. Book a free consultation to get your number.
                 </p>
@@ -526,13 +518,10 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
             )}
           </div>
 
-          {/* ── Updated Action area ── */}
           <div className="mt-auto pt-4 border-t" style={{ borderColor: gold.border }}>
             <AnimatePresence mode="wait">
               {formMode === 'idle' && (
                 <motion.div key="ctas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-3">
-                  
-                  {/* Option 1: Packages (only if service has packages - Wedding only) */}
                   {service.hasPackages && service.quoteHref && (
                     <Link
                       href={service.quoteHref}
@@ -544,29 +533,25 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                     </Link>
                   )}
                   
-                  {/* Option 2: Build Your Own (if service has it) */}
-{service.hasBuildYourOwn && service.quoteHref && (
-  <Link
-    href={`${service.quoteHref}?build=true`}
-    className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold border border-foreground/20 hover:border-foreground/40 transition-colors"
-  >
-    <Calculator size={12} />
-    Build Your Own Quote
-  </Link>
-)}
+                  {service.hasBuildYourOwn && service.quoteHref && (
+                    <Link
+                      href={`${service.quoteHref}?build=true`}
+                      className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold border border-foreground/20 hover:border-foreground/40 transition-colors"
+                    >
+                      <Calculator size={12} />
+                      Build Your Own Quote
+                    </Link>
+                  )}
                   
-                  {/* Option 3: Custom Quote (if service has it - all services should have this) */}
                   {service.hasCustomQuote !== false && (
                     <button
                       onClick={() => setFormMode('consult')}
                       className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-foreground/60 hover:text-foreground transition-colors"
                     >
-                      
                       Request Custom Quote
                     </button>
                   )}
                   
-                  {/* Quick chat option */}
                   <button
                     onClick={() => setFormMode('chat')}
                     className="w-full flex items-center justify-center gap-2 py-2 text-[10px] text-foreground/40 hover:text-foreground transition-colors"
@@ -668,12 +653,12 @@ export function ServicesCodex() {
           const elementId = `service-${svc.name.replace(/\s+/g, '-')}`
           const element = document.getElementById(elementId)
           if (element) {
-            const navbarHeight = window.innerWidth < 768 ? 64 : 80
-            const elementPosition = element.getBoundingClientRect().top + window.scrollY
-            const offsetPosition = elementPosition - navbarHeight - 20
-            
+            const navbarHeight = 80
+            const elementRect = element.getBoundingClientRect()
+            const absoluteElementTop = elementRect.top + window.scrollY
+            const scrollToPosition = absoluteElementTop - navbarHeight - 20
             window.scrollTo({
-              top: offsetPosition,
+              top: scrollToPosition,
               behavior: 'smooth'
             })
           }
