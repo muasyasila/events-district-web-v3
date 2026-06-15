@@ -37,10 +37,10 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL('https://eventsdistrict.co.ke'),
   title: {
-    default: 'Events District | Premier Luxury Event Design & Décor Studio - Nairobi, Kenya',
-    template: '%s | Events District | Luxury Event Design'
+    default: 'Events District | Premier Event Design & Décor - Nairobi, Kenya',
+    template: '%s | Events District | Event & Décor Design'
   },
-  description: 'Kenya\'s award-winning event design studio. From breathtaking weddings to corporate galas, birthday celebrations to luxury picnics — we create extraordinary experiences through exceptional design. Free quote available.',
+  description: 'From breathtaking weddings to corporate galas, birthday celebrations to picnics — we create extraordinary experiences through exceptional design. Free quote available.',
   
   // Comprehensive keywords for maximum SEO reach
   keywords: [
@@ -129,7 +129,7 @@ export const metadata: Metadata = {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'Events District - Luxury Event Design Studio Nairobi',
+        alt: 'Events District - Event Design & Decor',
         type: 'image/jpeg',
       },
       {
@@ -543,6 +543,11 @@ export default function RootLayout({
         <meta httpEquiv="X-Content-Type-Options" content="nosniff" />
         <meta httpEquiv="X-Frame-Options" content="DENY" />
         <meta httpEquiv="X-XSS-Protection" content="1; mode=block" />
+        
+        {/* FAVICON FIX - Force browser to use your custom favicon instead of Next.js default */}
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="shortcut icon" href="/favicon.ico" />
       </head>
       <body className={`${inter.className} antialiased`}>
         <ThemeProvider 
