@@ -35,7 +35,7 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://eventsdistrict.com'),
+  metadataBase: new URL('https://eventsdistrict.co.ke'),
   title: {
     default: 'Events District | Premier Luxury Event Design & Décor Studio - Nairobi, Kenya',
     template: '%s | Events District | Luxury Event Design'
@@ -88,7 +88,7 @@ export const metadata: Metadata = {
     'birthday party decorators Nairobi',
   ].join(', '),
   
-  authors: [{ name: 'Events District', url: 'https://eventsdistrict.com/about' }],
+  authors: [{ name: 'Events District', url: 'https://eventsdistrict.co.ke/about' }],
   creator: 'Events District',
   publisher: 'Events District',
   generator: 'Next.js',
@@ -109,12 +109,12 @@ export const metadata: Metadata = {
   
   // Canonical and language alternatives
   alternates: {
-    canonical: 'https://eventsdistrict.com',
+    canonical: 'https://eventsdistrict.co.ke',
     languages: {
-      'en': 'https://eventsdistrict.com',
-      'en-US': 'https://eventsdistrict.com',
-      'en-KE': 'https://eventsdistrict.com/ke',
-      'sw': 'https://eventsdistrict.com/sw',
+      'en': 'https://eventsdistrict.co.ke',
+      'en-US': 'https://eventsdistrict.co.ke',
+      'en-KE': 'https://eventsdistrict.co.ke/ke',
+      'sw': 'https://eventsdistrict.co.ke/sw',
     },
   },
   
@@ -122,7 +122,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Events District | Kenya\'s Premier Luxury Event Design Studio',
     description: 'Transform your vision into reality with Kenya\'s most trusted event designers. From intimate gatherings to grand celebrations, we create unforgettable experiences.',
-    url: 'https://eventsdistrict.com',
+    url: 'https://eventsdistrict.co.ke',
     siteName: 'Events District',
     images: [
       {
@@ -142,7 +142,7 @@ export const metadata: Metadata = {
     ],
     locale: 'en_KE',
     type: 'website',
-    emails: ['hello@eventsdistrict.com'],
+    emails: ['hello@eventsdistrict.co.ke'],
     phoneNumbers: ['+254768842000', '+254722967379', '+254707057070'],
     countryName: 'Kenya',
     // Additional OG tags
@@ -166,17 +166,19 @@ export const metadata: Metadata = {
     },
   },
   
-  // Favicons and app icons
+  // Favicons and app icons - Updated for realfavicongenerator output
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
       { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
       { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
       { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/favicon-128.png', sizes: '128x128', type: 'image/png' },
     ],
     apple: [
       { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
       { url: '/apple-touch-icon-152x152.png', sizes: '152x152', type: 'image/png' },
+      { url: '/apple-touch-icon-120x120.png', sizes: '120x120', type: 'image/png' },
     ],
     other: [
       {
@@ -187,6 +189,18 @@ export const metadata: Metadata = {
       {
         rel: 'apple-touch-startup-image',
         url: '/apple-splash.png',
+      },
+      {
+        rel: 'icon',
+        url: '/android-chrome-192x192.png',
+        sizes: '192x192',
+        type: 'image/png',
+      },
+      {
+        rel: 'icon',
+        url: '/android-chrome-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
       },
     ],
   },
@@ -218,7 +232,7 @@ export const metadata: Metadata = {
   },
   
   // Bookmark and social links
-  bookmarks: ['https://eventsdistrict.com'],
+  bookmarks: ['https://eventsdistrict.co.ke'],
   
   // Apple specific
   appleWebApp: {
@@ -236,7 +250,7 @@ export const metadata: Metadata = {
     'ICBM': '-1.286389, 36.817223',
     
     // Contact information
-    'contact:email': 'hello@eventsdistrict.com',
+    'contact:email': 'hello@eventsdistrict.co.ke',
     'contact:phone': '+254768842000',
     'contact:phone:wa': '+254768842000',
     
@@ -259,20 +273,20 @@ export const metadata: Metadata = {
   },
 }
 
-// Structured Data for rich results - Converted to strings for Script component
+// Structured Data for rich results - Updated domain
 const localBusinessSchemaString = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
-  "@id": "https://eventsdistrict.com/#localbusiness",
+  "@id": "https://eventsdistrict.co.ke/#localbusiness",
   "name": "Events District",
   "alternateName": "Events District Studio",
   "description": "Kenya's premier event design studio specializing in weddings, corporate events, social celebrations, and luxury experiences.",
-  "url": "https://eventsdistrict.com",
-  "logo": "https://eventsdistrict.com/logo.png",
-  "image": "https://eventsdistrict.com/og-image.jpg",
+  "url": "https://eventsdistrict.co.ke",
+  "logo": "https://eventsdistrict.co.ke/logo.png",
+  "image": "https://eventsdistrict.co.ke/og-image.jpg",
   "priceRange": "KES 15,000 - KES 2,000,000+",
   "telephone": "+254768842000",
-  "email": "hello@eventsdistrict.com",
+  "email": "hello@eventsdistrict.co.ke",
   "address": {
     "@type": "PostalAddress",
     "streetAddress": "Karen Shopping Centre",
@@ -378,7 +392,7 @@ const localBusinessSchemaString = JSON.stringify({
     "@type": "ReserveAction",
     "target": {
       "@type": "EntryPoint",
-      "urlTemplate": "https://eventsdistrict.com/contact",
+      "urlTemplate": "https://eventsdistrict.co.ke/contact",
       "inLanguage": "en",
       "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -391,12 +405,12 @@ const localBusinessSchemaString = JSON.stringify({
 const organizationSchemaString = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "Organization",
-  "@id": "https://eventsdistrict.com/#organization",
+  "@id": "https://eventsdistrict.co.ke/#organization",
   "name": "Events District",
-  "url": "https://eventsdistrict.com",
+  "url": "https://eventsdistrict.co.ke",
   "logo": {
     "@type": "ImageObject",
-    "url": "https://eventsdistrict.com/logo.png",
+    "url": "https://eventsdistrict.co.ke/logo.png",
     "width": "512",
     "height": "512"
   },
@@ -434,21 +448,21 @@ const organizationSchemaString = JSON.stringify({
   "brand": {
     "@type": "Brand",
     "name": "Events District",
-    "logo": "https://eventsdistrict.com/logo.png"
+    "logo": "https://eventsdistrict.co.ke/logo.png"
   }
 })
 
 const websiteSchemaString = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "@id": "https://eventsdistrict.com/#website",
+  "@id": "https://eventsdistrict.co.ke/#website",
   "name": "Events District",
-  "url": "https://eventsdistrict.com",
+  "url": "https://eventsdistrict.co.ke",
   "potentialAction": {
     "@type": "SearchAction",
     "target": {
       "@type": "EntryPoint",
-      "urlTemplate": "https://eventsdistrict.com/services?q={search_term_string}"
+      "urlTemplate": "https://eventsdistrict.co.ke/services?q={search_term_string}"
     },
     "query-input": "required name=search_term_string"
   },
@@ -463,7 +477,7 @@ const breadcrumbSchemaString = JSON.stringify({
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://eventsdistrict.com"
+      "item": "https://eventsdistrict.co.ke"
     }
   ]
 })
