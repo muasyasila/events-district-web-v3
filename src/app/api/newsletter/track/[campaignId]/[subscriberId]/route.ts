@@ -3,17 +3,19 @@
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 
-// 1x1 transparent pixel
+// 1x1 transparent pixel (base64 encoded)
 const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
   'base64'
 )
 
+// ─── FIX: Use NextRequest and properly await params ─────────────────────
 export async function GET(
   request: Request,
-  { params }: { params: { campaignId: string; subscriberId: string } }
+  { params }: { params: Promise<{ campaignId: string; subscriberId: string }> }
 ) {
-  const { campaignId, subscriberId } = params
+  // ─── Await the params ──────────────────────────────────────────────────
+  const { campaignId, subscriberId } = await params
   
   try {
     // Update recipient status to 'opened'
@@ -25,11 +27,6 @@ export async function GET(
       })
       .eq('campaign_id', parseInt(campaignId))
       .eq('subscriber_id', parseInt(subscriberId))
-    
-    // Update campaign open count
-    await supabase.rpc('increment_campaign_opens', { 
-      campaign_id: parseInt(campaignId) 
-    })
     
   } catch (error) {
     console.error('Track error:', error)
