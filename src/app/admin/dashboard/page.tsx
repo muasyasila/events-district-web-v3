@@ -8,7 +8,12 @@ import {
   Users, MessageSquare, Package, Calendar, Eye, Download, 
   Mail, Phone, CheckCircle, Clock, AlertCircle, LogOut,
   TrendingUp, Star, ArrowRight, ChevronDown, Filter, X,
-  User, Calendar as CalendarIcon, DollarSign, Hash, FileText, ExternalLink
+  User, Calendar as CalendarIcon, DollarSign, Hash, FileText, ExternalLink,
+  BookOpen, BarChart, PieChart, Activity, Zap, Award, Target, Layers,
+  Search, Edit2, RefreshCw, MoreVertical, Copy, Send,
+  Printer, FileDown, Loader2, ShieldCheck, Crown, Settings,
+  Smartphone, Globe, Award as AwardIcon, Sparkles, Monitor, PenTool,
+  Share2, Link2, Database, Zap as ZapIcon, Wifi, Cloud, Cpu
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -51,24 +56,41 @@ type CustomRequest = {
   service_id?: number
   budget_range?: string
   event_date?: string
+  contacted_at?: string
 }
 
-export default function AdminDashboard() {
-  const router = useRouter()
-  const [quotes, setQuotes] = useState<Quote[]>([])
-  const [customRequests, setCustomRequests] = useState<CustomRequest[]>([])
-  const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<'quotes' | 'custom'>('quotes')
-  const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null)
-  const [selectedRequest, setSelectedRequest] = useState<CustomRequest | null>(null)
-  const [stats, setStats] = useState({
-    totalQuotes: 0,
-    totalRevenue: 0,
-    pendingRequests: 0,
-    averageQuoteValue: 0
-  })
+type ConsultationRequest = {
+  id: number
+  name: string
+  email: string
+  phone: string
+  tier: string
+  tier_label: string
+  total: number
+  guests: number
+  setup: string
+  message: string
+  source: string
+  status: string
+  created_at: string
+  updated_at?: string
+}
 
-  // Helper function to get service name and badge
+type QuoteRequest = {
+  id: number
+  email: string
+  name: string
+  tier: string
+  tier_label: string
+  total: number
+  guests: number
+  setup: string
+  source: string
+  status: string
+  created_at: string
+}
+
+// ─── Helper: Service Info ────────────────────────────────────────────────────
 const getServiceInfo = (serviceId: number) => {
   const services: Record<number, { name: string; emoji: string; color: string; bg: string }> = {
     1: { name: 'Wedding', emoji: '💒', color: 'var(--gold-light)', bg: 'rgba(212,175,55,0.15)' },
@@ -79,17 +101,101 @@ const getServiceInfo = (serviceId: number) => {
   return services[serviceId] || { name: 'Unknown', emoji: '❓', color: '#666', bg: 'rgba(102,102,102,0.15)' }
 }
 
+// ─── Helper: Status Color ────────────────────────────────────────────────────
+const getStatusColor = (status: string) => {
+  switch(status) {
+    case 'active':
+    case 'sent':
+    case 'new':
+      return 'bg-green-500/20 text-green-500'
+    case 'pending':
+      return 'bg-yellow-500/20 text-yellow-500'
+    case 'contacted':
+      return 'bg-blue-500/20 text-blue-500'
+    case 'expired':
+    case 'failed':
+      return 'bg-red-500/20 text-red-500'
+    default:
+      return 'bg-gray-500/20 text-gray-500'
+  }
+}
+
+// ─── Helper: Format Date ────────────────────────────────────────────────────
+const formatDate = (date: string) => {
+  return new Date(date).toLocaleDateString('en-US', { 
+    month: 'short', 
+    day: 'numeric', 
+    year: 'numeric' 
+  })
+}
+
+// ─── Helper: Format Currency ────────────────────────────────────────────────
+const formatCurrency = (amount: number) => {
+  return `KES ${amount.toLocaleString()}`
+}
+
+export default function AdminDashboard() {
+  const router = useRouter()
+  
+  // ─── State ──────────────────────────────────────────────────────────────────
+  const [quotes, setQuotes] = useState<Quote[]>([])
+  const [customRequests, setCustomRequests] = useState<CustomRequest[]>([])
+  const [consultationRequests, setConsultationRequests] = useState<ConsultationRequest[]>([])
+  const [quoteRequests, setQuoteRequests] = useState<QuoteRequest[]>([])
+  const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState<'quotes' | 'custom' | 'consultations' | 'quote_requests'>('quotes')
+  
+  // ─── Selected Items for Modals ─────────────────────────────────────────────
+  const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null)
+  const [selectedRequest, setSelectedRequest] = useState<CustomRequest | null>(null)
+  const [selectedConsultation, setSelectedConsultation] = useState<ConsultationRequest | null>(null)
+  const [selectedQuoteRequest, setSelectedQuoteRequest] = useState<QuoteRequest | null>(null)
+  
+  // ─── Modal States ──────────────────────────────────────────────────────────
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [editingItem, setEditingItem] = useState<any>(null)
+  const [editingType, setEditingType] = useState<string>('')
+  const [showBulkActionModal, setShowBulkActionModal] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const [bulkAction, setBulkAction] = useState<string>('')
+  
+  // ─── Filter States ─────────────────────────────────────────────────────────
+  const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [dateFilter, setDateFilter] = useState<string>('all')
+  const [tierFilter, setTierFilter] = useState<string>('all')
+  
+  // ─── Stats ──────────────────────────────────────────────────────────────────
+  const [stats, setStats] = useState({
+    totalQuotes: 0,
+    totalRevenue: 0,
+    pendingRequests: 0,
+    averageQuoteValue: 0,
+    totalConsultations: 0,
+    totalQuoteRequests: 0,
+    consultationConversionRate: 0,
+    activeQuotes: 0,
+    contactedQuotes: 0,
+    expiredQuotes: 0,
+    // ─── NEW: Enhanced Stats ───
+    totalCustomRequests: 0,
+    responseRate: 0,
+    averageResponseTime: 0,
+    mostPopularTier: 'N/A',
+    totalItemsSold: 0
+  })
+
+  // ─── Auth Check ─────────────────────────────────────────────────────────────
   useEffect(() => {
-    // Check if admin is logged in
     const isLoggedIn = localStorage.getItem('admin_logged_in')
     if (!isLoggedIn) {
       router.push('/admin/login')
       return
     }
-    
     fetchData()
   }, [])
 
+  // ─── Fetch All Data ────────────────────────────────────────────────────────
   async function fetchData() {
     setLoading(true)
     try {
@@ -98,7 +204,6 @@ const getServiceInfo = (serviceId: number) => {
         .from('quotes')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(50)
       
       if (quotesError) throw quotesError
       
@@ -107,24 +212,95 @@ const getServiceInfo = (serviceId: number) => {
         .from('custom_quote_requests')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(50)
       
       if (customError) throw customError
       
+      // Fetch consultation requests
+      const { data: consultationData, error: consultationError } = await supabase
+        .from('consultation_requests')
+        .select('*')
+        .order('created_at', { ascending: false })
+      
+      if (consultationError) {
+        console.log('[Admin] Consultation table not found yet, continuing...')
+      }
+      
+      // Fetch quote requests
+      const { data: quoteRequestData, error: quoteRequestError } = await supabase
+        .from('quote_requests')
+        .select('*')
+        .order('created_at', { ascending: false })
+      
+      if (quoteRequestError) {
+        console.log('[Admin] Quote requests table not found yet, continuing...')
+      }
+      
       setQuotes(quotesData || [])
       setCustomRequests(customData || [])
+      setConsultationRequests(consultationData || [])
+      setQuoteRequests(quoteRequestData || [])
       
-      // Calculate stats
+      // Calculate Stats
       const totalQuotes = quotesData?.length || 0
       const totalRevenue = quotesData?.reduce((sum, q) => sum + (q.total_price || 0), 0) || 0
       const pendingRequests = customData?.filter(r => r.status === 'pending').length || 0
       const averageQuoteValue = totalQuotes > 0 ? totalRevenue / totalQuotes : 0
+      const activeQuotes = quotesData?.filter(q => q.status === 'active').length || 0
+      const contactedQuotes = quotesData?.filter(q => q.status === 'contacted').length || 0
+      const expiredQuotes = quotesData?.filter(q => q.status === 'expired').length || 0
+      const totalConsultations = consultationData?.length || 0
+      const totalQuoteRequests = quoteRequestData?.length || 0
+      const totalCustomRequests = customData?.length || 0
+      
+      // Calculate response rate (consultations + contacted quotes) / total quotes
+      const responded = (consultationData?.length || 0) + contactedQuotes
+      const responseRate = totalQuotes > 0 ? Math.round((responded / totalQuotes) * 100) : 0
+      
+      // Calculate average response time (if any)
+      // This would require tracking response times, simplified for now
+      
+      // Find most popular tier from consultations
+      const tierCounts: Record<string, number> = {}
+      consultationData?.forEach((c: any) => {
+        tierCounts[c.tier_label] = (tierCounts[c.tier_label] || 0) + 1
+      })
+      let mostPopularTier = 'N/A'
+      let maxCount = 0
+      Object.entries(tierCounts).forEach(([tier, count]) => {
+        if (count > maxCount) {
+          maxCount = count
+          mostPopularTier = tier
+        }
+      })
+      
+      // Calculate total items sold from quotes
+      let totalItemsSold = 0
+      quotesData?.forEach((q: any) => {
+        if (q.items_snapshot && Array.isArray(q.items_snapshot)) {
+          q.items_snapshot.forEach((item: any) => {
+            totalItemsSold += (item.quantity || 1)
+          })
+        }
+      })
+      
+      const conversionRate = totalQuotes > 0 ? Math.round((totalConsultations / totalQuotes) * 100) : 0
       
       setStats({
         totalQuotes,
         totalRevenue,
         pendingRequests,
-        averageQuoteValue
+        averageQuoteValue,
+        activeQuotes,
+        contactedQuotes,
+        expiredQuotes,
+        totalConsultations,
+        totalQuoteRequests,
+        consultationConversionRate: conversionRate,
+        totalCustomRequests,
+        responseRate,
+        averageResponseTime: 0,
+        mostPopularTier,
+        totalItemsSold
       })
     } catch (error) {
       console.error('Error fetching data:', error)
@@ -133,11 +309,13 @@ const getServiceInfo = (serviceId: number) => {
     }
   }
 
+  // ─── Logout ──────────────────────────────────────────────────────────────────
   function handleLogout() {
     localStorage.removeItem('admin_logged_in')
     router.push('/admin/login')
   }
 
+  // ─── Quote Actions ──────────────────────────────────────────────────────────
   async function updateQuoteStatus(quoteId: number, newStatus: string) {
     const { error } = await supabase
       .from('quotes')
@@ -146,10 +324,23 @@ const getServiceInfo = (serviceId: number) => {
     
     if (!error) {
       fetchData()
-      alert(`Quote marked as ${newStatus}`)
     }
   }
 
+  async function updateQuoteField(quoteId: number, field: string, value: any) {
+    const { error } = await supabase
+      .from('quotes')
+      .update({ [field]: value })
+      .eq('id', quoteId)
+    
+    if (!error) {
+      fetchData()
+      setShowEditModal(false)
+      setEditingItem(null)
+    }
+  }
+
+  // ─── Custom Request Actions ────────────────────────────────────────────────
   async function updateCustomRequestStatus(requestId: number, newStatus: string) {
     const { error } = await supabase
       .from('custom_quote_requests')
@@ -158,8 +349,206 @@ const getServiceInfo = (serviceId: number) => {
     
     if (!error) {
       fetchData()
-      alert(`Request marked as ${newStatus}`)
     }
+  }
+
+  // ─── Consultation Actions ──────────────────────────────────────────────────
+  async function updateConsultationStatus(requestId: number, newStatus: string) {
+    const { error } = await supabase
+      .from('consultation_requests')
+      .update({ status: newStatus, updated_at: new Date().toISOString() })
+      .eq('id', requestId)
+    
+    if (!error) {
+      fetchData()
+    }
+  }
+
+  // ─── Bulk Actions ───────────────────────────────────────────────────────────
+  async function handleBulkAction(action: string) {
+    if (selectedIds.length === 0) {
+      alert('Please select at least one item')
+      return
+    }
+    
+    const confirmAction = confirm(`Are you sure you want to ${action} ${selectedIds.length} items?`)
+    if (!confirmAction) return
+    
+    try {
+      // Apply to quotes
+      for (const id of selectedIds) {
+        await updateQuoteStatus(id, action)
+      }
+      setSelectedIds([])
+      setShowBulkActionModal(false)
+      alert(`✅ ${selectedIds.length} items updated to "${action}"`)
+      fetchData()
+    } catch (error) {
+      console.error('Bulk action error:', error)
+      alert('Error performing bulk action')
+    }
+  }
+
+  // ─── Toggle Selection ──────────────────────────────────────────────────────
+  const toggleSelection = (id: number) => {
+    setSelectedIds(prev => 
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    )
+  }
+
+  const toggleAllSelection = (items: any[]) => {
+    if (selectedIds.length === items.length) {
+      setSelectedIds([])
+    } else {
+      setSelectedIds(items.map(item => item.id))
+    }
+  }
+
+  // ─── Filter Logic ──────────────────────────────────────────────────────────
+  const getFilteredQuotes = () => {
+    let filtered = [...quotes]
+    
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase()
+      filtered = filtered.filter(q => 
+        q.customer_name?.toLowerCase().includes(term) ||
+        q.customer_email?.toLowerCase().includes(term) ||
+        q.token?.toLowerCase().includes(term)
+      )
+    }
+    
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(q => q.status === statusFilter)
+    }
+    
+    if (dateFilter !== 'all') {
+      const now = new Date()
+      filtered = filtered.filter(q => {
+        const date = new Date(q.created_at)
+        if (dateFilter === 'today') {
+          return date.toDateString() === now.toDateString()
+        } else if (dateFilter === 'week') {
+          const weekAgo = new Date(now)
+          weekAgo.setDate(weekAgo.getDate() - 7)
+          return date >= weekAgo
+        } else if (dateFilter === 'month') {
+          const monthAgo = new Date(now)
+          monthAgo.setDate(monthAgo.getDate() - 30)
+          return date >= monthAgo
+        }
+        return true
+      })
+    }
+    
+    return filtered
+  }
+
+  const getFilteredCustomRequests = () => {
+    let filtered = [...customRequests]
+    
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase()
+      filtered = filtered.filter(r => 
+        r.customer_name?.toLowerCase().includes(term) ||
+        r.customer_email?.toLowerCase().includes(term)
+      )
+    }
+    
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(r => r.status === statusFilter)
+    }
+    
+    return filtered
+  }
+
+  const getFilteredConsultations = () => {
+    let filtered = [...consultationRequests]
+    
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase()
+      filtered = filtered.filter(r => 
+        r.name?.toLowerCase().includes(term) ||
+        r.email?.toLowerCase().includes(term)
+      )
+    }
+    
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(r => r.status === statusFilter)
+    }
+    
+    if (tierFilter !== 'all') {
+      filtered = filtered.filter(r => r.tier === tierFilter)
+    }
+    
+    return filtered
+  }
+
+  const getFilteredQuoteRequests = () => {
+    let filtered = [...quoteRequests]
+    
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase()
+      filtered = filtered.filter(r => 
+        r.name?.toLowerCase().includes(term) ||
+        r.email?.toLowerCase().includes(term)
+      )
+    }
+    
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(r => r.status === statusFilter)
+    }
+    
+    return filtered
+  }
+
+  // ─── Open Edit Modal ──────────────────────────────────────────────────────
+  const openEditModal = (item: any, type: string) => {
+    setEditingItem(item)
+    setEditingType(type)
+    setShowEditModal(true)
+  }
+
+  // ─── Quick Action: Mark Contacted ─────────────────────────────────────────
+  const quickMarkContacted = async (id: number, type: string) => {
+    if (type === 'quote') {
+      await updateQuoteStatus(id, 'contacted')
+    } else if (type === 'custom') {
+      await updateCustomRequestStatus(id, 'contacted')
+    } else if (type === 'consultation') {
+      await updateConsultationStatus(id, 'contacted')
+    }
+  }
+
+  // ─── Export Data ────────────────────────────────────────────────────────────
+  const exportData = () => {
+    let data: any[] = []
+    if (activeTab === 'quotes') data = quotes
+    else if (activeTab === 'custom') data = customRequests
+    else if (activeTab === 'consultations') data = consultationRequests
+    else if (activeTab === 'quote_requests') data = quoteRequests
+    
+    if (data.length === 0) {
+      alert('No data to export')
+      return
+    }
+    
+    const headers = Object.keys(data[0]).join(',')
+    const rows = data.map(item => Object.values(item).join(','))
+    const csv = [headers, ...rows].join('\n')
+    
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${activeTab}-export-${new Date().toISOString().split('T')[0]}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  // ─── Copy to Clipboard ─────────────────────────────────────────────────────
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text)
+    alert('Copied to clipboard!')
   }
 
   if (loading) {
@@ -172,90 +561,260 @@ const getServiceInfo = (serviceId: number) => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
+      {/* ─── HEADER ─── */}
       <div className="h-px w-full" style={{ background: gold.metallic }} />
       <div className="border-b" style={{ borderColor: gold.border }}>
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
-              <Package size={14} className="text-black" />
+              <ShieldCheck size={14} className="text-black" />
             </div>
-            <h1 className="text-xl font-light text-foreground">Admin Dashboard</h1>
+            <h1 className="text-xl font-light text-foreground">Super Admin</h1>
+            <span className="text-[8px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-500">v3.0</span>
+            <span className="text-[8px] px-2 py-0.5 rounded-full border" style={{ borderColor: gold.border }}>Full Control</span>
           </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
-            style={{ borderColor: gold.border }}
-          >
-            <LogOut size={12} />
-            Logout
-          </button>
+          <div className="flex items-center gap-3 flex-wrap">
+            <button
+              onClick={exportData}
+              className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+              style={{ borderColor: gold.border }}
+            >
+              <FileDown size={12} />
+              Export CSV
+            </button>
+            <button
+              onClick={fetchData}
+              className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+              style={{ borderColor: gold.border }}
+            >
+              <RefreshCw size={12} />
+              Refresh
+            </button>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+              style={{ borderColor: gold.border }}
+            >
+              <LogOut size={12} />
+              Logout
+            </button>
+          </div>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-5 mb-8">
-          <div className="rounded-xl border p-5" style={{ borderColor: gold.border, background: gold.glow }}>
-            <div className="flex items-center justify-between mb-2">
+        {/* ─── ENHANCED STATS CARDS ─── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="rounded-xl border p-4 cursor-pointer hover:scale-[1.02] transition-transform" style={{ borderColor: gold.border, background: gold.glow }} onClick={() => setActiveTab('quotes')}>
+            <div className="flex items-center justify-between mb-1">
               <span className="text-2xl font-light" style={{ color: gold.light }}>{stats.totalQuotes}</span>
-              <Users size={18} className="text-foreground/40" />
+              <FileText size={18} className="text-foreground/40" />
             </div>
             <p className="text-xs text-foreground/40 uppercase tracking-wider">Total Quotes</p>
-          </div>
-          
-          <div className="rounded-xl border p-5" style={{ borderColor: gold.border, background: gold.glow }}>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-2xl font-light" style={{ color: gold.light }}>KES {stats.totalRevenue.toLocaleString()}</span>
-              <TrendingUp size={18} className="text-foreground/40" />
+            <div className="mt-2 flex gap-1 flex-wrap">
+              <span className="text-[8px] px-1.5 py-0.5 rounded bg-green-500/20 text-green-500">Active: {stats.activeQuotes}</span>
+              <span className="text-[8px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-500">Contacted: {stats.contactedQuotes}</span>
+              <span className="text-[8px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-500">Expired: {stats.expiredQuotes}</span>
             </div>
-            <p className="text-xs text-foreground/40 uppercase tracking-wider">Total Value</p>
           </div>
           
-          <div className="rounded-xl border p-5" style={{ borderColor: gold.border, background: gold.glow }}>
-            <div className="flex items-center justify-between mb-2">
+          <div className="rounded-xl border p-4 cursor-pointer hover:scale-[1.02] transition-transform" style={{ borderColor: gold.border, background: gold.glow }} onClick={() => setActiveTab('consultations')}>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-2xl font-light" style={{ color: gold.light }}>{stats.totalConsultations}</span>
+              <Calendar size={18} className="text-foreground/40" />
+            </div>
+            <p className="text-xs text-foreground/40 uppercase tracking-wider">Consultations</p>
+            <p className="text-[8px] text-foreground/30 mt-1">Conversion: {stats.consultationConversionRate}%</p>
+          </div>
+          
+          <div className="rounded-xl border p-4 cursor-pointer hover:scale-[1.02] transition-transform" style={{ borderColor: gold.border, background: gold.glow }} onClick={() => setActiveTab('custom')}>
+            <div className="flex items-center justify-between mb-1">
               <span className="text-2xl font-light" style={{ color: gold.light }}>{stats.pendingRequests}</span>
               <MessageSquare size={18} className="text-foreground/40" />
             </div>
             <p className="text-xs text-foreground/40 uppercase tracking-wider">Pending Requests</p>
+            <p className="text-[8px] text-foreground/30 mt-1">Response Rate: {stats.responseRate}%</p>
           </div>
           
-          <div className="rounded-xl border p-5" style={{ borderColor: gold.border, background: gold.glow }}>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-2xl font-light" style={{ color: gold.light }}>KES {Math.round(stats.averageQuoteValue).toLocaleString()}</span>
-              <Star size={18} className="text-foreground/40" />
+          <div className="rounded-xl border p-4 cursor-pointer hover:scale-[1.02] transition-transform" style={{ borderColor: gold.border, background: gold.glow }} onClick={() => setActiveTab('quote_requests')}>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-2xl font-light" style={{ color: gold.light }}>{stats.totalQuoteRequests}</span>
+              <Mail size={18} className="text-foreground/40" />
             </div>
-            <p className="text-xs text-foreground/40 uppercase tracking-wider">Avg Quote Value</p>
+            <p className="text-xs text-foreground/40 uppercase tracking-wider">Quote Emails Sent</p>
+            <p className="text-[8px] text-foreground/30 mt-1">Most Popular: {stats.mostPopularTier}</p>
           </div>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="flex gap-4 mb-6 border-b" style={{ borderColor: gold.border }}>
+        {/* ─── SECOND ROW: ENHANCED STATS ─── */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+          <div className="rounded-lg border p-3 flex items-center gap-3" style={{ borderColor: gold.border }}>
+            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-purple-500/10">
+              <AwardIcon size={14} className="text-purple-500" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-foreground">{stats.mostPopularTier}</p>
+              <p className="text-[8px] text-foreground/40 uppercase tracking-wider">Most Popular Package</p>
+            </div>
+          </div>
+          <div className="rounded-lg border p-3 flex items-center gap-3" style={{ borderColor: gold.border }}>
+            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-blue-500/10">
+              <Users size={14} className="text-blue-500" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-foreground">{stats.responseRate}%</p>
+              <p className="text-[8px] text-foreground/40 uppercase tracking-wider">Response Rate</p>
+            </div>
+          </div>
+          <div className="rounded-lg border p-3 flex items-center gap-3" style={{ borderColor: gold.border }}>
+            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-orange-500/10">
+              <Package size={14} className="text-orange-500" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-foreground">{stats.totalItemsSold}</p>
+              <p className="text-[8px] text-foreground/40 uppercase tracking-wider">Items Sold</p>
+            </div>
+          </div>
+          <div className="rounded-lg border p-3 flex items-center gap-3" style={{ borderColor: gold.border }}>
+            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-green-500/10">
+              <TrendingUp size={14} className="text-green-500" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-foreground">{formatCurrency(Math.round(stats.averageQuoteValue))}</p>
+              <p className="text-[8px] text-foreground/40 uppercase tracking-wider">Average Quote</p>
+            </div>
+          </div>
+        </div>
+
+        {/* ─── FILTERS & SEARCH ─── */}
+        <div className="flex flex-wrap items-center gap-3 mb-6">
+          <div className="flex-1 min-w-[200px] relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+            <input
+              type="text"
+              placeholder="Search by name, email, or ID..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="w-full bg-transparent border-b border-foreground/20 py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+            />
+          </div>
+          
+          <select
+            value={statusFilter}
+            onChange={e => setStatusFilter(e.target.value)}
+            className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+          >
+            <option value="all" className="bg-background">All Status</option>
+            <option value="active" className="bg-background">✅ Active</option>
+            <option value="pending" className="bg-background">⏳ Pending</option>
+            <option value="contacted" className="bg-background">📞 Contacted</option>
+            <option value="expired" className="bg-background">⏰ Expired</option>
+            <option value="sent" className="bg-background">📧 Sent</option>
+          </select>
+          
+          <select
+            value={dateFilter}
+            onChange={e => setDateFilter(e.target.value)}
+            className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+          >
+            <option value="all" className="bg-background">All Time</option>
+            <option value="today" className="bg-background">Today</option>
+            <option value="week" className="bg-background">This Week</option>
+            <option value="month" className="bg-background">This Month</option>
+          </select>
+          
+          {/* ─── Tier Filter for Consultations ─── */}
+          {activeTab === 'consultations' && (
+            <select
+              value={tierFilter}
+              onChange={e => setTierFilter(e.target.value)}
+              className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+            >
+              <option value="all" className="bg-background">All Tiers</option>
+              <option value="essential" className="bg-background">Essential</option>
+              <option value="signature" className="bg-background">Signature</option>
+              <option value="luxury" className="bg-background">Luxury</option>
+            </select>
+          )}
+          
+          <button
+            onClick={() => { setSearchTerm(''); setStatusFilter('all'); setDateFilter('all'); setTierFilter('all') }}
+            className="px-3 py-2 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+            style={{ borderColor: gold.border }}
+          >
+            <X size={12} className="inline mr-1" /> Clear Filters
+          </button>
+          
+          {/* ─── Bulk Actions ─── */}
+          {selectedIds.length > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-foreground/40">{selectedIds.length} selected</span>
+              <button
+                onClick={() => setSelectedIds([])}
+                className="px-2 py-1 rounded-full text-[8px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+                style={{ borderColor: gold.border }}
+              >
+                Clear
+              </button>
+              <button
+                onClick={() => handleBulkAction('contacted')}
+                className="px-3 py-1.5 rounded-full text-[8px] uppercase tracking-wider font-medium bg-blue-500/20 text-blue-500 border border-blue-500/30"
+              >
+                Mark Contacted
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* ─── TABS ─── */}
+        <div className="flex gap-4 mb-6 border-b overflow-x-auto" style={{ borderColor: gold.border }}>
           <button
             onClick={() => setActiveTab('quotes')}
-            className={`px-4 py-2 text-xs font-medium transition-all relative ${
+            className={`px-4 py-2 text-xs font-medium transition-all relative whitespace-nowrap ${
               activeTab === 'quotes' ? 'text-foreground' : 'text-foreground/40'
             }`}
           >
-            Quotes ({quotes.length})
+            📋 Quotes ({quotes.length})
             {activeTab === 'quotes' && (
               <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-px" style={{ background: gold.metallic }} />
             )}
           </button>
           <button
             onClick={() => setActiveTab('custom')}
-            className={`px-4 py-2 text-xs font-medium transition-all relative ${
+            className={`px-4 py-2 text-xs font-medium transition-all relative whitespace-nowrap ${
               activeTab === 'custom' ? 'text-foreground' : 'text-foreground/40'
             }`}
           >
-            Custom Quote Requests ({customRequests.length})
+            📝 Custom ({customRequests.length})
             {activeTab === 'custom' && (
+              <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-px" style={{ background: gold.metallic }} />
+            )}
+          </button>
+          <button
+            onClick={() => setActiveTab('consultations')}
+            className={`px-4 py-2 text-xs font-medium transition-all relative whitespace-nowrap ${
+              activeTab === 'consultations' ? 'text-foreground' : 'text-foreground/40'
+            }`}
+          >
+            📅 Consultations ({consultationRequests.length})
+            {activeTab === 'consultations' && (
+              <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-px" style={{ background: gold.metallic }} />
+            )}
+          </button>
+          <button
+            onClick={() => setActiveTab('quote_requests')}
+            className={`px-4 py-2 text-xs font-medium transition-all relative whitespace-nowrap ${
+              activeTab === 'quote_requests' ? 'text-foreground' : 'text-foreground/40'
+            }`}
+          >
+            📧 Quote Emails ({quoteRequests.length})
+            {activeTab === 'quote_requests' && (
               <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-px" style={{ background: gold.metallic }} />
             )}
           </button>
         </div>
 
-        {/* Quotes Table */}
+        {/* ─── TAB: QUOTES ─── */}
         <AnimatePresence mode="wait">
           {activeTab === 'quotes' && (
             <motion.div
@@ -268,27 +827,40 @@ const getServiceInfo = (serviceId: number) => {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b" style={{ borderColor: gold.border }}>
+                    <th className="py-2 px-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.length === getFilteredQuotes().length && getFilteredQuotes().length > 0}
+                        onChange={() => toggleAllSelection(getFilteredQuotes())}
+                        className="cursor-pointer"
+                      />
+                    </th>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Service</th>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Date</th>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Customer</th>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Guests</th>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Total</th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Views</th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">PDF</th>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Status</th>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {quotes.map((quote) => {
+                  {getFilteredQuotes().map((quote) => {
                     const serviceInfo = getServiceInfo(quote.service_id || 1)
+                    const isSelected = selectedIds.includes(quote.id)
                     return (
                       <tr 
                         key={quote.id} 
-                        className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors cursor-pointer"
-                        onClick={() => setSelectedQuote(quote)}
+                        className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors"
                       >
-                        {/* Service Column */}
+                        <td className="py-2 px-2">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelection(quote.id)}
+                            className="cursor-pointer"
+                          />
+                        </td>
                         <td className="py-3 px-4">
                           <span 
                             className="text-[9px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap"
@@ -297,71 +869,77 @@ const getServiceInfo = (serviceId: number) => {
                             {serviceInfo.emoji} {serviceInfo.name}
                           </span>
                         </td>
-                        {/* Date Column */}
                         <td className="py-3 px-4 text-xs text-foreground/60">
-                          {new Date(quote.created_at).toLocaleDateString()}
+                          {formatDate(quote.created_at)}
+                          <br />
+                          <span className="text-[8px] text-foreground/30">
+                            {new Date(quote.created_at).toLocaleTimeString()}
+                          </span>
                         </td>
-                        {/* Customer Column */}
                         <td className="py-3 px-4">
                           <div>
-                            <p className="text-sm text-foreground">{quote.customer_name || '—'}</p>
+                            <p className="text-sm text-foreground cursor-pointer hover:text-amber-400" onClick={() => setSelectedQuote(quote)}>
+                              {quote.customer_name || '—'}
+                            </p>
                             <p className="text-[10px] text-foreground/40">{quote.customer_email}</p>
                             {quote.customer_phone && (
                               <p className="text-[9px] text-foreground/30">{quote.customer_phone}</p>
                             )}
                           </div>
                         </td>
-                        {/* Guests Column */}
                         <td className="py-3 px-4 text-sm text-foreground/60">{quote.guest_count}</td>
-                        {/* Total Column */}
                         <td className="py-3 px-4">
                           <span className="text-sm font-medium" style={{ color: gold.light }}>
-                            KES {quote.total_price.toLocaleString()}
+                            {formatCurrency(quote.total_price)}
                           </span>
                         </td>
-                        {/* Views Column */}
                         <td className="py-3 px-4">
-                          <div className="flex items-center gap-1">
-                            <Eye size={10} className="text-foreground/30" />
-                            <span className="text-xs text-foreground/60">{quote.viewed_count || 0}</span>
-                          </div>
-                        </td>
-                        {/* PDF Column */}
-                        <td className="py-3 px-4">
-                          {quote.pdf_downloaded ? (
-                            <CheckCircle size={12} className="text-green-500" />
-                          ) : (
-                            <span className="text-[9px] text-foreground/30">Not yet</span>
-                          )}
-                        </td>
-                        {/* Status Column */}
-                        <td className="py-3 px-4">
-                          <span className={`text-[9px] px-2 py-0.5 rounded-full ${
-                            quote.status === 'active' ? 'bg-green-500/20 text-green-500' :
-                            quote.status === 'contacted' ? 'bg-blue-500/20 text-blue-500' :
-                            'bg-red-500/20 text-red-500'
-                          }`}>
+                          <span className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(quote.status)}`}>
                             {quote.status}
                           </span>
+                          <div className="text-[8px] text-foreground/30 mt-0.5">
+                            Views: {quote.viewed_count || 0}
+                            {quote.pdf_downloaded && ' 📄'}
+                          </div>
                         </td>
-                        {/* Actions Column */}
-                        <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex gap-2">
+                        <td className="py-3 px-4">
+                          <div className="flex gap-1 flex-wrap">
                             <button
-                              onClick={() => updateQuoteStatus(quote.id, 'contacted')}
-                              className="text-[9px] px-2 py-1 rounded-full border transition-all hover:bg-foreground/10"
-                              style={{ borderColor: gold.border }}
+                              onClick={() => setSelectedQuote(quote)}
+                              className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                              title="View Details"
                             >
-                              Mark Contacted
+                              <Eye size={14} className="text-foreground/40" />
                             </button>
                             <Link
                               href={`/quote/build/${quote.token}`}
                               target="_blank"
-                              className="text-[9px] px-2 py-1 rounded-full border transition-all hover:bg-foreground/10"
-                              style={{ borderColor: gold.border }}
+                              className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                              title="Open Quote"
                             >
-                              View Quote
+                              <ExternalLink size={14} className="text-foreground/40" />
                             </Link>
+                            <button
+                              onClick={() => openEditModal(quote, 'quote')}
+                              className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                              title="Edit Status"
+                            >
+                              <Edit2 size={14} className="text-foreground/40" />
+                            </button>
+                            <button
+                              onClick={() => quickMarkContacted(quote.id, 'quote')}
+                              className="p-1 rounded hover:bg-blue-500/10 transition-colors"
+                              title="Mark Contacted"
+                            >
+                              <Phone size={14} className="text-blue-400/50 hover:text-blue-400" />
+                            </button>
+                            <button
+                              onClick={() => copyToClipboard(quote.token)}
+                              className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                              title="Copy Token"
+                            >
+                              <Copy size={14} className="text-foreground/40" />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -369,16 +947,16 @@ const getServiceInfo = (serviceId: number) => {
                   })}
                 </tbody>
               </table>
-              {quotes.length === 0 && (
+              {getFilteredQuotes().length === 0 && (
                 <div className="text-center py-12">
                   <Package size={32} className="mx-auto text-foreground/20 mb-3" />
-                  <p className="text-sm text-foreground/40">No quotes yet</p>
+                  <p className="text-sm text-foreground/40">No quotes found</p>
                 </div>
               )}
             </motion.div>
           )}
 
-          {/* Custom Requests Table */}
+          {/* ─── TAB: CUSTOM REQUESTS ─── */}
           {activeTab === 'custom' && (
             <motion.div
               key="custom"
@@ -392,26 +970,26 @@ const getServiceInfo = (serviceId: number) => {
                   <tr className="border-b" style={{ borderColor: gold.border }}>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Date</th>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Customer</th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Event Type</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Event</th>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Guests</th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Message</th>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Status</th>
                     <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {customRequests.map((request) => (
+                  {getFilteredCustomRequests().map((request) => (
                     <tr 
                       key={request.id} 
-                      className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors cursor-pointer"
-                      onClick={() => setSelectedRequest(request)}
+                      className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors"
                     >
                       <td className="py-3 px-4 text-xs text-foreground/60">
-                        {new Date(request.created_at).toLocaleDateString()}
+                        {formatDate(request.created_at)}
                       </td>
                       <td className="py-3 px-4">
                         <div>
-                          <p className="text-sm text-foreground">{request.customer_name}</p>
+                          <p className="text-sm text-foreground cursor-pointer hover:text-amber-400" onClick={() => setSelectedRequest(request)}>
+                            {request.customer_name}
+                          </p>
                           <p className="text-[10px] text-foreground/40">{request.customer_email}</p>
                           {request.customer_phone && (
                             <p className="text-[9px] text-foreground/30">{request.customer_phone}</p>
@@ -425,46 +1003,241 @@ const getServiceInfo = (serviceId: number) => {
                         {request.guest_count || '—'}
                       </td>
                       <td className="py-3 px-4">
-                        <p className="text-xs text-foreground/60 max-w-xs truncate">
-                          {request.message || '—'}
-                        </p>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className={`text-[9px] px-2 py-0.5 rounded-full ${
-                          request.status === 'pending' ? 'bg-yellow-500/20 text-yellow-500' :
-                          request.status === 'contacted' ? 'bg-blue-500/20 text-blue-500' :
-                          request.status === 'quoted' ? 'bg-green-500/20 text-green-500' :
-                          'bg-red-500/20 text-red-500'
-                        }`}>
+                        <span className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(request.status)}`}>
                           {request.status}
                         </span>
                       </td>
-                      <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex gap-2 flex-wrap">
+                      <td className="py-3 px-4">
+                        <div className="flex gap-1 flex-wrap">
                           <button
-                            onClick={() => updateCustomRequestStatus(request.id, 'contacted')}
-                            className="text-[9px] px-2 py-1 rounded-full border transition-all hover:bg-foreground/10"
-                            style={{ borderColor: gold.border }}
+                            onClick={() => setSelectedRequest(request)}
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="View Details"
                           >
-                            Mark Contacted
+                            <Eye size={14} className="text-foreground/40" />
                           </button>
                           <a
                             href={`mailto:${request.customer_email}`}
-                            className="text-[9px] px-2 py-1 rounded-full border transition-all hover:bg-foreground/10"
-                            style={{ borderColor: gold.border }}
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="Email"
                           >
-                            Email
+                            <Mail size={14} className="text-foreground/40" />
                           </a>
+                          <button
+                            onClick={() => openEditModal(request, 'custom')}
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="Edit Status"
+                          >
+                            <Edit2 size={14} className="text-foreground/40" />
+                          </button>
+                          <button
+                            onClick={() => quickMarkContacted(request.id, 'custom')}
+                            className="p-1 rounded hover:bg-blue-500/10 transition-colors"
+                            title="Mark Contacted"
+                          >
+                            <Phone size={14} className="text-blue-400/50 hover:text-blue-400" />
+                          </button>
                         </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {customRequests.length === 0 && (
+              {getFilteredCustomRequests().length === 0 && (
                 <div className="text-center py-12">
                   <MessageSquare size={32} className="mx-auto text-foreground/20 mb-3" />
-                  <p className="text-sm text-foreground/40">No custom quote requests yet</p>
+                  <p className="text-sm text-foreground/40">No custom requests found</p>
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* ─── TAB: CONSULTATIONS ─── */}
+          {activeTab === 'consultations' && (
+            <motion.div
+              key="consultations"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="overflow-x-auto"
+            >
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b" style={{ borderColor: gold.border }}>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Date</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Customer</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Package</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Total</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Status</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {getFilteredConsultations().map((request) => (
+                    <tr 
+                      key={request.id} 
+                      className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors"
+                    >
+                      <td className="py-3 px-4 text-xs text-foreground/60">
+                        {formatDate(request.created_at)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div>
+                          <p className="text-sm text-foreground cursor-pointer hover:text-amber-400" onClick={() => setSelectedConsultation(request)}>
+                            {request.name}
+                          </p>
+                          <p className="text-[10px] text-foreground/40">{request.email}</p>
+                          {request.phone && (
+                            <p className="text-[9px] text-foreground/30">{request.phone}</p>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="text-[9px] px-2 py-0.5 rounded-full" style={{ background: gold.glow, color: gold.light }}>
+                          {request.tier_label}
+                        </span>
+                        <div className="text-[8px] text-foreground/30 mt-0.5">{request.guests} guests</div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="text-sm font-medium" style={{ color: gold.light }}>
+                          {formatCurrency(request.total)}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(request.status)}`}>
+                          {request.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex gap-1 flex-wrap">
+                          <button
+                            onClick={() => setSelectedConsultation(request)}
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="View Details"
+                          >
+                            <Eye size={14} className="text-foreground/40" />
+                          </button>
+                          <a
+                            href={`mailto:${request.email}`}
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="Email"
+                          >
+                            <Mail size={14} className="text-foreground/40" />
+                          </a>
+                          <button
+                            onClick={() => quickMarkContacted(request.id, 'consultation')}
+                            className="p-1 rounded hover:bg-blue-500/10 transition-colors"
+                            title="Mark Contacted"
+                          >
+                            <Phone size={14} className="text-blue-400/50 hover:text-blue-400" />
+                          </button>
+                          <button
+                            onClick={() => openEditModal(request, 'consultation')}
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="Edit Status"
+                          >
+                            <Edit2 size={14} className="text-foreground/40" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {getFilteredConsultations().length === 0 && (
+                <div className="text-center py-12">
+                  <Calendar size={32} className="mx-auto text-foreground/20 mb-3" />
+                  <p className="text-sm text-foreground/40">No consultations found</p>
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* ─── TAB: QUOTE REQUESTS ─── */}
+          {activeTab === 'quote_requests' && (
+            <motion.div
+              key="quote_requests"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="overflow-x-auto"
+            >
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b" style={{ borderColor: gold.border }}>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Date</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Customer</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Package</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Total</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Status</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {getFilteredQuoteRequests().map((request) => (
+                    <tr 
+                      key={request.id} 
+                      className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors"
+                    >
+                      <td className="py-3 px-4 text-xs text-foreground/60">
+                        {formatDate(request.created_at)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div>
+                          <p className="text-sm text-foreground cursor-pointer hover:text-amber-400" onClick={() => setSelectedQuoteRequest(request)}>
+                            {request.name}
+                          </p>
+                          <p className="text-[10px] text-foreground/40">{request.email}</p>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="text-[9px] px-2 py-0.5 rounded-full" style={{ background: gold.glow, color: gold.light }}>
+                          {request.tier_label}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="text-sm font-medium" style={{ color: gold.light }}>
+                          {formatCurrency(request.total)}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(request.status)}`}>
+                          {request.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex gap-1 flex-wrap">
+                          <button
+                            onClick={() => setSelectedQuoteRequest(request)}
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="View Details"
+                          >
+                            <Eye size={14} className="text-foreground/40" />
+                          </button>
+                          <a
+                            href={`mailto:${request.email}`}
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="Email"
+                          >
+                            <Mail size={14} className="text-foreground/40" />
+                          </a>
+                          <button
+                            onClick={() => copyToClipboard(request.email)}
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="Copy Email"
+                          >
+                            <Copy size={14} className="text-foreground/40" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {getFilteredQuoteRequests().length === 0 && (
+                <div className="text-center py-12">
+                  <Mail size={32} className="mx-auto text-foreground/20 mb-3" />
+                  <p className="text-sm text-foreground/40">No quote emails found</p>
                 </div>
               )}
             </motion.div>
@@ -472,7 +1245,7 @@ const getServiceInfo = (serviceId: number) => {
         </AnimatePresence>
       </div>
 
-      {/* Quote Detail Modal */}
+      {/* ─── QUOTE DETAIL MODAL ─── */}
       <AnimatePresence>
         {selectedQuote && (
           <motion.div
@@ -486,7 +1259,7 @@ const getServiceInfo = (serviceId: number) => {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-background border"
+              className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl bg-background border"
               style={{ borderColor: gold.border }}
               onClick={e => e.stopPropagation()}
             >
@@ -496,26 +1269,49 @@ const getServiceInfo = (serviceId: number) => {
                     <FileText size={14} className="text-black" />
                   </div>
                   <h2 className="text-lg font-light text-foreground">Quote Details</h2>
+                  <span className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(selectedQuote.status)}`}>
+                    {selectedQuote.status}
+                  </span>
                 </div>
-                <button onClick={() => setSelectedQuote(null)} className="p-1 rounded-full hover:bg-foreground/10">
-                  <X size={18} className="text-foreground/50" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      const newStatus = selectedQuote.status === 'active' ? 'contacted' : 'active'
+                      updateQuoteStatus(selectedQuote.id, newStatus)
+                      setSelectedQuote(null)
+                    }}
+                    className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+                    style={{ borderColor: gold.border }}
+                  >
+                    {selectedQuote.status === 'active' ? '📞 Mark Contacted' : '🔄 Reactivate'}
+                  </button>
+                  <button
+                    onClick={() => copyToClipboard(selectedQuote.token)}
+                    className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+                    style={{ borderColor: gold.border }}
+                  >
+                    <Copy size={12} className="inline mr-1" /> Copy Token
+                  </button>
+                  <button onClick={() => setSelectedQuote(null)} className="p-1 rounded-full hover:bg-foreground/10">
+                    <X size={18} className="text-foreground/50" />
+                  </button>
+                </div>
               </div>
               
               <div className="p-6 space-y-5">
-                {/* Header Info */}
-                <div className="grid grid-cols-2 gap-4 pb-4 border-b" style={{ borderColor: gold.border }}>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pb-4 border-b" style={{ borderColor: gold.border }}>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Quote ID</p>
                     <p className="text-sm font-mono text-foreground">{selectedQuote.token?.slice(-12)}</p>
                   </div>
                   <div>
-                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Date Created</p>
-                    <p className="text-sm text-foreground">{new Date(selectedQuote.created_at).toLocaleString()}</p>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Created</p>
+                    <p className="text-sm text-foreground">{formatDate(selectedQuote.created_at)}</p>
+                    <p className="text-[8px] text-foreground/30">{new Date(selectedQuote.created_at).toLocaleTimeString()}</p>
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Expires</p>
-                    <p className="text-sm text-foreground">{new Date(selectedQuote.expires_at).toLocaleDateString()}</p>
+                    <p className="text-sm text-foreground">{formatDate(selectedQuote.expires_at)}</p>
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Service</p>
@@ -525,68 +1321,76 @@ const getServiceInfo = (serviceId: number) => {
                       </span>
                     </p>
                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Setup Type</p>
-                    <p className="text-sm text-foreground">
-                      {selectedQuote.setup_type === 'theater' ? '🎭 Theater Style' : selectedQuote.setup_type === 'restaurant' ? '🍽️ Restaurant Style' : '—'}
-                    </p>
+                    <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><User size={12} /> Customer</p>
+                    <div className="space-y-2">
+                      <p><span className="text-foreground/40 text-sm">Name:</span> <span className="text-foreground">{selectedQuote.customer_name || '—'}</span></p>
+                      <p><span className="text-foreground/40 text-sm">Email:</span> <span className="text-foreground">{selectedQuote.customer_email}</span></p>
+                      {selectedQuote.customer_phone && (
+                        <p><span className="text-foreground/40 text-sm">Phone:</span> <span className="text-foreground">{selectedQuote.customer_phone}</span></p>
+                      )}
+                      <p><span className="text-foreground/40 text-sm">Guests:</span> <span className="text-foreground">{selectedQuote.guest_count}</span></p>
+                      <p><span className="text-foreground/40 text-sm">Setup:</span> <span className="text-foreground capitalize">{selectedQuote.setup_type || 'theater'}</span></p>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><Eye size={12} /> Engagement</p>
+                    <div className="space-y-2">
+                      <p><span className="text-foreground/40 text-sm">Views:</span> <span className="text-foreground">{selectedQuote.viewed_count || 0}</span></p>
+                      <p><span className="text-foreground/40 text-sm">PDF Downloaded:</span> <span className="text-foreground">{selectedQuote.pdf_downloaded ? '✅ Yes' : '❌ No'}</span></p>
+                      <p><span className="text-foreground/40 text-sm">Total:</span> <span className="text-foreground" style={{ color: gold.light }}>{formatCurrency(selectedQuote.total_price)}</span></p>
+                      <p><span className="text-foreground/40 text-sm">Items:</span> <span className="text-foreground">{selectedQuote.items_snapshot?.length || 0}</span></p>
+                    </div>
                   </div>
                 </div>
 
-                {/* Customer Info */}
-                <div>
-                  <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><User size={12} /> Customer Information</p>
-                  <div className="space-y-2">
-                    <p><span className="text-foreground/40 text-sm">Name:</span> <span className="text-foreground">{selectedQuote.customer_name || '—'}</span></p>
-                    <p><span className="text-foreground/40 text-sm">Email:</span> <span className="text-foreground">{selectedQuote.customer_email}</span></p>
-                    {selectedQuote.customer_phone && (
-                      <p><span className="text-foreground/40 text-sm">Phone:</span> <span className="text-foreground">{selectedQuote.customer_phone}</span></p>
-                    )}
-                    <p><span className="text-foreground/40 text-sm">Guests:</span> <span className="text-foreground">{selectedQuote.guest_count}</span></p>
-                  </div>
-                </div>
-
-                {/* Items */}
                 {selectedQuote.items_snapshot && selectedQuote.items_snapshot.length > 0 && (
                   <div>
                     <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><Package size={12} /> Items ({selectedQuote.items_snapshot.length})</p>
-                    <div className="space-y-2 max-h-60 overflow-y-auto">
+                    <div className="space-y-2 max-h-60 overflow-y-auto rounded-xl border p-3" style={{ borderColor: gold.border }}>
                       {selectedQuote.items_snapshot.map((item: any, idx: number) => (
-                        <div key={idx} className="flex justify-between py-2 border-b border-foreground/10">
+                        <div key={idx} className="flex justify-between py-2 border-b border-foreground/10 last:border-0">
                           <div>
                             <span className="text-sm text-foreground">{item.name}</span>
                             <span className="text-xs text-foreground/40 ml-2">× {item.quantity}</span>
                           </div>
-                          <span className="text-sm" style={{ color: gold.light }}>KES {item.total?.toLocaleString() || (item.unitPrice * item.quantity).toLocaleString()}</span>
+                          <span className="text-sm" style={{ color: gold.light }}>{formatCurrency(item.total || item.unitPrice * item.quantity)}</span>
                         </div>
                       ))}
                     </div>
                   </div>
                 )}
 
-                {/* Total */}
-                <div className="pt-3 border-t flex justify-between items-center" style={{ borderColor: gold.border }}>
-                  <span className="text-base font-medium text-foreground">Total</span>
-                  <span className="text-xl font-light" style={{ color: gold.light }}>KES {selectedQuote.total_price.toLocaleString()}</span>
-                </div>
-
-                {/* Actions */}
-                <div className="flex gap-3 pt-4">
+                <div className="flex flex-wrap gap-3 pt-4 border-t" style={{ borderColor: gold.border }}>
                   <Link
                     href={`/quote/build/${selectedQuote.token}`}
                     target="_blank"
-                    className="flex-1 py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/5"
+                    className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/5"
                     style={{ borderColor: gold.border }}
                   >
-                    <ExternalLink size={12} className="inline mr-1" /> View Full Quote
+                    <ExternalLink size={12} className="inline mr-1" /> Open Quote
                   </Link>
                   <a
-                    href={`mailto:${selectedQuote.customer_email}?subject=Your%20Quote%20from%20Events%20District&body=Hi%20${selectedQuote.customer_name || 'there'}%2C%0A%0AYour%20quote%20for%20KES%20${selectedQuote.total_price.toLocaleString()}%20is%20ready.%0A%0AView%20it%20here%3A%20${window.location.origin}/quote/build/${selectedQuote.token}%0A%0ABest%20regards%2C%0AEvents%20District%20Team`}
-                    className="flex-1 py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+                    href={`mailto:${selectedQuote.customer_email}?subject=Your%20Quote%20from%20Events%20District&body=Hi%20${selectedQuote.customer_name || 'there'}%2C%0A%0AYour%20quote%20for%20${formatCurrency(selectedQuote.total_price)}%20is%20ready.%0A%0AView%20it%20here%3A%20${window.location.origin}/quote/build/${selectedQuote.token}%0A%0ABest%20regards%2C%0AEvents%20District%20Team`}
+                    className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
                     style={{ background: gold.metallic }}
                   >
                     <Mail size={12} className="inline mr-1" /> Email Customer
                   </a>
+                  <button
+                    onClick={() => {
+                      const newStatus = selectedQuote.status === 'active' ? 'contacted' : 'active'
+                      updateQuoteStatus(selectedQuote.id, newStatus)
+                      setSelectedQuote(null)
+                    }}
+                    className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/5"
+                    style={{ borderColor: gold.border }}
+                  >
+                    {selectedQuote.status === 'active' ? '📞 Mark Contacted' : '🔄 Reactivate'}
+                  </button>
                 </div>
               </div>
             </motion.div>
@@ -594,7 +1398,7 @@ const getServiceInfo = (serviceId: number) => {
         )}
       </AnimatePresence>
 
-      {/* Custom Request Detail Modal */}
+      {/* ─── CUSTOM REQUEST DETAIL MODAL ─── */}
       <AnimatePresence>
         {selectedRequest && (
           <motion.div
@@ -617,56 +1421,58 @@ const getServiceInfo = (serviceId: number) => {
                   <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
                     <MessageSquare size={14} className="text-black" />
                   </div>
-                  <h2 className="text-lg font-light text-foreground">Custom Quote Request</h2>
+                  <h2 className="text-lg font-light text-foreground">Custom Request</h2>
+                  <span className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(selectedRequest.status)}`}>
+                    {selectedRequest.status}
+                  </span>
                 </div>
-                <button onClick={() => setSelectedRequest(null)} className="p-1 rounded-full hover:bg-foreground/10">
-                  <X size={18} className="text-foreground/50" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      updateCustomRequestStatus(selectedRequest.id, selectedRequest.status === 'pending' ? 'contacted' : 'pending')
+                      setSelectedRequest(null)
+                    }}
+                    className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+                    style={{ borderColor: gold.border }}
+                  >
+                    {selectedRequest.status === 'pending' ? '📞 Mark Contacted' : '🔄 Mark Pending'}
+                  </button>
+                  <button onClick={() => setSelectedRequest(null)} className="p-1 rounded-full hover:bg-foreground/10">
+                    <X size={18} className="text-foreground/50" />
+                  </button>
+                </div>
               </div>
               
               <div className="p-6 space-y-5">
-                {/* Header Info */}
                 <div className="grid grid-cols-2 gap-4 pb-4 border-b" style={{ borderColor: gold.border }}>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Request ID</p>
                     <p className="text-sm font-mono text-foreground">#{selectedRequest.id}</p>
                   </div>
                   <div>
-                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Date Received</p>
-                    <p className="text-sm text-foreground">{new Date(selectedRequest.created_at).toLocaleString()}</p>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Date</p>
+                    <p className="text-sm text-foreground">{formatDate(selectedRequest.created_at)}</p>
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Event Type</p>
                     <p className="text-sm text-foreground capitalize">{selectedRequest.event_type || 'Other'}</p>
                   </div>
                   <div>
-                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Status</p>
-                    <p className="text-sm">
-                      <span className={`text-[9px] px-2 py-0.5 rounded-full ${
-                        selectedRequest.status === 'pending' ? 'bg-yellow-500/20 text-yellow-500' :
-                        selectedRequest.status === 'contacted' ? 'bg-blue-500/20 text-blue-500' :
-                        'bg-green-500/20 text-green-500'
-                      }`}>
-                        {selectedRequest.status}
-                      </span>
-                    </p>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Guests</p>
+                    <p className="text-sm text-foreground">{selectedRequest.guest_count || '—'}</p>
                   </div>
                 </div>
 
-                {/* Customer Info */}
                 <div>
-                  <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><User size={12} /> Customer Information</p>
+                  <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><User size={12} /> Customer</p>
                   <div className="space-y-2">
                     <p><span className="text-foreground/40 text-sm">Name:</span> <span className="text-foreground">{selectedRequest.customer_name}</span></p>
                     <p><span className="text-foreground/40 text-sm">Email:</span> <span className="text-foreground">{selectedRequest.customer_email}</span></p>
                     {selectedRequest.customer_phone && (
                       <p><span className="text-foreground/40 text-sm">Phone:</span> <span className="text-foreground">{selectedRequest.customer_phone}</span></p>
                     )}
-                    {selectedRequest.guest_count && (
-                      <p><span className="text-foreground/40 text-sm">Guests:</span> <span className="text-foreground">{selectedRequest.guest_count}</span></p>
-                    )}
                     {selectedRequest.event_date && (
-                      <p><span className="text-foreground/40 text-sm">Event Date:</span> <span className="text-foreground">{new Date(selectedRequest.event_date).toLocaleDateString()}</span></p>
+                      <p><span className="text-foreground/40 text-sm">Event Date:</span> <span className="text-foreground">{formatDate(selectedRequest.event_date)}</span></p>
                     )}
                     {selectedRequest.budget_range && (
                       <p><span className="text-foreground/40 text-sm">Budget:</span> <span className="text-foreground">{selectedRequest.budget_range}</span></p>
@@ -674,36 +1480,342 @@ const getServiceInfo = (serviceId: number) => {
                   </div>
                 </div>
 
-                {/* Message */}
                 {selectedRequest.message && (
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><FileText size={12} /> Customer Message</p>
+                    <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><FileText size={12} /> Message</p>
                     <div className="rounded-xl p-4 border" style={{ borderColor: gold.border, background: gold.glow }}>
                       <p className="text-sm text-foreground/80 whitespace-pre-wrap">{selectedRequest.message}</p>
                     </div>
                   </div>
                 )}
 
-                {/* Actions */}
-                <div className="flex gap-3 pt-4">
+                <div className="flex flex-wrap gap-3 pt-4 border-t" style={{ borderColor: gold.border }}>
+                  <a
+                    href={`mailto:${selectedRequest.customer_email}?subject=Your%20Custom%20Quote%20Request%20-%20Events%20District&body=Hi%20${selectedRequest.customer_name}%2C%0A%0AThank%20you%20for%20your%20custom%20quote%20request.%0A%0AWe%27ll%20get%20back%20to%20you%20shortly%20with%20a%20personalized%20quote.%0A%0ABest%20regards%2C%0AEvents%20District%20Team`}
+                    className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+                    style={{ background: gold.metallic }}
+                  >
+                    <Mail size={12} className="inline mr-1" /> Email Customer
+                  </a>
                   <button
                     onClick={() => {
                       updateCustomRequestStatus(selectedRequest.id, 'contacted')
                       setSelectedRequest(null)
                     }}
-                    className="flex-1 py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/5"
+                    className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/5"
                     style={{ borderColor: gold.border }}
                   >
                     <CheckCircle size={12} className="inline mr-1" /> Mark Contacted
                   </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ─── CONSULTATION DETAIL MODAL ─── */}
+      <AnimatePresence>
+        {selectedConsultation && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setSelectedConsultation(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-background border"
+              style={{ borderColor: gold.border }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="sticky top-0 bg-background border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
+                    <Calendar size={14} className="text-black" />
+                  </div>
+                  <h2 className="text-lg font-light text-foreground">Consultation Request</h2>
+                  <span className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(selectedConsultation.status)}`}>
+                    {selectedConsultation.status}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {selectedConsultation.status === 'new' && (
+                    <button
+                      onClick={() => {
+                        updateConsultationStatus(selectedConsultation.id, 'contacted')
+                        setSelectedConsultation(null)
+                      }}
+                      className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+                      style={{ borderColor: gold.border }}
+                    >
+                      📞 Mark Contacted
+                    </button>
+                  )}
+                  <button onClick={() => setSelectedConsultation(null)} className="p-1 rounded-full hover:bg-foreground/10">
+                    <X size={18} className="text-foreground/50" />
+                  </button>
+                </div>
+              </div>
+              
+              <div className="p-6 space-y-5">
+                <div className="grid grid-cols-2 gap-4 pb-4 border-b" style={{ borderColor: gold.border }}>
+                  <div>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Request ID</p>
+                    <p className="text-sm font-mono text-foreground">#{selectedConsultation.id}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Date</p>
+                    <p className="text-sm text-foreground">{formatDate(selectedConsultation.created_at)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Package</p>
+                    <p className="text-sm text-foreground">{selectedConsultation.tier_label}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Total</p>
+                    <p className="text-sm" style={{ color: gold.light }}>{formatCurrency(selectedConsultation.total)}</p>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><User size={12} /> Customer</p>
+                  <div className="space-y-2">
+                    <p><span className="text-foreground/40 text-sm">Name:</span> <span className="text-foreground">{selectedConsultation.name}</span></p>
+                    <p><span className="text-foreground/40 text-sm">Email:</span> <span className="text-foreground">{selectedConsultation.email}</span></p>
+                    {selectedConsultation.phone && (
+                      <p><span className="text-foreground/40 text-sm">Phone:</span> <span className="text-foreground">{selectedConsultation.phone}</span></p>
+                    )}
+                    <p><span className="text-foreground/40 text-sm">Guests:</span> <span className="text-foreground">{selectedConsultation.guests}</span></p>
+                    <p><span className="text-foreground/40 text-sm">Setup:</span> <span className="text-foreground capitalize">{selectedConsultation.setup}</span></p>
+                  </div>
+                </div>
+
+                {selectedConsultation.message && (
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><FileText size={12} /> Message</p>
+                    <div className="rounded-xl p-4 border" style={{ borderColor: gold.border, background: gold.glow }}>
+                      <p className="text-sm text-foreground/80 whitespace-pre-wrap">{selectedConsultation.message}</p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-3 pt-4 border-t" style={{ borderColor: gold.border }}>
                   <a
-                    href={`mailto:${selectedRequest.customer_email}?subject=Your%20Custom%20Quote%20Request%20-%20Events%20District&body=Hi%20${selectedRequest.customer_name}%2C%0A%0AThank%20you%20for%20your%20custom%20quote%20request.%0A%0AWe%27ll%20get%20back%20to%20you%20shortly%20with%20a%20personalized%20quote.%0A%0ABest%20regards%2C%0AEvents%20District%20Team`}
-                    className="flex-1 py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+                    href={`mailto:${selectedConsultation.email}?subject=Consultation%20Request%20-%20${selectedConsultation.tier_label}%20Package%20-%20Events%20District&body=Hi%20${selectedConsultation.name}%2C%0A%0AThank%20you%20for%20your%20consultation%20request.%0A%0AWe%27ll%20get%20back%20to%20you%20shortly%20to%20schedule%20your%20consultation.%0A%0ABest%20regards%2C%0AEvents%20District%20Team`}
+                    className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
                     style={{ background: gold.metallic }}
                   >
                     <Mail size={12} className="inline mr-1" /> Email Customer
                   </a>
+                  {selectedConsultation.status === 'new' && (
+                    <button
+                      onClick={() => {
+                        updateConsultationStatus(selectedConsultation.id, 'contacted')
+                        setSelectedConsultation(null)
+                      }}
+                      className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/5"
+                      style={{ borderColor: gold.border }}
+                    >
+                      <Phone size={12} className="inline mr-1" /> Mark Contacted
+                    </button>
+                  )}
                 </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ─── QUOTE REQUEST DETAIL MODAL ─── */}
+      <AnimatePresence>
+        {selectedQuoteRequest && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setSelectedQuoteRequest(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-background border"
+              style={{ borderColor: gold.border }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="sticky top-0 bg-background border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
+                    <Mail size={14} className="text-black" />
+                  </div>
+                  <h2 className="text-lg font-light text-foreground">Quote Email Request</h2>
+                  <span className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(selectedQuoteRequest.status)}`}>
+                    {selectedQuoteRequest.status}
+                  </span>
+                </div>
+                <button onClick={() => setSelectedQuoteRequest(null)} className="p-1 rounded-full hover:bg-foreground/10">
+                  <X size={18} className="text-foreground/50" />
+                </button>
+              </div>
+              
+              <div className="p-6 space-y-5">
+                <div className="grid grid-cols-2 gap-4 pb-4 border-b" style={{ borderColor: gold.border }}>
+                  <div>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Request ID</p>
+                    <p className="text-sm font-mono text-foreground">#{selectedQuoteRequest.id}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Date</p>
+                    <p className="text-sm text-foreground">{formatDate(selectedQuoteRequest.created_at)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Package</p>
+                    <p className="text-sm text-foreground">{selectedQuoteRequest.tier_label}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Total</p>
+                    <p className="text-sm" style={{ color: gold.light }}>{formatCurrency(selectedQuoteRequest.total)}</p>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><User size={12} /> Customer</p>
+                  <div className="space-y-2">
+                    <p><span className="text-foreground/40 text-sm">Name:</span> <span className="text-foreground">{selectedQuoteRequest.name}</span></p>
+                    <p><span className="text-foreground/40 text-sm">Email:</span> <span className="text-foreground">{selectedQuoteRequest.email}</span></p>
+                    <p><span className="text-foreground/40 text-sm">Guests:</span> <span className="text-foreground">{selectedQuoteRequest.guests}</span></p>
+                    <p><span className="text-foreground/40 text-sm">Setup:</span> <span className="text-foreground capitalize">{selectedQuoteRequest.setup}</span></p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-3 pt-4 border-t" style={{ borderColor: gold.border }}>
+                  <a
+                    href={`mailto:${selectedQuoteRequest.email}?subject=Your%20${selectedQuoteRequest.tier_label}%20Package%20Quote%20-%20Events%20District&body=Hi%20${selectedQuoteRequest.name}%2C%0A%0AHere%20is%20your%20${selectedQuoteRequest.tier_label}%20package%20quote%20for%20${formatCurrency(selectedQuoteRequest.total)}.%0A%0AView%20your%20quote%20here%3A%20${window.location.origin}/quote%0A%0ABest%20regards%2C%0AEvents%20District%20Team`}
+                    className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+                    style={{ background: gold.metallic }}
+                  >
+                    <Mail size={12} className="inline mr-1" /> Email Customer
+                  </a>
+                  <Link
+                    href="/quote"
+                    target="_blank"
+                    className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/5"
+                    style={{ borderColor: gold.border }}
+                  >
+                    <ExternalLink size={12} className="inline mr-1" /> Open Quote Engine
+                  </Link>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ─── EDIT MODAL ─── */}
+      <AnimatePresence>
+        {showEditModal && editingItem && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => { setShowEditModal(false); setEditingItem(null) }}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-md rounded-2xl bg-background border p-6"
+              style={{ borderColor: gold.border }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-light text-foreground">Update Status</h2>
+                <button onClick={() => { setShowEditModal(false); setEditingItem(null) }} className="p-1 rounded-full hover:bg-foreground/10">
+                  <X size={18} className="text-foreground/50" />
+                </button>
+              </div>
+              
+              <p className="text-sm text-foreground/60 mb-4">
+                Changing status for: <span className="text-foreground font-medium">{editingItem.customer_name || editingItem.name}</span>
+              </p>
+              
+              <div className="space-y-3">
+                {/* ─── Quick Action Buttons ─── */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => {
+                      if (editingType === 'quote') {
+                        updateQuoteStatus(editingItem.id, 'contacted')
+                      } else if (editingType === 'custom') {
+                        updateCustomRequestStatus(editingItem.id, 'contacted')
+                      } else if (editingType === 'consultation') {
+                        updateConsultationStatus(editingItem.id, 'contacted')
+                      }
+                      setShowEditModal(false)
+                      setEditingItem(null)
+                    }}
+                    className="py-2 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-blue-500/10"
+                    style={{ borderColor: gold.border }}
+                  >
+                    <Phone size={12} className="inline mr-1" /> Mark Contacted
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (editingType === 'quote') {
+                        updateQuoteStatus(editingItem.id, 'active')
+                      } else if (editingType === 'custom') {
+                        updateCustomRequestStatus(editingItem.id, 'pending')
+                      } else if (editingType === 'consultation') {
+                        updateConsultationStatus(editingItem.id, 'new')
+                      }
+                      setShowEditModal(false)
+                      setEditingItem(null)
+                    }}
+                    className="py-2 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-green-500/10"
+                    style={{ borderColor: gold.border }}
+                  >
+                    <RefreshCw size={12} className="inline mr-1" /> Reset
+                  </button>
+                </div>
+                
+                <div className="border-t my-3" style={{ borderColor: gold.border }} />
+                
+                {['active', 'pending', 'contacted', 'expired', 'sent'].map(status => (
+                  <button
+                    key={status}
+                    onClick={() => {
+                      if (editingType === 'quote') {
+                        updateQuoteField(editingItem.id, 'status', status)
+                      } else if (editingType === 'custom') {
+                        updateCustomRequestStatus(editingItem.id, status)
+                        setShowEditModal(false)
+                        setEditingItem(null)
+                      } else if (editingType === 'consultation') {
+                        updateConsultationStatus(editingItem.id, status)
+                        setShowEditModal(false)
+                        setEditingItem(null)
+                      } else {
+                        setShowEditModal(false)
+                        setEditingItem(null)
+                      }
+                    }}
+                    className={`w-full py-2.5 rounded-full text-[10px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/5 ${
+                      editingItem.status === status ? 'text-black' : ''
+                    }`}
+                    style={{
+                      borderColor: editingItem.status === status ? gold.light : gold.border,
+                      background: editingItem.status === status ? gold.metallic : 'transparent'
+                    }}
+                  >
+                    {status.charAt(0).toUpperCase() + status.slice(1)}
+                  </button>
+                ))}
               </div>
             </motion.div>
           </motion.div>

@@ -223,12 +223,21 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   
   const [pax, setPax] = useState(150)
   const [setup, setSetup] = useState<SetupType>('theater')
-  const [activeTier, setActiveTier] = useState<TierType | null>('signature')
+  const [activeTier, setActiveTier] = useState<TierType | null>(null)
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({})
   const [selectedTier, setSelectedTier] = useState<TierType | null>('signature')
-  const [showEmail, setShowEmail] = useState(false)
+  
+  // ─── Modal States ────────────────────────────────────────────────────────────
+  const [showEmailModal, setShowEmailModal] = useState(false)
+  const [showConsultModal, setShowConsultModal] = useState(false)
   const [emailAddr, setEmailAddr] = useState('')
+  const [emailName, setEmailName] = useState('')
+  const [consultName, setConsultName] = useState('')
+  const [consultEmail, setConsultEmail] = useState('')
+  const [consultPhone, setConsultPhone] = useState('')
+  const [consultMessage, setConsultMessage] = useState('')
   const [sending, setSending] = useState(false)
+  
   const [showCustomQuoteForm, setShowCustomQuoteForm] = useState(false)
   const [customQuoteData, setCustomQuoteData] = useState({
     name: '',
@@ -442,14 +451,107 @@ useEffect(() => {
 
   const isCatExpanded = (tier: TierType, cat: string) => !!expandedCategories[`${tier}-${cat}`]
 
-  const sendQuoteToEmail = async (tier: TierType, email: string) => {
-    if (!email || !tier) { toast.error('Please enter your email'); return }
-    setSending(true)
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    toast.success(`Quote sent to ${email}!`)
-    setShowEmail(false)
-    setEmailAddr('')
-    setSending(false)
+  // ─── Send Quote to Email ────────────────────────────────────────────────────
+  const sendQuoteToEmail = async () => {
+    if (!selectedTier) {
+      toast.error('Please select a package first');
+      return;
+    }
+    if (!emailAddr) {
+      toast.error('Please enter your email');
+      return;
+    }
+    
+    setSending(true);
+    
+    try {
+      const total = getTierTotal(selectedTier);
+      const tierConfig = TIER_CONFIG[selectedTier];
+      
+      const response = await fetch('/api/email/send-quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: emailAddr,
+          name: emailName || 'there',
+          tier: selectedTier,
+          tierLabel: tierConfig.label,
+          total: total,
+          guests: pax,
+          setup: setup,
+        })
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        toast.success(`✅ Quote sent to ${emailAddr}!`);
+        setShowEmailModal(false);
+        setEmailAddr('');
+        setEmailName('');
+      } else {
+        toast.error('Failed to send quote. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error sending quote:', error);
+      toast.error('Failed to send quote. Please try again.');
+    }
+    
+    setSending(false);
+  }
+
+  // ─── Send Consultation Request ──────────────────────────────────────────────
+  const sendConsultationRequest = async () => {
+    if (!selectedTier) {
+      toast.error('Please select a package first');
+      return;
+    }
+    if (!consultName || !consultEmail) {
+      toast.error('Please fill in your name and email');
+      return;
+    }
+    
+    setSending(true);
+    
+    try {
+      const tierConfig = TIER_CONFIG[selectedTier];
+      const total = getTierTotal(selectedTier);
+      
+      const response = await fetch('/api/consultation/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: consultName,
+          email: consultEmail,
+          phone: consultPhone || '',
+          tier: selectedTier,
+          tierLabel: tierConfig.label,
+          total: total,
+          guests: pax,
+          setup: setup,
+          message: consultMessage || '',
+          source: 'wedding_quote_engine'
+        })
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        toast.success(`✅ Consultation request sent! We'll contact you within 24 hours.`);
+        setShowConsultModal(false);
+        setConsultName('');
+        setConsultEmail('');
+        setConsultPhone('');
+        setConsultMessage('');
+      } else {
+        toast.error('Failed to send consultation request. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error sending consultation:', error);
+      toast.error('Failed to send consultation request. Please try again.');
+    }
+    
+    setSending(false);
   }
 
   // Updated handleCustomQuoteSubmit - Now saves to database via API
@@ -728,7 +830,19 @@ useEffect(() => {
                       </div>
                       <div className="px-6 py-4 flex flex-col gap-2.5" style={{ background: gold.glow }}>
                         <button onClick={() => setSelectedTier(tier)} className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold transition-all duration-200" style={{ background: isSelected ? gold.metallic : 'transparent', color: isSelected ? 'black' : undefined, border: `1px solid ${isSelected ? gold.light : gold.border}`, boxShadow: isSelected ? `0 4px 16px ${gold.shadow}` : 'none' }}>{isSelected ? '✦ Selected' : 'Select Package'}</button>
-                        <button onClick={() => setActiveTier(isOpen ? null : tier)} className="w-full py-2.5 rounded-full text-[10px] uppercase tracking-widest font-medium border flex items-center justify-center gap-2 transition-all duration-200 hover:bg-foreground/5" style={{ borderColor: gold.border }}>{isOpen ? <><Minus size={11} /> Hide Details</> : <><Plus size={11} /> View Full Breakdown</>}</button>
+                        <button 
+                          onClick={() => {
+                            if (activeTier === tier) {
+                              setActiveTier(null);
+                            } else {
+                              setActiveTier(tier);
+                            }
+                          }} 
+                          className="w-full py-2.5 rounded-full text-[10px] uppercase tracking-widest font-medium border flex items-center justify-center gap-2 transition-all duration-200 hover:bg-foreground/5" 
+                          style={{ borderColor: gold.border }}
+                        >
+                          {isOpen ? <><Minus size={11} /> Hide Details</> : <><Plus size={11} /> View Full Breakdown</>}
+                        </button>
                       </div>
                       <AnimatePresence>
                         {isOpen && (
@@ -776,22 +890,28 @@ useEffect(() => {
                                 )
                               })}
                               
-                              {/* EMAIL & BOOK BUTTONS */}
+                              {/* ─── ALWAYS VISIBLE BUTTONS ─── */}
                               <div className="flex gap-2 pt-4 mt-2 border-t" style={{ borderColor: gold.border }}>
                                 <button
-                                  onClick={() => setShowEmail(true)}
+                                  onClick={() => {
+                                    setSelectedTier(tier);
+                                    setShowEmailModal(true);
+                                  }}
                                   className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-[10px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
                                   style={{ borderColor: gold.border }}
                                 >
                                   <Mail size={12} /> Email Quote
                                 </button>
-                                <Link
-                                  href={`/contact?tier=${tier}&guests=${pax}&setup=${setup}`}
+                                <button
+                                  onClick={() => {
+                                    setSelectedTier(tier);
+                                    setShowConsultModal(true);
+                                  }}
                                   className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-[10px] uppercase tracking-wider text-black font-bold"
                                   style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}
                                 >
                                   <Calendar size={12} /> Book Consultation
-                                </Link>
+                                </button>
                               </div>
                             </div>
                           </motion.div>
@@ -881,7 +1001,34 @@ useEffect(() => {
               <div className="rounded-2xl border p-7 flex flex-col justify-between relative overflow-hidden" style={{ borderColor: gold.border }}>
                 <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, #1a1400 0%, #2d2200 100%)` }} />
                 <div className="absolute inset-0 opacity-20" style={{ background: gold.metallic }} />
-                <div className="relative z-10"><div className="flex items-center gap-3 mb-4"><div className="w-8 h-px" style={{ background: gold.metallic }} /><span className="text-[9px] uppercase tracking-[0.35em]" style={{ color: gold.light }}>Ready to book?</span></div>{selectedTier ? (<><h3 className="text-xl font-light mb-1" style={{ color: '#FFF2A8' }}>{TIER_CONFIG[selectedTier].label} Package</h3><div className="flex items-baseline gap-2 mb-3"><span className="text-xs opacity-60 text-white">KES</span><span className="text-4xl font-light tabular-nums text-white"><AnimatedPrice value={activeTotal} /></span></div><p className="text-sm mb-6" style={{ color: 'rgba(255,242,168,0.55)' }}>{pax} guests · {setup} setup · Prices confirmed at consultation</p></>) : (<><h3 className="text-xl font-light mb-3" style={{ color: '#FFF2A8' }}>Select a package above</h3><p className="text-sm mb-6" style={{ color: 'rgba(255,242,168,0.55)' }}>Choose Essential, Signature, or Luxury to see your total and proceed to booking.</p></>)}<div className="space-y-3"><Link href={`/contact?tier=${selectedTier || 'signature'}&guests=${pax}&setup=${setup}`} className="block w-full py-3.5 text-center text-[10px] uppercase tracking-widest font-bold rounded-full text-black" style={{ background: gold.metallic, boxShadow: `0 6px 24px rgba(212,175,55,0.4)` }}>Book This Package</Link><button onClick={() => setShowEmail(true)} className="block w-full py-3 text-center text-[10px] uppercase tracking-widest font-medium rounded-full border text-white transition-all hover:bg-white/5" style={{ borderColor: 'rgba(212,175,55,0.35)' }}>Email Quote to Myself</button></div></div>
+                <div className="relative z-10"><div className="flex items-center gap-3 mb-4"><div className="w-8 h-px" style={{ background: gold.metallic }} /><span className="text-[9px] uppercase tracking-[0.35em]" style={{ color: gold.light }}>Ready to book?</span></div>{selectedTier ? (<><h3 className="text-xl font-light mb-1" style={{ color: '#FFF2A8' }}>{TIER_CONFIG[selectedTier].label} Package</h3><div className="flex items-baseline gap-2 mb-3"><span className="text-xs opacity-60 text-white">KES</span><span className="text-4xl font-light tabular-nums text-white"><AnimatedPrice value={activeTotal} /></span></div><p className="text-sm mb-6" style={{ color: 'rgba(255,242,168,0.55)' }}>{pax} guests · {setup} setup · Prices confirmed at consultation</p></>) : (<><h3 className="text-xl font-light mb-3" style={{ color: '#FFF2A8' }}>Select a package above</h3><p className="text-sm mb-6" style={{ color: 'rgba(255,242,168,0.55)' }}>Choose Essential, Signature, or Luxury to see your total and proceed to booking.</p></>)}<div className="space-y-3">
+                  <button 
+                    onClick={() => {
+                      if (selectedTier) {
+                        setShowConsultModal(true);
+                      } else {
+                        toast.error('Please select a package first');
+                      }
+                    }}
+                    className="block w-full py-3.5 text-center text-[10px] uppercase tracking-widest font-bold rounded-full text-black" 
+                    style={{ background: gold.metallic, boxShadow: `0 6px 24px rgba(212,175,55,0.4)` }}
+                  >
+                    Book Consultation
+                  </button>
+                  <button 
+                    onClick={() => {
+                      if (selectedTier) {
+                        setShowEmailModal(true);
+                      } else {
+                        toast.error('Please select a package first');
+                      }
+                    }}
+                    className="block w-full py-3 text-center text-[10px] uppercase tracking-widest font-medium rounded-full border text-white transition-all hover:bg-white/5" 
+                    style={{ borderColor: 'rgba(212,175,55,0.35)' }}
+                  >
+                    Email Quote to Myself
+                  </button>
+                </div></div>
               </div>
             </div>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-6 md:gap-10">{['✦ No deposit required to book a consultation', '✦ Final price confirmed in writing before any commitment', '✦ Full refund if you cancel 30+ days before your event'].map(t => (<p key={t} className="text-[10px] text-foreground/30 uppercase tracking-wider">{t}</p>))}</div>
@@ -903,17 +1050,212 @@ useEffect(() => {
         </div>
       )}
 
-      {/* EMAIL MODAL */}
+      {/* ─── EMAIL QUOTE MODAL ─── */}
       <AnimatePresence>
-        {showEmail && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setShowEmail(false)}>
-            <motion.div initial={{ y: 40, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 40, scale: 0.97 }} transition={{ duration: 0.3 }} onClick={e => e.stopPropagation()} className="w-full max-w-md rounded-2xl overflow-hidden bg-background border" style={{ borderColor: gold.border }}>
+        {showEmailModal && (
+          <motion.div 
+            initial={{ opacity: 0 }} 
+            animate={{ opacity: 1 }} 
+            exit={{ opacity: 0 }} 
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm" 
+            onClick={() => setShowEmailModal(false)}
+          >
+            <motion.div 
+              initial={{ y: 40, scale: 0.97 }} 
+              animate={{ y: 0, scale: 1 }} 
+              exit={{ y: 40, scale: 0.97 }} 
+              transition={{ duration: 0.3 }} 
+              onClick={e => e.stopPropagation()} 
+              className="w-full max-w-md rounded-2xl overflow-hidden bg-background border" 
+              style={{ borderColor: gold.border }}
+            >
               <div className="h-px w-full" style={{ background: gold.metallic }} />
               <div className="p-6 md:p-8">
-                <div className="flex items-center justify-between mb-6"><div><p className="text-[9px] uppercase tracking-[0.3em] mb-1" style={{ color: gold.light }}>Email your quote</p><h3 className="text-lg font-light text-foreground">Send to your inbox</h3></div><button onClick={() => setShowEmail(false)} className="w-8 h-8 rounded-full border flex items-center justify-center hover:bg-foreground/5 transition-colors" style={{ borderColor: gold.border }}><X size={13} className="text-foreground/50" /></button></div>
-                <div className="mb-4"><p className="text-[9px] uppercase tracking-[0.3em] mb-3 text-foreground/40">Package</p><div className="flex gap-2">{tiers.map(tier => { const tierColors = { essential: { bg: 'linear-gradient(135deg, #4B5563 0%, #9CA3AF 100%)', border: '#9CA3AF' }, signature: { bg: 'linear-gradient(135deg, #1E3A5F 0%, #2563EB 100%)', border: '#3B82F6' }, luxury: { bg: gold.metallic, border: gold.light } }; const colors = tierColors[tier]; return (<button key={tier} onClick={() => setSelectedTier(tier)} className="flex-1 py-2.5 rounded-xl text-xs border font-medium transition-all" style={{ borderColor: selectedTier === tier ? colors.border : gold.border, background: selectedTier === tier ? colors.bg : 'transparent', color: selectedTier === tier ? (tier === 'luxury' ? '#1a1400' : '#FFFFFF') : undefined }}>{TIER_CONFIG[tier].label}</button>) })}</div>{selectedTier && (<p className="text-[10px] text-foreground/40 mt-2 text-center">KES {getTierTotal(selectedTier).toLocaleString()} · {pax} guests</p>)}</div>
-                <div className="mb-5"><p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">Your Email</p><input type="email" placeholder="you@example.com" value={emailAddr} onChange={e => setEmailAddr(e.target.value)} className="w-full bg-transparent border-b border-foreground/20 py-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors" /></div>
-                <button onClick={() => selectedTier && sendQuoteToEmail(selectedTier, emailAddr)} disabled={!selectedTier || !emailAddr || sending} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-40" style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}>{sending ? (<motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8 }} className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full" />) : (<><Send size={12} /> Send Quote</>)}</button>
+                <div className="flex items-center justify-between mb-6">
+                  <div>
+                    <p className="text-[9px] uppercase tracking-[0.3em] mb-1" style={{ color: gold.light }}>
+                      {selectedTier ? TIER_CONFIG[selectedTier].label : 'Your'} Package
+                    </p>
+                    <h3 className="text-lg font-light text-foreground">
+                      Email Your Quote
+                    </h3>
+                  </div>
+                  <button 
+                    onClick={() => setShowEmailModal(false)} 
+                    className="w-8 h-8 rounded-full border flex items-center justify-center hover:bg-foreground/5 transition-colors" 
+                    style={{ borderColor: gold.border }}
+                  >
+                    <X size={13} className="text-foreground/50" />
+                  </button>
+                </div>
+                
+                {/* ─── SHOW SELECTED PACKAGE ─── */}
+                <div className="mb-4">
+                  <p className="text-[9px] uppercase tracking-[0.3em] mb-3 text-foreground/40">Selected Package</p>
+                  <div className="bg-foreground/5 rounded-xl p-3 text-center">
+                    <p className="font-medium text-foreground">{selectedTier ? TIER_CONFIG[selectedTier].label : 'None'}</p>
+                    <p className="text-xs text-foreground/40">
+                      KES {activeTotal.toLocaleString()} · {pax} guests · {setup} setup
+                    </p>
+                  </div>
+                </div>
+                
+                {/* ─── NAME INPUT ─── */}
+                <div className="mb-3">
+                  <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">Your Name *</p>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Your full name"
+                    value={emailName}
+                    onChange={e => setEmailName(e.target.value)}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                  />
+                </div>
+                
+                {/* ─── EMAIL INPUT ─── */}
+                <div className="mb-5">
+                  <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">Your Email *</p>
+                  <input
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={emailAddr}
+                    onChange={e => setEmailAddr(e.target.value)}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                  />
+                </div>
+                
+                <button
+                  onClick={sendQuoteToEmail}
+                  disabled={!selectedTier || !emailAddr || sending}
+                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-40"
+                  style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}
+                >
+                  {sending ? (
+                    <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8 }} className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full" />
+                  ) : (
+                    <><Send size={12} /> Send Quote</>
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ─── CONSULTATION MODAL ─── */}
+      <AnimatePresence>
+        {showConsultModal && (
+          <motion.div 
+            initial={{ opacity: 0 }} 
+            animate={{ opacity: 1 }} 
+            exit={{ opacity: 0 }} 
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm" 
+            onClick={() => setShowConsultModal(false)}
+          >
+            <motion.div 
+              initial={{ y: 40, scale: 0.97 }} 
+              animate={{ y: 0, scale: 1 }} 
+              exit={{ y: 40, scale: 0.97 }} 
+              transition={{ duration: 0.3 }} 
+              onClick={e => e.stopPropagation()} 
+              className="w-full max-w-md rounded-2xl overflow-hidden bg-background border" 
+              style={{ borderColor: gold.border }}
+            >
+              <div className="h-px w-full" style={{ background: gold.metallic }} />
+              <div className="p-6 md:p-8">
+                <div className="flex items-center justify-between mb-6">
+                  <div>
+                    <p className="text-[9px] uppercase tracking-[0.3em] mb-1" style={{ color: gold.light }}>
+                      {selectedTier ? TIER_CONFIG[selectedTier].label : 'Your'} Package
+                    </p>
+                    <h3 className="text-lg font-light text-foreground">
+                      Book a Consultation
+                    </h3>
+                  </div>
+                  <button 
+                    onClick={() => setShowConsultModal(false)} 
+                    className="w-8 h-8 rounded-full border flex items-center justify-center hover:bg-foreground/5 transition-colors" 
+                    style={{ borderColor: gold.border }}
+                  >
+                    <X size={13} className="text-foreground/50" />
+                  </button>
+                </div>
+                
+                {/* ─── SHOW SELECTED PACKAGE ─── */}
+                <div className="mb-4">
+                  <p className="text-[9px] uppercase tracking-[0.3em] mb-3 text-foreground/40">Selected Package</p>
+                  <div className="bg-foreground/5 rounded-xl p-3 text-center">
+                    <p className="font-medium text-foreground">{selectedTier ? TIER_CONFIG[selectedTier].label : 'None'}</p>
+                    <p className="text-xs text-foreground/40">
+                      KES {activeTotal.toLocaleString()} · {pax} guests · {setup} setup
+                    </p>
+                  </div>
+                </div>
+                
+                {/* ─── NAME INPUT ─── */}
+                <div className="mb-3">
+                  <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">Your Name *</p>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Your full name"
+                    value={consultName}
+                    onChange={e => setConsultName(e.target.value)}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                  />
+                </div>
+                
+                {/* ─── EMAIL INPUT ─── */}
+                <div className="mb-3">
+                  <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">Your Email *</p>
+                  <input
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={consultEmail}
+                    onChange={e => setConsultEmail(e.target.value)}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                  />
+                </div>
+                
+                {/* ─── PHONE INPUT ─── */}
+                <div className="mb-3">
+                  <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">Phone Number <span className="text-foreground/30 text-[8px]">(optional)</span></p>
+                  <input
+                    type="tel"
+                    placeholder="+254 768 842 000"
+                    value={consultPhone}
+                    onChange={e => setConsultPhone(e.target.value)}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                  />
+                </div>
+                
+                {/* ─── MESSAGE INPUT ─── */}
+                <div className="mb-5">
+                  <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">Message <span className="text-foreground/30 text-[8px]">(optional)</span></p>
+                  <textarea
+                    rows={3}
+                    placeholder="Any specific questions or requirements?"
+                    value={consultMessage}
+                    onChange={e => setConsultMessage(e.target.value)}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors resize-none"
+                  />
+                </div>
+                
+                <button
+                  onClick={sendConsultationRequest}
+                  disabled={!selectedTier || !consultName || !consultEmail || sending}
+                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-40"
+                  style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}
+                >
+                  {sending ? (
+                    <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8 }} className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full" />
+                  ) : (
+                    <><Calendar size={12} /> Request Consultation</>
+                  )}
+                </button>
               </div>
             </motion.div>
           </motion.div>
@@ -1075,7 +1417,34 @@ useEffect(() => {
             <div className="h-px w-full" style={{ background: gold.metallic }} />
             <div className="max-w-6xl mx-auto px-4 md:px-6 py-3.5 flex items-center justify-between gap-4 flex-wrap">
               <div className="flex items-center gap-4"><div className="hidden sm:flex items-center gap-2"><div className="w-2 h-2 rounded-full animate-pulse" style={{ background: gold.light }} /><span className="text-[9px] uppercase tracking-wider text-white/40">Live pricing</span></div>{selectedTier ? (<><div className="h-4 w-px bg-white/10" /><div><span className="text-xs font-medium text-white">{TIER_CONFIG[selectedTier].label} Package</span><span className="text-white/40 mx-2">·</span><span className="text-xs" style={{ color: gold.light }}>KES <AnimatedPrice value={activeTotal} /></span><span className="text-white/40 mx-2">·</span><span className="text-xs text-white/40">{pax} guests</span></div></>) : (<><div className="h-4 w-px bg-white/10" /><span className="text-xs text-white/40">Select a package to proceed</span></>)}</div>
-              <div className="flex items-center gap-2.5"><button onClick={() => setShowEmail(true)} className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-white/5 text-white/60" style={{ borderColor: 'rgba(212,175,55,0.25)' }}><Mail size={10} /> Email</button><Link href={`/contact?tier=${selectedTier || 'signature'}&guests=${pax}&setup=${setup}`} className="flex items-center gap-2 px-5 py-2.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}>Book This Package <ArrowRight size={11} /></Link></div>
+              <div className="flex items-center gap-2.5">
+                <button 
+                  onClick={() => {
+                    if (selectedTier) {
+                      setShowEmailModal(true);
+                    } else {
+                      toast.error('Please select a package first');
+                    }
+                  }} 
+                  className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-white/5 text-white/60" 
+                  style={{ borderColor: 'rgba(212,175,55,0.25)' }}
+                >
+                  <Mail size={10} /> Email
+                </button>
+                <button 
+                  onClick={() => {
+                    if (selectedTier) {
+                      setShowConsultModal(true);
+                    } else {
+                      toast.error('Please select a package first');
+                    }
+                  }}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black" 
+                  style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}
+                >
+                  Book Consultation <ArrowRight size={11} />
+                </button>
+              </div>
             </div>
           </motion.div>
         )}
