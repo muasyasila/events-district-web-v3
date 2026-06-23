@@ -224,7 +224,7 @@ const SECTIONS = [
 ]
 
 const CONTACT_INFO = [
-  { icon: Mail, label: 'Email', value: 'hello@eventsdistrict.com', href: 'mailto:hello@eventsdistrict.com' },
+  { icon: Mail, label: 'Email', value: 'hello@eventsdistrict.co.ke', href: 'mailto:hello@eventsdistrict.co.ke' },
   { icon: Phone, label: 'Phone', value: '+254 768 842 000', href: 'tel:+254768842000' },
   { icon: MapPin, label: 'Address', value: 'Nairobi, Kenya', href: 'https://maps.google.com' },
 ]

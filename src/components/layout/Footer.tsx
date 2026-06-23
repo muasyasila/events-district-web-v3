@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Mail, Phone, MapPin, Send, Heart, ArrowRight } from 'lucide-react'
+import { Mail, Phone, MapPin, Send, Heart, ArrowRight, CheckCircle, User } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 // Gold colors now use CSS variables - NO hardcoded values
@@ -24,9 +24,22 @@ const InstagramIcon = ({ size = 14, className = "" }) => (
   </svg>
 )
 
-const TwitterIcon = ({ size = 14, className = "" }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path>
+const TikTokIcon = ({ size = 14, className = "" }) => (
+  <svg 
+    xmlns="http://www.w3.org/2000/svg" 
+    width={size} 
+    height={size} 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth="2" 
+    strokeLinecap="round" 
+    strokeLinejoin="round" 
+    className={className}
+  >
+    {/* TikTok logo - simplified elegant design */}
+    <path d="M16 2a4 4 0 0 0 4 4v3a7 7 0 0 1-4-2.5V15a7 7 0 1 1-7-7h1v4a3 3 0 1 0 3 3V2h3z" />
+    <path d="M16 2a4 4 0 0 0 4 4" />
   </svg>
 )
 
@@ -60,10 +73,30 @@ const QUICK_LINKS = [
 ]
 
 const SOCIALS = [
-  { name: 'Instagram', icon: InstagramIcon, href: 'https://instagram.com', hoverColor: '#E1306C' },
-  { name: 'Twitter', icon: TwitterIcon, href: 'https://twitter.com', hoverColor: '#1DA1F2' },
-  { name: 'Facebook', icon: FacebookIcon, href: 'https://facebook.com', hoverColor: '#4267B2' },
-  { name: 'Email', icon: Mail, href: 'mailto:hello@eventsdistrict.com', hoverColor: gold.light },
+  { 
+    name: 'Instagram', 
+    icon: InstagramIcon, 
+    href: 'https://www.instagram.com/events_district254?igsh=bHhmcDBxMjFybzcz', 
+    hoverColor: '#E1306C' 
+  },
+{ 
+    name: 'TikTok', 
+    icon: TikTokIcon,
+    href: 'https://www.tiktok.com/@muasya_sila', 
+    hoverColor: '#1DA1F2' 
+  },
+  { 
+    name: 'Facebook', 
+    icon: FacebookIcon, 
+    href: 'https://www.facebook.com/share/1D1qkbB4fo/', 
+    hoverColor: '#4267B2' 
+  },
+  { 
+    name: 'Email', 
+    icon: Mail, 
+    href: 'mailto:hello@eventsdistrict.co.ke', 
+    hoverColor: gold.light 
+  },
 ]
 
 function GoldRule({ className = '' }: { className?: string }) {
@@ -72,8 +105,10 @@ function GoldRule({ className = '' }: { className?: string }) {
 
 export default function LuxuryFooter() {
   const pathname = usePathname()
+  const [name, setName] = useState('')        // ← NEW: Name state
   const [email, setEmail] = useState('')
-  const [subState, setSubState] = useState<'idle' | 'loading' | 'done'>('idle')
+  const [subState, setSubState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
+  const [errorMessage, setErrorMessage] = useState('')
 
   // Hide footer on admin routes
   const isAdminRoute = pathname?.startsWith('/admin')
@@ -81,12 +116,54 @@ export default function LuxuryFooter() {
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email) return
+    
+    // Validate name
+    if (!name.trim()) {
+      setSubState('error')
+      setErrorMessage('Please enter your name')
+      setTimeout(() => setSubState('idle'), 3000)
+      return
+    }
+    
+    // Validate email
+    if (!email) {
+      setSubState('error')
+      setErrorMessage('Please enter your email address')
+      setTimeout(() => setSubState('idle'), 3000)
+      return
+    }
+
     setSubState('loading')
-    await new Promise(r => setTimeout(r, 800))
-    setSubState('done')
-    setEmail('')
-    setTimeout(() => setSubState('idle'), 4000)
+    setErrorMessage('')
+
+    try {
+      const response = await fetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          email: email.trim(), 
+          name: name.trim(),          // ← Sending name!
+          source: 'footer'
+        })
+      })
+
+      const data = await response.json()
+
+      if (response.ok && data.success) {
+        setSubState('success')
+        setEmail('')
+        setName('')                   // ← Reset name
+        setTimeout(() => setSubState('idle'), 5000)
+      } else {
+        setSubState('error')
+        setErrorMessage(data.message || 'Something went wrong. Please try again.')
+        setTimeout(() => setSubState('idle'), 3000)
+      }
+    } catch (error) {
+      setSubState('error')
+      setErrorMessage('Network error. Please try again.')
+      setTimeout(() => setSubState('idle'), 3000)
+    }
   }
 
   const year = new Date().getFullYear()
@@ -139,7 +216,7 @@ export default function LuxuryFooter() {
 
             <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: gold.border }}>
               {[
-                { icon: <Mail size={12} />, text: 'hello@eventsdistrict.com', href: 'mailto:hello@eventsdistrict.com' },
+                { icon: <Mail size={12} />, text: 'hello@eventsdistrict.co.ke', href: 'mailto:hello@eventsdistrict.co.ke' },
                 { icon: <Phone size={12} />, text: '+254 768 842 000', href: 'tel:+254768842000' },
                 { icon: <Phone size={12} />, text: '+254 722 967 379', href: 'tel:+254722967379' },
                 { icon: <Phone size={12} />, text: '+254 707 057 070', href: 'tel:+254707057070' },
@@ -194,44 +271,75 @@ export default function LuxuryFooter() {
               </p>
 
               <AnimatePresence mode="wait">
-                {subState === 'done' ? (
+                {subState === 'success' ? (
                   <motion.div
-                    key="done"
+                    key="success"
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     className="flex items-center gap-2 text-sm"
                     style={{ color: gold.light }}
                   >
-                    <Heart size={13} fill={gold.light} />
-                    Welcome to the inner circle!
+                    <CheckCircle size={16} />
+                    <span>Welcome to the inner circle! 🎉</span>
+                  </motion.div>
+                ) : subState === 'error' ? (
+                  <motion.div
+                    key="error"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="flex items-center gap-2 text-sm text-red-500"
+                  >
+                    <span>❌ {errorMessage}</span>
                   </motion.div>
                 ) : (
                   <motion.form
                     key="form"
                     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                     onSubmit={handleSubscribe}
-                    className="flex gap-2"
+                    className="flex flex-col gap-2"
                   >
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={e => setEmail(e.target.value)}
-                      placeholder="your@email.com"
-                      className="flex-1 bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/35 focus:outline-none focus:border-foreground transition-colors min-w-0"
-                    />
+                    {/* ─── NAME INPUT (NEW) ─── */}
+                    <div className="flex items-center gap-2 border-b border-foreground/20 focus-within:border-foreground transition-colors">
+                      <User size={14} className="text-foreground/30 flex-shrink-0" />
+                      <input
+                        type="text"
+                        required
+                        value={name}
+                        onChange={e => setName(e.target.value)}
+                        placeholder="Your name"
+                        className="flex-1 bg-transparent py-2 text-sm text-foreground placeholder:text-foreground/35 focus:outline-none min-w-0"
+                      />
+                    </div>
+                    
+                    {/* ─── EMAIL INPUT ─── */}
+                    <div className="flex items-center gap-2 border-b border-foreground/20 focus-within:border-foreground transition-colors">
+                      <Mail size={14} className="text-foreground/30 flex-shrink-0" />
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                        placeholder="your@email.com"
+                        className="flex-1 bg-transparent py-2 text-sm text-foreground placeholder:text-foreground/35 focus:outline-none min-w-0"
+                      />
+                    </div>
+                    
+                    {/* ─── SUBMIT BUTTON ─── */}
                     <button
                       type="submit"
                       disabled={subState === 'loading'}
-                      className="p-2 rounded-full transition-all hover:scale-105 flex-shrink-0"
+                      className="w-full py-2.5 rounded-lg text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-[1.02] disabled:opacity-50 flex items-center justify-center gap-2"
                       style={{ background: gold.metallic }}
-                      aria-label="Subscribe"
                     >
                       {subState === 'loading' ? (
                         <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full" />
                       ) : (
-                        <Send size={14} style={{ color: '#1a1400' }} />
+                        <>
+                          <Send size={12} style={{ color: '#1a1400' }} />
+                          Subscribe
+                        </>
                       )}
                     </button>
                   </motion.form>
@@ -268,11 +376,18 @@ export default function LuxuryFooter() {
             </p>
 
             <div className="flex flex-wrap justify-center gap-5 text-xs text-foreground/35 order-1 md:order-2">
-              {['About Us', 'Portfolio', 'Privacy Policy', 'Terms of Service'].map(item => (
-                <Link key={item} href={`/${item.toLowerCase().replace(/ /g, '-')}`} className="hover:text-foreground transition-colors">
-                  {item}
-                </Link>
-              ))}
+              {['About Us', 'Portfolio', 'Privacy Policy', 'Terms of Service'].map(item => {
+                const href = item === 'Privacy Policy' ? '/privacy' : 
+                            item === 'Terms of Service' ? '/terms' :
+                            item === 'About Us' ? '/about' :
+                            item === 'Portfolio' ? '/portfolio' : 
+                            `/${item.toLowerCase().replace(/ /g, '-')}`
+                return (
+                  <Link key={item} href={href} className="hover:text-foreground transition-colors">
+                    {item}
+                  </Link>
+                )
+              })}
             </div>
 
             <p className="text-[10px] text-foreground/28 order-3">

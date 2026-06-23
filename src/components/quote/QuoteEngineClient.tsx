@@ -1054,11 +1054,11 @@ useEffect(() => {
                   </div>
                 </form>
                 <div className="flex items-center justify-center gap-3 mt-4 pt-2 border-t" style={{ borderColor: gold.border }}>
-                  <a href="https://wa.me/254700000000" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[8px] uppercase tracking-wider" style={{ color: gold.light }}>
+                  <a href="https://wa.me/+254768842000" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[8px] uppercase tracking-wider" style={{ color: gold.light }}>
                     <MessageCircle size={9} /> WhatsApp
                   </a>
                   <span className="text-foreground/20">•</span>
-                  <a href="tel:+254700000000" className="flex items-center gap-1 text-[8px] uppercase tracking-wider" style={{ color: gold.light }}>
+                  <a href="tel:++254768842000" className="flex items-center gap-1 text-[8px] uppercase tracking-wider" style={{ color: gold.light }}>
                     <Phone size={9} /> Call Us
                   </a>
                 </div>

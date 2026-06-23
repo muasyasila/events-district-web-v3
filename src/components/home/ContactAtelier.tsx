@@ -5,7 +5,6 @@ import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { ArrowRight, MapPin, Mail, Calendar, Phone, ChevronDown, Check, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 
-
 // Gold colors now use CSS variables - NO hardcoded values
 
 const EVENT_TYPES = [
@@ -81,20 +80,80 @@ export function ContactAtelier() {
     customEvent: '',
   })
   const [submitting, setSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1)
   const minDate = tomorrow.toISOString().split('T')[0]
 
   const handleStep1 = (e: React.FormEvent) => {
     e.preventDefault()
-    if (form.eventType) setStep(2)
+    // Validate Step 1
+    if (!form.eventType) {
+      setErrorMessage('Please select an event type')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+    if (!form.eventDate) {
+      setErrorMessage('Please select an event date')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+    if (!form.guestCount) {
+      setErrorMessage('Please enter the number of guests')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+    setErrorMessage('')
+    setStep(2)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Validate Step 2
+    if (!form.name.trim()) {
+      setErrorMessage('Please enter your name')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+    if (!form.email.trim()) {
+      setErrorMessage('Please enter your email address')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+    
     setSubmitting(true)
-    await new Promise(r => setTimeout(r, 1000))
-    setStep('done')
+    setErrorMessage('')
+
+    try {
+      const response = await fetch('/api/contact/inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim() || '',
+          eventType: form.eventType === 'Other' ? form.customEvent : form.eventType,
+          eventDate: form.eventDate,
+          guestCount: form.guestCount,
+          message: form.message.trim() || '',
+          source: 'contact_form'
+        })
+      })
+
+      const data = await response.json()
+
+      if (response.ok && data.success) {
+        setStep('done')
+      } else {
+        setErrorMessage(data.error || 'Failed to send inquiry. Please try again.')
+        setTimeout(() => setErrorMessage(''), 3000)
+      }
+    } catch (error) {
+      setErrorMessage('Network error. Please try again.')
+      setTimeout(() => setErrorMessage(''), 3000)
+    }
+    
     setSubmitting(false)
   }
 
@@ -143,6 +202,20 @@ export function ContactAtelier() {
           </div>
         </motion.div>
 
+        {/* Error Message Display */}
+        <AnimatePresence>
+          {errorMessage && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-500 text-sm text-center"
+            >
+              ⚠️ {errorMessage}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div className="grid lg:grid-cols-[380px_1fr] gap-10 lg:gap-16 items-start">
 
           <motion.div
@@ -161,8 +234,8 @@ export function ContactAtelier() {
                 </p>
                 {[
                   { icon: <MapPin size={14} />, label: 'Our Studio', value: 'Nairobi, Kenya' },
-                  { icon: <Mail size={14} />, label: 'Direct Email', value: 'hello@eventsdistrict.com', href: 'mailto:hello@eventsdistrict.com' },
-                  { icon: <Phone size={14} />, label: "Let's Talk", value: '+254 700 000 000', href: 'tel:+254700000000' },
+                  { icon: <Mail size={14} />, label: 'Direct Email', value: 'hello@eventsdistrict.co.ke', href: 'mailto:hello@eventsdistrict.co.ke' },
+                  { icon: <Phone size={14} />, label: "Let's Talk", value: '+254 768 842 000', href: 'tel:+254768842000' },
                 ].map((item, i) => (
                   <div key={i} className="flex items-start gap-3 group">
                     <div
@@ -252,7 +325,7 @@ export function ContactAtelier() {
 
                       <div className="mb-7">
                         <label className="block text-[9px] uppercase tracking-[0.3em] text-foreground/40 mb-3">
-                          What type of event?
+                          What type of event? <span className="text-red-500">*</span>
                         </label>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           {EVENT_TYPES.filter(t => t !== 'Other').map(type => (
@@ -307,10 +380,11 @@ export function ContactAtelier() {
                       <div className="grid grid-cols-2 gap-4 mb-8">
                         <div>
                           <label className="block text-[9px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
-                            Event date <span className="normal-case tracking-normal opacity-50">(optional)</span>
+                            Event date <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="date"
+                            required
                             min={minDate}
                             value={form.eventDate}
                             onChange={update('eventDate')}
@@ -319,11 +393,12 @@ export function ContactAtelier() {
                         </div>
                         <div>
                           <label className="block text-[9px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
-                            Guest count <span className="normal-case tracking-normal opacity-50">(approx.)</span>
+                            Guest count <span className="text-red-500">*</span>
                           </label>
                           <input
-                            type="text"
-                            inputMode="numeric"
+                            type="number"
+                            required
+                            min="1"
                             placeholder="e.g. 150"
                             value={form.guestCount}
                             onChange={update('guestCount')}
@@ -334,9 +409,8 @@ export function ContactAtelier() {
 
                       <button
                         type="submit"
-                        disabled={!form.eventType}
-                        className="w-full flex items-center justify-center gap-2 py-4 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                        style={{ background: form.eventType ? 'var(--gold-metallic)' : 'var(--gold-border)', boxShadow: form.eventType ? `0 4px 20px var(--gold-shadow)` : 'none' }}
+                        className="w-full flex items-center justify-center gap-2 py-4 rounded-full text-[10px] uppercase tracking-widest font-bold text-black transition-all"
+                        style={{ background: 'var(--gold-metallic)', boxShadow: `0 4px 20px var(--gold-shadow)` }}
                       >
                         Continue
                         <ArrowRight size={12} />
@@ -360,7 +434,9 @@ export function ContactAtelier() {
                         style={{ background: 'var(--gold-metallic)' }}
                       >
                         <Sparkles size={11} />
-                        {form.eventType}{form.guestCount ? ` · ${form.guestCount} guests` : ''}{form.eventDate ? ` · ${new Date(form.eventDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
+                        {form.eventType === 'Other' ? form.customEvent || 'Other' : form.eventType}
+                        {form.guestCount ? ` · ${form.guestCount} guests` : ''}
+                        {form.eventDate ? ` · ${new Date(form.eventDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
                       </div>
 
                       <h3 className="text-xl font-light text-foreground mb-1">How do we reach you?</h3>
@@ -370,39 +446,59 @@ export function ContactAtelier() {
 
                       <div className="space-y-6 mb-8">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                          <div>
+                            <label className="block text-[9px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
+                              Your Name <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="Full Name"
+                              value={form.name}
+                              onChange={update('name')}
+                              className="w-full bg-transparent border-b border-foreground/20 py-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[9px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
+                              Email Address <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="email"
+                              required
+                              placeholder="hello@example.com"
+                              value={form.email}
+                              onChange={update('email')}
+                              className="w-full bg-transparent border-b border-foreground/20 py-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[9px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
+                            Phone Number <span className="text-foreground/30 text-[8px]">(optional)</span>
+                          </label>
                           <input
-                            type="text"
-                            required
-                            placeholder="Your Name"
-                            value={form.name}
-                            onChange={update('name')}
-                            className="w-full bg-transparent border-b border-foreground/20 py-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
-                          />
-                          <input
-                            type="email"
-                            required
-                            placeholder="Email Address"
-                            value={form.email}
-                            onChange={update('email')}
+                            type="tel"
+                            placeholder="+254 768 842 000"
+                            value={form.phone}
+                            onChange={update('phone')}
                             className="w-full bg-transparent border-b border-foreground/20 py-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
                           />
                         </div>
 
-                        <input
-                          type="tel"
-                          placeholder="Phone Number (optional)"
-                          value={form.phone}
-                          onChange={update('phone')}
-                          className="w-full bg-transparent border-b border-foreground/20 py-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
-                        />
-
-                        <textarea
-                          rows={3}
-                          placeholder="Share your vision, theme, or any specific requirements..."
-                          value={form.message}
-                          onChange={update('message')}
-                          className="w-full bg-transparent border-b border-foreground/20 py-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors resize-none"
-                        />
+                        <div>
+                          <label className="block text-[9px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
+                            Your Vision <span className="text-foreground/30 text-[8px]">(optional)</span>
+                          </label>
+                          <textarea
+                            rows={3}
+                            placeholder="Share your vision, theme, or any specific requirements..."
+                            value={form.message}
+                            onChange={update('message')}
+                            className="w-full bg-transparent border-b border-foreground/20 py-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors resize-none"
+                          />
+                        </div>
                       </div>
 
                       <div className="flex flex-col sm:flex-row gap-3">
@@ -459,7 +555,7 @@ export function ContactAtelier() {
                       <h3 className="text-2xl font-light text-foreground mb-3">Inquiry received.</h3>
                       <p className="text-sm text-foreground/50 leading-relaxed mb-6 max-w-sm mx-auto">
                         Thank you, {form.name.split(' ')[0] || 'there'}. We'll review your{' '}
-                        <strong className="text-foreground/70">{form.eventType.toLowerCase()}</strong>{' '}
+                        <strong className="text-foreground/70">{form.eventType === 'Other' ? form.customEvent || 'event' : form.eventType.toLowerCase()}</strong>{' '}
                         inquiry and respond within 24 hours with a tailored concept.
                       </p>
                       <div className="flex flex-col gap-2 max-w-xs mx-auto">

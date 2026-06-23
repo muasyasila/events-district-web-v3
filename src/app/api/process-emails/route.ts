@@ -12,22 +12,50 @@ import {
   getExpiredEmail
 } from '@/lib/emailTemplates'
 
+// ─── Helper: Replace ALL placeholders ─────────────────────────────────────
+function replaceAllPlaceholders(html: string, data: any): string {
+  const now = new Date()
+  
+  return html
+    .replace(/\{\{name\}\}/g, data.customerName || data.name || data.customer_name || 'there')
+    .replace(/\{\{email\}\}/g, data.customerEmail || data.email || data.customer_email || '')
+    .replace(/\{\{total\}\}/g, data.quoteTotal?.toLocaleString() || data.total_price?.toLocaleString() || data.total?.toLocaleString() || '0')
+    .replace(/\{\{link\}\}/g, data.privateLink || data.link || 'https://eventsdistrict.co.ke')
+    .replace(/\{\{expires_at\}\}/g, data.expiresAt ? new Date(data.expiresAt).toLocaleDateString() : 'N/A')
+    .replace(/\{\{timestamp\}\}/g, now.toLocaleString())
+    .replace(/\{\{date\}\}/g, now.toLocaleDateString())
+    .replace(/\{\{time\}\}/g, now.toLocaleTimeString())
+    .replace(/\{\{year\}\}/g, now.getFullYear().toString())
+    .replace(/\{\{site_name\}\}/g, 'Events District')
+    .replace(/\{\{site_url\}\}/g, 'https://eventsdistrict.co.ke')
+    .replace(/\{\{support_email\}\}/g, 'hello@eventsdistrict.co.ke')
+    .replace(/\{\{phone\}\}/g, '+254 768 842 000')
+    .replace(/\{\{whatsapp\}\}/g, '+254 768 842 000')
+    .replace(/\{\{quote_token\}\}/g, data.quoteToken || data.token || '')
+    .replace(/\{\{unsubscribe_link\}\}/g, 
+      `https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${data.customerEmail || data.email || ''}`
+    )
+}
+
 export async function GET() {
   try {
-    // Get pending emails that are due
+    console.log('[ProcessEmails] 🔄 Starting email queue processing...')
+    
+    // ─── 1. Get pending emails that are due ────────────────────────────────
     const { data: pendingEmails, error } = await supabase
       .from('email_queue')
       .select('*')
       .eq('status', 'pending')
       .lte('scheduled_for', new Date().toISOString())
-      .limit(20) // Process 20 at a time
+      .limit(20)
     
     if (error) {
-      console.error('Error fetching pending emails:', error)
+      console.error('[ProcessEmails] ❌ Error fetching pending emails:', error)
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
     
     if (!pendingEmails || pendingEmails.length === 0) {
+      console.log('[ProcessEmails] 📭 No pending emails to process')
       return NextResponse.json({ 
         message: 'No pending emails to process',
         processed: 0,
@@ -35,22 +63,96 @@ export async function GET() {
       })
     }
     
-    console.log(`[ProcessEmails] Found ${pendingEmails.length} pending emails`)
+    console.log(`[ProcessEmails] 📧 Found ${pendingEmails.length} pending emails`)
     
     let processed = 0
     let failed = 0
     
+    // ─── 2. Process each email ────────────────────────────────────────────────
     for (const email of pendingEmails) {
+      console.log(`[ProcessEmails] 📧 Processing: ${email.email_type} to ${email.customer_email}`)
+      console.log(`[ProcessEmails] 📧 Email data:`, { 
+        id: email.id, 
+        type: email.email_type, 
+        has_subject: !!email.subject,
+        has_html: !!email.html_content,
+        scheduled_for: email.scheduled_for
+      })
+      
       try {
-        // Get quote details
-        const { data: quote, error: quoteError } = await supabase
-          .from('quotes')
-          .select('*')
-          .eq('token', email.quote_token)
-          .single()
+        let quote = null
+        if (email.quote_token) {
+          const { data: quoteData, error: quoteError } = await supabase
+            .from('quotes')
+            .select('*')
+            .eq('token', email.quote_token)
+            .single()
+          
+          if (!quoteError) {
+            quote = quoteData
+          } else {
+            console.warn(`[ProcessEmails] ⚠️ Quote not found for token ${email.quote_token}`)
+          }
+        }
         
-        if (quoteError) {
-          console.error(`Quote not found for token ${email.quote_token}:`, quoteError)
+        let emailContent
+        const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
+        const privateLink = quote?.token ? `${baseUrl}/quote/build/${quote.token}` : '#'
+        
+        // ─── Build template data ──────────────────────────────────────────────
+        const templateData = {
+          customerName: quote?.customer_name || email.customer_name || 'there',
+          customerEmail: email.customer_email,
+          quoteTotal: quote?.total_price || 0,
+          privateLink: privateLink,
+          quoteToken: quote?.token || '',
+          expiresAt: quote?.expires_at || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+        }
+        
+        // ─── Generate email content based on type ──────────────────────────
+        switch (email.email_type) {
+          case 'quote_ready':
+            emailContent = getQuoteReadyEmail(templateData)
+            break
+          case 'discount_offer':
+            emailContent = getDiscountOfferEmail(templateData)
+            break
+          case 'inspiration':
+            emailContent = getInspirationEmail(templateData)
+            break
+          case 'expiration_warning':
+            emailContent = getExpirationWarningEmail(templateData)
+            break
+          case 'final_warning':
+            emailContent = getFinalWarningEmail(templateData)
+            break
+          case 'expired':
+            emailContent = getExpiredEmail(templateData)
+            break
+          case 'direct':
+          case 'newsletter':
+            // ─── For direct/scheduled specific emails ──────────────────────
+            // Use the stored subject and html_content from the queue
+            emailContent = {
+              subject: email.subject || 'Scheduled Email',
+              html: email.html_content || email.content || '<h1>Scheduled Email</h1><p>This is a scheduled email.</p>'
+            }
+            
+            // Log what we're using
+            console.log(`[ProcessEmails] 📧 Direct email - Subject: ${emailContent.subject.substring(0, 50)}...`)
+            break
+          default:
+            console.log(`[ProcessEmails] ❌ Unknown email type: ${email.email_type}`)
+            await supabase
+              .from('email_queue')
+              .update({ status: 'failed' })
+              .eq('id', email.id)
+            failed++
+            continue
+        }
+        
+        if (!emailContent || !emailContent.subject || !emailContent.html) {
+          console.error(`[ProcessEmails] ❌ Invalid email content for ${email.email_type}`)
           await supabase
             .from('email_queue')
             .update({ status: 'failed' })
@@ -59,72 +161,20 @@ export async function GET() {
           continue
         }
         
-        // Generate email content based on type
-        let emailContent
-        const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
-        const privateLink = `${baseUrl}/quote/build/${quote.token}`
+        // ─── Replace all placeholders ─────────────────────────────────────────
+        const finalSubject = replaceAllPlaceholders(emailContent.subject, templateData)
+        const finalHtml = replaceAllPlaceholders(emailContent.html, templateData)
         
-        switch (email.email_type) {
-          case 'quote_ready':
-            emailContent = getQuoteReadyEmail({
-              customerName: quote.customer_name || '',
-              quoteTotal: quote.total_price || 0,
-              privateLink,
-              quoteToken: quote.token,
-              expiresAt: quote.expires_at
-            })
-            break
-            
-          case 'discount_offer':
-            emailContent = getDiscountOfferEmail({
-              customerName: quote.customer_name || '',
-              privateLink,
-              quoteToken: quote.token
-            })
-            break
-            
-          case 'inspiration':
-            emailContent = getInspirationEmail({
-              customerName: quote.customer_name || ''
-            })
-            break
-            
-          case 'expiration_warning':
-            emailContent = getExpirationWarningEmail({
-              customerName: quote.customer_name || '',
-              privateLink,
-              expiresAt: quote.expires_at
-            })
-            break
-            
-          case 'final_warning':
-            emailContent = getFinalWarningEmail({
-              customerName: quote.customer_name || '',
-              privateLink,
-              expiresAt: quote.expires_at
-            })
-            break
-            
-          case 'expired':
-            emailContent = getExpiredEmail({
-              customerName: quote.customer_name || ''
-            })
-            break
-            
-          default:
-            console.log(`Unknown email type: ${email.email_type}`)
-            continue
-        }
+        // ─── Send email ────────────────────────────────────────────────────────
+        console.log(`[ProcessEmails] 📧 Sending to ${email.customer_email}...`)
         
-        // Send email
         const result = await sendEmail(
           email.customer_email,
-          emailContent.subject,
-          emailContent.html
+          finalSubject,
+          finalHtml
         )
         
         if (result.success) {
-          // Update status to sent
           await supabase
             .from('email_queue')
             .update({ 
@@ -133,9 +183,9 @@ export async function GET() {
             })
             .eq('id', email.id)
           processed++
-          console.log(`[Email] Sent ${email.email_type} to ${email.customer_email}`)
+          console.log(`[ProcessEmails] ✅ Sent ${email.email_type} to ${email.customer_email}`)
         } else {
-          console.error(`Failed to send ${email.email_type} to ${email.customer_email}:`, result.error)
+          console.error(`[ProcessEmails] ❌ Failed to send ${email.email_type} to ${email.customer_email}:`, result.error)
           await supabase
             .from('email_queue')
             .update({ status: 'failed' })
@@ -144,26 +194,34 @@ export async function GET() {
         }
         
       } catch (err) {
-        console.error(`Error processing email ${email.id}:`, err)
-        await supabase
-          .from('email_queue')
-          .update({ status: 'failed' })
-          .eq('id', email.id)
+        console.error(`[ProcessEmails] ❌ Error processing email ${email.id}:`, err)
+        try {
+          await supabase
+            .from('email_queue')
+            .update({ status: 'failed' })
+            .eq('id', email.id)
+        } catch (updateError) {
+          console.error(`[ProcessEmails] ❌ Failed to update status:`, updateError)
+        }
         failed++
       }
     }
+    
+    console.log(`[ProcessEmails] ✅ Complete: ${processed} sent, ${failed} failed`)
     
     return NextResponse.json({
       message: `Processed ${processed} emails, ${failed} failed`,
       processed,
       failed,
+      total: processed + failed,
       timestamp: new Date().toISOString()
     })
     
   } catch (error) {
-    console.error('Process emails error:', error)
+    console.error('[ProcessEmails] ❌ Critical error:', error)
     return NextResponse.json({ 
-      error: error instanceof Error ? error.message : 'Unknown error' 
+      error: error instanceof Error ? error.message : 'Unknown error',
+      timestamp: new Date().toISOString()
     }, { status: 500 })
   }
 }

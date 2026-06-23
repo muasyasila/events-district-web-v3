@@ -13,6 +13,11 @@ interface EmailTemplateProps {
   expiresAt: string
 }
 
+interface NewsletterTemplateProps {
+  customerName: string
+  content: string
+}
+
 export function getQuoteReadyEmail({
   customerName,
   quoteTotal,
@@ -108,7 +113,7 @@ export function getQuoteReadyEmail({
           
           <div class="footer">
             <p>Events District — Creating extraordinary moments</p>
-            <p>📞 +254 700 000 000 | 💬 WhatsApp: +254 700 000 000 | ✉️ hello@eventsdistrict.com</p>
+            <p>📞 +254 768 842 000 | 💬 WhatsApp: +254 768 842 000 | ✉️ hello@eventsdistrict.co.ke</p>
             <p style="font-size: 11px;">This private link is valid for 15 days. After expiration, prices may change.</p>
             <p style="font-size: 10px;">© ${new Date().getFullYear()} Events District. All rights reserved.</p>
           </div>
@@ -176,7 +181,7 @@ export function getDiscountOfferEmail({
           
           <div class="footer">
             <p>Events District — Creating extraordinary moments</p>
-            <p>📞 +254 700 000 000 | 💬 WhatsApp: +254 700 000 000</p>
+            <p>📞 +254 768 842 000 | 💬 WhatsApp: +254 768 842 000</p>
           </div>
         </div>
       </body>
@@ -251,7 +256,7 @@ export function getInspirationEmail({ customerName }: Partial<EmailTemplateProps
           
           <div class="footer">
             <p>Events District — Creating extraordinary moments</p>
-            <p>📞 +254 700 000 000 | 💬 WhatsApp: +254 700 000 000</p>
+            <p>📞 +254 768 842 000 | 💬 WhatsApp: +254 768 842 000</p>
           </div>
         </div>
       </body>
@@ -317,7 +322,7 @@ export function getExpirationWarningEmail({
           
           <div class="footer">
             <p>Events District — Creating extraordinary moments</p>
-            <p>📞 +254 700 000 000 | 💬 WhatsApp: +254 700 000 000</p>
+            <p>📞 +254 768 842 000 | 💬 WhatsApp: +254 768 842 000</p>
           </div>
         </div>
       </body>
@@ -374,8 +379,8 @@ export function getFinalWarningEmail({
             
             <div style="text-align: center; margin-top: 20px;">
               <p style="margin-bottom: 10px;">Or contact us directly:</p>
-              <a href="https://wa.me/254700000000?text=Hi%2C%20I%20have%20an%20expiring%20quote" class="whatsapp-btn">💬 WhatsApp Us</a>
-              <a href="tel:+254700000000" class="whatsapp-btn" style="background: #333;">📞 Call Us</a>
+              <a href="https://wa.me/+254768842000?text=Hi%2C%20I%20have%20an%20expiring%20quote" class="whatsapp-btn">💬 WhatsApp Us</a>
+              <a href="tel:++254768842000" class="whatsapp-btn" style="background: #333;">📞 Call Us</a>
             </div>
           </div>
           
@@ -428,7 +433,7 @@ export function getExpiredEmail({
             </div>
             
             <div style="text-align: center;">
-              <a href="https://wa.me/254700000000?text=Hi%2C%20I%20had%20an%20expired%20quote%20and%20would%20like%20updated%20pricing" class="button">Contact Us on WhatsApp</a>
+              <a href="https://wa.me/+254768842000?text=Hi%2C%20I%20had%20an%20expired%20quote%20and%20would%20like%20updated%20pricing" class="button">Contact Us on WhatsApp</a>
             </div>
             
             <p style="margin-top: 20px; font-size: 14px; color: #666;">Or build a new quote with our latest packages.</p>
@@ -440,6 +445,63 @@ export function getExpiredEmail({
           
           <div class="footer">
             <p>Events District — Creating extraordinary moments</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  }
+}
+
+// ─── NEW: Newsletter Template ──────────────────────────────────────────────
+
+export function getNewsletterEmail({
+  customerName,
+  content
+}: NewsletterTemplateProps): { subject: string; html: string } {
+  return {
+    subject: `📧 Events District Newsletter - ${new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Events District Newsletter</title>
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1a1a1a; margin: 0; padding: 0; background-color: #f5f5f5; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; background-color: #ffffff; }
+          .header { text-align: center; padding: 30px 20px; background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%); border-bottom: 2px solid #D4AF37; }
+          .logo { font-size: 24px; font-weight: 300; letter-spacing: 4px; color: #ffffff; }
+          .logo span { color: #D4AF37; font-weight: 700; }
+          .content { padding: 30px 20px; }
+          .button { display: inline-block; background: linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%); color: #000000; text-decoration: none; padding: 12px 30px; border-radius: 30px; font-weight: 600; font-size: 14px; }
+          .footer { text-align: center; padding: 20px; font-size: 12px; color: #888; border-top: 1px solid #e0e0e0; margin-top: 20px; }
+          .unsubscribe { color: #999; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <div class="logo">Events<span>District</span></div>
+            <p style="color: #888; font-size: 12px; margin-top: 10px;">Luxury Event Design</p>
+          </div>
+          
+          <div class="content">
+            <h2 style="font-size: 22px; font-weight: 300;">Hi ${customerName || 'there'}! 👋</h2>
+            ${content}
+            <p style="margin-top: 30px; text-align: center;">
+              <a href="https://eventsdistrict.co.ke" class="button">Explore Events District</a>
+            </p>
+            <p class="unsubscribe" style="text-align: center; margin-top: 30px;">
+              <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email={{email}}" style="color: #999;">Unsubscribe anytime</a>
+            </p>
+          </div>
+          
+          <div class="footer">
+            <p>Events District — Creating extraordinary moments</p>
+            <p>📞 +254 768 842 000 | 💬 WhatsApp: +254 768 842 000</p>
+            <p style="font-size: 10px;">© ${new Date().getFullYear()} Events District. All rights reserved.</p>
           </div>
         </div>
       </body>

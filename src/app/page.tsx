@@ -6,6 +6,7 @@ import TestimonialsSection from '@/components/home/TestimonialsSection'
 import { ServicesCodex } from '@/components/quote/ServicesCodex'
 import { ContactAtelier } from '@/components/home/ContactAtelier'
 
+
 export default function Home() {
   return (
     <main>

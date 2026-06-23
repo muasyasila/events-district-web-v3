@@ -3,15 +3,16 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { 
-  LayoutDashboard, Package, ShoppingBag, Tag, Layers, LogOut
+  LayoutDashboard, Package, ShoppingBag, Tag, Layers, LogOut,
+  Mail, Users
 } from 'lucide-react'
 
 const gold = {
-  light: 'var(--gold-light)',
-  metallic: 'var(--gold-metallic)',
-  shadow: 'var(--gold-shadow)',
-  glow: 'var(--gold-glow)',
-  border: 'var(--gold-border)',
+  light: '#D4AF37',
+  metallic: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%)',
+  shadow: 'rgba(212, 175, 55, 0.20)',
+  glow: 'rgba(212, 175, 55, 0.07)',
+  border: 'rgba(212, 175, 55, 0.25)',
 }
 
 export default function AdminLayout({
@@ -27,6 +28,8 @@ export default function AdminLayout({
     { href: '/admin/categories', label: 'Categories', icon: Layers },
     { href: '/admin/items', label: 'Items', icon: Package },
     { href: '/admin/packages', label: 'Packages', icon: ShoppingBag },
+    { href: '/admin/email-templates', label: 'Email Management', icon: Mail },
+    { href: '/admin/newsletter', label: 'Newsletter', icon: Users },
   ]
 
   const handleLogout = () => {
@@ -37,8 +40,8 @@ export default function AdminLayout({
   return (
     <div className="min-h-screen bg-background">
       <div className="flex min-h-screen">
-        {/* Sidebar - fixed/sticky */}
-        <aside className="fixed left-0 top-0 w-64 h-full border-r flex flex-col" style={{ borderColor: gold.border, background: 'var(--background)' }}>
+        {/* Sidebar */}
+        <aside className="fixed left-0 top-0 w-64 h-full border-r flex flex-col bg-background" style={{ borderColor: gold.border }}>
           <div className="flex-1 overflow-y-auto p-6">
             <div className="flex items-center gap-2 mb-8">
               <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
@@ -70,7 +73,6 @@ export default function AdminLayout({
             </nav>
           </div>
           
-          {/* Logout button - fixed at bottom of sidebar */}
           <div className="p-6 border-t" style={{ borderColor: gold.border }}>
             <button
               onClick={handleLogout}
@@ -82,7 +84,6 @@ export default function AdminLayout({
           </div>
         </aside>
         
-        {/* Main Content - with margin to account for fixed sidebar */}
         <main className="flex-1 ml-64 min-h-screen">
           <div className="p-8">
             {children}

@@ -187,7 +187,7 @@ export default function ViewBuildQuotePage() {
               Start a New Quote
             </Link>
             <a
-              href={`https://wa.me/254700000000?text=Hi%2C%20I%20had%20an%20expired%20quote%20(${token.slice(-8)})%20and%20would%20like%20updated%20pricing`}
+              href={`https://wa.me/+254768842000?text=Hi%2C%20I%20had%20an%20expired%20quote%20(${token.slice(-8)})%20and%20would%20like%20updated%20pricing`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-medium border"
@@ -315,7 +315,7 @@ export default function ViewBuildQuotePage() {
               Build Another Quote
             </Link>
             <a
-              href={`https://wa.me/254700000000?text=Hi%2C%20I%27m%20interested%20in%20my%20quote%20(${quote.token?.slice(-8)})%20for%20KES%20${total?.toLocaleString()}`}
+              href={`https://wa.me/+254768842000?text=Hi%2C%20I%27m%20interested%20in%20my%20quote%20(${quote.token?.slice(-8)})%20for%20KES%20${total?.toLocaleString()}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 py-3 text-center rounded-full text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-105"
@@ -336,7 +336,7 @@ export default function ViewBuildQuotePage() {
             </a>
             <span className="text-foreground/20">•</span>
             <a
-              href="tel:+254700000000"
+              href="tel:++254768842000"
               className="flex items-center gap-2 text-[10px] uppercase tracking-wider transition-all hover:opacity-70"
               style={{ color: gold.light }}
             >

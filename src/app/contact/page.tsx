@@ -16,7 +16,7 @@ const gold = {
   border: 'var(--gold-border)',
 }
 
-// SVG Icons for social media (works without lucide-react exports)
+// SVG Icons for social media
 const InstagramIcon = ({ size = 14, className = "" }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
@@ -25,23 +25,27 @@ const InstagramIcon = ({ size = 14, className = "" }) => (
   </svg>
 )
 
-const TwitterIcon = ({ size = 14, className = "" }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path>
+const TikTokIcon = ({ size = 14, className = "" }) => (
+  <svg 
+    xmlns="http://www.w3.org/2000/svg" 
+    width={size} 
+    height={size} 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth="2" 
+    strokeLinecap="round" 
+    strokeLinejoin="round" 
+    className={className}
+  >
+    <path d="M16 2a4 4 0 0 0 4 4v3a7 7 0 0 1-4-2.5V15a7 7 0 1 1-7-7h1v4a3 3 0 1 0 3 3V2h3z" />
+    <path d="M16 2a4 4 0 0 0 4 4" />
   </svg>
 )
 
 const FacebookIcon = ({ size = 14, className = "" }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
-  </svg>
-)
-
-const LinkedinIcon = ({ size = 14, className = "" }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
-    <rect x="2" y="9" width="4" height="12"></rect>
-    <circle cx="4" cy="4" r="2"></circle>
   </svg>
 )
 
@@ -60,7 +64,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   )
 }
 
-// Contact form component
+// ─── Contact Form Component ───────────────────────────────────────────────
 function ContactForm() {
   const [formData, setFormData] = useState({
     name: '',
@@ -71,16 +75,68 @@ function ContactForm() {
   })
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // ─── Validate required fields ──────────────────────────────────────────
+    if (!formData.name.trim()) {
+      setErrorMessage('Please enter your name')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+    if (!formData.email.trim()) {
+      setErrorMessage('Please enter your email address')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+    if (!formData.subject) {
+      setErrorMessage('Please select a subject')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+    if (!formData.message.trim()) {
+      setErrorMessage('Please enter your message')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+
     setSubmitting(true)
-    // Simulate form submission
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    setSubmitted(true)
+    setErrorMessage('')
+
+    try {
+      const response = await fetch('/api/contact/inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name.trim(),
+          email: formData.email.trim().toLowerCase(),
+          phone: formData.phone.trim() || '',
+          eventType: formData.subject,
+          eventDate: new Date().toISOString().split('T')[0], // Default to today if not provided
+          guestCount: '1', // Default if not provided
+          message: formData.message.trim(),
+          source: 'contact_page'
+        })
+      })
+
+      const data = await response.json()
+
+      if (response.ok && data.success) {
+        setSubmitted(true)
+        setFormData({ name: '', email: '', phone: '', subject: '', message: '' })
+        setTimeout(() => setSubmitted(false), 5000)
+      } else {
+        setErrorMessage(data.error || 'Failed to send message. Please try again.')
+        setTimeout(() => setErrorMessage(''), 3000)
+      }
+    } catch (error) {
+      setErrorMessage('Network error. Please try again.')
+      setTimeout(() => setErrorMessage(''), 3000)
+    }
+
     setSubmitting(false)
-    setFormData({ name: '', email: '', phone: '', subject: '', message: '' })
-    setTimeout(() => setSubmitted(false), 5000)
   }
 
   const update = (k: keyof typeof formData) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
@@ -88,10 +144,21 @@ function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Error Message */}
+      {errorMessage && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-500 text-sm text-center"
+        >
+          ⚠️ {errorMessage}
+        </motion.div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
           <label className="block text-[10px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
-            Your Name *
+            Your Name <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -99,12 +166,12 @@ function ContactForm() {
             value={formData.name}
             onChange={update('name')}
             className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
-            placeholder="Curtis Sila"
+            placeholder="Your full name"
           />
         </div>
         <div>
           <label className="block text-[10px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
-            Email Address *
+            Email Address <span className="text-red-500">*</span>
           </label>
           <input
             type="email"
@@ -120,7 +187,7 @@ function ContactForm() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
           <label className="block text-[10px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
-            Phone Number
+            Phone Number <span className="text-foreground/30 text-[8px]">(optional)</span>
           </label>
           <input
             type="tel"
@@ -132,19 +199,22 @@ function ContactForm() {
         </div>
         <div>
           <label className="block text-[10px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
-            Subject
+            Subject / Event Type <span className="text-red-500">*</span>
           </label>
           <div className="relative">
             <select
+              required
               value={formData.subject}
               onChange={update('subject')}
               className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors appearance-none cursor-pointer pr-6"
             >
               <option value="" className="bg-background text-foreground/60">-- Select a subject --</option>
-              <option value="wedding" className="bg-background text-foreground">Wedding Inquiry</option>
-              <option value="birthday" className="bg-background text-foreground">Birthday Celebration</option>
-              <option value="corporate" className="bg-background text-foreground">Corporate Event</option>
-              <option value="general" className="bg-background text-foreground">General Inquiry</option>
+              <option value="wedding" className="bg-background text-foreground">💍 Wedding Inquiry</option>
+              <option value="birthday" className="bg-background text-foreground">🎂 Birthday Celebration</option>
+              <option value="corporate" className="bg-background text-foreground">🏢 Corporate Event</option>
+              <option value="graduation" className="bg-background text-foreground">🎓 Graduation Party</option>
+              <option value="baby_shower" className="bg-background text-foreground">👶 Baby Shower</option>
+              <option value="general" className="bg-background text-foreground">📋 General Inquiry</option>
             </select>
             <div className="absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none">
               <svg className="w-3 h-3 text-foreground/40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -157,7 +227,7 @@ function ContactForm() {
 
       <div>
         <label className="block text-[10px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
-          Message *
+          Message <span className="text-red-500">*</span>
         </label>
         <textarea
           rows={5}
@@ -165,18 +235,18 @@ function ContactForm() {
           value={formData.message}
           onChange={update('message')}
           className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors resize-none"
-          placeholder="Tell us about your event vision..."
+          placeholder="Tell us about your event vision, ideas, and requirements..."
         />
       </div>
 
       <button
         type="submit"
         disabled={submitting}
-        className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-105 disabled:opacity-50"
+        className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-[1.02] disabled:opacity-50"
         style={{ background: gold.metallic, boxShadow: `0 4px 20px ${gold.shadow}` }}
       >
         {submitting ? (
-          <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8 }} className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full" />
+          <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full" />
         ) : submitted ? (
           <><Check size={12} /> Message Sent!</>
         ) : (
@@ -190,17 +260,63 @@ function ContactForm() {
           animate={{ opacity: 1 }}
           className="text-center text-xs text-green-500"
         >
-          Thank you! We'll respond within 24 hours.
+          ✅ Thank you! We'll respond within 24 hours.
         </motion.p>
       )}
     </form>
   )
 }
 
+// ─── Social Icons Component ───────────────────────────────────────────────
+function SocialIcons() {
+  const SOCIALS = [
+    { 
+      name: 'Instagram', 
+      icon: InstagramIcon, 
+      href: 'https://www.instagram.com/events_district254?igsh=bHhmcDBxMjFybzcz', 
+      hoverColor: '#E1306C' 
+    },
+    { 
+      name: 'TikTok', 
+      icon: TikTokIcon,
+      href: 'https://www.tiktok.com/@muasya_sila', 
+      hoverColor: '#1DA1F2' 
+    },
+    { 
+      name: 'Facebook', 
+      icon: FacebookIcon, 
+      href: 'https://www.facebook.com/share/1D1qkbB4fo/', 
+      hoverColor: '#4267B2' 
+    },
+  ]
+
+  return (
+    <div className="flex gap-4">
+      {SOCIALS.map((social) => {
+        const Icon = social.icon
+        return (
+          <a
+            key={social.name}
+            href={social.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group w-10 h-10 rounded-full border flex items-center justify-center transition-all hover:scale-110"
+            style={{ borderColor: gold.border }}
+            aria-label={social.name}
+          >
+            <Icon size={16} className="text-foreground/50 group-hover:text-foreground transition-colors" />
+          </a>
+        )
+      })}
+    </div>
+  )
+}
+
+// ─── Main Contact Page ────────────────────────────────────────────────────
 export default function ContactPage() {
   return (
     <main className="min-h-screen bg-background">
-      {/* Hero Section - Compact */}
+      {/* Hero Section */}
       <section className="relative w-full overflow-hidden pt-20 pb-10 md:pt-24 md:pb-12">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-0 right-0 w-[30rem] h-[30rem] rounded-full opacity-40"
@@ -223,6 +339,9 @@ export default function ContactPage() {
                 create
               </span>
             </h1>
+            <p className="text-sm text-foreground/50 max-w-lg mx-auto">
+              Ready to bring your vision to life? Reach out and let's start planning your unforgettable event.
+            </p>
           </motion.div>
         </div>
       </section>
@@ -248,8 +367,8 @@ export default function ContactPage() {
               <div className="space-y-3">
                 <div>
                   <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-0.5">Email</p>
-                  <a href="mailto:hello@eventsdistrict.com" className="text-sm text-foreground/70 hover:text-foreground transition-colors">
-                    hello@eventsdistrict.com
+                  <a href="mailto:hello@eventsdistrict.co.ke" className="text-sm text-foreground/70 hover:text-foreground transition-colors">
+                    hello@eventsdistrict.co.ke
                   </a>
                 </div>
                 <div>
@@ -269,7 +388,7 @@ export default function ContactPage() {
               </div>
             </motion.div>
 
-            {/* Social Links - Enhanced Section */}
+            {/* Social Links */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -282,29 +401,47 @@ export default function ContactPage() {
               </div>
               <h3 className="text-base font-light text-foreground mb-2">Connect With Us</h3>
               <p className="text-xs text-foreground/50 mb-4">Follow us for daily inspiration, event showcases, and exclusive offers.</p>
-              <div className="flex gap-4">
-                {[
-                  { icon: InstagramIcon, href: 'https://instagram.com', label: 'Instagram' },
-                  { icon: TwitterIcon, href: 'https://twitter.com', label: 'Twitter' },
-                  { icon: FacebookIcon, href: 'https://facebook.com', label: 'Facebook' },
-                  { icon: LinkedinIcon, href: 'https://linkedin.com', label: 'LinkedIn' },
-                ].map((social, i) => {
-                  const Icon = social.icon
-                  return (
-                    <a
-                      key={i}
-                      href={social.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group w-10 h-10 rounded-full border flex items-center justify-center transition-all hover:scale-110 hover:border-amber-500/40"
-                      style={{ borderColor: gold.border }}
-                      aria-label={social.label}
-                    >
-                      <Icon size={16} className="text-foreground/50 group-hover:text-foreground transition-colors" />
-                    </a>
-                  )
-                })}
+              <SocialIcons />
+            </motion.div>
+
+            {/* Studio Location */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.35 }}
+              className="rounded-2xl border p-6"
+              style={{ borderColor: gold.border, background: gold.glow }}
+            >
+              <div className="w-10 h-10 rounded-full flex items-center justify-center mb-4" style={{ background: gold.metallic }}>
+                <MapPin size={16} className="text-black" />
               </div>
+              <h3 className="text-base font-light text-foreground mb-2">Our Studio</h3>
+              <p className="text-sm text-foreground/70">Nairobi, Kenya</p>
+              <p className="text-xs text-foreground/40 mt-2">Available for consultations by appointment</p>
+            </motion.div>
+
+            {/* Quick Action */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.4 }}
+              className="rounded-2xl border p-6"
+              style={{ borderColor: gold.border, background: gold.glow }}
+            >
+              <div className="w-10 h-10 rounded-full flex items-center justify-center mb-4" style={{ background: gold.metallic }}>
+                <Calendar size={16} className="text-black" />
+              </div>
+              <h3 className="text-base font-light text-foreground mb-2">Book a Consultation</h3>
+              <p className="text-xs text-foreground/50 mb-4">
+                Schedule a private session with our lead designers. 30 minutes, no obligation.
+              </p>
+              <Link
+                href="/quote"
+                className="block w-full py-2.5 text-center text-[10px] uppercase tracking-widest font-bold rounded-full text-black transition-all hover:scale-[1.02]"
+                style={{ background: gold.metallic }}
+              >
+                Get a Quote →
+              </Link>
             </motion.div>
           </div>
 

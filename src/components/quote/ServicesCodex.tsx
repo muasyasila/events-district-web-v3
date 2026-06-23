@@ -752,7 +752,7 @@ export function ServicesCodex() {
               <div className="rounded-xl p-4" style={{ background: gold.glow, border: `1px solid ${gold.border}` }}>
                 <p className="text-[9px] uppercase tracking-[0.25em] mb-1" style={{ color: gold.light }}>Instant Quote</p>
                 <p className="text-sm font-light text-foreground mb-2 leading-snug">Wedding décor with live pricing</p>
-                <Link href="/quote" className="block py-2 text-center text-[10px] uppercase tracking-widest font-bold rounded-full text-black" style={{ background: gold.metallic }}>
+                <Link href="/quote/wedding?tier=signature" className="block py-2 text-center text-[10px] uppercase tracking-widest font-bold rounded-full text-black" style={{ background: gold.metallic }}>
                   Get Quote
                 </Link>
               </div>
