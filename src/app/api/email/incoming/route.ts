@@ -13,12 +13,15 @@ export async function POST(request: Request) {
     // ─── 1. Extract email data from Resend webhook ───
     const emailData = body.data || body
     
-    // Extract fields
     const from = emailData.from || body.from
     const to = Array.isArray(emailData.to) ? emailData.to.join(', ') : (emailData.to || body.to)
     const subject = emailData.subject || body.subject || '(No Subject)'
     
-    // ─── IMPORTANT: Handle attachments ───
+    // ─── Get content ───
+    let htmlContent = emailData.html || body.html || ''
+    let textContent = emailData.text || body.text || ''
+    
+    // ─── Handle attachments ───
     const attachments = emailData.attachments || []
     let attachmentHtml = ''
     
@@ -28,59 +31,22 @@ export async function POST(request: Request) {
         attachmentHtml += `<li>${att.filename || 'attachment'} (${Math.round((att.size || 0) / 1024)} KB)</li>`
       })
       attachmentHtml += `</ul>`
-      
-      // Try to get content from attachments (if it's a text/XML file)
-      attachments.forEach((att: any) => {
-        if (att.content_type === 'text/plain' || att.content_type === 'text/xml') {
-          const content = att.content || ''
-          if (content) {
-            attachmentHtml += `<pre style="background: #f5f5f5; padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12px; max-height: 400px;">${content.substring(0, 5000)}${content.length > 5000 ? '... (truncated)' : ''}</pre>`
-          }
-        }
-      })
     }
     
-    // ─── Get content from multiple sources ───
-    let htmlContent = emailData.html || body.html || ''
-    let textContent = emailData.text || body.text || ''
-    let rawContent = emailData.raw_html || emailData.raw_text || ''
-    
-    // If no html/text content, use attachment content
-    if (!htmlContent && !textContent && !rawContent && attachments.length > 0) {
-      // Try to get content from the first text attachment
-      const textAttachment = attachments.find((att: any) => 
-        att.content_type === 'text/plain' || att.content_type === 'text/xml'
-      )
-      if (textAttachment && textAttachment.content) {
-        htmlContent = `<pre style="background: #f5f5f5; padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12px;">${textAttachment.content}</pre>`
-        textContent = textAttachment.content
-      }
-    }
-    
-    // ─── Build full HTML content ───
-    let fullHtml = htmlContent || ''
-    
-    // If we have attachment info, add it
-    if (attachments.length > 0) {
+    // ─── Build full content ───
+    let fullHtml = htmlContent || textContent || ''
+    if (attachmentHtml) {
       fullHtml += attachmentHtml
     }
-    
-    // If no content at all, show a message
-    if (!fullHtml && !textContent) {
-      fullHtml = '<p><em>No content available. This email may contain only attachments.</em></p>'
-      textContent = 'No content available. This email may contain only attachments.'
+    if (!fullHtml) {
+      fullHtml = '<p><em>No content available.</em></p>'
     }
 
     const headers = emailData.headers || body.headers || {}
     const email_id = emailData.email_id || emailData.id || body.id
     const created_at = emailData.created_at || body.created_at || new Date().toISOString()
 
-    console.log('[Incoming Email] 📧 From:', from)
-    console.log('[Incoming Email] 📧 To:', to)
-    console.log('[Incoming Email] 📧 Subject:', subject)
-    console.log('[Incoming Email] 📧 Attachments:', attachments.length)
-
-    // ─── 2. Validate required fields ───
+    // ─── 2. Validate ───
     if (!from || !to) {
       console.error('[Incoming Email] ❌ Missing from or to fields')
       return NextResponse.json({ 
@@ -96,7 +62,7 @@ export async function POST(request: Request) {
         from_email: from,
         to_email: to,
         subject: subject || '(No Subject)',
-        html_content: fullHtml || htmlContent || '',
+        html_content: fullHtml,
         text_content: textContent || '',
         headers: headers || {},
         resend_email_id: email_id,
@@ -113,37 +79,70 @@ export async function POST(request: Request) {
 
     console.log('[Incoming Email] ✅ Saved to database ID:', data.id)
 
-    // ─── 4. Forward to admin (optional) ───
-    if (process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
-      try {
-        const adminHtml = `
-          <h1>📧 New Email Received</h1>
-          <p><strong>From:</strong> ${from}</p>
-          <p><strong>To:</strong> ${to}</p>
-          <p><strong>Subject:</strong> ${subject || '(No Subject)'}</p>
-          <p><strong>Attachments:</strong> ${attachments.length}</p>
-          <hr>
-          <div>${fullHtml || textContent || 'No content'}</div>
-          <hr>
-          <p style="font-size: 12px; color: #999;">
-            View in admin: <a href="${process.env.NEXT_PUBLIC_BASE_URL}/admin/emails">Admin Dashboard</a>
-          </p>
-        `
+    // ─── 4. ⭐ FORWARD TO GMAIL ⭐ ───
+    try {
+      // Build the forwarded email
+      const forwardSubject = `📧 ${subject}`
+      
+      const forwardHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: #f9f5f0; }
+            .container { background: #fff; border-radius: 16px; padding: 30px; border: 1px solid rgba(212,175,55,0.15); }
+            .header { border-bottom: 2px solid #D4AF37; padding-bottom: 15px; margin-bottom: 20px; }
+            .header h1 { color: #D4AF37; font-size: 18px; margin: 0; }
+            .meta { background: #f8f6f3; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #D4AF37; }
+            .meta p { margin: 5px 0; font-size: 14px; }
+            .content { padding: 15px 0; }
+            .footer { text-align: center; padding: 15px 0 0; border-top: 1px solid #eee; font-size: 12px; color: #999; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>📧 New Email from ${from}</h1>
+            </div>
+            
+            <div class="meta">
+              <p><strong>From:</strong> ${from}</p>
+              <p><strong>To:</strong> ${to}</p>
+              <p><strong>Subject:</strong> ${subject}</p>
+              <p><strong>Received:</strong> ${new Date(created_at).toLocaleString()}</p>
+              ${attachments.length > 0 ? `<p><strong>Attachments:</strong> ${attachments.map((a: any) => a.filename).join(', ')}</p>` : ''}
+            </div>
+            
+            <div class="content">
+              ${fullHtml}
+            </div>
+            
+            <div class="footer">
+              <p>📬 This email was forwarded from hello@eventsdistrict.co.ke</p>
+              <p><a href="${process.env.NEXT_PUBLIC_BASE_URL}/admin" style="color: #D4AF37;">View in Admin Dashboard</a></p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `
 
-        await sendEmail(
-          process.env.NEXT_PUBLIC_ADMIN_EMAIL,
-          `📧 New Email: ${subject || 'No Subject'}`,
-          adminHtml
-        )
-        console.log('[Incoming Email] ✅ Admin notification sent')
-      } catch (err) {
-        console.error('[Incoming Email] ⚠️ Admin notification failed:', err)
-      }
+      // Forward to your personal email
+      await sendEmail(
+        'curtissila4@gmail.com', // ← YOUR PERSONAL EMAIL
+        forwardSubject,
+        forwardHtml
+      )
+      console.log('[Incoming Email] ✅ Forwarded to curtissila4@gmail.com')
+
+    } catch (forwardError) {
+      console.error('[Incoming Email] ⚠️ Forward error:', forwardError)
+      // Don't fail the whole process if forwarding fails
     }
 
     return NextResponse.json({ 
       success: true, 
-      message: 'Email received and processed',
+      message: 'Email received, saved, and forwarded',
       id: data?.id 
     })
 
