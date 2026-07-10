@@ -4,63 +4,83 @@ import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { sendEmail } from '@/lib/emailSender'
 
+// ─── Helper: Fetch email content from Resend ───
+async function fetchEmailContent(emailId: string) {
+  try {
+    const resendApiKey = process.env.RESEND_API_KEY
+    
+    if (!resendApiKey) {
+      console.error('[Incoming Email] ❌ No Resend API key found')
+      return null
+    }
+
+    const response = await fetch(`https://api.resend.com/emails/${emailId}`, {
+      headers: {
+        'Authorization': `Bearer ${resendApiKey}`,
+        'Content-Type': 'application/json'
+      }
+    })
+
+    if (!response.ok) {
+      console.error('[Incoming Email] ❌ Failed to fetch email:', response.status)
+      return null
+    }
+
+    const data = await response.json()
+    return data
+  } catch (error) {
+    console.error('[Incoming Email] ❌ Error fetching email:', error)
+    return null
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json()
     
-    // ─── LOG EVERYTHING TO SEE WHAT'S AVAILABLE ───
-    console.log('[Incoming Email] 📥 FULL BODY:', JSON.stringify(body, null, 2))
-    console.log('[Incoming Email] 📥 Body keys:', Object.keys(body))
-    
-    const emailData = body.data || body
-    console.log('[Incoming Email] 📥 EmailData keys:', Object.keys(emailData))
+    console.log('[Incoming Email] 📥 Received webhook:', JSON.stringify(body, null, 2))
 
-    // ─── Extract ALL possible content fields ───
+    // ─── Extract from webhook ───
+    const emailData = body.data || body
     const from = emailData.from || body.from || 'unknown'
     const to = Array.isArray(emailData.to) ? emailData.to.join(', ') : (emailData.to || body.to || 'unknown')
     const subject = emailData.subject || body.subject || '(No Subject)'
-    
-    // ─── TRY ALL POSSIBLE CONTENT FIELDS ───
-    const html = emailData.html || body.html || ''
-    const text = emailData.text || body.text || ''
-    const rawHtml = emailData.raw_html || body.raw_html || ''
-    const rawText = emailData.raw_text || body.raw_text || ''
-    const content = emailData.content || body.content || ''
-    const bodyHtml = emailData.body_html || body.body_html || ''
-    const bodyText = emailData.body_text || body.body_text || ''
-    const plainText = emailData.plain_text || body.plain_text || ''
-    const message = emailData.message || body.message || ''
-    
-    // ─── Also check nested fields ───
-    let deepHtml = ''
-    let deepText = ''
-    
-    if (emailData.content && typeof emailData.content === 'object') {
-      deepHtml = emailData.content.html || ''
-      deepText = emailData.content.text || ''
-    }
-    
-    if (emailData.body && typeof emailData.body === 'object') {
-      deepHtml = deepHtml || emailData.body.html || ''
-      deepText = deepText || emailData.body.text || ''
-    }
-
-    // ─── ASSEMBLE THE BEST CONTENT ───
-    let bestHtml = html || rawHtml || bodyHtml || deepHtml || content || message || ''
-    let bestText = text || rawText || bodyText || plainText || deepText || content || message || ''
-
-    // If we have HTML but it's escaped, unescape it
-    if (bestHtml && bestHtml.includes('&lt;')) {
-      bestHtml = bestHtml.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
-    }
-
-    console.log('[Incoming Email] 📝 HTML length:', bestHtml.length)
-    console.log('[Including first 200 chars:', bestHtml.substring(0, 200))
-
-    // ─── Also handle attachments ───
+    const email_id = emailData.email_id || emailData.id || body.id
+    const created_at = emailData.created_at || body.created_at || new Date().toISOString()
     const attachments = emailData.attachments || []
+
+    let htmlContent = ''
+    let textContent = ''
+
+    // ─── If we have an email_id, fetch the full content ───
+    if (email_id) {
+      console.log('[Incoming Email] 📧 Fetching content for email_id:', email_id)
+      const emailContent = await fetchEmailContent(email_id)
+      
+      if (emailContent) {
+        htmlContent = emailContent.html || emailContent.body_html || ''
+        textContent = emailContent.text || emailContent.body_text || ''
+        console.log('[Incoming Email] 📝 Fetched HTML length:', htmlContent.length)
+        console.log('[Incoming Email] 📝 Fetched Text length:', textContent.length)
+      }
+    }
+
+    // ─── If no content from API, try webhook fields ───
+    if (!htmlContent && !textContent) {
+      htmlContent = emailData.html || body.html || ''
+      textContent = emailData.text || body.text || ''
+      
+      // Try other possible field names
+      if (!htmlContent) {
+        htmlContent = emailData.body_html || emailData.content || emailData.raw_html || ''
+      }
+      if (!textContent) {
+        textContent = emailData.body_text || emailData.plain_text || emailData.raw_text || ''
+      }
+    }
+
+    // ─── Handle attachments ───
     let attachmentHtml = ''
-    
     if (attachments.length > 0) {
       attachmentHtml = `<p><strong>📎 Attachments (${attachments.length}):</strong></p><ul>`
       attachments.forEach((att: any) => {
@@ -69,8 +89,8 @@ export async function POST(request: Request) {
       attachmentHtml += `</ul>`
     }
 
-    // ─── Build final HTML ───
-    let fullHtml = bestHtml || bestText || ''
+    // ─── Build final content ───
+    let fullHtml = htmlContent || textContent || ''
     if (attachmentHtml) {
       fullHtml += attachmentHtml
     }
@@ -78,9 +98,7 @@ export async function POST(request: Request) {
       fullHtml = '<p><em>No content available.</em></p>'
     }
 
-    const headers = emailData.headers || body.headers || {}
-    const email_id = emailData.email_id || emailData.id || body.id
-    const created_at = emailData.created_at || body.created_at || new Date().toISOString()
+    console.log('[Incoming Email] 📝 Final HTML length:', fullHtml.length)
 
     // ─── Save to database ───
     const { data, error } = await supabase
@@ -90,8 +108,8 @@ export async function POST(request: Request) {
         to_email: to,
         subject: subject || '(No Subject)',
         html_content: fullHtml,
-        text_content: bestText || '',
-        headers: headers || {},
+        text_content: textContent || '',
+        headers: {},
         resend_email_id: email_id,
         received_at: created_at || new Date().toISOString(),
         status: 'new'
@@ -157,7 +175,7 @@ export async function POST(request: Request) {
         `📧 ${subject}`,
         forwardHtml
       )
-      console.log('[Incoming Email] ✅ Forwarded to Gmail with content')
+      console.log('[Incoming Email] ✅ Forwarded to Gmail')
     } catch (forwardError) {
       console.error('[Incoming Email] ⚠️ Forward error:', forwardError)
     }
