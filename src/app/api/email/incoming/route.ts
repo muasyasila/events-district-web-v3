@@ -11,15 +11,66 @@ export async function POST(request: Request) {
     console.log('[Incoming Email] 📥 Received:', JSON.stringify(body, null, 2))
 
     // ─── 1. Extract email data from Resend webhook ───
-    // The email is inside the 'data' field
     const emailData = body.data || body
     
-    // Extract fields from emailData
+    // Extract fields
     const from = emailData.from || body.from
     const to = Array.isArray(emailData.to) ? emailData.to.join(', ') : (emailData.to || body.to)
     const subject = emailData.subject || body.subject || '(No Subject)'
-    const html = emailData.html || body.html || ''
-    const text = emailData.text || body.text || ''
+    
+    // ─── IMPORTANT: Handle attachments ───
+    const attachments = emailData.attachments || []
+    let attachmentHtml = ''
+    
+    if (attachments.length > 0) {
+      attachmentHtml = `<p><strong>📎 Attachments (${attachments.length}):</strong></p><ul>`
+      attachments.forEach((att: any) => {
+        attachmentHtml += `<li>${att.filename || 'attachment'} (${Math.round((att.size || 0) / 1024)} KB)</li>`
+      })
+      attachmentHtml += `</ul>`
+      
+      // Try to get content from attachments (if it's a text/XML file)
+      attachments.forEach((att: any) => {
+        if (att.content_type === 'text/plain' || att.content_type === 'text/xml') {
+          const content = att.content || ''
+          if (content) {
+            attachmentHtml += `<pre style="background: #f5f5f5; padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12px; max-height: 400px;">${content.substring(0, 5000)}${content.length > 5000 ? '... (truncated)' : ''}</pre>`
+          }
+        }
+      })
+    }
+    
+    // ─── Get content from multiple sources ───
+    let htmlContent = emailData.html || body.html || ''
+    let textContent = emailData.text || body.text || ''
+    let rawContent = emailData.raw_html || emailData.raw_text || ''
+    
+    // If no html/text content, use attachment content
+    if (!htmlContent && !textContent && !rawContent && attachments.length > 0) {
+      // Try to get content from the first text attachment
+      const textAttachment = attachments.find((att: any) => 
+        att.content_type === 'text/plain' || att.content_type === 'text/xml'
+      )
+      if (textAttachment && textAttachment.content) {
+        htmlContent = `<pre style="background: #f5f5f5; padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12px;">${textAttachment.content}</pre>`
+        textContent = textAttachment.content
+      }
+    }
+    
+    // ─── Build full HTML content ───
+    let fullHtml = htmlContent || ''
+    
+    // If we have attachment info, add it
+    if (attachments.length > 0) {
+      fullHtml += attachmentHtml
+    }
+    
+    // If no content at all, show a message
+    if (!fullHtml && !textContent) {
+      fullHtml = '<p><em>No content available. This email may contain only attachments.</em></p>'
+      textContent = 'No content available. This email may contain only attachments.'
+    }
+
     const headers = emailData.headers || body.headers || {}
     const email_id = emailData.email_id || emailData.id || body.id
     const created_at = emailData.created_at || body.created_at || new Date().toISOString()
@@ -27,7 +78,7 @@ export async function POST(request: Request) {
     console.log('[Incoming Email] 📧 From:', from)
     console.log('[Incoming Email] 📧 To:', to)
     console.log('[Incoming Email] 📧 Subject:', subject)
-    console.log('[Incoming Email] 📧 Email ID:', email_id)
+    console.log('[Incoming Email] 📧 Attachments:', attachments.length)
 
     // ─── 2. Validate required fields ───
     if (!from || !to) {
@@ -45,8 +96,8 @@ export async function POST(request: Request) {
         from_email: from,
         to_email: to,
         subject: subject || '(No Subject)',
-        html_content: html || '',
-        text_content: text || '',
+        html_content: fullHtml || htmlContent || '',
+        text_content: textContent || '',
         headers: headers || {},
         resend_email_id: email_id,
         received_at: created_at || new Date().toISOString(),
@@ -70,8 +121,9 @@ export async function POST(request: Request) {
           <p><strong>From:</strong> ${from}</p>
           <p><strong>To:</strong> ${to}</p>
           <p><strong>Subject:</strong> ${subject || '(No Subject)'}</p>
+          <p><strong>Attachments:</strong> ${attachments.length}</p>
           <hr>
-          <div>${html || text || 'No content'}</div>
+          <div>${fullHtml || textContent || 'No content'}</div>
           <hr>
           <p style="font-size: 12px; color: #999;">
             View in admin: <a href="${process.env.NEXT_PUBLIC_BASE_URL}/admin/emails">Admin Dashboard</a>
