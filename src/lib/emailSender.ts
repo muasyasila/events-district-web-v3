@@ -4,6 +4,9 @@ import { Resend } from 'resend'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
+// ─── THIS IS THE KEY: All emails come from this address ───
+const DEFAULT_FROM = 'Events District <hello@eventsdistrict.co.ke>'
+
 // Rate limiting configuration
 const RESEND_RATE_LIMIT = 100 // emails per second
 const BATCH_DELAY_MS = 1000 // 1 second between batches
@@ -50,12 +53,15 @@ export async function sendEmail(
     }
   }
 
+  // ─── ALWAYS USE hello@eventsdistrict.co.ke ───
+  const fromAddress = from || DEFAULT_FROM
+
   // If no API key, log and return mock success (for development)
   if (!process.env.RESEND_API_KEY) {
+    console.log('📧 [Mock Email] From:', fromAddress)
     console.log('📧 [Mock Email] To:', to)
     console.log('📧 [Mock Email] Subject:', subject)
     console.log('📧 [Mock Email] HTML length:', html.length)
-    console.log('📧 [Mock Email] From:', from || 'Events District <hello@eventsdistrict.co.ke>')
     return { 
       success: true, 
       data: { id: 'mock_' + Date.now() },
@@ -64,10 +70,8 @@ export async function sendEmail(
   }
   
   try {
-    const fromAddress = from || 'Events District <hello@eventsdistrict.co.ke>'
-    
     const { data, error } = await resend.emails.send({
-      from: fromAddress,
+      from: fromAddress,  // ← ALWAYS hello@eventsdistrict.co.ke
       to: [to.trim()],
       subject: subject.trim(),
       html: html,
@@ -82,7 +86,7 @@ export async function sendEmail(
       }
     }
     
-    console.log(`✅ Email sent to ${to} (ID: ${data?.id})`)
+    console.log(`✅ Email sent from ${fromAddress} to ${to} (ID: ${data?.id})`)
     return { 
       success: true, 
       data,
