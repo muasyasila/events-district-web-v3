@@ -8,20 +8,56 @@ export async function POST(request: Request) {
   try {
     const body = await request.json()
     
-    console.log('[Incoming Email] 📥 Received:', JSON.stringify(body, null, 2))
-
-    // ─── 1. Extract email data from Resend webhook ───
-    const emailData = body.data || body
+    // ─── LOG EVERYTHING TO SEE WHAT'S AVAILABLE ───
+    console.log('[Incoming Email] 📥 FULL BODY:', JSON.stringify(body, null, 2))
+    console.log('[Incoming Email] 📥 Body keys:', Object.keys(body))
     
-    const from = emailData.from || body.from
-    const to = Array.isArray(emailData.to) ? emailData.to.join(', ') : (emailData.to || body.to)
+    const emailData = body.data || body
+    console.log('[Incoming Email] 📥 EmailData keys:', Object.keys(emailData))
+
+    // ─── Extract ALL possible content fields ───
+    const from = emailData.from || body.from || 'unknown'
+    const to = Array.isArray(emailData.to) ? emailData.to.join(', ') : (emailData.to || body.to || 'unknown')
     const subject = emailData.subject || body.subject || '(No Subject)'
     
-    // ─── Get content ───
-    let htmlContent = emailData.html || body.html || ''
-    let textContent = emailData.text || body.text || ''
+    // ─── TRY ALL POSSIBLE CONTENT FIELDS ───
+    const html = emailData.html || body.html || ''
+    const text = emailData.text || body.text || ''
+    const rawHtml = emailData.raw_html || body.raw_html || ''
+    const rawText = emailData.raw_text || body.raw_text || ''
+    const content = emailData.content || body.content || ''
+    const bodyHtml = emailData.body_html || body.body_html || ''
+    const bodyText = emailData.body_text || body.body_text || ''
+    const plainText = emailData.plain_text || body.plain_text || ''
+    const message = emailData.message || body.message || ''
     
-    // ─── Handle attachments ───
+    // ─── Also check nested fields ───
+    let deepHtml = ''
+    let deepText = ''
+    
+    if (emailData.content && typeof emailData.content === 'object') {
+      deepHtml = emailData.content.html || ''
+      deepText = emailData.content.text || ''
+    }
+    
+    if (emailData.body && typeof emailData.body === 'object') {
+      deepHtml = deepHtml || emailData.body.html || ''
+      deepText = deepText || emailData.body.text || ''
+    }
+
+    // ─── ASSEMBLE THE BEST CONTENT ───
+    let bestHtml = html || rawHtml || bodyHtml || deepHtml || content || message || ''
+    let bestText = text || rawText || bodyText || plainText || deepText || content || message || ''
+
+    // If we have HTML but it's escaped, unescape it
+    if (bestHtml && bestHtml.includes('&lt;')) {
+      bestHtml = bestHtml.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    }
+
+    console.log('[Incoming Email] 📝 HTML length:', bestHtml.length)
+    console.log('[Including first 200 chars:', bestHtml.substring(0, 200))
+
+    // ─── Also handle attachments ───
     const attachments = emailData.attachments || []
     let attachmentHtml = ''
     
@@ -32,9 +68,9 @@ export async function POST(request: Request) {
       })
       attachmentHtml += `</ul>`
     }
-    
-    // ─── Build full content ───
-    let fullHtml = htmlContent || textContent || ''
+
+    // ─── Build final HTML ───
+    let fullHtml = bestHtml || bestText || ''
     if (attachmentHtml) {
       fullHtml += attachmentHtml
     }
@@ -46,16 +82,7 @@ export async function POST(request: Request) {
     const email_id = emailData.email_id || emailData.id || body.id
     const created_at = emailData.created_at || body.created_at || new Date().toISOString()
 
-    // ─── 2. Validate ───
-    if (!from || !to) {
-      console.error('[Incoming Email] ❌ Missing from or to fields')
-      return NextResponse.json({ 
-        success: false, 
-        error: 'Missing from or to fields' 
-      }, { status: 200 })
-    }
-
-    // ─── 3. Save to database ───
+    // ─── Save to database ───
     const { data, error } = await supabase
       .from('incoming_emails')
       .insert([{
@@ -63,7 +90,7 @@ export async function POST(request: Request) {
         to_email: to,
         subject: subject || '(No Subject)',
         html_content: fullHtml,
-        text_content: textContent || '',
+        text_content: bestText || '',
         headers: headers || {},
         resend_email_id: email_id,
         received_at: created_at || new Date().toISOString(),
@@ -79,11 +106,8 @@ export async function POST(request: Request) {
 
     console.log('[Incoming Email] ✅ Saved to database ID:', data.id)
 
-    // ─── 4. ⭐ FORWARD TO GMAIL ⭐ ───
+    // ─── Forward to Gmail with FULL content ───
     try {
-      // Build the forwarded email
-      const forwardSubject = `📧 ${subject}`
-      
       const forwardHtml = `
         <!DOCTYPE html>
         <html>
@@ -97,6 +121,7 @@ export async function POST(request: Request) {
             .meta { background: #f8f6f3; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #D4AF37; }
             .meta p { margin: 5px 0; font-size: 14px; }
             .content { padding: 15px 0; }
+            .content p { line-height: 1.6; }
             .footer { text-align: center; padding: 15px 0 0; border-top: 1px solid #eee; font-size: 12px; color: #999; }
           </style>
         </head>
@@ -127,22 +152,19 @@ export async function POST(request: Request) {
         </html>
       `
 
-      // Forward to your personal email
       await sendEmail(
-        'curtissila4@gmail.com', // ← YOUR PERSONAL EMAIL
-        forwardSubject,
+        'curtissila4@gmail.com',
+        `📧 ${subject}`,
         forwardHtml
       )
-      console.log('[Incoming Email] ✅ Forwarded to curtissila4@gmail.com')
-
+      console.log('[Incoming Email] ✅ Forwarded to Gmail with content')
     } catch (forwardError) {
       console.error('[Incoming Email] ⚠️ Forward error:', forwardError)
-      // Don't fail the whole process if forwarding fails
     }
 
     return NextResponse.json({ 
       success: true, 
-      message: 'Email received, saved, and forwarded',
+      message: 'Email processed',
       id: data?.id 
     })
 
