@@ -14,6 +14,12 @@ async function fetchEmailContent(emailId: string) {
       return null
     }
 
+    // Don't fetch if running in build mode (preview)
+    if (process.env.NODE_ENV === 'production' && !process.env.VERCEL_ENV) {
+      console.log('[Incoming Email] ⏭️ Skipping API fetch during build')
+      return null
+    }
+
     const response = await fetch(`https://api.resend.com/emails/${emailId}`, {
       headers: {
         'Authorization': `Bearer ${resendApiKey}`,
