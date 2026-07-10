@@ -8,21 +8,37 @@ export async function POST(request: Request) {
   try {
     const body = await request.json()
     
-    console.log('[Incoming Email] 📥 Received:', body)
+    console.log('[Incoming Email] 📥 Received:', JSON.stringify(body, null, 2))
 
     // ─── 1. Extract email data from Resend webhook ───
-    const { 
-      from, 
-      to, 
-      subject, 
-      html, 
-      text, 
-      headers,
-      email_id,
-      created_at 
-    } = body
+    // The email is inside the 'data' field
+    const emailData = body.data || body
+    
+    // Extract fields from emailData
+    const from = emailData.from || body.from
+    const to = Array.isArray(emailData.to) ? emailData.to.join(', ') : (emailData.to || body.to)
+    const subject = emailData.subject || body.subject || '(No Subject)'
+    const html = emailData.html || body.html || ''
+    const text = emailData.text || body.text || ''
+    const headers = emailData.headers || body.headers || {}
+    const email_id = emailData.email_id || emailData.id || body.id
+    const created_at = emailData.created_at || body.created_at || new Date().toISOString()
 
-    // ─── 2. Save to database ───
+    console.log('[Incoming Email] 📧 From:', from)
+    console.log('[Incoming Email] 📧 To:', to)
+    console.log('[Incoming Email] 📧 Subject:', subject)
+    console.log('[Incoming Email] 📧 Email ID:', email_id)
+
+    // ─── 2. Validate required fields ───
+    if (!from || !to) {
+      console.error('[Incoming Email] ❌ Missing from or to fields')
+      return NextResponse.json({ 
+        success: false, 
+        error: 'Missing from or to fields' 
+      }, { status: 200 })
+    }
+
+    // ─── 3. Save to database ───
     const { data, error } = await supabase
       .from('incoming_emails')
       .insert([{
@@ -41,14 +57,12 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error('[Incoming Email] ❌ Database error:', error)
-      // Still return 200 so Resend doesn't retry
       return NextResponse.json({ success: false, error: error.message }, { status: 200 })
     }
 
-    console.log('[Incoming Email] ✅ Saved to database:', data.id)
+    console.log('[Incoming Email] ✅ Saved to database ID:', data.id)
 
-    // ─── 3. Forward to admin (optional) ───
-    // This sends a copy to your personal email so you see it immediately
+    // ─── 4. Forward to admin (optional) ───
     if (process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
       try {
         const adminHtml = `
@@ -83,7 +97,6 @@ export async function POST(request: Request) {
 
   } catch (error) {
     console.error('[Incoming Email] ❌ Error:', error)
-    // Return 200 so Resend doesn't retry
     return NextResponse.json({ 
       success: false, 
       error: error instanceof Error ? error.message : 'Unknown error' 
