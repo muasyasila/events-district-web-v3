@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Calendar, ArrowLeft, AlertTriangle, Package, Eye, Download, Phone, MessageCircle, Mail, X, Clock } from 'lucide-react'
+import { Calendar, ArrowLeft, AlertTriangle, Package, Eye, Download, Phone, MessageCircle, Mail, X, Clock, RefreshCw, Copy } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { ExpirationTimer } from '@/components/ui/ExpirationTimer'
 
@@ -101,10 +101,12 @@ export default function ViewBuildQuotePage() {
           .single()
         
         if (dbQuote) {
-          // Check expiration
-          const expiresAt = new Date(dbQuote.expires_at)
-          if (expiresAt < new Date()) {
+          // ─── Check BOTH the status AND the expiry date ───
+          const isExpired = dbQuote.status === 'expired' || new Date(dbQuote.expires_at) < new Date()
+          
+          if (isExpired) {
             setExpired(true)
+            setQuote(dbQuote) // Keep quote data for displaying expiry date
           } else {
             setQuote(dbQuote)
             // Increment view count
@@ -125,6 +127,7 @@ export default function ViewBuildQuotePage() {
           const expiresAt = new Date(localQuote.expiresAt)
           if (expiresAt < new Date()) {
             setExpired(true)
+            setQuote(localQuote) // Keep quote data for displaying expiry date
           } else {
             setQuote(localQuote)
           }
@@ -171,37 +174,130 @@ export default function ViewBuildQuotePage() {
     )
   }
 
+   // ─── Enhanced Expired Quote UI ───
   if (expired) {
+    const expiryDate = quote?.expires_at ? new Date(quote.expires_at).toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    }) : 'a previous date'
+    
+    const totalAmount = quote?.total_price || quote?.total || 0
+    const customerName = quote?.customer_name || quote?.customerName || 'a customer'
+    const customerEmail = quote?.customer_email || quote?.customerEmail || ''
+    const fullToken = quote?.token || token || ''
+    const shortToken = fullToken.slice(-8)
+    
+    // Build the WhatsApp message - clean and natural
+    const whatsappMessage = `Hi Events District Team,
+
+I would like to reactivate my expired quote.
+
+Quote Token: ${fullToken}.
+Customer Name: ${customerName}.
+Customer Email: ${customerEmail}.
+Original Total: KES ${totalAmount.toLocaleString()}.
+Expired On: ${expiryDate}.
+
+Thank you!`
+    
+    // Build the email subject and body - clean and natural
+    const emailSubject = `Reactivate My Expired Quote - ${shortToken}`
+    const emailBody = `Hi Events District Team,
+
+I would like to reactivate my expired quote.
+
+Quote Token: ${fullToken}.
+Customer Name: ${customerName}.
+Customer Email: ${customerEmail}.
+Original Total: KES ${totalAmount.toLocaleString()}.
+Expired On: ${expiryDate}.
+
+Thank you!`
+    
+    // Build the share via email (for sharing quote with others)
+    const shareSubject = `My Event Quote - ${shortToken}`
+    const shareBody = `I've received a quote for KES ${totalAmount.toLocaleString()} from Events District.
+
+View my quote here: ${window.location.origin}/quote/build/${fullToken}
+
+Quote Token: ${fullToken}`
+    
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="max-w-md w-full rounded-2xl p-8 text-center border" style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.03)' }}>
-          <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-4">
-            <Clock size={32} className="text-red-500" />
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="max-w-md w-full rounded-2xl p-8 text-center border"
+          style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.03)' }}
+        >
+          <div className="w-20 h-20 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-6">
+            <Clock size={36} className="text-red-500" />
           </div>
-          <h1 className="text-2xl font-light text-foreground mb-3">Quote Expired</h1>
-          <p className="text-foreground/60 mb-6">
-            This quote expired on <strong>{quote?.expires_at ? new Date(quote.expires_at).toLocaleDateString() : 'a previous date'}</strong>.
-            Please contact us for updated pricing.
+          <h1 className="text-2xl font-light text-foreground mb-2">Your Quote Has Expired</h1>
+          <p className="text-foreground/60 text-sm mb-1">
+            This quote was valid until <strong className="text-foreground">{expiryDate}</strong>
           </p>
+          {totalAmount > 0 && (
+            <p className="text-foreground/50 text-sm mb-6">
+              Original total: <span className="text-foreground font-medium">KES {totalAmount.toLocaleString()}</span>
+            </p>
+          )}
+          
+          <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-4 mb-6">
+            <p className="text-sm text-foreground/80">
+              Good news! We've saved your selections. Contact us to reactivate your quote with updated pricing.
+            </p>
+          </div>
+          
           <div className="flex flex-col gap-3">
+            {/* WhatsApp - Primary Action */}
             <a
-              href="https://wa.me/254768842000?text=Hi%2C%20I%20have%20an%20expired%20quote%20and%20would%20like%20updated%20pricing"
+              href={`https://wa.me/254768842000?text=${encodeURIComponent(whatsappMessage)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-105"
+              className="py-3.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-105 flex items-center justify-center gap-2"
               style={{ background: gold.metallic }}
             >
-              <MessageCircle size={14} className="inline mr-1" /> Contact Us on WhatsApp
+              <MessageCircle size={14} className="inline" /> Reactivate via WhatsApp
             </a>
+            
+            {/* Email - Secondary Action */}
+            <a
+              href={`mailto:hello@eventsdistrict.co.ke?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`}
+              className="py-3 rounded-full text-[10px] uppercase tracking-widest font-medium border transition-all hover:bg-foreground/5 flex items-center justify-center gap-2"
+              style={{ borderColor: gold.border }}
+            >
+              <Mail size={14} className="inline" /> Reactivate via Email
+            </a>
+            
+            {/* Divider with "OR" */}
+            <div className="flex items-center gap-3 my-1">
+              <div className="flex-1 h-px" style={{ background: gold.border }} />
+              <span className="text-[8px] uppercase tracking-widest text-foreground/30">or</span>
+              <div className="flex-1 h-px" style={{ background: gold.border }} />
+            </div>
+            
+            {/* Start New Quote - Alternative */}
             <Link
               href="/quote/wedding"
-              className="py-3 rounded-full text-[10px] uppercase tracking-widest font-medium border transition-all hover:bg-foreground/5"
+              className="py-3 rounded-full text-[10px] uppercase tracking-widest font-medium border transition-all hover:bg-foreground/5 flex items-center justify-center gap-2"
               style={{ borderColor: gold.border }}
             >
               Start a New Quote
             </Link>
           </div>
-        </div>
+          
+          {/* Quote Reference Info */}
+          <div className="mt-6 pt-4 border-t" style={{ borderColor: gold.border }}>
+            <p className="text-[8px] text-foreground/30 font-mono">
+              Quote Token: {fullToken}
+            </p>
+            <p className="text-[9px] text-foreground/30 mt-2">
+              We'll respond within 24 hours. No pressure. We're here to help.
+            </p>
+          </div>
+        </motion.div>
       </div>
     )
   }
@@ -215,6 +311,7 @@ export default function ViewBuildQuotePage() {
   const customerPhone = quote.customer_phone || null
   const createdAt = quote.created_at || quote.createdAt
   const expiresAt = quote.expires_at || quote.expiresAt
+  const fullToken = quote.token || token || ''
 
   return (
     <div className="min-h-screen bg-background">
@@ -235,7 +332,7 @@ export default function ViewBuildQuotePage() {
             {expiresAt && <ExpirationTimer expiresAt={expiresAt} className="text-[10px]" />}
             <div className="flex items-center gap-2 text-[10px] text-foreground/40">
               <Eye size={10} />
-              Quote ID: {quote.token?.slice(-8) || 'N/A'}
+              Quote ID: {fullToken.slice(-8) || 'N/A'}
             </div>
           </div>
         </div>
@@ -311,7 +408,7 @@ export default function ViewBuildQuotePage() {
             </div>
           )}
 
-          {/* Quick Actions - No "Book Consultation" button */}
+          {/* Quick Actions */}
           <div className="flex flex-col sm:flex-row gap-3 mt-8">
             <Link
               href="/quote/wedding"
@@ -320,8 +417,10 @@ export default function ViewBuildQuotePage() {
             >
               Build Another Quote
             </Link>
+            
+            {/* WhatsApp Inquiry with full context */}
             <a
-              href={`https://wa.me/+254768842000?text=Hi%2C%20I%27m%20interested%20in%20my%20quote%20(${quote.token?.slice(-8)})%20for%20KES%20${total?.toLocaleString()}`}
+              href={`https://wa.me/+254768842000?text=Hi%20Events%20District%20Team%2C%0A%0AI'm%20interested%20in%20my%20quote.%0A%0A📋%20Quote%20Token%3A%20${fullToken}%0A👤%20Name%3A%20${customerName || 'N/A'}%0A💰%20Total%3A%20KES%20${total?.toLocaleString()}%0A👥%20Guests%3A%20${guestCount || 'N/A'}%0A%0APlease%20get%20back%20to%20me.%0A%0AThank%20you!`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 py-3 text-center rounded-full text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-105"
@@ -333,16 +432,33 @@ export default function ViewBuildQuotePage() {
 
           {/* Contact Options */}
           <div className="flex items-center justify-center gap-4 mt-6 pt-4 border-t" style={{ borderColor: gold.border }}>
+            {/* Share via Email - with quote link */}
             <a
-              href={`mailto:?subject=My%20Event%20Quote%20${quote.token?.slice(-8)}&body=I%27ve%20received%20a%20quote%20for%20KES%20${total?.toLocaleString()}%20from%20Events%20District.%0A%0AView%20my%20quote%20here%3A%20${window.location.href}`}
+              href={`mailto:?subject=My%20Event%20Quote%20${fullToken.slice(-8)}&body=I've%20received%20a%20quote%20for%20KES%20${total?.toLocaleString()}%20from%20Events%20District.%0A%0AView%20my%20quote%20here%3A%20${window.location.origin}/quote/build/${fullToken}%0A%0AQuote%20Token%3A%20${fullToken}`}
               className="flex items-center gap-2 text-[10px] uppercase tracking-wider transition-all hover:opacity-70"
               style={{ color: gold.light }}
             >
               <Mail size={12} /> Share via Email
             </a>
             <span className="text-foreground/20">•</span>
+            
+            {/* Copy Quote Link */}
+            <button
+              onClick={() => {
+                const link = `${window.location.origin}/quote/build/${fullToken}`
+                navigator.clipboard.writeText(link)
+                alert('✅ Quote link copied to clipboard!')
+              }}
+              className="flex items-center gap-2 text-[10px] uppercase tracking-wider transition-all hover:opacity-70"
+              style={{ color: gold.light }}
+            >
+              <Copy size={12} /> Copy Link
+            </button>
+            <span className="text-foreground/20">•</span>
+            
+            {/* Call Us */}
             <a
-              href="tel:++254768842000"
+              href="tel:+254768842000"
               className="flex items-center gap-2 text-[10px] uppercase tracking-wider transition-all hover:opacity-70"
               style={{ color: gold.light }}
             >
@@ -350,8 +466,15 @@ export default function ViewBuildQuotePage() {
             </a>
           </div>
 
+          {/* Quote Token Reference */}
+          <div className="mt-4 text-center">
+            <p className="text-[8px] text-foreground/30 font-mono">
+              Token: {fullToken}
+            </p>
+          </div>
+
           {/* Reassurance Message */}
-          <div className="mt-6 text-center">
+          <div className="mt-4 text-center">
             <p className="text-[9px] text-foreground/30">
               ✦ We'll follow up within 24 hours ✦ No hidden fees ✦ Customization available
             </p>

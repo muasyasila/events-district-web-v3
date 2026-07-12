@@ -14,7 +14,7 @@ import {
   Printer, FileDown, Loader2, ShieldCheck, Crown, Settings,
   Smartphone, Globe, Award as AwardIcon, Sparkles, Monitor, PenTool,
   Share2, Link2, Database, Zap as ZapIcon, Wifi, Cloud, Cpu,
-  Inbox, Mail as MailIcon, MessageCircle
+  RefreshCw as RefreshIcon, MessageCircle
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -91,17 +91,6 @@ type QuoteRequest = {
   created_at: string
 }
 
-type IncomingEmail = {
-  id: number
-  from_email: string
-  to_email: string
-  subject: string
-  html_content: string
-  text_content: string
-  status: string
-  received_at: string
-}
-
 // ─── Helper: Service Info ────────────────────────────────────────────────────
 const getServiceInfo = (serviceId: number) => {
   const services: Record<number, { name: string; emoji: string; color: string; bg: string }> = {
@@ -154,17 +143,15 @@ export default function AdminDashboard() {
   const [customRequests, setCustomRequests] = useState<CustomRequest[]>([])
   const [consultationRequests, setConsultationRequests] = useState<ConsultationRequest[]>([])
   const [quoteRequests, setQuoteRequests] = useState<QuoteRequest[]>([])
-  const [incomingEmails, setIncomingEmails] = useState<IncomingEmail[]>([])
   const [expiredQuotes, setExpiredQuotes] = useState<Quote[]>([])
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<'quotes' | 'custom' | 'consultations' | 'quote_requests' | 'emails' | 'expired'>('quotes')
+  const [activeTab, setActiveTab] = useState<'quotes' | 'custom' | 'consultations' | 'quote_requests' | 'expired'>('quotes')
   
   // ─── Selected Items for Modals ─────────────────────────────────────────────
   const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null)
   const [selectedRequest, setSelectedRequest] = useState<CustomRequest | null>(null)
   const [selectedConsultation, setSelectedConsultation] = useState<ConsultationRequest | null>(null)
   const [selectedQuoteRequest, setSelectedQuoteRequest] = useState<QuoteRequest | null>(null)
-  const [selectedEmail, setSelectedEmail] = useState<IncomingEmail | null>(null)
   const [selectedExpiredQuote, setSelectedExpiredQuote] = useState<Quote | null>(null)
   
   // ─── Modal States ──────────────────────────────────────────────────────────
@@ -173,7 +160,6 @@ export default function AdminDashboard() {
   const [editingType, setEditingType] = useState<string>('')
   const [showBulkActionModal, setShowBulkActionModal] = useState(false)
   const [selectedIds, setSelectedIds] = useState<number[]>([])
-  const [bulkAction, setBulkAction] = useState<string>('')
   
   // ─── Filter States ─────────────────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
@@ -193,12 +179,9 @@ export default function AdminDashboard() {
     activeQuotes: 0,
     contactedQuotes: 0,
     expiredQuotes: 0,
-    // ─── NEW: Enhanced Stats ───
     totalCustomRequests: 0,
     responseRate: 0,
-    averageResponseTime: 0,
-    mostPopularTier: 'N/A',
-    totalItemsSold: 0
+    mostPopularTier: 'N/A'
   })
 
   // ─── Auth Check ─────────────────────────────────────────────────────────────
@@ -215,7 +198,7 @@ export default function AdminDashboard() {
   async function fetchData() {
     setLoading(true)
     try {
-      // Fetch quotes
+      // ─── 1. Fetch quotes ────────────────────────────────────────────────────
       const { data: quotesData, error: quotesError } = await supabase
         .from('quotes')
         .select('*')
@@ -223,7 +206,15 @@ export default function AdminDashboard() {
       
       if (quotesError) throw quotesError
       
-      // Fetch custom quote requests
+      // ─── 2. Fetch active quotes ────────────────────────────────────────────
+      const activeQuotes = quotesData?.filter(q => q.status === 'active') || []
+      setQuotes(activeQuotes)
+      
+      // ─── 3. Fetch expired quotes ───────────────────────────────────────────
+      const expired = quotesData?.filter(q => q.status === 'expired') || []
+      setExpiredQuotes(expired)
+      
+      // ─── 4. Fetch custom quote requests ────────────────────────────────────
       const { data: customData, error: customError } = await supabase
         .from('custom_quote_requests')
         .select('*')
@@ -231,7 +222,7 @@ export default function AdminDashboard() {
       
       if (customError) throw customError
       
-      // Fetch consultation requests
+      // ─── 5. Fetch consultation requests ────────────────────────────────────
       const { data: consultationData, error: consultationError } = await supabase
         .from('consultation_requests')
         .select('*')
@@ -241,7 +232,7 @@ export default function AdminDashboard() {
         console.log('[Admin] Consultation table not found yet, continuing...')
       }
       
-      // Fetch quote requests
+      // ─── 6. Fetch quote requests ────────────────────────────────────────────
       const { data: quoteRequestData, error: quoteRequestError } = await supabase
         .from('quote_requests')
         .select('*')
@@ -250,53 +241,25 @@ export default function AdminDashboard() {
       if (quoteRequestError) {
         console.log('[Admin] Quote requests table not found yet, continuing...')
       }
-
-      // Fetch incoming emails
-      const { data: emailsData, error: emailsError } = await supabase
-        .from('incoming_emails')
-        .select('*')
-        .order('received_at', { ascending: false })
-        .limit(100)
-
-      if (!emailsError && emailsData) {
-        setIncomingEmails(emailsData)
-      }
-
-      // ─── Fetch expired quotes ───
-      const { data: expiredData, error: expiredError } = await supabase
-        .from('quotes')
-        .select('*')
-        .eq('status', 'expired')
-        .order('expires_at', { ascending: false })
-        .limit(50)
-
-      if (!expiredError && expiredData) {
-        setExpiredQuotes(expiredData)
-      }
       
-      setQuotes(quotesData || [])
       setCustomRequests(customData || [])
       setConsultationRequests(consultationData || [])
       setQuoteRequests(quoteRequestData || [])
       
-      // Calculate Stats
+      // ─── Calculate Stats ──────────────────────────────────────────────────
       const totalQuotes = quotesData?.length || 0
       const totalRevenue = quotesData?.reduce((sum, q) => sum + (q.total_price || 0), 0) || 0
       const pendingRequests = customData?.filter(r => r.status === 'pending').length || 0
       const averageQuoteValue = totalQuotes > 0 ? totalRevenue / totalQuotes : 0
-      const activeQuotes = quotesData?.filter(q => q.status === 'active').length || 0
+      const activeQuoteCount = quotesData?.filter(q => q.status === 'active').length || 0
       const contactedQuotes = quotesData?.filter(q => q.status === 'contacted').length || 0
-      const expiredQuotesCount = quotesData?.filter(q => q.status === 'expired').length || 0
+      const expiredCount = quotesData?.filter(q => q.status === 'expired').length || 0
       const totalConsultations = consultationData?.length || 0
       const totalQuoteRequests = quoteRequestData?.length || 0
-      const totalCustomRequests = customData?.length || 0
       
-      // Calculate response rate (consultations + contacted quotes) / total quotes
+      // Calculate response rate
       const responded = (consultationData?.length || 0) + contactedQuotes
       const responseRate = totalQuotes > 0 ? Math.round((responded / totalQuotes) * 100) : 0
-      
-      // Calculate average response time (if any)
-      // This would require tracking response times, simplified for now
       
       // Find most popular tier from consultations
       const tierCounts: Record<string, number> = {}
@@ -312,16 +275,6 @@ export default function AdminDashboard() {
         }
       })
       
-      // Calculate total items sold from quotes
-      let totalItemsSold = 0
-      quotesData?.forEach((q: any) => {
-        if (q.items_snapshot && Array.isArray(q.items_snapshot)) {
-          q.items_snapshot.forEach((item: any) => {
-            totalItemsSold += (item.quantity || 1)
-          })
-        }
-      })
-      
       const conversionRate = totalQuotes > 0 ? Math.round((totalConsultations / totalQuotes) * 100) : 0
       
       setStats({
@@ -329,17 +282,15 @@ export default function AdminDashboard() {
         totalRevenue,
         pendingRequests,
         averageQuoteValue,
-        activeQuotes,
+        activeQuotes: activeQuoteCount,
         contactedQuotes,
-        expiredQuotes: expiredQuotesCount,
+        expiredQuotes: expiredCount,
         totalConsultations,
         totalQuoteRequests,
         consultationConversionRate: conversionRate,
-        totalCustomRequests,
+        totalCustomRequests: customData?.length || 0,
         responseRate,
-        averageResponseTime: 0,
-        mostPopularTier,
-        totalItemsSold
+        mostPopularTier
       })
     } catch (error) {
       console.error('Error fetching data:', error)
@@ -379,6 +330,32 @@ export default function AdminDashboard() {
     }
   }
 
+  // ─── Reactivate Quote ──────────────────────────────────────────────────────
+  async function reactivateQuote(quoteId: number) {
+    try {
+      const newExpiry = new Date()
+      newExpiry.setDate(newExpiry.getDate() + 15)
+      
+      const { error } = await supabase
+        .from('quotes')
+        .update({ 
+          status: 'active', 
+          expires_at: newExpiry.toISOString() 
+        })
+        .eq('id', quoteId)
+      
+      if (error) throw error
+      
+      fetchData()
+      setSelectedExpiredQuote(null)
+      alert('✅ Quote reactivated! New expiry date set to 15 days from now.')
+      
+    } catch (error) {
+      console.error('Reactivation error:', error)
+      alert('❌ Failed to reactivate quote')
+    }
+  }
+
   // ─── Custom Request Actions ────────────────────────────────────────────────
   async function updateCustomRequestStatus(requestId: number, newStatus: string) {
     const { error } = await supabase
@@ -414,7 +391,6 @@ export default function AdminDashboard() {
     if (!confirmAction) return
     
     try {
-      // Apply to quotes
       for (const id of selectedIds) {
         await updateQuoteStatus(id, action)
       }
@@ -540,6 +516,21 @@ export default function AdminDashboard() {
     return filtered
   }
 
+  const getFilteredExpiredQuotes = () => {
+    let filtered = [...expiredQuotes]
+    
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase()
+      filtered = filtered.filter(q => 
+        q.customer_name?.toLowerCase().includes(term) ||
+        q.customer_email?.toLowerCase().includes(term) ||
+        q.token?.toLowerCase().includes(term)
+      )
+    }
+    
+    return filtered
+  }
+
   // ─── Open Edit Modal ──────────────────────────────────────────────────────
   const openEditModal = (item: any, type: string) => {
     setEditingItem(item)
@@ -561,10 +552,11 @@ export default function AdminDashboard() {
   // ─── Export Data ────────────────────────────────────────────────────────────
   const exportData = () => {
     let data: any[] = []
-    if (activeTab === 'quotes') data = quotes
-    else if (activeTab === 'custom') data = customRequests
-    else if (activeTab === 'consultations') data = consultationRequests
-    else if (activeTab === 'quote_requests') data = quoteRequests
+    if (activeTab === 'quotes') data = getFilteredQuotes()
+    else if (activeTab === 'custom') data = getFilteredCustomRequests()
+    else if (activeTab === 'consultations') data = getFilteredConsultations()
+    else if (activeTab === 'quote_requests') data = getFilteredQuoteRequests()
+    else if (activeTab === 'expired') data = getFilteredExpiredQuotes()
     
     if (data.length === 0) {
       alert('No data to export')
@@ -642,14 +634,14 @@ export default function AdminDashboard() {
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
-        {/* ─── ENHANCED STATS CARDS ─── */}
+        {/* ─── STATS CARDS ─── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div className="rounded-xl border p-4 cursor-pointer hover:scale-[1.02] transition-transform" style={{ borderColor: gold.border, background: gold.glow }} onClick={() => setActiveTab('quotes')}>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-2xl font-light" style={{ color: gold.light }}>{stats.totalQuotes}</span>
+              <span className="text-2xl font-light" style={{ color: gold.light }}>{stats.activeQuotes}</span>
               <FileText size={18} className="text-foreground/40" />
             </div>
-            <p className="text-xs text-foreground/40 uppercase tracking-wider">Total Quotes</p>
+            <p className="text-xs text-foreground/40 uppercase tracking-wider">Active Quotes</p>
             <div className="mt-2 flex gap-1 flex-wrap">
               <span className="text-[8px] px-1.5 py-0.5 rounded bg-green-500/20 text-green-500">Active: {stats.activeQuotes}</span>
               <span className="text-[8px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-500">Contacted: {stats.contactedQuotes}</span>
@@ -675,53 +667,13 @@ export default function AdminDashboard() {
             <p className="text-[8px] text-foreground/30 mt-1">Response Rate: {stats.responseRate}%</p>
           </div>
           
-          <div className="rounded-xl border p-4 cursor-pointer hover:scale-[1.02] transition-transform" style={{ borderColor: gold.border, background: gold.glow }} onClick={() => setActiveTab('quote_requests')}>
+          <div className="rounded-xl border p-4 cursor-pointer hover:scale-[1.02] transition-transform" style={{ borderColor: gold.border, background: gold.glow }} onClick={() => setActiveTab('expired')}>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-2xl font-light" style={{ color: gold.light }}>{stats.totalQuoteRequests}</span>
-              <Mail size={18} className="text-foreground/40" />
+              <span className="text-2xl font-light" style={{ color: gold.light }}>{stats.expiredQuotes}</span>
+              <Clock size={18} className="text-foreground/40" />
             </div>
-            <p className="text-xs text-foreground/40 uppercase tracking-wider">Quote Emails Sent</p>
-            <p className="text-[8px] text-foreground/30 mt-1">Most Popular: {stats.mostPopularTier}</p>
-          </div>
-        </div>
-
-        {/* ─── SECOND ROW: ENHANCED STATS ─── */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-          <div className="rounded-lg border p-3 flex items-center gap-3" style={{ borderColor: gold.border }}>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-purple-500/10">
-              <AwardIcon size={14} className="text-purple-500" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-foreground">{stats.mostPopularTier}</p>
-              <p className="text-[8px] text-foreground/40 uppercase tracking-wider">Most Popular Package</p>
-            </div>
-          </div>
-          <div className="rounded-lg border p-3 flex items-center gap-3" style={{ borderColor: gold.border }}>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-blue-500/10">
-              <Users size={14} className="text-blue-500" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-foreground">{stats.responseRate}%</p>
-              <p className="text-[8px] text-foreground/40 uppercase tracking-wider">Response Rate</p>
-            </div>
-          </div>
-          <div className="rounded-lg border p-3 flex items-center gap-3" style={{ borderColor: gold.border }}>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-orange-500/10">
-              <Package size={14} className="text-orange-500" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-foreground">{stats.totalItemsSold}</p>
-              <p className="text-[8px] text-foreground/40 uppercase tracking-wider">Items Sold</p>
-            </div>
-          </div>
-          <div className="rounded-lg border p-3 flex items-center gap-3" style={{ borderColor: gold.border }}>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-green-500/10">
-              <TrendingUp size={14} className="text-green-500" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-foreground">{formatCurrency(Math.round(stats.averageQuoteValue))}</p>
-              <p className="text-[8px] text-foreground/40 uppercase tracking-wider">Average Quote</p>
-            </div>
+            <p className="text-xs text-foreground/40 uppercase tracking-wider">Expired Quotes</p>
+            <p className="text-[8px] text-foreground/30 mt-1">Need reactivation</p>
           </div>
         </div>
 
@@ -762,7 +714,6 @@ export default function AdminDashboard() {
             <option value="month" className="bg-background">This Month</option>
           </select>
           
-          {/* ─── Tier Filter for Consultations ─── */}
           {activeTab === 'consultations' && (
             <select
               value={tierFilter}
@@ -784,7 +735,6 @@ export default function AdminDashboard() {
             <X size={12} className="inline mr-1" /> Clear Filters
           </button>
           
-          {/* ─── Bulk Actions ─── */}
           {selectedIds.length > 0 && (
             <div className="flex items-center gap-2">
               <span className="text-[10px] text-foreground/40">{selectedIds.length} selected</span>
@@ -852,23 +802,12 @@ export default function AdminDashboard() {
             )}
           </button>
           <button
-            onClick={() => setActiveTab('emails')}
-            className={`px-4 py-2 text-xs font-medium transition-all relative whitespace-nowrap ${
-              activeTab === 'emails' ? 'text-foreground' : 'text-foreground/40'
-            }`}
-          >
-            📧 Inbox ({incomingEmails.length})
-            {activeTab === 'emails' && (
-              <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-px" style={{ background: gold.metallic }} />
-            )}
-          </button>
-          <button
             onClick={() => setActiveTab('expired')}
             className={`px-4 py-2 text-xs font-medium transition-all relative whitespace-nowrap ${
               activeTab === 'expired' ? 'text-foreground' : 'text-foreground/40'
             }`}
           >
-            ⏰ Expired Quotes ({expiredQuotes.length})
+            ⏰ Expired ({expiredQuotes.length})
             {activeTab === 'expired' && (
               <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-px" style={{ background: gold.metallic }} />
             )}
@@ -1011,7 +950,7 @@ export default function AdminDashboard() {
               {getFilteredQuotes().length === 0 && (
                 <div className="text-center py-12">
                   <Package size={32} className="mx-auto text-foreground/20 mb-3" />
-                  <p className="text-sm text-foreground/40">No quotes found</p>
+                  <p className="text-sm text-foreground/40">No active quotes found</p>
                 </div>
               )}
             </motion.div>
@@ -1304,76 +1243,6 @@ export default function AdminDashboard() {
             </motion.div>
           )}
 
-          {/* ─── TAB: INCOMING EMAILS ─── */}
-          {activeTab === 'emails' && (
-            <motion.div
-              key="emails"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="overflow-x-auto"
-            >
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b" style={{ borderColor: gold.border }}>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Received</th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">From</th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Subject</th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Status</th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {incomingEmails.map((email) => (
-                    <tr 
-                      key={email.id} 
-                      className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors cursor-pointer"
-                      onClick={() => setSelectedEmail(email)}
-                    >
-                      <td className="py-3 px-4 text-xs text-foreground/60">
-                        {new Date(email.received_at).toLocaleString()}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div>
-                          <p className="text-sm text-foreground">{email.from_email}</p>
-                          <p className="text-[10px] text-foreground/40">{email.to_email}</p>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <p className="text-sm text-foreground truncate max-w-xs">{email.subject || '(No Subject)'}</p>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className={`text-[9px] px-2 py-0.5 rounded-full ${
-                          email.status === 'new' ? 'bg-blue-500/20 text-blue-500' :
-                          email.status === 'read' ? 'bg-green-500/20 text-green-500' :
-                          'bg-gray-500/20 text-gray-500'
-                        }`}>
-                          {email.status || 'new'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setSelectedEmail(email); }}
-                          className="text-[9px] px-2 py-1 rounded-full border transition-all hover:bg-foreground/10"
-                          style={{ borderColor: gold.border }}
-                        >
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {incomingEmails.length === 0 && (
-                <div className="text-center py-12">
-                  <Inbox size={32} className="mx-auto text-foreground/20 mb-3" />
-                  <p className="text-sm text-foreground/40">No incoming emails yet</p>
-                  <p className="text-xs text-foreground/30 mt-1">Emails sent to hello@eventsdistrict.co.ke will appear here</p>
-                </div>
-              )}
-            </motion.div>
-          )}
-
           {/* ─── TAB: EXPIRED QUOTES ─── */}
           {activeTab === 'expired' && (
             <motion.div
@@ -1386,16 +1255,14 @@ export default function AdminDashboard() {
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <p className="text-sm text-foreground/60">
-                    These quotes have expired and can no longer be viewed by customers.
-                    Contact them to offer updated pricing or a new quote.
+                    These quotes have expired. You can reactivate them to allow customers to view again.
                   </p>
                 </div>
                 <button
                   onClick={async () => {
-                    // Export expired quotes
                     const csv = [
                       ['Name', 'Email', 'Phone', 'Total', 'Expired At', 'Guests'],
-                      ...expiredQuotes.map(q => [
+                      ...getFilteredExpiredQuotes().map(q => [
                         q.customer_name || '—',
                         q.customer_email,
                         q.customer_phone || '—',
@@ -1432,11 +1299,10 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {expiredQuotes.map((quote) => (
+                  {getFilteredExpiredQuotes().map((quote) => (
                     <tr 
                       key={quote.id} 
-                      className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors cursor-pointer"
-                      onClick={() => setSelectedExpiredQuote(quote)}
+                      className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors"
                     >
                       <td className="py-3 px-4">
                         <div>
@@ -1451,14 +1317,14 @@ export default function AdminDashboard() {
                       </td>
                       <td className="py-3 px-4">
                         <span className="text-sm font-medium" style={{ color: gold.light }}>
-                          KES {quote.total_price.toLocaleString()}
+                          {formatCurrency(quote.total_price)}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-sm text-foreground/60">{quote.guest_count}</td>
                       <td className="py-3 px-4 text-xs text-foreground/60">
                         {new Date(quote.expires_at).toLocaleDateString()}
                       </td>
-                      <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-4">
                         <div className="flex gap-1 flex-wrap">
                           <button
                             onClick={() => setSelectedExpiredQuote(quote)}
@@ -1468,7 +1334,7 @@ export default function AdminDashboard() {
                             <Eye size={14} className="text-foreground/40" />
                           </button>
                           <a
-                            href={`mailto:${quote.customer_email}?subject=Your%20Expired%20Quote%20-%20Events%20District&body=Hi%20${quote.customer_name || 'there'}%2C%0A%0AWe%20noticed%20your%20quote%20has%20expired.%20We%27d%20still%20love%20to%20work%20with%20you!%0A%0APlease%20contact%20us%20for%20updated%20pricing%20or%20build%20a%20new%20quote%20here%3A%0A${process.env.NEXT_PUBLIC_BASE_URL}/quote/wedding%0A%0ABest%20regards%2C%0AEvents%20District%20Team`}
+                            href={`mailto:${quote.customer_email}?subject=Your%20Expired%20Quote%20-%20Events%20District&body=Hi%20${quote.customer_name || 'there'}%2C%0A%0AWe%20noticed%20your%20quote%20has%20expired.%20We%27d%20still%20love%20to%20work%20with%20you!%0A%0APlease%20contact%20us%20for%20updated%20pricing%20or%20build%20a%20new%20quote%20here%3A%0A${process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'}/quote/wedding%0A%0ABest%20regards%2C%0AEvents%20District%20Team`}
                             className="p-1 rounded hover:bg-foreground/10 transition-colors"
                             title="Email Customer"
                           >
@@ -1483,16 +1349,27 @@ export default function AdminDashboard() {
                           >
                             <MessageCircle size={14} className="text-foreground/40" />
                           </a>
+                          <button
+                            onClick={() => {
+                              if (confirm('Reactivate this quote for the customer? This will extend the expiry date by 15 days.')) {
+                                reactivateQuote(quote.id)
+                              }
+                            }}
+                            className="p-1 rounded hover:bg-green-500/10 transition-colors"
+                            title="Reactivate"
+                          >
+                            <RefreshIcon size={14} className="text-green-400/50 hover:text-green-400" />
+                          </button>
                         </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {expiredQuotes.length === 0 && (
+              {getFilteredExpiredQuotes().length === 0 && (
                 <div className="text-center py-12">
                   <Clock size={32} className="mx-auto text-foreground/20 mb-3" />
-                  <p className="text-sm text-foreground/40">No expired quotes yet</p>
+                  <p className="text-sm text-foreground/40">No expired quotes found</p>
                   <p className="text-xs text-foreground/30 mt-1">Quotes expire 15 days after creation</p>
                 </div>
               )}
@@ -1972,97 +1849,6 @@ export default function AdminDashboard() {
         )}
       </AnimatePresence>
 
-      {/* ─── EMAIL DETAIL MODAL ─── */}
-      <AnimatePresence>
-        {selectedEmail && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
-            onClick={() => setSelectedEmail(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-background border"
-              style={{ borderColor: gold.border }}
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="sticky top-0 bg-background border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
-                    <MailIcon size={14} className="text-black" />
-                  </div>
-                  <h2 className="text-lg font-light text-foreground">Email</h2>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={async () => {
-                      await supabase
-                        .from('incoming_emails')
-                        .update({ status: 'read' })
-                        .eq('id', selectedEmail.id)
-                      setSelectedEmail({ ...selectedEmail, status: 'read' })
-                      // Refresh the list
-                      fetchData()
-                    }}
-                    className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
-                    style={{ borderColor: gold.border }}
-                  >
-                    Mark Read
-                  </button>
-                  <button onClick={() => setSelectedEmail(null)} className="p-1 rounded-full hover:bg-foreground/10">
-                    <X size={18} className="text-foreground/50" />
-                  </button>
-                </div>
-              </div>
-              
-              <div className="p-6 space-y-4">
-                <div>
-                  <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">From</p>
-                  <p className="text-sm text-foreground">{selectedEmail.from_email}</p>
-                </div>
-                <div>
-                  <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">To</p>
-                  <p className="text-sm text-foreground">{selectedEmail.to_email}</p>
-                </div>
-                <div>
-                  <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Subject</p>
-                  <p className="text-sm font-medium text-foreground">{selectedEmail.subject || '(No Subject)'}</p>
-                </div>
-                <div>
-                  <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Received</p>
-                  <p className="text-sm text-foreground/60">{new Date(selectedEmail.received_at).toLocaleString()}</p>
-                </div>
-                
-                <div className="pt-4 border-t" style={{ borderColor: gold.border }}>
-                  <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-3">Content</p>
-                  <div className="rounded-xl p-4 border" style={{ borderColor: gold.border, background: gold.glow }}>
-                    {selectedEmail.html_content ? (
-                      <div dangerouslySetInnerHTML={{ __html: selectedEmail.html_content }} />
-                    ) : (
-                      <p className="text-sm text-foreground/60 whitespace-pre-wrap">{selectedEmail.text_content || 'No content'}</p>
-                    )}
-                  </div>
-                </div>
-                
-                <div className="flex gap-3 pt-2">
-                  <a
-                    href={`mailto:${selectedEmail.from_email}`}
-                    className="flex-1 py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
-                    style={{ background: gold.metallic }}
-                  >
-                    <Mail size={12} className="inline mr-1" /> Reply
-                  </a>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* ─── EXPIRED QUOTE DETAIL MODAL ─── */}
       <AnimatePresence>
         {selectedExpiredQuote && (
@@ -2081,7 +1867,6 @@ export default function AdminDashboard() {
               style={{ borderColor: gold.border }}
               onClick={e => e.stopPropagation()}
             >
-              {/* ─── HEADER ─── */}
               <div className="sticky top-0 bg-background border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
@@ -2090,14 +1875,25 @@ export default function AdminDashboard() {
                   <h2 className="text-lg font-light text-foreground">Expired Quote</h2>
                   <span className="text-[9px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-500">Expired</span>
                 </div>
-                <button onClick={() => setSelectedExpiredQuote(null)} className="p-1 rounded-full hover:bg-foreground/10">
-                  <X size={18} className="text-foreground/50" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      if (confirm('Reactivate this quote for the customer? This will extend the expiry date by 15 days.')) {
+                        reactivateQuote(selectedExpiredQuote.id)
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider font-bold text-black"
+                    style={{ background: gold.metallic }}
+                  >
+                    <RefreshIcon size={12} className="inline mr-1" /> Reactivate
+                  </button>
+                  <button onClick={() => setSelectedExpiredQuote(null)} className="p-1 rounded-full hover:bg-foreground/10">
+                    <X size={18} className="text-foreground/50" />
+                  </button>
+                </div>
               </div>
               
-              {/* ─── CONTENT ─── */}
               <div className="p-6 space-y-5">
-                {/* Customer Info */}
                 <div className="grid grid-cols-2 gap-4 pb-4 border-b" style={{ borderColor: gold.border }}>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Customer</p>
@@ -2125,7 +1921,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                {/* ─── 🆕 QUOTE LINK SECTION ─── */}
+                {/* ─── QUOTE LINK SECTION ─── */}
                 <div className="pb-4 border-b" style={{ borderColor: gold.border }}>
                   <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-2">Quote Link</p>
                   <div className="flex items-center gap-2">
@@ -2152,7 +1948,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                {/* ─── 🆕 ITEMS SECTION ─── */}
+                {/* ─── ITEMS ─── */}
                 {selectedExpiredQuote.items_snapshot && selectedExpiredQuote.items_snapshot.length > 0 && (
                   <div className="pb-4 border-b" style={{ borderColor: gold.border }}>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2">
@@ -2192,6 +1988,18 @@ export default function AdminDashboard() {
                   >
                     <MessageCircle size={12} className="inline mr-1" /> WhatsApp
                   </a>
+                  <button
+                    onClick={() => {
+                      if (confirm('Reactivate this quote for the customer? This will extend the expiry date by 15 days.')) {
+                        reactivateQuote(selectedExpiredQuote.id)
+                        setSelectedExpiredQuote(null)
+                      }
+                    }}
+                    className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+                    style={{ background: gold.metallic }}
+                  >
+                    <RefreshIcon size={12} className="inline mr-1" /> Reactivate
+                  </button>
                 </div>
               </div>
             </motion.div>
@@ -2229,7 +2037,6 @@ export default function AdminDashboard() {
               </p>
               
               <div className="space-y-3">
-                {/* ─── Quick Action Buttons ─── */}
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => {
@@ -2274,7 +2081,7 @@ export default function AdminDashboard() {
                     key={status}
                     onClick={() => {
                       if (editingType === 'quote') {
-                        updateQuoteField(editingItem.id, 'status', status)
+                        updateQuoteStatus(editingItem.id, status)
                       } else if (editingType === 'custom') {
                         updateCustomRequestStatus(editingItem.id, status)
                         setShowEditModal(false)

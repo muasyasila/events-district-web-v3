@@ -21,6 +21,10 @@ export default function AdminLayout({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
+  
+  // ─── CHECK IF ON LOGIN PAGE (MORE STRICT) ───
+  const isLoginPage = pathname === '/admin/login' || pathname?.endsWith('/login')
+  const isAuthPage = pathname?.includes('/auth/') || pathname?.includes('/login')
 
   const navItems = [
     { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -37,11 +41,23 @@ export default function AdminLayout({
     window.location.href = '/admin/login'
   }
 
+  // ─── IF LOGIN PAGE OR AUTH PAGE: RENDER WITHOUT SIDEBAR ───
+  if (isLoginPage || isAuthPage) {
+    return (
+      <div className="min-h-screen bg-background">
+        <main className="min-h-screen">
+          {children}
+        </main>
+      </div>
+    )
+  }
+
+  // ─── FOR ALL OTHER ADMIN PAGES: SHOW SIDEBAR ───
   return (
     <div className="min-h-screen bg-background">
       <div className="flex min-h-screen">
         {/* Sidebar */}
-        <aside className="fixed left-0 top-0 w-64 h-full border-r flex flex-col bg-background" style={{ borderColor: gold.border }}>
+        <aside className="fixed left-0 top-0 w-64 h-full border-r flex flex-col bg-background z-50" style={{ borderColor: gold.border }}>
           <div className="flex-1 overflow-y-auto p-6">
             <div className="flex items-center gap-2 mb-8">
               <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
