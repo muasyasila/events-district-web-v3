@@ -397,6 +397,9 @@ export function getFinalWarningEmail({
 export function getExpiredEmail({
   customerName
 }: Partial<EmailTemplateProps>): { subject: string; html: string } {
+  // Get the base URL from environment
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
+  
   return {
     subject: `Your quote has expired – but we saved it for you`,
     html: `
@@ -433,13 +436,14 @@ export function getExpiredEmail({
             </div>
             
             <div style="text-align: center;">
-              <a href="https://wa.me/+254768842000?text=Hi%2C%20I%20had%20an%20expired%20quote%20and%20would%20like%20updated%20pricing" class="button">Contact Us on WhatsApp</a>
+              <a href="https://wa.me/254768842000?text=Hi%2C%20I%20had%20an%20expired%20quote%20and%20would%20like%20updated%20pricing" class="button">Contact Us on WhatsApp</a>
             </div>
             
             <p style="margin-top: 20px; font-size: 14px; color: #666;">Or build a new quote with our latest packages.</p>
             
             <div style="text-align: center; margin-top: 15px;">
-              <a href="/quote/wedding" style="color: ${gold.light};">Start a New Quote →</a>
+              <!-- ✅ FIXED: Use full URL with baseUrl -->
+              <a href="${baseUrl}/quote/wedding" style="color: ${gold.light};">Start a New Quote →</a>
             </div>
           </div>
           

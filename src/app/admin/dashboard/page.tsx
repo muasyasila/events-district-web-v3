@@ -14,7 +14,7 @@ import {
   Printer, FileDown, Loader2, ShieldCheck, Crown, Settings,
   Smartphone, Globe, Award as AwardIcon, Sparkles, Monitor, PenTool,
   Share2, Link2, Database, Zap as ZapIcon, Wifi, Cloud, Cpu,
-  Inbox, Mail as MailIcon
+  Inbox, Mail as MailIcon, MessageCircle
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -155,8 +155,9 @@ export default function AdminDashboard() {
   const [consultationRequests, setConsultationRequests] = useState<ConsultationRequest[]>([])
   const [quoteRequests, setQuoteRequests] = useState<QuoteRequest[]>([])
   const [incomingEmails, setIncomingEmails] = useState<IncomingEmail[]>([])
+  const [expiredQuotes, setExpiredQuotes] = useState<Quote[]>([])
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<'quotes' | 'custom' | 'consultations' | 'quote_requests' | 'emails'>('quotes')
+  const [activeTab, setActiveTab] = useState<'quotes' | 'custom' | 'consultations' | 'quote_requests' | 'emails' | 'expired'>('quotes')
   
   // ─── Selected Items for Modals ─────────────────────────────────────────────
   const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null)
@@ -164,6 +165,7 @@ export default function AdminDashboard() {
   const [selectedConsultation, setSelectedConsultation] = useState<ConsultationRequest | null>(null)
   const [selectedQuoteRequest, setSelectedQuoteRequest] = useState<QuoteRequest | null>(null)
   const [selectedEmail, setSelectedEmail] = useState<IncomingEmail | null>(null)
+  const [selectedExpiredQuote, setSelectedExpiredQuote] = useState<Quote | null>(null)
   
   // ─── Modal States ──────────────────────────────────────────────────────────
   const [showEditModal, setShowEditModal] = useState(false)
@@ -259,6 +261,18 @@ export default function AdminDashboard() {
       if (!emailsError && emailsData) {
         setIncomingEmails(emailsData)
       }
+
+      // ─── Fetch expired quotes ───
+      const { data: expiredData, error: expiredError } = await supabase
+        .from('quotes')
+        .select('*')
+        .eq('status', 'expired')
+        .order('expires_at', { ascending: false })
+        .limit(50)
+
+      if (!expiredError && expiredData) {
+        setExpiredQuotes(expiredData)
+      }
       
       setQuotes(quotesData || [])
       setCustomRequests(customData || [])
@@ -272,7 +286,7 @@ export default function AdminDashboard() {
       const averageQuoteValue = totalQuotes > 0 ? totalRevenue / totalQuotes : 0
       const activeQuotes = quotesData?.filter(q => q.status === 'active').length || 0
       const contactedQuotes = quotesData?.filter(q => q.status === 'contacted').length || 0
-      const expiredQuotes = quotesData?.filter(q => q.status === 'expired').length || 0
+      const expiredQuotesCount = quotesData?.filter(q => q.status === 'expired').length || 0
       const totalConsultations = consultationData?.length || 0
       const totalQuoteRequests = quoteRequestData?.length || 0
       const totalCustomRequests = customData?.length || 0
@@ -317,7 +331,7 @@ export default function AdminDashboard() {
         averageQuoteValue,
         activeQuotes,
         contactedQuotes,
-        expiredQuotes,
+        expiredQuotes: expiredQuotesCount,
         totalConsultations,
         totalQuoteRequests,
         consultationConversionRate: conversionRate,
@@ -848,6 +862,17 @@ export default function AdminDashboard() {
               <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-px" style={{ background: gold.metallic }} />
             )}
           </button>
+          <button
+            onClick={() => setActiveTab('expired')}
+            className={`px-4 py-2 text-xs font-medium transition-all relative whitespace-nowrap ${
+              activeTab === 'expired' ? 'text-foreground' : 'text-foreground/40'
+            }`}
+          >
+            ⏰ Expired Quotes ({expiredQuotes.length})
+            {activeTab === 'expired' && (
+              <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-px" style={{ background: gold.metallic }} />
+            )}
+          </button>
         </div>
 
         {/* ─── TAB: QUOTES ─── */}
@@ -1344,6 +1369,131 @@ export default function AdminDashboard() {
                   <Inbox size={32} className="mx-auto text-foreground/20 mb-3" />
                   <p className="text-sm text-foreground/40">No incoming emails yet</p>
                   <p className="text-xs text-foreground/30 mt-1">Emails sent to hello@eventsdistrict.co.ke will appear here</p>
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* ─── TAB: EXPIRED QUOTES ─── */}
+          {activeTab === 'expired' && (
+            <motion.div
+              key="expired"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="overflow-x-auto"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-foreground/60">
+                    These quotes have expired and can no longer be viewed by customers.
+                    Contact them to offer updated pricing or a new quote.
+                  </p>
+                </div>
+                <button
+                  onClick={async () => {
+                    // Export expired quotes
+                    const csv = [
+                      ['Name', 'Email', 'Phone', 'Total', 'Expired At', 'Guests'],
+                      ...expiredQuotes.map(q => [
+                        q.customer_name || '—',
+                        q.customer_email,
+                        q.customer_phone || '—',
+                        q.total_price,
+                        new Date(q.expires_at).toLocaleDateString(),
+                        q.guest_count
+                      ])
+                    ].map(row => row.join(',')).join('\n')
+                    
+                    const blob = new Blob([csv], { type: 'text/csv' })
+                    const url = URL.createObjectURL(blob)
+                    const a = document.createElement('a')
+                    a.href = url
+                    a.download = `expired-quotes-${new Date().toISOString().split('T')[0]}.csv`
+                    a.click()
+                    URL.revokeObjectURL(url)
+                  }}
+                  className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+                  style={{ borderColor: gold.border }}
+                >
+                  📥 Export CSV
+                </button>
+              </div>
+
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b" style={{ borderColor: gold.border }}>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Customer</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Contact</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Total</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Guests</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Expired</th>
+                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expiredQuotes.map((quote) => (
+                    <tr 
+                      key={quote.id} 
+                      className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors cursor-pointer"
+                      onClick={() => setSelectedExpiredQuote(quote)}
+                    >
+                      <td className="py-3 px-4">
+                        <div>
+                          <p className="text-sm text-foreground">{quote.customer_name || '—'}</p>
+                          <p className="text-[10px] text-foreground/40">{quote.customer_email}</p>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        {quote.customer_phone && (
+                          <p className="text-sm text-foreground/60">{quote.customer_phone}</p>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="text-sm font-medium" style={{ color: gold.light }}>
+                          KES {quote.total_price.toLocaleString()}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-sm text-foreground/60">{quote.guest_count}</td>
+                      <td className="py-3 px-4 text-xs text-foreground/60">
+                        {new Date(quote.expires_at).toLocaleDateString()}
+                      </td>
+                      <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex gap-1 flex-wrap">
+                          <button
+                            onClick={() => setSelectedExpiredQuote(quote)}
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="View Details"
+                          >
+                            <Eye size={14} className="text-foreground/40" />
+                          </button>
+                          <a
+                            href={`mailto:${quote.customer_email}?subject=Your%20Expired%20Quote%20-%20Events%20District&body=Hi%20${quote.customer_name || 'there'}%2C%0A%0AWe%20noticed%20your%20quote%20has%20expired.%20We%27d%20still%20love%20to%20work%20with%20you!%0A%0APlease%20contact%20us%20for%20updated%20pricing%20or%20build%20a%20new%20quote%20here%3A%0A${process.env.NEXT_PUBLIC_BASE_URL}/quote/wedding%0A%0ABest%20regards%2C%0AEvents%20District%20Team`}
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="Email Customer"
+                          >
+                            <Mail size={14} className="text-foreground/40" />
+                          </a>
+                          <a
+                            href={`https://wa.me/254768842000?text=Hi%2C%20I%20have%20an%20expired%20quote%20for%20${quote.customer_name || 'a customer'}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                            title="WhatsApp"
+                          >
+                            <MessageCircle size={14} className="text-foreground/40" />
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {expiredQuotes.length === 0 && (
+                <div className="text-center py-12">
+                  <Clock size={32} className="mx-auto text-foreground/20 mb-3" />
+                  <p className="text-sm text-foreground/40">No expired quotes yet</p>
+                  <p className="text-xs text-foreground/30 mt-1">Quotes expire 15 days after creation</p>
                 </div>
               )}
             </motion.div>
@@ -1912,6 +2062,120 @@ export default function AdminDashboard() {
           </motion.div>
         )}
       </AnimatePresence>
+
+    {/* ─── EXPIRED QUOTE DETAIL MODAL ─── */}
+<AnimatePresence>
+  {selectedExpiredQuote && (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+      onClick={() => setSelectedExpiredQuote(null)}
+    >
+      <motion.div
+        initial={{ scale: 0.95, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.95, opacity: 0 }}
+        className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-background border"
+        style={{ borderColor: gold.border }}
+        onClick={e => e.stopPropagation()}
+      >
+        {/* ─── HEADER ─── */}
+        <div className="sticky top-0 bg-background border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
+              <Clock size={14} className="text-black" />
+            </div>
+            <h2 className="text-lg font-light text-foreground">Expired Quote</h2>
+            <span className="text-[9px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-500">Expired</span>
+          </div>
+          <button onClick={() => setSelectedExpiredQuote(null)} className="p-1 rounded-full hover:bg-foreground/10">
+            <X size={18} className="text-foreground/50" />
+          </button>
+        </div>
+        
+        {/* ─── CONTENT ─── */}
+        <div className="p-6 space-y-5">
+          {/* Customer Info */}
+          <div className="grid grid-cols-2 gap-4 pb-4 border-b" style={{ borderColor: gold.border }}>
+            <div>
+              <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Customer</p>
+              <p className="text-sm text-foreground">{selectedExpiredQuote.customer_name || '—'}</p>
+            </div>
+            <div>
+              <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Email</p>
+              <p className="text-sm text-foreground">{selectedExpiredQuote.customer_email}</p>
+            </div>
+            <div>
+              <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Phone</p>
+              <p className="text-sm text-foreground">{selectedExpiredQuote.customer_phone || '—'}</p>
+            </div>
+            <div>
+              <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Total</p>
+              <p className="text-sm" style={{ color: gold.light }}>KES {selectedExpiredQuote.total_price.toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Guests</p>
+              <p className="text-sm text-foreground">{selectedExpiredQuote.guest_count}</p>
+            </div>
+            <div>
+              <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Expired</p>
+              <p className="text-sm text-foreground">{new Date(selectedExpiredQuote.expires_at).toLocaleString()}</p>
+            </div>
+          </div>
+
+          {/* ─── 🆕 QUOTE LINK SECTION ─── */}
+          <div className="pb-4 border-b" style={{ borderColor: gold.border }}>
+            <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-2">Quote Link</p>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={`${process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'}/quote/build/${selectedExpiredQuote.token}`}
+                className="flex-1 bg-transparent border-b border-foreground/20 py-1.5 text-sm text-foreground focus:outline-none"
+              />
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(`${process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'}/quote/build/${selectedExpiredQuote.token}`)
+                  alert('✅ Quote link copied to clipboard!')
+                }}
+                className="p-1.5 rounded hover:bg-foreground/10 transition-colors"
+                title="Copy Link"
+              >
+                <Copy size={14} className="text-foreground/40" />
+              </button>
+            </div>
+            <div className="mt-2">
+              <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Quote Token</p>
+              <p className="text-sm font-mono text-foreground/60">{selectedExpiredQuote.token}</p>
+            </div>
+          </div>
+
+          {/* ─── ACTIONS ─── */}
+          <div className="flex flex-wrap gap-3 pt-2">
+            <a
+              href={`mailto:${selectedExpiredQuote.customer_email}?subject=Your%20Expired%20Quote%20-%20Events%20District&body=Hi%20${selectedExpiredQuote.customer_name || 'there'}%2C%0A%0AWe%20noticed%20your%20quote%20has%20expired.%20We%27d%20still%20love%20to%20work%20with%20you!%0A%0APlease%20contact%20us%20for%20updated%20pricing%20or%20build%20a%20new%20quote%20here%3A%0A${process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'}/quote/wedding%0A%0ABest%20regards%2C%0AEvents%20District%20Team`}
+              className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+              style={{ background: gold.metallic }}
+            >
+              <Mail size={12} className="inline mr-1" /> Email Customer
+            </a>
+            <a
+              href={`https://wa.me/254768842000?text=Hi%2C%20I%20have%20an%20expired%20quote%20for%20${selectedExpiredQuote.customer_name || 'a customer'}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/5"
+              style={{ borderColor: gold.border }}
+            >
+              <MessageCircle size={12} className="inline mr-1" /> WhatsApp
+            </a>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  )}
+</AnimatePresence>
 
       {/* ─── EDIT MODAL ─── */}
       <AnimatePresence>
