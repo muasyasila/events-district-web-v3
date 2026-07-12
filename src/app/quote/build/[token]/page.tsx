@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Calendar, ArrowLeft, AlertTriangle, Package, Eye, Download, Phone, MessageCircle, Mail, X } from 'lucide-react'
+import { Calendar, ArrowLeft, AlertTriangle, Package, Eye, Download, Phone, MessageCircle, Mail, X, Clock } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { ExpirationTimer } from '@/components/ui/ExpirationTimer'
 
