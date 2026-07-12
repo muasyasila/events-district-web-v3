@@ -3,6 +3,7 @@
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
+import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
 
 export async function POST(request: Request) {
   try {
@@ -70,58 +71,34 @@ export async function POST(request: Request) {
     
     // ─── 4. Send welcome email (don't await - fire and forget) ────────────
     try {
-      await sendEmail(
-        email,
-        '🎉 Welcome to Events District Newsletter!',
-        `
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Welcome to Events District</title>
-            <style>
-              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
-              .header { text-align: center; padding: 30px 0; border-bottom: 2px solid #D4AF37; }
-              .header .gold { color: #D4AF37; font-size: 28px; }
-              .content { padding: 30px 0; }
-              .features { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
-              .feature-item { padding: 15px; background: #f9f5f0; border-radius: 8px; text-align: center; }
-              .button { display: inline-block; background: linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%); color: #000; padding: 12px 24px; text-decoration: none; border-radius: 50px; font-weight: bold; }
-              .footer { text-align: center; padding: 20px 0; border-top: 1px solid #eee; font-size: 12px; color: #999; }
-              .unsubscribe { color: #999; font-size: 12px; }
-            </style>
-          </head>
-          <body>
-            <div class="header">
-              <h1>✨ <span class="gold">Events District</span></h1>
-            </div>
-            <div class="content">
-              <h2>Hi ${name || 'there'}!</h2>
-              <p>Thank you for subscribing to the <strong>Events District Newsletter</strong>.</p>
-              <p>You'll receive monthly inspiration, planning tips, and exclusive offers.</p>
-              <p><strong>Here's what you can expect:</strong></p>
-              <div class="features">
-                <div class="feature-item">🎨 Monthly design inspiration</div>
-                <div class="feature-item">💡 Expert planning tips</div>
-                <div class="feature-item">🎁 Exclusive subscriber-only offers</div>
-                <div class="feature-item">📸 Real event showcases</div>
-              </div>
-              <p style="text-align: center; margin: 30px 0;">
-                <a href="https://eventsdistrict.co.ke" class="button">Explore Events District</a>
-              </p>
-              <p class="unsubscribe">
-                <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${email}" style="color: #999;">Unsubscribe anytime</a>
-              </p>
-            </div>
-            <div class="footer">
-              <p>© ${new Date().getFullYear()} Events District. All rights reserved.</p>
-              <p><a href="https://eventsdistrict.co.ke" style="color: #D4AF37; text-decoration: none;">eventsdistrict.co.ke</a></p>
-            </div>
-          </body>
-          </html>
-        `
-      )
+      const content = `
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name || 'there'},</h2>
+        <p>Thank you for subscribing to the <strong>Events District Newsletter</strong>.</p>
+        <p>You'll receive monthly inspiration, planning tips, and exclusive offers.</p>
+
+        <div style="background: #f8f6f3; border-radius: 8px; padding: 15px; margin: 20px 0;">
+          <p style="margin: 0; font-weight: 600;">What to expect:</p>
+          <ul style="color: #555; padding-left: 20px;">
+            <li>Monthly design inspiration</li>
+            <li>Expert planning tips</li>
+            <li>Exclusive subscriber-only offers</li>
+            <li>Real event showcases</li>
+          </ul>
+        </div>
+
+        <div style="text-align: center; margin: 25px 0;">
+          <a href="https://eventsdistrict.co.ke" class="button">Explore Events District</a>
+        </div>
+
+        <p style="font-size: 12px; color: #888; text-align: center;">
+          <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${email}" style="color: #888;">Unsubscribe anytime</a>
+        </p>
+      `
+
+      const subject = 'Welcome to Events District Newsletter!'
+      const html = wrapInEmailTemplate(content, subject)
+
+      await sendEmail(email, subject, html)
     } catch (welcomeError) {
       console.error('Welcome email error:', welcomeError)
       // Don't fail the subscription if welcome email fails

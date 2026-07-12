@@ -3,6 +3,7 @@
 import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { sendEmail } from '@/lib/emailSender'
+import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
 
 // ─── Helper: Fetch email content from Resend ───
 async function fetchEmailContent(emailId: string) {
@@ -76,7 +77,6 @@ export async function POST(request: Request) {
       htmlContent = emailData.html || body.html || ''
       textContent = emailData.text || body.text || ''
       
-      // Try other possible field names
       if (!htmlContent) {
         htmlContent = emailData.body_html || emailData.content || emailData.raw_html || ''
       }
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     // ─── Handle attachments ───
     let attachmentHtml = ''
     if (attachments.length > 0) {
-      attachmentHtml = `<p><strong>📎 Attachments (${attachments.length}):</strong></p><ul>`
+      attachmentHtml = `<p><strong>Attachments (${attachments.length}):</strong></p><ul style="color: #555;">`
       attachments.forEach((att: any) => {
         attachmentHtml += `<li>${att.filename || 'attachment'} (${Math.round((att.size || 0) / 1024)} KB)</li>`
       })
@@ -132,53 +132,34 @@ export async function POST(request: Request) {
 
     // ─── Forward to Gmail with FULL content ───
     try {
-      const forwardHtml = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: #f9f5f0; }
-            .container { background: #fff; border-radius: 16px; padding: 30px; border: 1px solid rgba(212,175,55,0.15); }
-            .header { border-bottom: 2px solid #D4AF37; padding-bottom: 15px; margin-bottom: 20px; }
-            .header h1 { color: #D4AF37; font-size: 18px; margin: 0; }
-            .meta { background: #f8f6f3; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #D4AF37; }
-            .meta p { margin: 5px 0; font-size: 14px; }
-            .content { padding: 15px 0; }
-            .content p { line-height: 1.6; }
-            .footer { text-align: center; padding: 15px 0 0; border-top: 1px solid #eee; font-size: 12px; color: #999; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>📧 New Email from ${from}</h1>
-            </div>
-            
-            <div class="meta">
-              <p><strong>From:</strong> ${from}</p>
-              <p><strong>To:</strong> ${to}</p>
-              <p><strong>Subject:</strong> ${subject}</p>
-              <p><strong>Received:</strong> ${new Date(created_at).toLocaleString()}</p>
-              ${attachments.length > 0 ? `<p><strong>Attachments:</strong> ${attachments.map((a: any) => a.filename).join(', ')}</p>` : ''}
-            </div>
-            
-            <div class="content">
-              ${fullHtml}
-            </div>
-            
-            <div class="footer">
-              <p>📬 This email was forwarded from hello@eventsdistrict.co.ke</p>
-              <p><a href="${process.env.NEXT_PUBLIC_BASE_URL}/admin" style="color: #D4AF37;">View in Admin Dashboard</a></p>
-            </div>
-          </div>
-        </body>
-        </html>
+      const forwardContent = `
+        <h2 style="font-size: 20px; font-weight: 300; margin: 0 0 15px 0;">New Email from ${from}</h2>
+
+        <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 15px 0; border-left: 4px solid ${brand.gold};">
+          <p style="margin: 5px 0;"><strong>From:</strong> ${from}</p>
+          <p style="margin: 5px 0;"><strong>To:</strong> ${to}</p>
+          <p style="margin: 5px 0;"><strong>Subject:</strong> ${subject}</p>
+          <p style="margin: 5px 0;"><strong>Received:</strong> ${new Date(created_at).toLocaleString()}</p>
+          ${attachments.length > 0 ? `<p style="margin: 5px 0;"><strong>Attachments:</strong> ${attachments.map((a: any) => a.filename).join(', ')}</p>` : ''}
+        </div>
+
+        <div style="padding: 15px 0;">
+          ${fullHtml}
+        </div>
+
+        <p style="font-size: 12px; color: #999; text-align: center; margin-top: 20px;">
+          📬 This email was forwarded from hello@eventsdistrict.co.ke
+          <br>
+          <a href="${process.env.NEXT_PUBLIC_BASE_URL}/admin" style="color: ${brand.gold}; text-decoration: none;">View in Admin Dashboard</a>
+        </p>
       `
+
+      const forwardSubject = `New Email: ${subject}`
+      const forwardHtml = wrapInEmailTemplate(forwardContent, forwardSubject)
 
       await sendEmail(
         'curtissila4@gmail.com',
-        `📧 ${subject}`,
+        forwardSubject,
         forwardHtml
       )
       console.log('[Incoming Email] ✅ Forwarded to Gmail')

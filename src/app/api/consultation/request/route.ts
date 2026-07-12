@@ -3,6 +3,7 @@
 import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
 import { supabase } from '@/lib/supabase'
+import { wrapInEmailTemplate, brand, formatCurrency } from '@/lib/emailStyles'
 
 export async function POST(request: Request) {
   try {
@@ -62,57 +63,29 @@ export async function POST(request: Request) {
 
     // ─── 2. Send confirmation email to client ──────────────────────────────────
     try {
-      const clientSubject = `📋 Consultation Request Received - ${tierLabel} Package`
-      const clientHtml = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Consultation Request Received</title>
-          <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: #f9f5f0; }
-            .container { background: #fff; border-radius: 16px; padding: 30px; border: 1px solid rgba(212,175,55,0.15); }
-            .header { text-align: center; border-bottom: 2px solid #D4AF37; padding-bottom: 20px; }
-            .header h1 { color: #D4AF37; font-size: 24px; }
-            .details { background: #f8f6f3; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #D4AF37; }
-            .price { font-size: 28px; font-weight: 700; color: #D4AF37; }
-            .button { display: inline-block; background: linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%); color: #000; padding: 12px 32px; border-radius: 50px; text-decoration: none; font-weight: bold; }
-            .footer { text-align: center; padding: 20px 0; border-top: 1px solid #eee; font-size: 12px; color: #999; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>✨ Events District</h1>
-            </div>
-            <h2>Hi ${name},</h2>
-            <p>Thank you for requesting a consultation with <strong>Events District</strong>!</p>
-            <p>We've received your request and will contact you within <strong>24 hours</strong> to schedule your consultation.</p>
-            
-            <div class="details">
-              <p><strong>📋 Your Request Details:</strong></p>
-              <p><strong>Package:</strong> ${tierLabel}</p>
-              <p><strong>Total:</strong> <span class="price">KES ${total?.toLocaleString() || '0'}</span></p>
-              <p><strong>Guests:</strong> ${guests}</p>
-              <p><strong>Setup:</strong> ${setup}</p>
-              ${message ? `<p><strong>Message:</strong> ${message}</p>` : ''}
-            </div>
-            
-            <p style="text-align: center; margin: 20px 0;">
-              <a href="${baseUrl}" class="button">Visit Our Website</a>
-            </p>
-            
-            <p style="font-size: 14px; color: #666;">In the meantime, feel free to browse our portfolio for inspiration.</p>
-            
-            <div class="footer">
-              <p>© ${new Date().getFullYear()} Events District. All rights reserved.</p>
-              <p><a href="${baseUrl}" style="color: #D4AF37; text-decoration: none;">${baseUrl.replace('https://', '')}</a></p>
-            </div>
-          </div>
-        </body>
-        </html>
+      const clientContent = `
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name},</h2>
+        <p>Thank you for requesting a consultation with <strong>Events District</strong>!</p>
+        <p>We've received your request and will contact you within <strong>24 hours</strong> to schedule your consultation.</p>
+
+        <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
+          <p style="margin: 0; color: #888; font-size: 14px;">Your Request Details</p>
+          <p style="margin: 8px 0;"><strong>Package:</strong> ${tierLabel}</p>
+          <p style="margin: 8px 0;"><strong>Total:</strong> <span style="color: ${brand.gold}; font-size: 24px; font-weight: 700;">${formatCurrency(total || 0)}</span></p>
+          <p style="margin: 8px 0;"><strong>Guests:</strong> ${guests}</p>
+          <p style="margin: 8px 0;"><strong>Setup:</strong> ${setup}</p>
+          ${message ? `<p style="margin: 8px 0;"><strong>Message:</strong> ${message}</p>` : ''}
+        </div>
+
+        <div style="text-align: center; margin: 25px 0;">
+          <a href="${baseUrl}" class="button">Visit Our Website</a>
+        </div>
+
+        <p style="font-size: 14px; color: #666;">In the meantime, feel free to browse our portfolio for inspiration.</p>
       `
+
+      const clientSubject = `Consultation Request Received - ${tierLabel} Package`
+      const clientHtml = wrapInEmailTemplate(clientContent, clientSubject)
 
       await sendEmail(email, clientSubject, clientHtml)
       console.log('[Consultation] ✅ Client confirmation sent to:', email)
@@ -124,57 +97,34 @@ export async function POST(request: Request) {
 
     // ─── 3. Send admin notification ────────────────────────────────────────────
     try {
-      const adminSubject = `📋 New Consultation Request: ${tierLabel} Package - ${name}`
-      const adminHtml = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <title>New Consultation Request</title>
-          <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
-            .container { background: #fff; border-radius: 16px; padding: 30px; border: 1px solid #D4AF37; }
-            .header { text-align: center; border-bottom: 2px solid #D4AF37; padding-bottom: 20px; }
-            .header h1 { color: #D4AF37; }
-            .details { background: #f8f6f3; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #D4AF37; }
-            .highlight { background: #fff8e1; padding: 10px 15px; border-radius: 8px; border-left: 4px solid #D4AF37; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>📋 New Consultation Request</h1>
-            </div>
-            
-            <h2>Client Information</h2>
-            <div class="highlight">
-              <p><strong>Name:</strong> ${name}</p>
-              <p><strong>Email:</strong> ${email}</p>
-              <p><strong>Phone:</strong> ${phone || 'Not provided'}</p>
-            </div>
-            
-            <h2>Package Details</h2>
-            <div class="details">
-              <p><strong>Package:</strong> ${tierLabel}</p>
-              <p><strong>Total:</strong> KES ${total?.toLocaleString() || '0'}</p>
-              <p><strong>Guests:</strong> ${guests}</p>
-              <p><strong>Setup:</strong> ${setup}</p>
-              ${message ? `<p><strong>Message:</strong> ${message}</p>` : ''}
-            </div>
-            
-            <p style="text-align: center; margin: 20px 0;">
-              <a href="${baseUrl}/admin/dashboard" style="display: inline-block; background: linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%); color: #000; padding: 12px 32px; border-radius: 50px; text-decoration: none; font-weight: bold;">
-                📊 View in Admin Dashboard
-              </a>
-            </p>
-            
-            <p style="font-size: 12px; color: #999; text-align: center;">
-              Request received at ${new Date().toLocaleString()}
-            </p>
-          </div>
-        </body>
-        </html>
+      const adminContent = `
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Consultation Request</h2>
+
+        <h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Client Information</h3>
+        <div style="background: #fff8e1; border-radius: 8px; padding: 15px; border-left: 4px solid ${brand.gold};">
+          <p><strong>Name:</strong> ${name}</p>
+          <p><strong>Email:</strong> ${email}</p>
+          <p><strong>Phone:</strong> ${phone || 'Not provided'}</p>
+        </div>
+
+        <h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Package Details</h3>
+        <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; border-left: 4px solid ${brand.gold};">
+          <p><strong>Package:</strong> ${tierLabel}</p>
+          <p><strong>Total:</strong> ${formatCurrency(total || 0)}</p>
+          <p><strong>Guests:</strong> ${guests}</p>
+          <p><strong>Setup:</strong> ${setup}</p>
+          ${message ? `<p><strong>Message:</strong> ${message}</p>` : ''}
+        </div>
+
+        <div style="text-align: center; margin: 25px 0;">
+          <a href="${baseUrl}/admin/dashboard" class="button">View in Admin Dashboard</a>
+        </div>
+
+        <p style="font-size: 12px; color: #888; text-align: center;">Request received at ${new Date().toLocaleString()}</p>
       `
+
+      const adminSubject = `New Consultation Request: ${tierLabel} Package - ${name}`
+      const adminHtml = wrapInEmailTemplate(adminContent, adminSubject)
 
       await sendEmail(adminEmail, adminSubject, adminHtml)
       console.log('[Consultation] ✅ Admin notification sent to:', adminEmail)

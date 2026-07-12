@@ -29,6 +29,7 @@ export default function AdminLoginPage() {
     }
   }, [router])
 
+  // ─── Prevent body scroll ───
   useEffect(() => {
     document.body.style.overflow = 'hidden'
     document.body.style.height = '100vh'
@@ -71,14 +72,15 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-background flex items-center justify-center overflow-hidden relative">
-      <div className="h-px w-full absolute top-0 left-0 z-10" style={{ background: gold.metallic }} />
+    <div className="h-screen w-screen bg-background flex items-center justify-center overflow-hidden relative">
+      {/* ─── TOP GOLD LINE ─── */}
+      <div className="h-px w-full absolute top-0 left-0" style={{ background: gold.metallic }} />
       
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="w-full max-w-md mx-4 p-8 rounded-2xl border relative"
+        className="w-full max-w-md mx-4 p-8 rounded-2xl border"
         style={{ borderColor: gold.border, background: 'var(--gold-glow)' }}
       >
         <div className="text-center mb-8">
@@ -147,12 +149,6 @@ export default function AdminLoginPage() {
             )}
           </button>
         </form>
-        
-        <div className="mt-5 pt-4 border-t text-center" style={{ borderColor: gold.border }}>
-          <p className="text-[8px] text-foreground/25 uppercase tracking-[0.15em]">
-            🔒 Secured with Supabase Auth
-          </p>
-        </div>
       </motion.div>
     </div>
   )

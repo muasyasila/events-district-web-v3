@@ -11,6 +11,7 @@ import {
   getFinalWarningEmail,
   getExpiredEmail
 } from '@/lib/emailTemplates'
+import { wrapInEmailTemplate, brand, formatCurrency, formatDate } from '@/lib/emailStyles'
 
 // ─── Helper: Replace ALL placeholders ─────────────────────────────────────
 function replaceAllPlaceholders(html: string, data: any): string {
@@ -21,7 +22,7 @@ function replaceAllPlaceholders(html: string, data: any): string {
     .replace(/\{\{email\}\}/g, data.customerEmail || data.email || data.customer_email || '')
     .replace(/\{\{total\}\}/g, data.quoteTotal?.toLocaleString() || data.total_price?.toLocaleString() || data.total?.toLocaleString() || '0')
     .replace(/\{\{link\}\}/g, data.privateLink || data.link || 'https://eventsdistrict.co.ke')
-    .replace(/\{\{expires_at\}\}/g, data.expiresAt ? new Date(data.expiresAt).toLocaleDateString() : 'N/A')
+    .replace(/\{\{expires_at\}\}/g, data.expiresAt ? formatDate(data.expiresAt) : 'N/A')
     .replace(/\{\{timestamp\}\}/g, now.toLocaleString())
     .replace(/\{\{date\}\}/g, now.toLocaleDateString())
     .replace(/\{\{time\}\}/g, now.toLocaleTimeString())
@@ -132,13 +133,10 @@ export async function GET() {
           case 'direct':
           case 'newsletter':
             // ─── For direct/scheduled specific emails ──────────────────────
-            // Use the stored subject and html_content from the queue
             emailContent = {
               subject: email.subject || 'Scheduled Email',
               html: email.html_content || email.content || '<h1>Scheduled Email</h1><p>This is a scheduled email.</p>'
             }
-            
-            // Log what we're using
             console.log(`[ProcessEmails] 📧 Direct email - Subject: ${emailContent.subject.substring(0, 50)}...`)
             break
           default:

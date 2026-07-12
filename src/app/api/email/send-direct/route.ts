@@ -3,6 +3,7 @@
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
+import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
 
 // ─── Helper: Replace all placeholders ─────────────────────────────────────
 function replaceAllPlaceholders(html: string, data: any): string {
@@ -52,25 +53,24 @@ export async function POST(request: Request) {
     const processedHtml = replaceAllPlaceholders(html, data)
     const processedSubject = replaceAllPlaceholders(subject, data)
 
-   // ─── If scheduled, add to queue ─────────────────────────────────────────
-if (schedule && new Date(schedule) > new Date()) {
-  // Convert to proper ISO timestamp with timezone
-  const scheduleDate = new Date(schedule);
-  const scheduledForISO = scheduleDate.toISOString();
-  
-  console.log(`[SendDirect] 📅 Scheduling email for ${scheduledForISO} (local: ${schedule}) to ${to}`)
-  
-  const { data: queueData, error: queueError } = await supabase
-    .from('email_queue')
-    .insert({
-      customer_email: to,
-      customer_name: name || 'Specific Recipient',
-      email_type: 'direct',
-      scheduled_for: scheduledForISO,  // ← Now proper ISO format!
-      status: 'pending',
-      subject: processedSubject,
-      html_content: processedHtml
-    })
+    // ─── If scheduled, add to queue ─────────────────────────────────────────
+    if (schedule && new Date(schedule) > new Date()) {
+      const scheduleDate = new Date(schedule);
+      const scheduledForISO = scheduleDate.toISOString();
+      
+      console.log(`[SendDirect] 📅 Scheduling email for ${scheduledForISO} (local: ${schedule}) to ${to}`)
+      
+      const { data: queueData, error: queueError } = await supabase
+        .from('email_queue')
+        .insert({
+          customer_email: to,
+          customer_name: name || 'Specific Recipient',
+          email_type: 'direct',
+          scheduled_for: scheduledForISO,
+          status: 'pending',
+          subject: processedSubject,
+          html_content: processedHtml
+        })
         .select()
         .single()
 
@@ -95,7 +95,11 @@ if (schedule && new Date(schedule) > new Date()) {
 
     // ─── Send immediately ──────────────────────────────────────────────────
     console.log(`[SendDirect] 📧 Sending immediately to ${to}`)
-    const result = await sendEmail(to, processedSubject, processedHtml)
+    
+    // Wrap the email in the unified template
+    const wrappedHtml = wrapInEmailTemplate(processedHtml, processedSubject)
+    
+    const result = await sendEmail(to, processedSubject, wrappedHtml)
 
     if (!result.success) {
       console.error('[SendDirect] ❌ Send error:', result.error)
