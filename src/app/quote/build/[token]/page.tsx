@@ -173,28 +173,33 @@ export default function ViewBuildQuotePage() {
 
   if (expired) {
     return (
-      <div className="min-h-screen bg-background">
-        <div className="max-w-4xl mx-auto px-4 py-32 text-center">
-          <div className="w-20 h-20 rounded-full bg-yellow-500/10 flex items-center justify-center mx-auto mb-6">
-            <AlertTriangle size={32} className="text-yellow-500" />
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="max-w-md w-full rounded-2xl p-8 text-center border" style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.03)' }}>
+          <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+            <Clock size={32} className="text-red-500" />
           </div>
-          <h1 className="text-3xl font-light text-foreground mb-3">Quote Expired</h1>
-          <p className="text-foreground/60 mb-8">
-            This quote expired after 15 days. Contact us for updated pricing.
+          <h1 className="text-2xl font-light text-foreground mb-3">Quote Expired</h1>
+          <p className="text-foreground/60 mb-6">
+            This quote expired on <strong>{quote?.expires_at ? new Date(quote.expires_at).toLocaleDateString() : 'a previous date'}</strong>.
+            Please contact us for updated pricing.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/quote/wedding" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-medium" style={{ background: gold.metallic, color: 'black' }}>
-              Start a New Quote
-            </Link>
+          <div className="flex flex-col gap-3">
             <a
-              href={`https://wa.me/+254768842000?text=Hi%2C%20I%20had%20an%20expired%20quote%20(${token.slice(-8)})%20and%20would%20like%20updated%20pricing`}
+              href="https://wa.me/254768842000?text=Hi%2C%20I%20have%20an%20expired%20quote%20and%20would%20like%20updated%20pricing"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-medium border"
+              className="py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-105"
+              style={{ background: gold.metallic }}
+            >
+              <MessageCircle size={14} className="inline mr-1" /> Contact Us on WhatsApp
+            </a>
+            <Link
+              href="/quote/wedding"
+              className="py-3 rounded-full text-[10px] uppercase tracking-widest font-medium border transition-all hover:bg-foreground/5"
               style={{ borderColor: gold.border }}
             >
-              <MessageCircle size={14} /> Contact Us on WhatsApp
-            </a>
+              Start a New Quote
+            </Link>
           </div>
         </div>
       </div>
@@ -217,22 +222,23 @@ export default function ViewBuildQuotePage() {
       
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-  <Link href="/quote/wedding" className="text-xs text-foreground/40 hover:text-foreground flex items-center gap-1">
-    <ArrowLeft size={12} /> Back to Quote Builder
-  </Link>
-  <div className="flex items-center gap-4">
-    {expiresAt && (
-      <div className="flex items-center gap-2 text-[10px] text-foreground/40">
-        <Calendar size={10} />
-        Expires: {new Date(expiresAt).toLocaleDateString()}
-      </div>
-    )}
-{expiresAt && <ExpirationTimer expiresAt={expiresAt} className="text-[10px]" />}    <div className="flex items-center gap-2 text-[10px] text-foreground/40">
-      <Eye size={10} />
-      Quote ID: {quote.token?.slice(-8) || 'N/A'}
-    </div>
-  </div>
-</div>
+          <Link href="/quote/wedding" className="text-xs text-foreground/40 hover:text-foreground flex items-center gap-1">
+            <ArrowLeft size={12} /> Back to Quote Builder
+          </Link>
+          <div className="flex items-center gap-4">
+            {expiresAt && (
+              <div className="flex items-center gap-2 text-[10px] text-foreground/40">
+                <Calendar size={10} />
+                Expires: {new Date(expiresAt).toLocaleDateString()}
+              </div>
+            )}
+            {expiresAt && <ExpirationTimer expiresAt={expiresAt} className="text-[10px]" />}
+            <div className="flex items-center gap-2 text-[10px] text-foreground/40">
+              <Eye size={10} />
+              Quote ID: {quote.token?.slice(-8) || 'N/A'}
+            </div>
+          </div>
+        </div>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
