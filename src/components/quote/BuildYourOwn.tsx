@@ -505,7 +505,7 @@ export function BuildYourOwn({
         guestCount: guestCount,
         total: cartTotal,
         viewedCount: 0,
-        pdfDownloaded: 0
+        pdfDownloaded: false  // ← FIXED: Changed from 0 to false
       }
       
       const savedQuotes = JSON.parse(localStorage.getItem('savedBuildQuotes') || '[]')
