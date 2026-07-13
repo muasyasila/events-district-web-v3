@@ -94,16 +94,13 @@ export async function GET() {
         const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
         const privateLink = quote?.token ? `${baseUrl}/quote/build/${quote.token}` : '#'
         
-        // ─── Build template data ──────────────────────────────────────────────
+        // ─── Build template data (no duplicates) ──────────────────────────────
         const templateData = {
           customerName: quote?.customer_name || email.customer_name || 'there',
           customerEmail: email.customer_email,
           quoteTotal: quote?.total_price || 0,
           privateLink: privateLink,
           quoteToken: quote?.token || '',
-          expiresAt: quote?.expires_at || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-          customerEmail: email.customer_email,
-          quoteTotal: quote?.total_price || 0,
           expiresAt: quote?.expires_at || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
         }
         
@@ -128,7 +125,7 @@ export async function GET() {
             emailContent = getFinalWarningEmail(templateData)
             break
           case 'expired':
-            // ─── Pass ALL data for expired email ────────────────────────────
+            // ─── Pass all data for expired email ────────────────────────────
             const expiredData = {
               customerName: quote?.customer_name || email.customer_name || 'there',
               customerEmail: email.customer_email,
