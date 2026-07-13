@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
 import { supabase } from '@/lib/supabase'
 import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
+import { validateAndFormatEmail } from '@/lib/emailValidation'
 
 export async function POST(request: Request) {
   try {
@@ -13,6 +14,21 @@ export async function POST(request: Request) {
     if (!to || !tier) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
+
+    // ─── Validate email ──────────────────────────────────────────────────────────
+    if (!to) {
+      return NextResponse.json({ error: 'Email is required' }, { status: 400 })
+    }
+
+    const emailValidation = validateAndFormatEmail(to)
+    if (!emailValidation.valid) {
+      return NextResponse.json({ 
+        error: emailValidation.error,
+        field: 'email'
+      }, { status: 400 })
+    }
+
+    const formattedEmail = emailValidation.formattedEmail
 
     const displayName = name || 'there'
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
@@ -43,7 +59,7 @@ export async function POST(request: Request) {
     const html = wrapInEmailTemplate(content, subject)
 
     // ─── Send the email ─────────────────────────────────────────────────────────
-    const result = await sendEmail(to, subject, html)
+    const result = await sendEmail(formattedEmail, subject, html)
 
     if (!result.success) {
       console.error('[SendQuote] ❌ Failed to send quote:', result.error)
@@ -55,7 +71,7 @@ export async function POST(request: Request) {
       const { error: logError } = await supabase
         .from('quote_requests')
         .insert([{
-          email: to,
+          email: formattedEmail,
           name: displayName,
           tier: tier,
           tier_label: tierLabel,
@@ -81,7 +97,7 @@ export async function POST(request: Request) {
       const adminContent = `
         <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Quote Request</h2>
         <p><strong>Customer:</strong> ${displayName}</p>
-        <p><strong>Email:</strong> ${to}</p>
+        <p><strong>Email:</strong> ${formattedEmail}</p>
         <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
           <p><strong>Package:</strong> ${tierLabel}</p>
           <p><strong>Total:</strong> KES ${total.toLocaleString()}</p>

@@ -24,9 +24,6 @@ export function getEmailHeader() {
       <div style="font-size: 28px; font-weight: 300; letter-spacing: 4px; color: ${brand.white};">
         Events<span style="color: ${brand.gold}; font-weight: 700;">District</span>
       </div>
-      <p style="color: ${brand.gray}; font-size: 12px; margin-top: 6px; letter-spacing: 2px; text-transform: uppercase;">
-        Luxury Event Design
-      </p>
     </div>
   `
 }

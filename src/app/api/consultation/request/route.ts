@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
 import { supabase } from '@/lib/supabase'
 import { wrapInEmailTemplate, brand, formatCurrency } from '@/lib/emailStyles'
+import { validateAndFormatEmail } from '@/lib/emailValidation'
 
 export async function POST(request: Request) {
   try {
@@ -27,6 +28,21 @@ export async function POST(request: Request) {
       }, { status: 400 })
     }
 
+    // ─── Validate email ──────────────────────────────────────────────────────────
+    if (!email) {
+      return NextResponse.json({ error: 'Email is required' }, { status: 400 })
+    }
+
+    const emailValidation = validateAndFormatEmail(email)
+    if (!emailValidation.valid) {
+      return NextResponse.json({ 
+        error: emailValidation.error,
+        field: 'email'
+      }, { status: 400 })
+    }
+
+    const formattedEmail = emailValidation.formattedEmail
+
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
     const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'hello@eventsdistrict.co.ke'
 
@@ -36,7 +52,7 @@ export async function POST(request: Request) {
         .from('consultation_requests')
         .insert([{
           name: name.trim(),
-          email: email.trim().toLowerCase(),
+          email: formattedEmail,
           phone: phone?.trim() || null,
           tier: tier,
           tier_label: tierLabel,
@@ -87,8 +103,8 @@ export async function POST(request: Request) {
       const clientSubject = `Consultation Request Received - ${tierLabel} Package`
       const clientHtml = wrapInEmailTemplate(clientContent, clientSubject)
 
-      await sendEmail(email, clientSubject, clientHtml)
-      console.log('[Consultation] ✅ Client confirmation sent to:', email)
+      await sendEmail(formattedEmail, clientSubject, clientHtml)
+      console.log('[Consultation] ✅ Client confirmation sent to:', formattedEmail)
 
     } catch (clientError) {
       console.error('[Consultation] ❌ Failed to send client confirmation:', clientError)
@@ -103,7 +119,7 @@ export async function POST(request: Request) {
         <h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Client Information</h3>
         <div style="background: #fff8e1; border-radius: 8px; padding: 15px; border-left: 4px solid ${brand.gold};">
           <p><strong>Name:</strong> ${name}</p>
-          <p><strong>Email:</strong> ${email}</p>
+          <p><strong>Email:</strong> ${formattedEmail}</p>
           <p><strong>Phone:</strong> ${phone || 'Not provided'}</p>
         </div>
 
@@ -140,7 +156,7 @@ export async function POST(request: Request) {
       message: 'Consultation request sent successfully!',
       data: {
         name,
-        email,
+        email: formattedEmail,
         tier,
         tierLabel,
         total,

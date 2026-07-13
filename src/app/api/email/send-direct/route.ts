@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
 import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
+import { validateAndFormatEmail } from '@/lib/emailValidation'
 
 // ─── Helper: Replace all placeholders ─────────────────────────────────────
 function replaceAllPlaceholders(html: string, data: any): string {
@@ -39,10 +40,25 @@ export async function POST(request: Request) {
       }, { status: 400 })
     }
 
+    // ─── Validate email ──────────────────────────────────────────────────────────
+    if (!to) {
+      return NextResponse.json({ error: 'Email is required' }, { status: 400 })
+    }
+
+    const emailValidation = validateAndFormatEmail(to)
+    if (!emailValidation.valid) {
+      return NextResponse.json({ 
+        error: emailValidation.error,
+        field: 'email'
+      }, { status: 400 })
+    }
+
+    const formattedEmail = emailValidation.formattedEmail
+
     // ─── Build data object for placeholders ──────────────────────────────
     const data = {
       name: name || 'there',
-      email: to,
+      email: formattedEmail,
       total: 0,
       link: 'https://eventsdistrict.co.ke',
       expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
@@ -58,12 +74,12 @@ export async function POST(request: Request) {
       const scheduleDate = new Date(schedule);
       const scheduledForISO = scheduleDate.toISOString();
       
-      console.log(`[SendDirect] 📅 Scheduling email for ${scheduledForISO} (local: ${schedule}) to ${to}`)
+      console.log(`[SendDirect] 📅 Scheduling email for ${scheduledForISO} (local: ${schedule}) to ${formattedEmail}`)
       
       const { data: queueData, error: queueError } = await supabase
         .from('email_queue')
         .insert({
-          customer_email: to,
+          customer_email: formattedEmail,
           customer_name: name || 'Specific Recipient',
           email_type: 'direct',
           scheduled_for: scheduledForISO,
@@ -87,19 +103,19 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: true,
         message: 'Email scheduled successfully',
-        recipient: to,
+        recipient: formattedEmail,
         scheduled_for: schedule,
         queueId: queueData.id
       })
     }
 
     // ─── Send immediately ──────────────────────────────────────────────────
-    console.log(`[SendDirect] 📧 Sending immediately to ${to}`)
+    console.log(`[SendDirect] 📧 Sending immediately to ${formattedEmail}`)
     
     // Wrap the email in the unified template
     const wrappedHtml = wrapInEmailTemplate(processedHtml, processedSubject)
     
-    const result = await sendEmail(to, processedSubject, wrappedHtml)
+    const result = await sendEmail(formattedEmail, processedSubject, wrappedHtml)
 
     if (!result.success) {
       console.error('[SendDirect] ❌ Send error:', result.error)
@@ -113,7 +129,7 @@ export async function POST(request: Request) {
     await supabase
       .from('email_queue')
       .insert({
-        customer_email: to,
+        customer_email: formattedEmail,
         customer_name: name || 'Specific Recipient',
         email_type: 'direct',
         scheduled_for: new Date().toISOString(),
@@ -126,7 +142,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       message: 'Email sent successfully',
-      recipient: to,
+      recipient: formattedEmail,
       data: result.data
     })
 

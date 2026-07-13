@@ -1497,6 +1497,51 @@ export default function AdminDashboard() {
                   </div>
                 )}
 
+                {/* ─── Email Controls for Quote ─── */}
+                <div className="mt-4 p-4 rounded-xl border" style={{ borderColor: gold.border, background: gold.glow }}>
+                  <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3">Email Automation</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={async () => {
+                        // const { success, count } = await pauseQuoteEmails(selectedQuote.token)
+                        // alert(success ? `✅ Paused ${count} emails` : '❌ Failed to pause emails')
+                        // fetchData()
+                        alert('⚠️ Pause function coming soon!')
+                      }}
+                      className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-yellow-500/10"
+                      style={{ borderColor: gold.border }}
+                    >
+                      ⏸️ Pause
+                    </button>
+                    <button
+                      onClick={async () => {
+                        // const { success, count } = await resumeQuoteEmails(selectedQuote.token)
+                        // alert(success ? `✅ Resumed ${count} emails` : '❌ Failed to resume emails')
+                        // fetchData()
+                        alert('⚠️ Resume function coming soon!')
+                      }}
+                      className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-green-500/10"
+                      style={{ borderColor: gold.border }}
+                    >
+                      ▶️ Resume
+                    </button>
+                    <button
+                      onClick={async () => {
+                        if (confirm('Cancel all pending emails for this quote?')) {
+                          // const { success, count } = await cancelQuoteEmails(selectedQuote.token)
+                          // alert(success ? `✅ Cancelled ${count} emails` : '❌ Failed to cancel emails')
+                          // fetchData()
+                          alert('⚠️ Cancel function coming soon!')
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-red-500/10"
+                      style={{ borderColor: gold.border }}
+                    >
+                      🛑 Cancel
+                    </button>
+                  </div>
+                </div>
+
                 <div className="flex flex-wrap gap-3 pt-4 border-t" style={{ borderColor: gold.border }}>
                   <Link
                     href={`/quote/build/${selectedQuote.token}`}

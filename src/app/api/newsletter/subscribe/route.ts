@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
 import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
+import { validateAndFormatEmail } from '@/lib/emailValidation'
 
 export async function POST(request: Request) {
   try {
@@ -14,18 +15,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 })
     }
     
-    // Basic email format validation
-    if (!email.includes('@') || !email.includes('.')) {
+    const emailValidation = validateAndFormatEmail(email)
+    if (!emailValidation.valid) {
       return NextResponse.json({ 
-        error: 'Invalid email address format' 
+        error: emailValidation.error,
+        field: 'email'
       }, { status: 400 })
     }
+
+    const formattedEmail = emailValidation.formattedEmail
     
     // ─── 2. Check if already subscribed ─────────────────────────────────────
     const { data: existing, error: checkError } = await supabase
       .from('newsletter_subscribers')
       .select('id, status')
-      .eq('email', email)
+      .eq('email', formattedEmail)
       .single()
     
     if (existing) {
@@ -56,7 +60,7 @@ export async function POST(request: Request) {
     const { data, error } = await supabase
       .from('newsletter_subscribers')
       .insert([{
-        email: email.trim().toLowerCase(),
+        email: formattedEmail,
         name: name || null,
         source: source || 'website',
         status: 'active'
@@ -91,14 +95,14 @@ export async function POST(request: Request) {
         </div>
 
         <p style="font-size: 12px; color: #888; text-align: center;">
-          <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${email}" style="color: #888;">Unsubscribe anytime</a>
+          <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${formattedEmail}" style="color: #888;">Unsubscribe anytime</a>
         </p>
       `
 
       const subject = 'Welcome to Events District Newsletter!'
       const html = wrapInEmailTemplate(content, subject)
 
-      await sendEmail(email, subject, html)
+      await sendEmail(formattedEmail, subject, html)
     } catch (welcomeError) {
       console.error('Welcome email error:', welcomeError)
       // Don't fail the subscription if welcome email fails

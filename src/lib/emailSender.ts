@@ -1,6 +1,7 @@
 // src/lib/emailSender.ts
 
 import { Resend } from 'resend'
+import { wrapInEmailTemplate, brand } from './emailStyles'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -188,41 +189,23 @@ export async function sendBulkEmail(
  */
 export async function sendTestEmail(testEmail: string): Promise<SendEmailResult> {
   const subject = '✅ Email Configuration Test - Events District'
-  const html = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>Email Test</title>
-      <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { text-align: center; padding: 30px 0; border-bottom: 2px solid #D4AF37; }
-        .header .gold { color: #D4AF37; font-size: 28px; }
-        .content { padding: 30px 0; }
-        .success { padding: 20px; background: #d4edda; border-radius: 8px; border-left: 4px solid #28a745; }
-        .footer { text-align: center; padding: 20px 0; border-top: 1px solid #eee; font-size: 12px; color: #999; }
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <h1>✨ <span class="gold">Events District</span></h1>
-      </div>
-      <div class="content">
-        <div class="success">
-          <p><strong>✅ Email configuration is working!</strong></p>
-          <p>This is a test email sent from your Events District application.</p>
-          <p>Sent at: ${new Date().toLocaleString()}</p>
-          <p>To: ${testEmail}</p>
-        </div>
-        <p style="color: #666; font-size: 14px;">If you received this email, your Resend integration is properly configured.</p>
-      </div>
-      <div class="footer">
-        <p>© ${new Date().getFullYear()} Events District. All rights reserved.</p>
-        <p><a href="https://eventsdistrict.co.ke" style="color: #D4AF37; text-decoration: none;">eventsdistrict.co.ke</a></p>
-      </div>
-    </body>
-    </html>
+  
+  const content = `
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Email Configuration Test</h2>
+    
+    <div style="background: #d4edda; border-radius: 12px; padding: 20px; border-left: 4px solid #28a745; margin: 20px 0;">
+      <p style="margin: 0 0 8px 0;"><strong>✅ Email configuration is working!</strong></p>
+      <p style="margin: 0 0 8px 0;">This is a test email sent from your Events District application.</p>
+      <p style="margin: 0;"><strong>Sent at:</strong> ${new Date().toLocaleString()}</p>
+      <p style="margin: 0;"><strong>To:</strong> ${testEmail}</p>
+    </div>
+    
+    <p style="color: #666; font-size: 14px; margin-top: 20px;">
+      If you received this email, your Resend integration is properly configured.
+    </p>
   `
+
+  const html = wrapInEmailTemplate(content, subject)
 
   return sendEmail(testEmail, subject, html)
 }
@@ -249,47 +232,23 @@ export async function sendAdminNotification(
 
   const subject = `📋 New Quote: KES ${quote.total_price?.toLocaleString() || '0'}`
   
-  const html = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>New Quote Notification</title>
-      <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { text-align: center; padding: 30px 0; border-bottom: 2px solid #D4AF37; }
-        .header .gold { color: #D4AF37; font-size: 28px; }
-        .content { padding: 30px 0; }
-        .info-box { padding: 20px; background: #f9f5f0; border-radius: 8px; margin: 20px 0; }
-        .info-box p { margin: 8px 0; }
-        .button { display: inline-block; background: linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%); color: #000; padding: 12px 24px; text-decoration: none; border-radius: 50px; font-weight: bold; }
-        .footer { text-align: center; padding: 20px 0; border-top: 1px solid #eee; font-size: 12px; color: #999; }
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <h1>✨ <span class="gold">Events District</span></h1>
-      </div>
-      <div class="content">
-        <h2>📋 New Quote Generated</h2>
-        <div class="info-box">
-          <p><strong>Customer:</strong> ${quote.customer_name || 'Anonymous'}</p>
-          <p><strong>Email:</strong> ${quote.customer_email || 'N/A'}</p>
-          <p><strong>Total:</strong> KES ${quote.total_price?.toLocaleString() || '0'}</p>
-          <p><strong>Service:</strong> ${quote.service_id === 1 ? '🎭 Event Service' : '📦 Package'}</p>
-          <p><strong>Token:</strong> ${quote.token || 'N/A'}</p>
-        </div>
-        <p style="text-align: center; margin: 30px 0;">
-          <a href="https://eventsdistrict.co.ke/admin/dashboard" class="button">View in Admin Dashboard →</a>
-        </p>
-      </div>
-      <div class="footer">
-        <p>© ${new Date().getFullYear()} Events District. All rights reserved.</p>
-        <p><a href="https://eventsdistrict.co.ke" style="color: #D4AF37; text-decoration: none;">eventsdistrict.co.ke</a></p>
-      </div>
-    </body>
-    </html>
+  const content = `
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Quote Generated</h2>
+    
+    <div style="background: #f9f5f0; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
+      <p style="margin: 8px 0;"><strong>Customer:</strong> ${quote.customer_name || 'Anonymous'}</p>
+      <p style="margin: 8px 0;"><strong>Email:</strong> ${quote.customer_email || 'N/A'}</p>
+      <p style="margin: 8px 0;"><strong>Total:</strong> KES ${quote.total_price?.toLocaleString() || '0'}</p>
+      <p style="margin: 8px 0;"><strong>Service:</strong> ${quote.service_id === 1 ? 'Event Service' : 'Package'}</p>
+      <p style="margin: 8px 0;"><strong>Token:</strong> ${quote.token || 'N/A'}</p>
+    </div>
+    
+    <div style="text-align: center; margin: 25px 0;">
+      <a href="https://eventsdistrict.co.ke/admin/dashboard" class="button">View in Admin Dashboard</a>
+    </div>
   `
+
+  const html = wrapInEmailTemplate(content, subject)
 
   const to = adminEmail || process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'admin@eventsdistrict.co.ke'
   
@@ -305,53 +264,34 @@ export async function sendAdminNotification(
  */
 export async function sendWelcomeEmail(email: string, name?: string): Promise<SendEmailResult> {
   const subject = '🎉 Welcome to Events District Newsletter!'
-  const html = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>Welcome to Events District</title>
-      <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { text-align: center; padding: 30px 0; border-bottom: 2px solid #D4AF37; }
-        .header .gold { color: #D4AF37; font-size: 28px; }
-        .content { padding: 30px 0; }
-        .features { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
-        .feature-item { padding: 15px; background: #f9f5f0; border-radius: 8px; text-align: center; }
-        .button { display: inline-block; background: linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%); color: #000; padding: 12px 24px; text-decoration: none; border-radius: 50px; font-weight: bold; }
-        .footer { text-align: center; padding: 20px 0; border-top: 1px solid #eee; font-size: 12px; color: #999; }
-        .unsubscribe { color: #999; font-size: 12px; }
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <h1>✨ <span class="gold">Events District</span></h1>
-      </div>
-      <div class="content">
-        <h2>Hi ${name || 'there'}!</h2>
-        <p>Thank you for subscribing to the <strong>Events District Newsletter</strong>.</p>
-        <p>You'll receive monthly inspiration, planning tips, and exclusive offers.</p>
-        <p><strong>Here's what you can expect:</strong></p>
-        <div class="features">
-          <div class="feature-item">🎨 Monthly design inspiration</div>
-          <div class="feature-item">💡 Expert planning tips</div>
-          <div class="feature-item">🎁 Exclusive subscriber-only offers</div>
-          <div class="feature-item">📸 Real event showcases</div>
-        </div>
-        <p style="text-align: center; margin: 30px 0;">
-          <a href="https://eventsdistrict.co.ke" class="button">Explore Events District</a>
-        </p>
-        <p class="unsubscribe">
-          <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${email}" style="color: #999;">Unsubscribe anytime</a>
-        </p>
-      </div>
-      <div class="footer">
-        <p>© ${new Date().getFullYear()} Events District. All rights reserved.</p>
-        <p><a href="https://eventsdistrict.co.ke" style="color: #D4AF37; text-decoration: none;">eventsdistrict.co.ke</a></p>
-      </div>
-    </body>
-    </html>
+  
+  const content = `
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name || 'there'}! 👋</h2>
+    
+    <p style="font-size: 16px; color: #555;">Thank you for subscribing to the <strong>Events District Newsletter</strong>.</p>
+    <p style="font-size: 16px; color: #555;">You'll receive monthly inspiration, planning tips, and exclusive offers.</p>
+    
+    <p style="font-weight: 600; margin: 20px 0 10px 0;">Here's what you can expect:</p>
+    
+    <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 0 0 20px 0; border-left: 4px solid ${brand.gold};">
+      <ul style="color: #555; padding-left: 20px; margin: 0;">
+        <li style="margin: 8px 0;">🎨 Monthly design inspiration</li>
+        <li style="margin: 8px 0;">💡 Expert planning tips</li>
+        <li style="margin: 8px 0;">🎁 Exclusive subscriber-only offers</li>
+        <li style="margin: 8px 0;">📸 Real event showcases</li>
+      </ul>
+    </div>
+    
+    <div style="text-align: center; margin: 25px 0;">
+      <a href="https://eventsdistrict.co.ke" class="button">Explore Events District</a>
+    </div>
+    
+    <p style="font-size: 12px; color: #888; text-align: center; margin-top: 20px;">
+      <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${email}" style="color: #888;">Unsubscribe anytime</a>
+    </p>
   `
+
+  const html = wrapInEmailTemplate(content, subject)
   
   return sendEmail(email, subject, html)
 }
