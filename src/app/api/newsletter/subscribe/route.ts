@@ -3,7 +3,7 @@
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
-import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
+import { wrapInEmailTemplate } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 
 export async function POST(request: Request) {
@@ -15,10 +15,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 })
     }
     
+    // ─── Validate and format email ──────────────────────────────────────────
     const emailValidation = validateAndFormatEmail(email)
-    if (!emailValidation.valid) {
+    if (!emailValidation.valid || !emailValidation.formattedEmail) {
       return NextResponse.json({ 
-        error: emailValidation.error,
+        error: emailValidation.error || 'Invalid email address',
         field: 'email'
       }, { status: 400 })
     }
@@ -73,10 +74,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
     
-    // ─── 4. Send welcome email (don't await - fire and forget) ────────────
+    // ─── 4. Send welcome email ─────────────────────────────────────────────
     try {
       const content = `
-        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name || 'there'},</h2>
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name || 'there'}! 👋</h2>
         <p>Thank you for subscribing to the <strong>Events District Newsletter</strong>.</p>
         <p>You'll receive monthly inspiration, planning tips, and exclusive offers.</p>
 
