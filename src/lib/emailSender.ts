@@ -44,6 +44,15 @@ export async function sendEmail(
   html: string,
   from?: string
 ): Promise<SendEmailResult> {
+  // ─── ADD DEBUG LOGS ──────────────────────────────────────────────────────
+  console.log('[sendEmail] 🔍 DEBUG:')
+  console.log('[sendEmail] To:', to)
+  console.log('[sendEmail] Subject:', subject)
+  console.log('[sendEmail] HTML length:', html?.length || 0)
+  console.log('[sendEmail] HTML first 200 chars:', html?.substring(0, 200) || 'EMPTY')
+  console.log('[sendEmail] RESEND_API_KEY exists:', !!process.env.RESEND_API_KEY)
+  // ─────────────────────────────────────────────────────────────────────────
+
   // Validate email
   if (!to || !to.includes('@')) {
     console.error('Invalid email address:', to)
@@ -71,6 +80,7 @@ export async function sendEmail(
   }
   
   try {
+    console.log('[sendEmail] 📤 Attempting to send via Resend...')
     const { data, error } = await resend.emails.send({
       from: fromAddress,  // ← ALWAYS hello@eventsdistrict.co.ke
       to: [to.trim()],
@@ -80,6 +90,7 @@ export async function sendEmail(
     
     if (error) {
       console.error('❌ Resend error:', error)
+      console.error('❌ Resend error details:', JSON.stringify(error, null, 2))
       return { 
         success: false, 
         error,
@@ -95,6 +106,7 @@ export async function sendEmail(
     }
   } catch (error) {
     console.error('❌ Email sending error:', error)
+    console.error('❌ Error details:', JSON.stringify(error, null, 2))
     return { 
       success: false, 
       error,
