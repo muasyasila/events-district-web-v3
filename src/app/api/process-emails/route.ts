@@ -5,13 +5,14 @@ import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
 import {
   getQuoteReadyEmail,
-  getDiscountOfferEmail,
-  getInspirationEmail,
-  getExpirationWarningEmail,
+  getCheckInEmail,
+  getHalfwayReminderEmail,
+  getNudgeEmail,
+  getReminderEmail,
   getFinalWarningEmail,
   getExpiredEmail
 } from '@/lib/emailTemplates'
-import { wrapInEmailTemplate, brand, formatCurrency, formatDate } from '@/lib/emailStyles'
+import { formatCurrency, formatDate } from '@/lib/emailStyles'
 
 // ─── Helper: Replace ALL placeholders ─────────────────────────────────────
 function replaceAllPlaceholders(html: string, data: any): string {
@@ -72,13 +73,6 @@ export async function GET() {
     // ─── 2. Process each email ────────────────────────────────────────────────
     for (const email of pendingEmails) {
       console.log(`[ProcessEmails] 📧 Processing: ${email.email_type} to ${email.customer_email}`)
-      console.log(`[ProcessEmails] 📧 Email data:`, { 
-        id: email.id, 
-        type: email.email_type, 
-        has_subject: !!email.subject,
-        has_html: !!email.html_content,
-        scheduled_for: email.scheduled_for
-      })
       
       try {
         let quote = null
@@ -115,14 +109,17 @@ export async function GET() {
           case 'quote_ready':
             emailContent = getQuoteReadyEmail(templateData)
             break
-          case 'discount_offer':
-            emailContent = getDiscountOfferEmail(templateData)
+          case 'check_in':
+            emailContent = getCheckInEmail(templateData)
             break
-          case 'inspiration':
-            emailContent = getInspirationEmail(templateData)
+          case 'halfway_reminder':
+            emailContent = getHalfwayReminderEmail(templateData)
             break
-          case 'expiration_warning':
-            emailContent = getExpirationWarningEmail(templateData)
+          case 'nudge':
+            emailContent = getNudgeEmail(templateData)
+            break
+          case 'reminder':
+            emailContent = getReminderEmail(templateData)
             break
           case 'final_warning':
             emailContent = getFinalWarningEmail(templateData)
@@ -132,7 +129,6 @@ export async function GET() {
             break
           case 'direct':
           case 'newsletter':
-            // ─── For direct/scheduled specific emails ──────────────────────
             emailContent = {
               subject: email.subject || 'Scheduled Email',
               html: email.html_content || email.content || '<h1>Scheduled Email</h1><p>This is a scheduled email.</p>'
