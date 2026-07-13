@@ -3,7 +3,7 @@
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
-import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
+import { wrapInEmailTemplate } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 
 // ─── Helper: Replace all placeholders ─────────────────────────────────────
@@ -41,14 +41,10 @@ export async function POST(request: Request) {
     }
 
     // ─── Validate email ──────────────────────────────────────────────────────────
-    if (!to) {
-      return NextResponse.json({ error: 'Email is required' }, { status: 400 })
-    }
-
     const emailValidation = validateAndFormatEmail(to)
-    if (!emailValidation.valid) {
+    if (!emailValidation.valid || !emailValidation.formattedEmail) {
       return NextResponse.json({ 
-        error: emailValidation.error,
+        error: emailValidation.error || 'Invalid email address',
         field: 'email'
       }, { status: 400 })
     }
