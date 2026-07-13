@@ -13,11 +13,22 @@ interface EmailTemplateProps {
   privateLink: string
   quoteToken: string
   expiresAt: string
+  customerEmail?: string
 }
 
 interface NewsletterTemplateProps {
   customerName: string
   content: string
+}
+
+// ─── Helper: Create progress bar ──────────────────────────────────────────────
+function getProgressBar(daysRemaining: number, totalDays: number = 15): string {
+  const filled = Math.max(0, Math.min(totalDays, daysRemaining))
+  const total = totalDays
+  const barLength = 10
+  const filledBars = Math.round((filled / total) * barLength)
+  const emptyBars = barLength - filledBars
+  return `[${'▓'.repeat(filledBars)}${'░'.repeat(emptyBars)}]`
 }
 
 // ─── 1. Day 0: Quote Ready ──────────────────────────────────────────────────
@@ -29,11 +40,10 @@ export function getQuoteReadyEmail({
   expiresAt
 }: EmailTemplateProps): { subject: string; html: string } {
   const content = `
-    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'}! 👋</h2>
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      <strong>We've calculated the numbers!</strong> Your custom quote for <strong>Events District</strong> is waiting for you. 
-      Let's make this event happen.
+      We've calculated the numbers. Your custom quote for Events District is ready for review.
     </p>
 
     <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid ${brand.gold}; text-align: center;">
@@ -52,27 +62,26 @@ export function getQuoteReadyEmail({
   `
 
   return {
-    subject: `Your event quote is ready, ${customerName || 'there'}!`,
+    subject: `Your event quote is ready, ${customerName || 'there'}`,
     html: wrapInEmailTemplate(content, 'Your Event Quote is Ready')
   }
 }
 
 // ─── 2. Day 3: The Midpoint Check-In ──────────────────────────────────────
 export function getCheckInEmail({
-  customerName,
-  privateLink
+  customerName
 }: Partial<EmailTemplateProps>): { subject: string; html: string } {
   const content = `
-    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'}! 👋</h2>
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      <strong>Just checking in!</strong> Do you have any questions about the quote or our services? 
+      Just checking in. Do you have any questions about the quote or our services? 
       We are here to help, so reply directly to this email and let us know.
     </p>
 
     <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid ${brand.gold};">
       <p style="margin: 0; font-size: 14px; color: #555;">
-        💬 <strong>We're here for you:</strong>
+        We are here for you:
       </p>
       <p style="margin: 8px 0 0 0; font-size: 14px; color: #555;">
         • Got questions about pricing?<br>
@@ -86,7 +95,7 @@ export function getCheckInEmail({
     </div>
 
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
-      No pressure - just checking in! We're here when you're ready.
+      No pressure. We are here when you are ready.
     </p>
   `
 
@@ -102,19 +111,23 @@ export function getHalfwayReminderEmail({
   privateLink,
   expiresAt
 }: Partial<EmailTemplateProps>): { subject: string; html: string } {
+  const daysRemaining = expiresAt ? Math.ceil((new Date(expiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 7
+  const progressBar = getProgressBar(daysRemaining)
+
   const content = `
-    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'}! ⏰</h2>
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      <strong>Time flies!</strong> Your Events District quote is officially halfway through its validity period. 
+      Time flies. Your Events District quote is officially halfway through its validity period. 
       Secure your date before someone else takes it.
     </p>
 
-    <div style="background: #fff8e1; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid ${brand.gold};">
-      <p style="margin: 0; font-size: 14px; color: #555;">
-        <strong>⚠️ Your quote is 50% expired</strong>
-      </p>
+    <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 25px 0; text-align: center; border-left: 4px solid ${brand.gold};">
+      <p style="margin: 0; font-size: 13px; color: #888; font-family: monospace; letter-spacing: 2px;">${progressBar}</p>
       <p style="margin: 8px 0 0 0; font-size: 14px; color: #555;">
+        <strong>Your quote is half expired</strong>
+      </p>
+      <p style="margin: 8px 0 0 0; font-size: 13px; color: #888;">
         Expires: ${expiresAt ? formatDate(expiresAt) : 'soon'}
       </p>
     </div>
@@ -124,12 +137,12 @@ export function getHalfwayReminderEmail({
     </div>
 
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
-      Don't wait too long! Your date is still available.
+      Your date is still available.
     </p>
   `
 
   return {
-    subject: `⚠️ Your quote is halfway to expiring, ${customerName || 'there'}`,
+    subject: `Your quote is halfway to expiring, ${customerName || 'there'}`,
     html: wrapInEmailTemplate(content, 'Quote Halfway Expired')
   }
 }
@@ -140,16 +153,16 @@ export function getNudgeEmail({
   privateLink
 }: Partial<EmailTemplateProps>): { subject: string; html: string } {
   const content = `
-    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'}! 🤔</h2>
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      <strong>Still thinking about your event?</strong> We know planning takes time, 
-      but your spot isn't locked in yet. Don't let your ideal date slip away while you wait.
+      Still thinking about your event? We know planning takes time, 
+      but your spot is not locked in yet. Do not let your ideal date slip away.
     </p>
 
     <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid ${brand.gold};">
       <p style="margin: 0; font-size: 14px; color: #555;">
-        ✨ <strong>What's included in your quote:</strong>
+        What's included in your quote:
       </p>
       <ul style="color: #555; padding-left: 20px; margin: 8px 0 0 0;">
         <li>Personalised pricing</li>
@@ -163,7 +176,7 @@ export function getNudgeEmail({
     </div>
 
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
-      Take a moment to review - your perfect event is waiting!
+      Take a moment to review. Your event is waiting.
     </p>
   `
 
@@ -180,21 +193,19 @@ export function getReminderEmail({
   expiresAt
 }: Partial<EmailTemplateProps>): { subject: string; html: string } {
   const content = `
-    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'}! ⏳</h2>
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      <strong>Good news:</strong> Your date is still open!
-      <br>
-      <strong>Bad news:</strong> Your personalized quote expires in just <strong>2 days</strong>.
+      Your date is still open. But your personalized quote expires in just 2 days.
     </p>
 
     <p style="font-size: 16px; color: #555; line-height: 1.8; margin-top: 10px;">
-      Secure your spot before it's gone.
+      Secure your spot before it is gone.
     </p>
 
     <div style="background: #fff3e0; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid #ff9800;">
       <p style="margin: 0; font-size: 14px; color: #555;">
-        <strong>⏰ 2 days left</strong>
+        <strong>2 days left</strong>
       </p>
       <p style="margin: 8px 0 0 0; font-size: 14px; color: #555;">
         Expires: ${expiresAt ? formatDate(expiresAt) : 'soon'}
@@ -206,12 +217,12 @@ export function getReminderEmail({
     </div>
 
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
-      Don't let it expire - your dream event is just a click away!
+      Do not let it expire. Your dream event is just a click away.
     </p>
   `
 
   return {
-    subject: `Don't let your quote expire, ${customerName || 'there'}!`,
+    subject: `Don't let your quote expire, ${customerName || 'there'}`,
     html: wrapInEmailTemplate(content, 'Quote Expiring Soon')
   }
 }
@@ -223,19 +234,19 @@ export function getFinalWarningEmail({
   expiresAt
 }: Partial<EmailTemplateProps>): { subject: string; html: string } {
   const content = `
-    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'}! ⏰</h2>
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      <strong>Tick tock!</strong> Your quote expires <strong>TOMORROW</strong>.
+      Your quote expires tomorrow.
     </p>
 
     <p style="font-size: 16px; color: #555; line-height: 1.8; margin-top: 10px;">
-      Don't lose your preferred date and pricing. Confirm today and let's start planning.
+      Do not lose your preferred date and pricing. Confirm today.
     </p>
 
     <div style="background: #ffebee; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid #f44336;">
       <p style="margin: 0; font-size: 14px; color: #c62828;">
-        <strong>🚨 FINAL CALL</strong>
+        <strong>Final Call</strong>
       </p>
       <p style="margin: 8px 0 0 0; font-size: 14px; color: #555;">
         Your quote expires tomorrow
@@ -247,51 +258,70 @@ export function getFinalWarningEmail({
     </div>
 
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
-      This is it - the last chance to lock in your date!
+      This is the last chance to lock in your date.
     </p>
   `
 
   return {
-    subject: `⚠️ Your quote expires TOMORROW, ${customerName || 'there'}!`,
+    subject: `Your quote expires tomorrow, ${customerName || 'there'}`,
     html: wrapInEmailTemplate(content, 'Final Call')
   }
 }
 
 // ─── 7. Day 15: Expired ────────────────────────────────────────────────────
 export function getExpiredEmail({
-  customerName
+  customerName,
+  customerEmail,
+  quoteToken,
+  quoteTotal,
+  expiresAt
 }: Partial<EmailTemplateProps>): { subject: string; html: string } {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
+  const tokenDisplay = quoteToken ? quoteToken.slice(-8) : 'N/A'
+
+  const whatsappMessage = `Hi Events District Team,
+
+I would like to reactivate my expired quote.
+
+Quote Token: ${quoteToken || 'N/A'}
+Customer Name: ${customerName || 'there'}
+Customer Email: ${customerEmail || ''}
+Original Total: KES ${(quoteTotal || 0).toLocaleString()}
+Expired On: ${expiresAt ? formatDate(expiresAt) : 'N/A'}
+
+Thank you!`
 
   const content = `
-    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'}! 💫</h2>
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      <strong>Don't worry, all hope isn't lost!</strong> Your quote has expired, 
-      but if you're still looking to host your event, let's talk.
+      Your quote has expired, but if you are still looking to host your event, let's talk.
     </p>
 
     <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid ${brand.gold};">
       <p style="margin: 0; font-size: 14px; color: #555;">
-        💡 <strong>We can still help:</strong>
+        <strong>Quote Details:</strong>
       </p>
       <ul style="color: #555; padding-left: 20px; margin: 8px 0 0 0;">
-        <li>Get updated pricing</li>
-        <li>Create a new custom quote</li>
-        <li>Chat with us about your vision</li>
+        <li><strong>Quote Token:</strong> ${tokenDisplay}</li>
+        <li><strong>Customer:</strong> ${customerName || 'there'}</li>
+        <li><strong>Total:</strong> KES ${(quoteTotal || 0).toLocaleString()}</li>
+        <li><strong>Expired:</strong> ${expiresAt ? formatDate(expiresAt) : 'N/A'}</li>
       </ul>
     </div>
 
     <div style="text-align: center; margin: 30px 0;">
-      <a href="https://wa.me/254768842000?text=Hi%2C%20I%20had%20an%20expired%20quote%20and%20would%20like%20to%20chat" class="button">Request to Reactivate Your Quote</a>
+      <a href="https://wa.me/254768842000?text=${encodeURIComponent(whatsappMessage)}" class="button">
+        Request to Reactivate
+      </a>
     </div>
 
     <p style="text-align: center; margin-top: 20px;">
-      <a href="${baseUrl}/quote/wedding" style="color: ${brand.gold}; text-decoration: none;">Or start a new quote →</a>
+      <a href="${baseUrl}/quote/wedding" style="color: ${brand.gold}; text-decoration: none;">Start a new quote →</a>
     </p>
 
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
-      We'd still love to work with you! 💛
+      We would still love to work with you.
     </p>
   `
 
@@ -312,7 +342,7 @@ export function getNewsletterEmail({
   })
 
   const emailContent = `
-    <h2 style="font-size: 22px; font-weight: 300;">Hi ${customerName || 'there'}! 👋</h2>
+    <h2 style="font-size: 22px; font-weight: 300;">Hi ${customerName || 'there'},</h2>
     ${content}
     <div style="text-align: center; margin: 30px 0;">
       <a href="https://eventsdistrict.co.ke" class="button">Explore Events District</a>

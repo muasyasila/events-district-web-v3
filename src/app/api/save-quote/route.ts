@@ -24,27 +24,27 @@ export async function POST(request: Request) {
       expires_at
     } = body
     
-    // Validate required fields
+    // ─── Validate required fields ──────────────────────────────────────────
     if (!token || !customer_email || !guest_count || !items_snapshot || !total_price) {
       return NextResponse.json({ 
         error: 'Missing required fields' 
       }, { status: 400 })
     }
     
-    // ─── Validate email ──────────────────────────────────────────────────────────
+    // ─── Validate email ──────────────────────────────────────────────────────
     if (!customer_email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 })
     }
 
     const emailValidation = validateAndFormatEmail(customer_email)
-    if (!emailValidation.valid) {
+    if (!emailValidation.valid || !emailValidation.formattedEmail) {
       return NextResponse.json({ 
-        error: emailValidation.error,
+        error: emailValidation.error || 'Invalid email address',
         field: 'email'
       }, { status: 400 })
     }
 
-    // Use the formatted email
+    // Use the formatted email - now guaranteed to be defined
     const formattedEmail = emailValidation.formattedEmail
     
     // ─── 1. Insert quote into database ──────────────────────────────────────
@@ -108,7 +108,6 @@ export async function POST(request: Request) {
       }
 
       // ─── 3. Schedule the remaining emails (Day 3, 7, 9, 12, 14, 15) ──────
-      // This function schedules the future emails (not quote_ready)
       await scheduleFutureQuoteEmails(
         data.token,
         data.customer_email,
@@ -142,71 +141,27 @@ async function scheduleFutureQuoteEmails(
       return
     }
 
-    // ─── Day 3: Midpoint Check-In ──────────────────────────────────────────
-    const checkInDate = new Date(now)
-    checkInDate.setDate(checkInDate.getDate() + 3)
-    await queueEmail({
-      quote_token: quoteToken,
-      customer_email: customerEmail,
-      customer_name: customerName || 'there',
-      email_type: 'check_in',
-      scheduled_for: checkInDate.toISOString()
-    })
+    const emailTypes = [
+      { type: 'check_in', days: 3 },
+      { type: 'halfway_reminder', days: 7 },
+      { type: 'nudge', days: 9 },
+      { type: 'reminder', days: 12 },
+      { type: 'final_warning', days: 14 },
+      { type: 'expired', days: 15 }
+    ]
 
-    // ─── Day 7: Halfway Mark ──────────────────────────────────────────────
-    const halfwayDate = new Date(now)
-    halfwayDate.setDate(halfwayDate.getDate() + 7)
-    await queueEmail({
-      quote_token: quoteToken,
-      customer_email: customerEmail,
-      customer_name: customerName || 'there',
-      email_type: 'halfway_reminder',
-      scheduled_for: halfwayDate.toISOString()
-    })
-
-    // ─── Day 9: Quick Nudge ───────────────────────────────────────────────
-    const nudgeDate = new Date(now)
-    nudgeDate.setDate(nudgeDate.getDate() + 9)
-    await queueEmail({
-      quote_token: quoteToken,
-      customer_email: customerEmail,
-      customer_name: customerName || 'there',
-      email_type: 'nudge',
-      scheduled_for: nudgeDate.toISOString()
-    })
-
-    // ─── Day 12: Reminder ──────────────────────────────────────────────────
-    const reminderDate = new Date(now)
-    reminderDate.setDate(reminderDate.getDate() + 12)
-    await queueEmail({
-      quote_token: quoteToken,
-      customer_email: customerEmail,
-      customer_name: customerName || 'there',
-      email_type: 'reminder',
-      scheduled_for: reminderDate.toISOString()
-    })
-
-    // ─── Day 14: Final Call ───────────────────────────────────────────────
-    const finalDate = new Date(now)
-    finalDate.setDate(finalDate.getDate() + 14)
-    await queueEmail({
-      quote_token: quoteToken,
-      customer_email: customerEmail,
-      customer_name: customerName || 'there',
-      email_type: 'final_warning',
-      scheduled_for: finalDate.toISOString()
-    })
-
-    // ─── Day 15: Expired ──────────────────────────────────────────────────
-    const expiredDate = new Date(now)
-    expiredDate.setDate(expiredDate.getDate() + 15)
-    await queueEmail({
-      quote_token: quoteToken,
-      customer_email: customerEmail,
-      customer_name: customerName || 'there',
-      email_type: 'expired',
-      scheduled_for: expiredDate.toISOString()
-    })
+    for (const { type, days } of emailTypes) {
+      const date = new Date(now)
+      date.setDate(date.getDate() + days)
+      
+      await queueEmail({
+        quote_token: quoteToken,
+        customer_email: customerEmail,
+        customer_name: customerName || 'there',
+        email_type: type,
+        scheduled_for: date.toISOString()
+      })
+    }
 
     console.log(`[SaveQuote] ✅ Scheduled 6 future emails for ${customerEmail}`)
   } catch (error) {
@@ -215,7 +170,13 @@ async function scheduleFutureQuoteEmails(
 }
 
 // ─── Helper: Queue email (for future emails) ────────────────────────────────
-async function queueEmail(emailData: any) {
+async function queueEmail(emailData: {
+  quote_token: string
+  customer_email: string
+  customer_name: string
+  email_type: string
+  scheduled_for: string
+}) {
   try {
     const { data, error } = await supabase
       .from('email_queue')
@@ -235,6 +196,7 @@ async function queueEmail(emailData: any) {
       return null
     }
     
+    console.log(`[SaveQuote] ✅ Queued ${emailData.email_type} for ${emailData.customer_email}`)
     return data
   } catch (error) {
     console.error('[SaveQuote] Error:', error)

@@ -101,7 +101,8 @@ export async function GET() {
           quoteTotal: quote?.total_price || 0,
           privateLink: privateLink,
           quoteToken: quote?.token || '',
-          expiresAt: quote?.expires_at || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+          expiresAt: quote?.expires_at || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+          customerNameForExpired: email.customer_name || 'there'
         }
         
         // ─── Generate email content based on type ──────────────────────────
@@ -125,7 +126,14 @@ export async function GET() {
             emailContent = getFinalWarningEmail(templateData)
             break
           case 'expired':
-            emailContent = getExpiredEmail(templateData)
+            // Pass additional data for expired email
+            const expiredData = {
+              ...templateData,
+              customerEmail: email.customer_email,
+              quoteTotal: quote?.total_price || 0,
+              expiresAt: quote?.expires_at || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+            }
+            emailContent = getExpiredEmail(expiredData)
             break
           case 'direct':
           case 'newsletter':
