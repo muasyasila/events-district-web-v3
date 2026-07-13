@@ -16,20 +16,15 @@ export async function POST(request: Request) {
     }
 
     // ─── Validate email ──────────────────────────────────────────────────────────
-    if (!to) {
-      return NextResponse.json({ error: 'Email is required' }, { status: 400 })
-    }
-
     const emailValidation = validateAndFormatEmail(to)
-    if (!emailValidation.valid) {
+    if (!emailValidation.valid || !emailValidation.formattedEmail) {
       return NextResponse.json({ 
-        error: emailValidation.error,
+        error: emailValidation.error || 'Invalid email address',
         field: 'email'
       }, { status: 400 })
     }
 
     const formattedEmail = emailValidation.formattedEmail
-
     const displayName = name || 'there'
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
 
