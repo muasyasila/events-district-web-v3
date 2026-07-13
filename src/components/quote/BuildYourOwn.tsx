@@ -455,12 +455,12 @@ export function BuildYourOwn({
     
     // ─── Validate email before submitting ──────────────────────────────────────
     const emailValidation = validateAndFormatEmail(email)
-    if (!emailValidation.valid) {
+    if (!emailValidation.valid || !emailValidation.formattedEmail) {
       toast.error(emailValidation.error || 'Please enter a valid email address')
       return
     }
     
-    // Use the formatted email
+    // Use the formatted email - now guaranteed to be defined
     const formattedEmail = emailValidation.formattedEmail
     
     setSending(true)
@@ -505,7 +505,7 @@ export function BuildYourOwn({
         guestCount: guestCount,
         total: cartTotal,
         viewedCount: 0,
-        pdfDownloaded: false
+        pdfDownloaded: 0
       }
       
       const savedQuotes = JSON.parse(localStorage.getItem('savedBuildQuotes') || '[]')

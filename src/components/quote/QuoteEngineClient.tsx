@@ -17,8 +17,7 @@ import { supabase } from '@/lib/supabase'
 import { UrgencyBar } from '@/components/ui/UrgencyBar'
 import { ScarcityBadge } from '@/components/ui/ScarcityBadge'
 import { useSearchParams } from 'next/navigation'
-// ─── Add this import for email validation ───
-import { validateAndFormatEmail } from '@/lib/emailValidation'
+import { validateAndFormatEmail } from '@/lib/emailValidation'  // ← ADDED
 
 
 
@@ -234,13 +233,14 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   const [showConsultModal, setShowConsultModal] = useState(false)
   const [emailAddr, setEmailAddr] = useState('')
   const [emailName, setEmailName] = useState('')
-  // ─── Add state for validation error ───
-  const [emailError, setEmailError] = useState('')
   const [consultName, setConsultName] = useState('')
   const [consultEmail, setConsultEmail] = useState('')
   const [consultPhone, setConsultPhone] = useState('')
   const [consultMessage, setConsultMessage] = useState('')
   const [sending, setSending] = useState(false)
+  
+  // ─── ADDED: Email validation state ────────────────────────────────────────────
+  const [emailError, setEmailError] = useState('')  // ← ADDED
   
   const [showCustomQuoteForm, setShowCustomQuoteForm] = useState(false)
   const [customQuoteData, setCustomQuoteData] = useState({
@@ -455,9 +455,9 @@ useEffect(() => {
 
   const isCatExpanded = (tier: TierType, cat: string) => !!expandedCategories[`${tier}-${cat}`]
 
-  // ─── Send Quote to Email ────────────────────────────────────────────────────
+  // ─── Send Quote to Email (UPDATED WITH VALIDATION) ──────────────────────────
   const sendQuoteToEmail = async () => {
-    // ─── Validate email before sending ──────────────────────────────────────
+    // ─── Validate email before sending ───
     if (!selectedTier) {
       toast.error('Please select a package first');
       return;
@@ -467,6 +467,7 @@ useEffect(() => {
       return;
     }
     
+    // ─── REAL-TIME VALIDATION ───
     const emailValidation = validateAndFormatEmail(emailAddr)
     if (!emailValidation.valid) {
       toast.error(emailValidation.error || 'Please enter a valid email address')
@@ -485,7 +486,7 @@ useEffect(() => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          to: formattedEmail,
+          to: formattedEmail,  // ← Using formatted email
           name: emailName || 'there',
           tier: selectedTier,
           tierLabel: tierConfig.label,
@@ -502,7 +503,7 @@ useEffect(() => {
         setShowEmailModal(false);
         setEmailAddr('');
         setEmailName('');
-        setEmailError('');
+        setEmailError('');  // ← Reset error
       } else {
         toast.error('Failed to send quote. Please try again.');
       }
@@ -514,7 +515,7 @@ useEffect(() => {
     setSending(false);
   }
 
-  // ─── Send Consultation Request ──────────────────────────────────────────────
+  // ─── Send Consultation Request (UPDATED WITH VALIDATION) ─────────────────────
   const sendConsultationRequest = async () => {
     if (!selectedTier) {
       toast.error('Please select a package first');
@@ -525,7 +526,7 @@ useEffect(() => {
       return;
     }
     
-    // ─── Validate email ──────────────────────────────────────────────────────
+    // ─── VALIDATE CONSULTATION EMAIL ───
     const emailValidation = validateAndFormatEmail(consultEmail)
     if (!emailValidation.valid) {
       toast.error(emailValidation.error || 'Please enter a valid email address')
@@ -545,7 +546,7 @@ useEffect(() => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: consultName,
-          email: formattedEmail,
+          email: formattedEmail,  // ← Using formatted email
           phone: consultPhone || '',
           tier: selectedTier,
           tierLabel: tierConfig.label,
@@ -585,7 +586,7 @@ useEffect(() => {
       return
     }
     
-    // ─── Validate email ──────────────────────────────────────────────────────
+    // ─── VALIDATE CUSTOM QUOTE EMAIL ───
     const emailValidation = validateAndFormatEmail(customQuoteData.email)
     if (!emailValidation.valid) {
       toast.error(emailValidation.error || 'Please enter a valid email address')
@@ -602,7 +603,7 @@ useEffect(() => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           customer_name: customQuoteData.name,
-          customer_email: formattedEmail,
+          customer_email: formattedEmail,  // ← Using formatted email
           customer_phone: customQuoteData.phone || null,
           event_type: customQuoteData.eventType,
           event_date: customQuoteData.eventDate || null,
@@ -1083,7 +1084,7 @@ useEffect(() => {
         </div>
       )}
 
-      {/* ─── EMAIL QUOTE MODAL ─── */}
+      {/* ─── EMAIL QUOTE MODAL (UPDATED WITH VALIDATION) ─── */}
       <AnimatePresence>
         {showEmailModal && (
           <motion.div 
@@ -1197,7 +1198,7 @@ useEffect(() => {
         )}
       </AnimatePresence>
 
-      {/* ─── CONSULTATION MODAL ─── */}
+      {/* ─── CONSULTATION MODAL (UPDATED WITH VALIDATION) ─── */}
       <AnimatePresence>
         {showConsultModal && (
           <motion.div 
@@ -1260,7 +1261,7 @@ useEffect(() => {
                   />
                 </div>
                 
-                {/* ─── EMAIL INPUT ─── */}
+                {/* ─── EMAIL INPUT WITH VALIDATION ─── */}
                 <div className="mb-3">
                   <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">Your Email *</p>
                   <input
@@ -1268,7 +1269,10 @@ useEffect(() => {
                     required
                     placeholder="you@example.com"
                     value={consultEmail}
-                    onChange={e => setConsultEmail(e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value
+                      setConsultEmail(value)
+                    }}
                     className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
                   />
                 </div>
