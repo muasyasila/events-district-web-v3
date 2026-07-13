@@ -17,6 +17,8 @@ import { supabase } from '@/lib/supabase'
 import { UrgencyBar } from '@/components/ui/UrgencyBar'
 import { ScarcityBadge } from '@/components/ui/ScarcityBadge'
 import { useSearchParams } from 'next/navigation'
+// ─── Add this import for email validation ───
+import { validateAndFormatEmail } from '@/lib/emailValidation'
 
 
 
@@ -232,6 +234,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   const [showConsultModal, setShowConsultModal] = useState(false)
   const [emailAddr, setEmailAddr] = useState('')
   const [emailName, setEmailName] = useState('')
+  // ─── Add state for validation error ───
+  const [emailError, setEmailError] = useState('')
   const [consultName, setConsultName] = useState('')
   const [consultEmail, setConsultEmail] = useState('')
   const [consultPhone, setConsultPhone] = useState('')
@@ -453,6 +457,7 @@ useEffect(() => {
 
   // ─── Send Quote to Email ────────────────────────────────────────────────────
   const sendQuoteToEmail = async () => {
+    // ─── Validate email before sending ──────────────────────────────────────
     if (!selectedTier) {
       toast.error('Please select a package first');
       return;
@@ -461,6 +466,14 @@ useEffect(() => {
       toast.error('Please enter your email');
       return;
     }
+    
+    const emailValidation = validateAndFormatEmail(emailAddr)
+    if (!emailValidation.valid) {
+      toast.error(emailValidation.error || 'Please enter a valid email address')
+      return
+    }
+    
+    const formattedEmail = emailValidation.formattedEmail
     
     setSending(true);
     
@@ -472,7 +485,7 @@ useEffect(() => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          to: emailAddr,
+          to: formattedEmail,
           name: emailName || 'there',
           tier: selectedTier,
           tierLabel: tierConfig.label,
@@ -485,10 +498,11 @@ useEffect(() => {
       const result = await response.json();
       
       if (result.success) {
-        toast.success(`✅ Quote sent to ${emailAddr}!`);
+        toast.success(`✅ Quote sent to ${formattedEmail}!`);
         setShowEmailModal(false);
         setEmailAddr('');
         setEmailName('');
+        setEmailError('');
       } else {
         toast.error('Failed to send quote. Please try again.');
       }
@@ -511,6 +525,15 @@ useEffect(() => {
       return;
     }
     
+    // ─── Validate email ──────────────────────────────────────────────────────
+    const emailValidation = validateAndFormatEmail(consultEmail)
+    if (!emailValidation.valid) {
+      toast.error(emailValidation.error || 'Please enter a valid email address')
+      return
+    }
+    
+    const formattedEmail = emailValidation.formattedEmail
+    
     setSending(true);
     
     try {
@@ -522,7 +545,7 @@ useEffect(() => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: consultName,
-          email: consultEmail,
+          email: formattedEmail,
           phone: consultPhone || '',
           tier: selectedTier,
           tierLabel: tierConfig.label,
@@ -561,6 +584,16 @@ useEffect(() => {
       toast.error('Please fill in your name and email')
       return
     }
+    
+    // ─── Validate email ──────────────────────────────────────────────────────
+    const emailValidation = validateAndFormatEmail(customQuoteData.email)
+    if (!emailValidation.valid) {
+      toast.error(emailValidation.error || 'Please enter a valid email address')
+      return
+    }
+    
+    const formattedEmail = emailValidation.formattedEmail
+    
     setCustomQuoteSending(true)
     
     try {
@@ -569,7 +602,7 @@ useEffect(() => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           customer_name: customQuoteData.name,
-          customer_email: customQuoteData.email,
+          customer_email: formattedEmail,
           customer_phone: customQuoteData.phone || null,
           event_type: customQuoteData.eventType,
           event_date: customQuoteData.eventDate || null,
@@ -1113,7 +1146,7 @@ useEffect(() => {
                   />
                 </div>
                 
-                {/* ─── EMAIL INPUT ─── */}
+                {/* ─── EMAIL INPUT WITH VALIDATION ─── */}
                 <div className="mb-5">
                   <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">Your Email *</p>
                   <input
@@ -1121,14 +1154,34 @@ useEffect(() => {
                     required
                     placeholder="you@example.com"
                     value={emailAddr}
-                    onChange={e => setEmailAddr(e.target.value)}
-                    className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                    onChange={(e) => {
+                      const value = e.target.value
+                      setEmailAddr(value)
+                      
+                      // ─── Real-time validation ───
+                      if (value.length > 0) {
+                        const validation = validateAndFormatEmail(value)
+                        if (!validation.valid) {
+                          setEmailError(validation.error || 'Invalid email')
+                        } else {
+                          setEmailError('')
+                        }
+                      } else {
+                        setEmailError('')
+                      }
+                    }}
+                    className={`w-full bg-transparent border-b py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none transition-colors ${
+                      emailError ? 'border-red-500 focus:border-red-500' : 'border-foreground/20 focus:border-foreground'
+                    }`}
                   />
+                  {emailError && (
+                    <p className="text-red-500 text-xs mt-1">{emailError}</p>
+                  )}
                 </div>
                 
                 <button
                   onClick={sendQuoteToEmail}
-                  disabled={!selectedTier || !emailAddr || sending}
+                  disabled={!selectedTier || !emailAddr || !!emailError || sending}
                   className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-40"
                   style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}
                 >

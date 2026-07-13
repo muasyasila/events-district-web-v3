@@ -11,6 +11,8 @@ import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
 // Add this import at the top
 import { getActiveQuoteBuilders } from '@/lib/urgency'
+// ─── Add this import for email validation ───
+import { validateAndFormatEmail } from '@/lib/emailValidation'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -450,10 +452,16 @@ export function BuildYourOwn({
   // Handle email send - Now saves to database with setup_type
   const handleSendQuote = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email) {
-      toast.error('Please enter your email')
+    
+    // ─── Validate email before submitting ──────────────────────────────────────
+    const emailValidation = validateAndFormatEmail(email)
+    if (!emailValidation.valid) {
+      toast.error(emailValidation.error || 'Please enter a valid email address')
       return
     }
+    
+    // Use the formatted email
+    const formattedEmail = emailValidation.formattedEmail
     
     setSending(true)
     try {
@@ -467,7 +475,7 @@ export function BuildYourOwn({
   body: JSON.stringify({
     token: token,
     customer_name: name,
-    customer_email: email,
+    customer_email: formattedEmail,
     customer_phone: null,
     service_id: serviceId,
     quote_type: 'build_your_own',
@@ -491,7 +499,7 @@ export function BuildYourOwn({
         token: token,
         createdAt: new Date().toISOString(),
         expiresAt: expiresAt,
-        customerEmail: email,
+        customerEmail: formattedEmail,
         customerName: name,
         items: cart,
         guestCount: guestCount,
