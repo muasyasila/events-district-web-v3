@@ -29,14 +29,10 @@ export async function POST(request: Request) {
     }
 
     // ─── Validate email ──────────────────────────────────────────────────────────
-    if (!email) {
-      return NextResponse.json({ error: 'Email is required' }, { status: 400 })
-    }
-
     const emailValidation = validateAndFormatEmail(email)
-    if (!emailValidation.valid) {
+    if (!emailValidation.valid || !emailValidation.formattedEmail) {
       return NextResponse.json({ 
-        error: emailValidation.error,
+        error: emailValidation.error || 'Invalid email address',
         field: 'email'
       }, { status: 400 })
     }
