@@ -175,11 +175,8 @@ export function wrapInEmailTemplate(
     <body>
       <div class="container">
         <div class="header">
-          <div class="logo">Events<span>District</span></div>
-          <p style="color: #888; font-size: 12px; margin-top: 6px; letter-spacing: 2px; text-transform: uppercase;">
-            Luxury Event Design
-          </p>
-        </div>
+  <div class="logo">Events<span>District</span></div>
+</div>
         <div class="content">
           ${content}
         </div>
