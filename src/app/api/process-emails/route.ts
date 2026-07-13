@@ -102,7 +102,9 @@ export async function GET() {
           privateLink: privateLink,
           quoteToken: quote?.token || '',
           expiresAt: quote?.expires_at || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-          customerNameForExpired: email.customer_name || 'there'
+          customerEmail: email.customer_email,
+          quoteTotal: quote?.total_price || 0,
+          expiresAt: quote?.expires_at || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
         }
         
         // ─── Generate email content based on type ──────────────────────────
@@ -126,11 +128,13 @@ export async function GET() {
             emailContent = getFinalWarningEmail(templateData)
             break
           case 'expired':
-            // Pass additional data for expired email
+            // ─── Pass ALL data for expired email ────────────────────────────
             const expiredData = {
-              ...templateData,
+              customerName: quote?.customer_name || email.customer_name || 'there',
               customerEmail: email.customer_email,
               quoteTotal: quote?.total_price || 0,
+              privateLink: privateLink,
+              quoteToken: quote?.token || email.quote_token || '',
               expiresAt: quote?.expires_at || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
             }
             emailContent = getExpiredEmail(expiredData)
@@ -141,7 +145,6 @@ export async function GET() {
               subject: email.subject || 'Scheduled Email',
               html: email.html_content || email.content || '<h1>Scheduled Email</h1><p>This is a scheduled email.</p>'
             }
-            console.log(`[ProcessEmails] 📧 Direct email - Subject: ${emailContent.subject.substring(0, 50)}...`)
             break
           default:
             console.log(`[ProcessEmails] ❌ Unknown email type: ${email.email_type}`)
@@ -153,11 +156,16 @@ export async function GET() {
             continue
         }
         
+        // ─── Check if content was generated ────────────────────────────────
         if (!emailContent || !emailContent.subject || !emailContent.html) {
           console.error(`[ProcessEmails] ❌ Invalid email content for ${email.email_type}`)
           await supabase
             .from('email_queue')
-            .update({ status: 'failed' })
+            .update({ 
+              status: 'failed',
+              subject: emailContent?.subject || null,
+              html_content: emailContent?.html || null
+            })
             .eq('id', email.id)
           failed++
           continue
@@ -169,6 +177,8 @@ export async function GET() {
         
         // ─── Send email ────────────────────────────────────────────────────────
         console.log(`[ProcessEmails] 📧 Sending to ${email.customer_email}...`)
+        console.log(`[ProcessEmails] 📧 Subject: ${finalSubject}`)
+        console.log(`[ProcessEmails] 📧 HTML length: ${finalHtml.length}`)
         
         const result = await sendEmail(
           email.customer_email,
@@ -181,7 +191,9 @@ export async function GET() {
             .from('email_queue')
             .update({ 
               status: 'sent', 
-              sent_at: new Date().toISOString() 
+              sent_at: new Date().toISOString(),
+              subject: finalSubject,
+              html_content: finalHtml
             })
             .eq('id', email.id)
           processed++
@@ -190,7 +202,11 @@ export async function GET() {
           console.error(`[ProcessEmails] ❌ Failed to send ${email.email_type} to ${email.customer_email}:`, result.error)
           await supabase
             .from('email_queue')
-            .update({ status: 'failed' })
+            .update({ 
+              status: 'failed',
+              subject: finalSubject,
+              html_content: finalHtml
+            })
             .eq('id', email.id)
           failed++
         }
