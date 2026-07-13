@@ -33,7 +33,7 @@ export function getQuoteReadyEmail({
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      We've calculated the numbers! Your custom quote for <strong>Events District</strong> is waiting for you. 
+      We've calculated the numbers! Your custom quote is waiting for you. 
       Let's make this event happen.
     </p>
 
@@ -292,11 +292,11 @@ export function getExpiredEmail({
 
 I would like to reactivate my expired quote.
 
-Quote Token: ${quoteToken || 'N/A'}
-Customer Name: ${customerName || 'there'}
-Customer Email: ${customerEmail || ''}
-Original Total: KES ${(quoteTotal || 0).toLocaleString()}
-Expired On: ${expiresAt ? formatDate(expiresAt) : 'N/A'}
+Quote Token: ${quoteToken || 'N/A'}.
+Customer Name: ${customerName || 'there'}.
+Customer Email: ${customerEmail || ''}.
+Original Total: KES ${(quoteTotal || 0).toLocaleString()}.
+Expired On: ${expiresAt ? formatDate(expiresAt) : 'N/A'}.
 
 Thank you!`
 
@@ -304,8 +304,8 @@ Thank you!`
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      <strong>Don't worry, all hope isn't lost!</strong> Your quote has expired, 
-      but if you're still looking to host your event, let's talk.
+      Your quote has expired<strong> But </strong>don't worry, all hope isn't lost! 
+      If you're still looking to host your event, let's talk.
     </p>
 
     <p style="font-size: 16px; color: #555; line-height: 1.8; margin-top: 10px;">

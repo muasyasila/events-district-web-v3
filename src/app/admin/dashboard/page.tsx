@@ -1340,8 +1340,22 @@ export default function AdminDashboard() {
                           >
                             <Mail size={14} className="text-foreground/40" />
                           </a>
-                          <a
-                            href={`https://wa.me/254768842000?text=Hi%2C%20I%20have%20an%20expired%20quote%20for%20${quote.customer_name || 'a customer'}`}
+                         <a
+  href={`https://wa.me/+254768842000?text=${encodeURIComponent(
+    `Hi Events District Team,
+
+I have an expired quote for a customer.
+
+Customer Name: ${quote.customer_name || 'N/A'}.
+Customer Email: ${quote.customer_email || 'N/A'}.
+Quote Token: ${quote.token || 'N/A'}.
+Total: KES ${quote.total_price?.toLocaleString() || '0'}
+Expired On: ${quote.expires_at ? new Date(quote.expires_at).toLocaleDateString() : 'N/A'}.
+
+Please help them reactivate their quote.
+
+Thank you!`
+  )}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1 rounded hover:bg-foreground/10 transition-colors"

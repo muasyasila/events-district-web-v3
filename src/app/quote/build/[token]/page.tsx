@@ -420,7 +420,20 @@ Quote Token: ${fullToken}`
             
             {/* WhatsApp Inquiry with full context */}
             <a
-              href={`https://wa.me/+254768842000?text=Hi%20Events%20District%20Team%2C%0A%0AI'm%20interested%20in%20my%20quote.%0A%0A📋%20Quote%20Token%3A%20${fullToken}%0A👤%20Name%3A%20${customerName || 'N/A'}%0A💰%20Total%3A%20KES%20${total?.toLocaleString()}%0A👥%20Guests%3A%20${guestCount || 'N/A'}%0A%0APlease%20get%20back%20to%20me.%0A%0AThank%20you!`}
+  href={`https://wa.me/+254768842000?text=${encodeURIComponent(
+    `Hi Events District Team,
+
+I'm interested in my quote.
+
+Quote Token: ${fullToken}.
+Name: ${customerName || 'N/A'}.
+Total: KES ${total?.toLocaleString() || '0'}.
+Guests: ${guestCount || 'N/A'}.
+
+Please get back to me.
+
+Thank you!`
+  )}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 py-3 text-center rounded-full text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-105"
