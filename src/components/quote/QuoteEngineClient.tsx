@@ -94,7 +94,7 @@ function getItemTotalCost(item: InventoryItem, pax: number): number {
       quantity = Math.ceil(pax)
       break
     case 'per_table':
-      quantity = Math.ceil(pax / 8)
+      quantity = Math.ceil(pax / 9)
       break
     case 'per_capacity':
       if (maxCapacity > 0) {
@@ -112,8 +112,8 @@ function getItemTotalCost(item: InventoryItem, pax: number): number {
 
 function getScaledQuantity(pax: number, itemName: string, item?: InventoryItem): number {
   if (itemName.includes('Chair')) return pax
-  if (itemName.includes('Table')) return Math.ceil(pax / 8)
-  if (itemName.includes('Centrepiece')) return Math.ceil(pax / 8)
+  if (itemName.includes('Table')) return Math.ceil(pax / 9)
+  if (itemName.includes('Centrepiece')) return Math.ceil(pax / 9)
   if (item?.quantityRule === 'per_capacity' && item.maxCapacity > 0) {
     return Math.ceil(pax / item.maxCapacity)
   }

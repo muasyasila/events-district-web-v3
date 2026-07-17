@@ -25,7 +25,7 @@ export function calculateQuantity(
       return Math.ceil(guestCount)
 
     case 'per_table':
-      const tables = tablesCount || Math.ceil(guestCount / 8)
+      const tables = tablesCount || Math.ceil(guestCount / 9)
       return tables
 
     case 'per_capacity':
@@ -54,7 +54,7 @@ export function calculateItemTotal(
  * Calculate number of tables needed
  */
 export function calculateTablesNeeded(guestCount: number): number {
-  return Math.ceil(guestCount / 8)
+  return Math.ceil(guestCount / 9)
 }
 
 /**

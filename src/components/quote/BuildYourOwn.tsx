@@ -69,7 +69,7 @@ function getItemQuantity(item: BuildableItem, guestCount: number): number {
     return guestCount
   }
   if (rule === 'per_table') {
-    return Math.ceil(guestCount / 8)
+    return Math.ceil(guestCount / 9)
   }
   if (rule === 'per_capacity' && maxCapacity > 0) {
     return Math.ceil(guestCount / maxCapacity)
@@ -80,10 +80,10 @@ function getItemQuantity(item: BuildableItem, guestCount: number): number {
     return guestCount
   }
   if (item.name.includes('Table')) {
-    return Math.ceil(guestCount / 8)
+    return Math.ceil(guestCount / 9)
   }
   if (item.name.includes('Centrepiece')) {
-    return Math.ceil(guestCount / 8)
+    return Math.ceil(guestCount / 9)
   }
   if (item.name.includes('Tent') || item.name.includes('Marquee') || item.name.includes('Canopy')) {
     const capacity = maxCapacity > 0 ? maxCapacity : 100
@@ -112,12 +112,12 @@ function getAutoCalculationExplanation(itemName: string, guestCount: number, qua
     return `For ${guestCount} guests, you need ${quantity} chairs (one per guest).`
   }
   if (itemName.includes('Table')) {
-    const tablesNeeded = Math.ceil(guestCount / 8)
+    const tablesNeeded = Math.ceil(guestCount / 9)
     return `Each table seats 8 guests. With ${guestCount} guests, you need ${tablesNeeded} tables.`
   }
   if (itemName.includes('Centrepiece')) {
-    const centrepiecesNeeded = Math.ceil(guestCount / 8)
-    return `Typically one centrepiece per table. With ${guestCount} guests (${Math.ceil(guestCount / 8)} tables), you need ${centrepiecesNeeded} centrepieces.`
+    const centrepiecesNeeded = Math.ceil(guestCount / 9)
+    return `Typically one centrepiece per table. With ${guestCount} guests (${Math.ceil(guestCount / 9)} tables), you need ${centrepiecesNeeded} centrepieces.`
   }
   if (itemName.includes('Tent') || itemName.includes('Marquee') || itemName.includes('Canopy')) {
     const maxCapacity = (originalItem as any)?.maxCapacity || 100
