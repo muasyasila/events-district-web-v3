@@ -19,7 +19,9 @@ export interface BuildableItem {
 export interface CartItem {
   itemId: number
   name: string
-  quantity: number
+  quantity: number  // ← Final calculated quantity
+  manualQuantity: number  // ← NEW: Admin-set quantity
+  isManual: boolean  // ← NEW: True if manually overridden
   unitPrice: number
   total: number
   sourceTier: string
@@ -62,4 +64,47 @@ export interface ServiceCategory {
   id: string
   name: string
   icon: React.ComponentType<{ size?: number }>
+}
+
+// ─── NEW: Package Item with manual override support ──────────────────────────
+export interface PackageItem {
+  id: number
+  package_id: number
+  item_id: number
+  quantity_included: number
+  setup_type: string
+  is_manual_override: boolean  // ← NEW: True if admin manually set quantity
+  manual_quantity: number      // ← NEW: Admin-set quantity when override is true
+  items: {
+    id: number
+    name: string
+    base_price: number
+    unit_type: string
+    quantity_rule: string
+    max_capacity: number
+    default_auto_calculate: boolean  // ← NEW: Default behavior for auto-calculation
+  }
+}
+
+// ─── NEW: Quote calculation result with override info ────────────────────────
+export interface QuoteCalculationResult {
+  itemId: number
+  itemName: string
+  quantity: number  // Final calculated quantity
+  isManualOverride: boolean  // Whether admin manually set this
+  manualQuantity: number  // Admin-set quantity if overridden
+  autoCalculatedQuantity: number  // What the system would calculate
+  unitPrice: number
+  total: number
+}
+
+// ─── NEW: Package with items for display ──────────────────────────────────────
+export interface PackageWithItems {
+  id: number
+  name: string
+  description: string
+  base_price: number
+  display_order: number
+  is_active: boolean
+  package_items: PackageItem[]
 }

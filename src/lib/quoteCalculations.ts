@@ -1,5 +1,7 @@
 // src/lib/quoteCalculations.ts
 
+import { getTableSize } from './settings'
+
 export interface QuoteItem {
   id: number
   name: string
@@ -9,6 +11,132 @@ export interface QuoteItem {
   maxCapacity: number
 }
 
+// ─── NEW: Calculation Context Interface ──────────────────────────────────────
+export interface CalculationContext {
+  guestCount: number
+  tableCount: number
+  item: {
+    id: number
+    name: string
+    quantity_rule: string
+    max_capacity: number
+    default_auto_calculate: boolean
+  }
+  manualQuantity?: number
+  isManualOverride?: boolean
+}
+
+// ─── NEW: Calculate quantity with manual override support ────────────────────
+/**
+ * Calculate the final quantity for an item
+ * Priority: Manual Override > Auto-Calculate > Default
+ */
+export async function calculateItemQuantity(context: CalculationContext): Promise<number> {
+  const { 
+    guestCount, 
+    tableCount, 
+    item, 
+    manualQuantity, 
+    isManualOverride 
+  } = context
+
+  // ─── 1. MANUAL OVERRIDE (Highest Priority) ──────────────────────────────
+  if (isManualOverride && manualQuantity !== undefined && manualQuantity > 0) {
+    return manualQuantity
+  }
+
+  // ─── 2. AUTO-CALCULATE ──────────────────────────────────────────────────
+  // Check if the item has a quantity rule or default_auto_calculate flag
+  const shouldAutoCalculate = item.default_auto_calculate !== false
+  
+  if (shouldAutoCalculate) {
+    const rule = item.quantity_rule || 'fixed'
+    const maxCapacity = item.max_capacity || 0
+
+    switch (rule) {
+      case 'per_guest':
+        return guestCount
+      case 'per_table':
+        const tableSize = await getTableSize()
+        return Math.ceil(guestCount / tableSize)
+      case 'per_capacity':
+        if (maxCapacity > 0) {
+          return Math.ceil(guestCount / maxCapacity)
+        }
+        return 1
+      case 'fixed':
+      default:
+        return 1
+    }
+  }
+
+  // ─── 3. FALLBACK ────────────────────────────────────────────────────────
+  return 1
+}
+
+// ─── NEW: Get display quantity ──────────────────────────────────────────────
+/**
+ * Get the display quantity for an item
+ */
+export function getDisplayQuantity(
+  calculatedQuantity: number,
+  isManualOverride: boolean,
+  manualQuantity?: number
+): number {
+  if (isManualOverride && manualQuantity !== undefined) {
+    return manualQuantity
+  }
+  return calculatedQuantity
+}
+
+// ─── NEW: Check if item is auto-calculated ──────────────────────────────────
+/**
+ * Check if an item is auto-calculated
+ */
+export function isAutoCalculated(item: { 
+  quantity_rule: string
+  default_auto_calculate?: boolean 
+}): boolean {
+  if (item.default_auto_calculate === false) {
+    return false
+  }
+  return ['per_guest', 'per_table', 'per_capacity'].includes(item.quantity_rule)
+}
+
+// ─── NEW: Get the explanation for how quantity was calculated ──────────────
+/**
+ * Get the explanation for how quantity was calculated
+ */
+export function getQuantityExplanation(
+  quantity: number,
+  isManualOverride: boolean,
+  manualQuantity: number | undefined,
+  item: {
+    name: string
+    quantity_rule: string
+    max_capacity: number
+  }
+): string {
+  if (isManualOverride && manualQuantity !== undefined) {
+    return `Quantity manually set to ${manualQuantity}`
+  }
+
+  const rule = item.quantity_rule || 'fixed'
+  
+  switch (rule) {
+    case 'per_guest':
+      return `1 per guest (${quantity} guests)`
+    case 'per_table':
+      return `1 per table (${quantity} tables)`
+    case 'per_capacity':
+      return `1 per ${item.max_capacity} guests (${quantity} items)`
+    case 'fixed':
+    default:
+      return `Fixed quantity (${quantity})`
+  }
+}
+
+// ─── EXISTING: Calculate quantity needed for an item ────────────────────────
 /**
  * Calculate quantity needed for an item based on guest count and item properties
  */
@@ -38,6 +166,7 @@ export function calculateQuantity(
   }
 }
 
+// ─── EXISTING: Calculate total cost for an item ─────────────────────────────
 /**
  * Calculate total cost for an item
  */
@@ -50,6 +179,7 @@ export function calculateItemTotal(
   return item.basePrice * quantity
 }
 
+// ─── EXISTING: Calculate number of tables needed ────────────────────────────
 /**
  * Calculate number of tables needed
  */
@@ -57,6 +187,7 @@ export function calculateTablesNeeded(guestCount: number): number {
   return Math.ceil(guestCount / 9)
 }
 
+// ─── EXISTING: Format price for display ──────────────────────────────────────
 /**
  * Format price for display
  */

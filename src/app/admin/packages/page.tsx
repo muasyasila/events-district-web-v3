@@ -30,6 +30,8 @@ type Item = {
   category?: string
   category_id?: number
   source_tier?: string
+  quantity_rule?: string
+  default_auto_calculate?: boolean
 }
 
 type Category = {
@@ -43,6 +45,8 @@ type PackageItem = {
   item_id: number
   quantity_included: number
   setup_type: string
+  is_manual_override?: boolean
+  manual_quantity?: number
 }
 
 // Default images by category for fallback
@@ -108,6 +112,8 @@ export default function AdminPackagesPage() {
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(null)
   const [selectedSetupType, setSelectedSetupType] = useState<'theater' | 'restaurant'>('theater')
   const [editQuantity, setEditQuantity] = useState<number>(0)
+  const [editIsManual, setEditIsManual] = useState<boolean>(false)
+  const [editSetupType, setEditSetupType] = useState<string>('theater')
   const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
   
   // ─── Search and Filter States ──────────────────────────────────────────────
@@ -158,7 +164,7 @@ export default function AdminPackagesPage() {
   async function fetchItems() {
     const { data, error } = await supabase
       .from('items')
-      .select('id, name, base_price, image_url, category_id, source_tier')
+      .select('id, name, base_price, image_url, category_id, source_tier, quantity_rule, default_auto_calculate')
       .eq('service_id', 1)
       .eq('is_active', true)
     
@@ -245,7 +251,9 @@ export default function AdminPackagesPage() {
         package_id: selectedPackageId,
         item_id: itemId,
         quantity_included: quantity,
-        setup_type: setupType
+        setup_type: setupType,
+        is_manual_override: false,
+        manual_quantity: quantity
       }])
     
     if (!error) {
@@ -256,10 +264,15 @@ export default function AdminPackagesPage() {
     }
   }
 
-  async function updatePackageItem(itemId: number, quantity: number) {
+  async function updatePackageItem(itemId: number, quantity: number, isManual: boolean, setupType: string) {
     const { error } = await supabase
       .from('package_items')
-      .update({ quantity_included: quantity })
+      .update({ 
+        quantity_included: quantity,
+        is_manual_override: isManual,
+        manual_quantity: isManual ? quantity : null,
+        setup_type: setupType
+      })
       .eq('package_id', selectedPackageId)
       .eq('item_id', itemId)
       .eq('setup_type', editingPackageItem?.setup_type)
@@ -325,7 +338,9 @@ export default function AdminPackagesPage() {
 
   function openEditItemModal(item: PackageItem) {
     setEditingPackageItem(item)
-    setEditQuantity(item.quantity_included)
+    setEditQuantity(item.quantity_included || 1)
+    setEditIsManual(item.is_manual_override || false)
+    setEditSetupType(item.setup_type || 'theater')
     setShowEditItemModal(true)
   }
 
@@ -743,6 +758,9 @@ export default function AdminPackagesPage() {
                                 <div>
                                   <p className="text-sm text-foreground">{item?.name || 'Unknown'}</p>
                                   <p className="text-xs text-foreground/40">Quantity: {pi.quantity_included}</p>
+                                  {pi.is_manual_override && (
+                                    <span className="text-[8px] text-amber-500/80">🔧 Manual override</span>
+                                  )}
                                 </div>
                               </div>
                               <div className="flex gap-2 flex-shrink-0">
@@ -751,7 +769,7 @@ export default function AdminPackagesPage() {
                                   className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
                                   style={{ borderColor: gold.border }}
                                 >
-                                  <Edit2 size={10} className="inline mr-1" /> Edit Qty
+                                  <Edit2 size={10} className="inline mr-1" /> Edit
                                 </button>
                                 <button
                                   onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
@@ -807,6 +825,9 @@ export default function AdminPackagesPage() {
                                 <div>
                                   <p className="text-sm text-foreground">{item?.name || 'Unknown'}</p>
                                   <p className="text-xs text-foreground/40">Quantity: {pi.quantity_included}</p>
+                                  {pi.is_manual_override && (
+                                    <span className="text-[8px] text-amber-500/80">🔧 Manual override</span>
+                                  )}
                                 </div>
                               </div>
                               <div className="flex gap-2 flex-shrink-0">
@@ -815,7 +836,7 @@ export default function AdminPackagesPage() {
                                   className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
                                   style={{ borderColor: gold.border }}
                                 >
-                                  <Edit2 size={10} className="inline mr-1" /> Edit Qty
+                                  <Edit2 size={10} className="inline mr-1" /> Edit
                                 </button>
                                 <button
                                   onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
@@ -837,7 +858,7 @@ export default function AdminPackagesPage() {
         )}
       </AnimatePresence>
 
-      {/* Edit Item Quantity Modal */}
+      {/* Enhanced Edit Item Quantity Modal with Manual Override */}
       <AnimatePresence>
         {showEditItemModal && editingPackageItem && (
           <motion.div
@@ -862,41 +883,109 @@ export default function AdminPackagesPage() {
                 </button>
               </div>
               
-              <div className="p-5">
-                <div className="mb-4">
-                  <p className="text-sm text-foreground/60 mb-1">Item</p>
-                  <p className="text-foreground">{items.find(i => i.id === editingPackageItem.item_id)?.name || 'Unknown'}</p>
-                </div>
-                <div className="mb-4">
-                  <p className="text-sm text-foreground/60 mb-1">Setup Type</p>
-                  <p className="text-foreground capitalize">{editingPackageItem.setup_type}</p>
-                </div>
-                <div>
-                  <label className="text-xs text-foreground/50 mb-1 block">Quantity</label>
-                  <input
-                    type="number"
-                    value={editQuantity}
-                    onChange={(e) => setEditQuantity(parseInt(e.target.value))}
-                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
-                    required
-                  />
-                </div>
-                <div className="flex gap-3 pt-6">
-                  <button
-                    type="button"
-                    onClick={() => setShowEditItemModal(false)}
-                    className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border"
-                    style={{ borderColor: gold.border }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={() => updatePackageItem(editingPackageItem.item_id, editQuantity)}
-                    className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
-                    style={{ background: gold.metallic }}
-                  >
-                    <Check size={12} className="inline mr-1" /> Save
-                  </button>
+              <div className="p-6">
+                <h3 className="text-lg font-light mb-4">Edit Item Quantity</h3>
+                
+                <div className="space-y-4">
+                  {/* ─── Item Info ─── */}
+                  <div>
+                    <p className="text-sm text-foreground font-medium">
+                      {items.find(i => i.id === editingPackageItem.item_id)?.name || 'Unknown'}
+                    </p>
+                    <p className="text-xs text-foreground/40">
+                      {items.find(i => i.id === editingPackageItem.item_id)?.quantity_rule === 'fixed' 
+                        ? 'Fixed quantity' 
+                        : items.find(i => i.id === editingPackageItem.item_id)?.quantity_rule 
+                          ? 'Auto-calculated' 
+                          : 'Fixed quantity'}
+                    </p>
+                  </div>
+
+                  {/* ─── Toggle: Auto vs Manual ─── */}
+                  {items.find(i => i.id === editingPackageItem.item_id)?.quantity_rule !== 'fixed' && (
+                    <div>
+                      <label className="text-xs text-foreground/50 block mb-2">Quantity Mode</label>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => setEditIsManual(false)}
+                          className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${
+                            !editIsManual 
+                              ? 'text-black' 
+                              : 'text-foreground/40 border'
+                          }`}
+                          style={!editIsManual ? { background: gold.metallic } : { borderColor: gold.border }}
+                        >
+                          Auto-Calculate
+                        </button>
+                        <button
+                          onClick={() => setEditIsManual(true)}
+                          className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${
+                            editIsManual 
+                              ? 'text-black' 
+                              : 'text-foreground/40 border'
+                          }`}
+                          style={editIsManual ? { background: gold.metallic } : { borderColor: gold.border }}
+                        >
+                          Manual Override
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ─── Manual Quantity Input ─── */}
+                  {(editIsManual || items.find(i => i.id === editingPackageItem.item_id)?.quantity_rule === 'fixed') && (
+                    <div>
+                      <label className="text-xs text-foreground/50 block mb-2">Quantity</label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={editQuantity}
+                        onChange={(e) => setEditQuantity(Number(e.target.value))}
+                        className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                      />
+                      <p className="text-[9px] text-foreground/30 mt-1">
+                        {editIsManual 
+                          ? 'Manual quantity will override auto-calculation' 
+                          : 'Fixed quantity (does not scale with guests)'}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* ─── Setup Type ─── */}
+                  <div>
+                    <label className="text-xs text-foreground/50 block mb-2">Setup Type</label>
+                    <select
+                      value={editSetupType}
+                      onChange={(e) => setEditSetupType(e.target.value)}
+                      className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                    >
+                      <option value="theater">Theater</option>
+                      <option value="restaurant">Restaurant</option>
+                    </select>
+                  </div>
+
+                  {/* ─── Actions ─── */}
+                  <div className="flex gap-3 pt-4">
+                    <button
+                      onClick={() => setShowEditItemModal(false)}
+                      className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border"
+                      style={{ borderColor: gold.border }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => updatePackageItem(
+                        editingPackageItem.item_id, 
+                        editQuantity, 
+                        editIsManual, 
+                        editSetupType
+                      )}
+                      className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+                      style={{ background: gold.metallic }}
+                    >
+                      <Check size={12} className="inline mr-1" /> Save
+                    </button>
+                  </div>
                 </div>
               </div>
             </motion.div>

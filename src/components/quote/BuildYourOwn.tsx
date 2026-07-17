@@ -15,6 +15,8 @@ import { getActiveQuoteBuilders } from '@/lib/urgency'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 // ─── Add this import for table size setting ───
 import { getTableSize } from '@/lib/settings'
+// ─── Add this import for quote calculations ───
+import { calculateItemQuantity, getDisplayQuantity, isAutoCalculated as isItemAutoCalculated } from '@/lib/quoteCalculations'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -30,8 +32,8 @@ const DEFAULT_WEDDING_ITEMS: BuildableItem[] = [
   { id: 1, name: 'BLine Tent 20x20', category: 'tents', sourceTier: 'signature', basePrice: 45000, unitType: 'each', popular: true, image: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop' },
   { id: 2, name: 'Chiavari Chair', category: 'furniture', sourceTier: 'signature', basePrice: 350, unitType: 'per_guest', popular: true, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
   { id: 3, name: 'Tiffany Chair', category: 'furniture', sourceTier: 'luxury', basePrice: 500, unitType: 'per_guest', popular: false, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
-  { id: 4, name: 'Round Table (seats 8)', category: 'furniture', sourceTier: 'essential', basePrice: 4000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
-  { id: 5, name: 'Fairy Lights (100ft)', category: 'decor', sourceTier: 'essential', basePrice: 8000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop' },
+  { id: 4, name: 'Round Table', category: 'furniture', sourceTier: 'essential', basePrice: 4000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
+  { id: 5, name: 'Fairy Lights', category: 'decor', sourceTier: 'essential', basePrice: 8000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop' },
   { id: 6, name: 'Centrepiece', category: 'florals', sourceTier: 'essential', basePrice: 2500, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop' },
   { id: 7, name: 'Floral Arch', category: 'florals', sourceTier: 'luxury', basePrice: 20000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop' },
 ]
@@ -338,6 +340,8 @@ export function BuildYourOwn({
         itemId: item.id,
         name: item.name,
         quantity: quantity,
+        manualQuantity: quantity,  // ← NEW: Initialize manualQuantity
+        isManual: false,  // ← NEW: Initialize isManual
         unitPrice: item.basePrice,
         total: item.basePrice * quantity,
         sourceTier: item.sourceTier,
@@ -392,7 +396,13 @@ export function BuildYourOwn({
     }
     setCart(cart.map(c => {
       if (c.itemId === itemId) {
-        return { ...c, quantity: newQuantity, total: c.unitPrice * newQuantity }
+        return { 
+          ...c, 
+          quantity: newQuantity, 
+          manualQuantity: newQuantity,  // ← NEW: Update manualQuantity
+          isManual: true,  // ← NEW: Set isManual to true
+          total: c.unitPrice * newQuantity 
+        }
       }
       return c
     }))
@@ -406,13 +416,17 @@ export function BuildYourOwn({
     updatedCart = updatedCart.map(cartItem => {
       const originalItem = serviceItems.find(i => i.id === cartItem.itemId)
       if (originalItem && isAutoCalculatedItem(originalItem)) {
-        const newQuantity = getItemQuantity(originalItem, guestCount)
-        if (cartItem.quantity !== newQuantity) {
-          hasChanges = true
-          return {
-            ...cartItem,
-            quantity: newQuantity,
-            total: cartItem.unitPrice * newQuantity
+        // Only update if not manually overridden
+        if (!cartItem.isManual) {
+          const newQuantity = getItemQuantity(originalItem, guestCount)
+          if (cartItem.quantity !== newQuantity) {
+            hasChanges = true
+            return {
+              ...cartItem,
+              quantity: newQuantity,
+              manualQuantity: newQuantity,  // ← NEW: Update manualQuantity
+              total: cartItem.unitPrice * newQuantity
+            }
           }
         }
       }
@@ -840,6 +854,19 @@ export function BuildYourOwn({
                     const correctQuantity = isAutoCalculated && originalItem ? getItemQuantity(originalItem, guestCount) : item.quantity
                     const isCorrect = correctQuantity === item.quantity
                     
+                    // ─── Calculate display quantity ────────────────────────────
+                    const displayQuantity = getDisplayQuantity(
+                      item.quantity,
+                      item.isManual || false,
+                      item.manualQuantity
+                    )
+                    
+                    // ─── Check if auto-calculated ──────────────────────────────
+                    const isAuto = isItemAutoCalculated({
+                      quantity_rule: (originalItem as any)?.quantityRule || 'fixed',
+                      default_auto_calculate: (originalItem as any)?.default_auto_calculate !== false
+                    })
+                    
                     return (
                       <div key={item.itemId} className="flex flex-col gap-2 pb-3 border-b border-foreground/10 w-full">
                         <div className="flex items-start gap-2 w-full">
@@ -895,9 +922,9 @@ export function BuildYourOwn({
                           <div className="flex items-center gap-2">
                             {isAutoCalculated ? (
                               <div className="flex items-center gap-1 flex-wrap">
-                                <span className="text-xs text-foreground/60">{item.quantity}</span>
+                                <span className="text-xs text-foreground/60">{displayQuantity}</span>
                                 <span className="text-[8px] text-foreground/30 italic">
-                                  (based on {guestCount} guests)
+                                  {isAuto ? `(based on ${guestCount} guests)` : '(manually set)'}
                                 </span>
                               </div>
                             ) : (
@@ -908,7 +935,7 @@ export function BuildYourOwn({
                                 >
                                   <Minus size={10} className="text-foreground/50" />
                                 </button>
-                                <span className="text-xs text-foreground/60 min-w-[20px] text-center">{item.quantity}</span>
+                                <span className="text-xs text-foreground/60 min-w-[20px] text-center">{displayQuantity}</span>
                                 <button
                                   onClick={() => updateQuantity(item.itemId, item.quantity + 1, item)}
                                   className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors"
@@ -932,7 +959,13 @@ export function BuildYourOwn({
                                   const newQuantity = getItemQuantity(originalItem, guestCount)
                                   setCart(cart.map(c => {
                                     if (c.itemId === item.itemId) {
-                                      return { ...c, quantity: newQuantity, total: c.unitPrice * newQuantity }
+                                      return { 
+                                        ...c, 
+                                        quantity: newQuantity, 
+                                        manualQuantity: newQuantity,
+                                        isManual: false,
+                                        total: c.unitPrice * newQuantity 
+                                      }
                                     }
                                     return c
                                   }))
