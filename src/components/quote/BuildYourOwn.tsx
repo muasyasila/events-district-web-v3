@@ -67,9 +67,12 @@ const defaultImages: Record<string, string> = {
 // The function is moved inside BuildYourOwn component
 
 // Helper to check if an item should be auto-calculated
+// UPDATED: Exclude Cake Table and High Table from auto-calculation
 function isAutoCalculatedItem(item: BuildableItem | CartItem): boolean {
   return item.unitType === 'per_guest' || 
-         item.name.includes('Table') || 
+         (item.name.includes('Table') && 
+          !item.name.includes('Cake') && 
+          !item.name.includes('High')) || 
          item.name.includes('Centrepiece') ||
          item.name.includes('Chair') ||
          item.name.includes('Tent') ||
@@ -255,7 +258,7 @@ export function BuildYourOwn({
     const rule = (item as any).quantityRule || ''
     const maxCapacity = (item as any).maxCapacity || 0
     
-    // Use rule if available
+    // Use rule if available - PRIORITY CHECK
     if (rule === 'per_guest') {
       return guestCount
     }
@@ -265,12 +268,18 @@ export function BuildYourOwn({
     if (rule === 'per_capacity' && maxCapacity > 0) {
       return Math.ceil(guestCount / maxCapacity)
     }
+    if (rule === 'fixed') {
+      return 1  // ← Fixed items always return 1
+    }
     
-    // Fallback to name-based logic
+    // Fallback to name-based logic - ONLY if no rule is set
     if (item.unitType === 'per_guest') {
       return guestCount
     }
-    if (item.name.includes('Table')) {
+    // EXCLUDE "Cake Table" and "High Table" from per_table calculation
+    if (item.name.includes('Table') && 
+        !item.name.includes('Cake') && 
+        !item.name.includes('High')) {
       return Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
     }
     if (item.name.includes('Centrepiece')) {
@@ -288,7 +297,10 @@ export function BuildYourOwn({
     if (itemName.includes('Chair')) {
       return `For ${guestCount} guests, you need ${quantity} chairs (one per guest).`
     }
-    if (itemName.includes('Table')) {
+    // EXCLUDE "Cake Table" and "High Table" from table explanation
+    if (itemName.includes('Table') && 
+        !itemName.includes('Cake') && 
+        !itemName.includes('High')) {
       const tablesNeeded = Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
       return `Each table seats ${tableSize} guests. With ${guestCount} guests, you need ${tablesNeeded} tables.`
     }

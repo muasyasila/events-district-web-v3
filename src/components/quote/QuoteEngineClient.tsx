@@ -84,10 +84,16 @@ const TIER_CONFIG = {
   },
 } as const
 
-// ─── Helper function with per_capacity support ────────────────────────────────
+// ─── UPDATED: Helper function with per_capacity support ────────────────────────────────
+// EXCLUDES Cake Table and High Table from per_table calculation
 function getScaledQuantity(pax: number, itemName: string, item?: InventoryItem, tableSize: number = 9): number {
   if (itemName.includes('Chair')) return pax
-  if (itemName.includes('Table')) return Math.ceil(pax / tableSize)
+  // EXCLUDE "Cake Table" and "High Table" from per_table calculation
+  if (itemName.includes('Table') && 
+      !itemName.includes('Cake') && 
+      !itemName.includes('High')) {
+    return Math.ceil(pax / tableSize)
+  }
   if (itemName.includes('Centrepiece')) return Math.ceil(pax / tableSize)
   if (item?.quantityRule === 'per_capacity' && item.maxCapacity > 0) {
     return Math.ceil(pax / item.maxCapacity)
@@ -258,7 +264,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
     fetchTableSize()
   }, [])
 
-  // ─── getItemTotalCost with dynamic tableSize ──────────────────────────────
+  // ─── UPDATED: getItemTotalCost with dynamic tableSize ──────────────────────────────
   const getItemTotalCost = useCallback((item: InventoryItem, pax: number): number => {
     const rule = item.quantityRule || 'fixed'
     const maxCapacity = item.maxCapacity || 0
