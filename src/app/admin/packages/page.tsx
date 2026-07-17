@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Edit2, Trash2, X, Check, Package as PackageIcon, Layers, Theater, Coffee, Eye } from 'lucide-react'
+import { Plus, Edit2, Trash2, X, Check, Package as PackageIcon, Layers, Theater, Coffee, Eye, Search } from 'lucide-react'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -28,6 +28,14 @@ type Item = {
   base_price: number
   image_url: string
   category?: string
+  category_id?: number
+  source_tier?: string
+}
+
+type Category = {
+  id: number
+  name: string
+  service_id: number
 }
 
 type PackageItem = {
@@ -89,6 +97,7 @@ function ImageModal({ imageUrl, itemName, onClose }: { imageUrl: string; itemNam
 export default function AdminPackagesPage() {
   const [packages, setPackages] = useState<Package[]>([])
   const [items, setItems] = useState<Item[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
   const [packageItems, setPackageItems] = useState<PackageItem[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
@@ -100,6 +109,16 @@ export default function AdminPackagesPage() {
   const [selectedSetupType, setSelectedSetupType] = useState<'theater' | 'restaurant'>('theater')
   const [editQuantity, setEditQuantity] = useState<number>(0)
   const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
+  
+  // ─── Search and Filter States ──────────────────────────────────────────────
+  const [searchTerm, setSearchTerm] = useState('')
+  const [filterCategory, setFilterCategory] = useState('all')
+  
+  // ─── Refs for scrolling ──────────────────────────────────────────────────────
+  const itemsContainerRef = useRef<HTMLDivElement>(null)
+  const theaterItemsRef = useRef<HTMLDivElement>(null)
+  const restaurantItemsRef = useRef<HTMLDivElement>(null)
+  
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -108,9 +127,19 @@ export default function AdminPackagesPage() {
     is_active: true
   })
 
+  // ─── Filtered Items ──────────────────────────────────────────────────────────
+  const filteredItems = items.filter(item => {
+    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesCategory = filterCategory === 'all' || item.category_id === parseInt(filterCategory)
+    // Don't show items already in the package for the current setup type
+    const alreadyAdded = packageItems.some(pi => pi.item_id === item.id && pi.setup_type === selectedSetupType)
+    return matchesSearch && matchesCategory && !alreadyAdded
+  })
+
   useEffect(() => {
     fetchPackages()
     fetchItems()
+    fetchCategories()
   }, [])
 
   async function fetchPackages() {
@@ -129,12 +158,25 @@ export default function AdminPackagesPage() {
   async function fetchItems() {
     const { data, error } = await supabase
       .from('items')
-      .select('id, name, base_price, image_url')
+      .select('id, name, base_price, image_url, category_id, source_tier')
       .eq('service_id', 1)
       .eq('is_active', true)
     
     if (!error && data) {
       setItems(data)
+    }
+  }
+
+  async function fetchCategories() {
+    const { data, error } = await supabase
+      .from('categories')
+      .select('*')
+      .eq('service_id', 1)
+      .eq('is_active', true)
+      .order('display_order')
+    
+    if (!error && data) {
+      setCategories(data)
     }
   }
 
@@ -275,6 +317,8 @@ export default function AdminPackagesPage() {
 
   function openItemsModal(packageId: number) {
     setSelectedPackageId(packageId)
+    setSearchTerm('')
+    setFilterCategory('all')
     fetchPackageItems(packageId)
     setShowItemsModal(true)
   }
@@ -283,6 +327,12 @@ export default function AdminPackagesPage() {
     setEditingPackageItem(item)
     setEditQuantity(item.quantity_included)
     setShowEditItemModal(true)
+  }
+
+  // ─── Clear Filters ──────────────────────────────────────────────────────────
+  function clearFilters() {
+    setSearchTerm('')
+    setFilterCategory('all')
   }
 
   // Helper to get image URL for an item
@@ -463,7 +513,7 @@ export default function AdminPackagesPage() {
         )}
       </AnimatePresence>
 
-      {/* Manage Items Modal */}
+      {/* Manage Items Modal with Scrollable Content */}
       <AnimatePresence>
         {showItemsModal && selectedPackageId && (
           <motion.div
@@ -477,60 +527,120 @@ export default function AdminPackagesPage() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full max-w-3xl rounded-2xl bg-background border"
+              className="w-full max-w-3xl rounded-2xl bg-background border flex flex-col max-h-[90vh]"
               style={{ borderColor: gold.border }}
               onClick={e => e.stopPropagation()}
             >
-              <div className="border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
-                <h2 className="text-lg font-light text-foreground">
-                  Manage Package Items
-                </h2>
+              {/* Fixed Header */}
+              <div className="border-b p-4 flex items-center justify-between flex-shrink-0" style={{ borderColor: gold.border }}>
+                <div>
+                  <h2 className="text-lg font-light text-foreground">
+                    Manage Package Items
+                  </h2>
+                  <p className="text-xs text-foreground/40">
+                    {packages.find(p => p.id === selectedPackageId)?.name || 'Package'}
+                  </p>
+                </div>
                 <button onClick={() => setShowItemsModal(false)} className="p-1 rounded-full hover:bg-foreground/10">
                   <X size={18} className="text-foreground/50" />
                 </button>
               </div>
               
-              <div className="p-5 max-h-[70vh] overflow-y-auto">
+              {/* Scrollable Content */}
+              <div className="p-5 overflow-y-auto flex-1" ref={itemsContainerRef}>
                 {/* Setup Type Selector for adding items */}
-                <div className="mb-6">
+                <div className="mb-6 flex-shrink-0">
                   <h3 className="text-sm font-medium text-foreground mb-3">Select Setup Type for New Items</h3>
                   <div className="flex gap-3">
                     <button
                       type="button"
-                      onClick={() => setSelectedSetupType('theater')}
+                      onClick={() => {
+                        setSelectedSetupType('theater')
+                        setSearchTerm('')
+                        setFilterCategory('all')
+                      }}
                       className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
                         selectedSetupType === 'theater' ? 'text-black' : 'text-foreground/40 border'
                       }`}
                       style={selectedSetupType === 'theater' ? { background: gold.metallic } : { borderColor: gold.border }}
                     >
                       <Theater size={14} /> Theater Style
+                      <span className="text-[8px] opacity-60">
+                        ({packageItems.filter(pi => pi.setup_type === 'theater').length})
+                      </span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => setSelectedSetupType('restaurant')}
+                      onClick={() => {
+                        setSelectedSetupType('restaurant')
+                        setSearchTerm('')
+                        setFilterCategory('all')
+                      }}
                       className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
                         selectedSetupType === 'restaurant' ? 'text-black' : 'text-foreground/40 border'
                       }`}
                       style={selectedSetupType === 'restaurant' ? { background: gold.metallic } : { borderColor: gold.border }}
                     >
                       <Coffee size={14} /> Restaurant Style
+                      <span className="text-[8px] opacity-60">
+                        ({packageItems.filter(pi => pi.setup_type === 'restaurant').length})
+                      </span>
                     </button>
                   </div>
                 </div>
 
+                {/* ─── SEARCH AND FILTERS ─── */}
+                <div className="flex flex-wrap items-center gap-3 mb-4 flex-shrink-0">
+                  <div className="flex-1 min-w-[150px] relative">
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+                    <input
+                      type="text"
+                      placeholder="Search items by name..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="w-full bg-transparent border-b border-foreground/20 py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                    />
+                  </div>
+                  
+                  <select
+                    value={filterCategory}
+                    onChange={(e) => setFilterCategory(e.target.value)}
+                    className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                  >
+                    <option value="all">All Categories</option>
+                    {categories.map(cat => (
+                      <option key={cat.id} value={cat.id}>{cat.name}</option>
+                    ))}
+                  </select>
+                  
+                  {(searchTerm || filterCategory !== 'all') && (
+                    <button
+                      onClick={clearFilters}
+                      className="px-3 py-2 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5 whitespace-nowrap"
+                      style={{ borderColor: gold.border }}
+                    >
+                      <X size={12} className="inline mr-1" /> Clear
+                    </button>
+                  )}
+                </div>
+
+                {/* ─── RESULTS COUNT ─── */}
+                <p className="text-xs text-foreground/40 mb-3 flex-shrink-0">
+                  {filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''} available
+                  {searchTerm && ` matching "${searchTerm}"`}
+                </p>
+
                 {/* Add Item Section with Images */}
                 <div className="mb-8">
                   <h3 className="text-sm font-medium text-foreground mb-3">Add Item to Package ({selectedSetupType === 'theater' ? 'Theater' : 'Restaurant'})</h3>
-                  <div className="grid gap-3 max-h-60 overflow-y-auto">
-                    {items.map((item) => {
-                      const isAlreadyInPackage = packageItems.some(pi => pi.item_id === item.id && pi.setup_type === selectedSetupType)
-                      if (isAlreadyInPackage) return null
+                  <div className="grid gap-3 max-h-60 overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
+                    {filteredItems.map((item) => {
                       const itemImage = getItemImage(item)
                       
                       return (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between p-3 rounded-lg border"
+                          className="flex items-center justify-between p-3 rounded-lg border flex-shrink-0"
                           style={{ borderColor: gold.border }}
                         >
                           <div className="flex items-center gap-3">
@@ -550,7 +660,7 @@ export default function AdminPackagesPage() {
                             </div>
                             <div>
                               <p className="text-sm text-foreground">{item.name}</p>
-                              <p className="text-xs text-foreground/40">KES {item.base_price.toLocaleString()}</p>
+                              <p className="text-xs text-foreground/40">KES {item.base_price.toLocaleString()} · {item.source_tier || 'Standard'}</p>
                             </div>
                           </div>
                           <button
@@ -560,7 +670,7 @@ export default function AdminPackagesPage() {
                                 addItemToPackage(item.id, parseInt(qty), selectedSetupType)
                               }
                             }}
-                            className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-bold text-black"
+                            className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-bold text-black flex-shrink-0"
                             style={{ background: gold.metallic }}
                           >
                             Add
@@ -569,8 +679,23 @@ export default function AdminPackagesPage() {
                       )
                     })}
                   </div>
-                  {items.filter(item => !packageItems.some(pi => pi.item_id === item.id && pi.setup_type === selectedSetupType)).length === 0 && (
-                    <p className="text-foreground/40 text-sm text-center py-4">All items already added to {selectedSetupType === 'theater' ? 'Theater' : 'Restaurant'} setup</p>
+                  {filteredItems.length === 0 && (
+                    <div className="text-center py-8">
+                      <PackageIcon size={24} className="mx-auto text-foreground/20 mb-2" />
+                      <p className="text-foreground/40 text-sm">
+                        {searchTerm || filterCategory !== 'all' 
+                          ? 'No items match your search' 
+                          : 'All items already added to this setup'}
+                      </p>
+                      {(searchTerm || filterCategory !== 'all') && (
+                        <button
+                          onClick={clearFilters}
+                          className="text-xs text-foreground/30 underline mt-1 hover:text-foreground/60 transition-colors"
+                        >
+                          Clear filters
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -579,22 +704,25 @@ export default function AdminPackagesPage() {
                   <h3 className="text-sm font-medium text-foreground mb-3">Items in Package</h3>
                   
                   {/* Theater Items */}
-                  <div className="mb-6">
+                  <div className="mb-6" ref={theaterItemsRef}>
                     <div className="flex items-center gap-2 mb-3">
                       <Theater size={14} className="text-foreground/60" />
                       <h4 className="text-xs font-medium text-foreground/80">Theater Style</h4>
+                      <span className="text-[9px] text-foreground/30 ml-auto">
+                        {packageItems.filter(pi => pi.setup_type === 'theater').length} items
+                      </span>
                     </div>
                     {packageItems.filter(pi => pi.setup_type === 'theater').length === 0 ? (
                       <p className="text-foreground/40 text-sm pl-6">No theater items yet.</p>
                     ) : (
-                      <div className="space-y-2 pl-6">
+                      <div className="space-y-2 pl-6 max-h-48 overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
                         {packageItems.filter(pi => pi.setup_type === 'theater').map((pi) => {
                           const item = items.find(i => i.id === pi.item_id)
                           const itemImage = item ? getItemImage(item) : defaultImages['decor']
                           return (
                             <div
                               key={`theater-${pi.item_id}`}
-                              className="flex items-center justify-between p-3 rounded-lg border"
+                              className="flex items-center justify-between p-3 rounded-lg border flex-shrink-0"
                               style={{ borderColor: gold.border }}
                             >
                               <div className="flex items-center gap-3">
@@ -617,7 +745,7 @@ export default function AdminPackagesPage() {
                                   <p className="text-xs text-foreground/40">Quantity: {pi.quantity_included}</p>
                                 </div>
                               </div>
-                              <div className="flex gap-2">
+                              <div className="flex gap-2 flex-shrink-0">
                                 <button
                                   onClick={() => openEditItemModal(pi)}
                                   className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
@@ -640,22 +768,25 @@ export default function AdminPackagesPage() {
                   </div>
 
                   {/* Restaurant Items */}
-                  <div>
+                  <div ref={restaurantItemsRef}>
                     <div className="flex items-center gap-2 mb-3">
                       <Coffee size={14} className="text-foreground/60" />
                       <h4 className="text-xs font-medium text-foreground/80">Restaurant Style</h4>
+                      <span className="text-[9px] text-foreground/30 ml-auto">
+                        {packageItems.filter(pi => pi.setup_type === 'restaurant').length} items
+                      </span>
                     </div>
                     {packageItems.filter(pi => pi.setup_type === 'restaurant').length === 0 ? (
                       <p className="text-foreground/40 text-sm pl-6">No restaurant items yet.</p>
                     ) : (
-                      <div className="space-y-2 pl-6">
+                      <div className="space-y-2 pl-6 max-h-48 overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
                         {packageItems.filter(pi => pi.setup_type === 'restaurant').map((pi) => {
                           const item = items.find(i => i.id === pi.item_id)
                           const itemImage = item ? getItemImage(item) : defaultImages['decor']
                           return (
                             <div
                               key={`restaurant-${pi.item_id}`}
-                              className="flex items-center justify-between p-3 rounded-lg border"
+                              className="flex items-center justify-between p-3 rounded-lg border flex-shrink-0"
                               style={{ borderColor: gold.border }}
                             >
                               <div className="flex items-center gap-3">
@@ -678,7 +809,7 @@ export default function AdminPackagesPage() {
                                   <p className="text-xs text-foreground/40">Quantity: {pi.quantity_included}</p>
                                 </div>
                               </div>
-                              <div className="flex gap-2">
+                              <div className="flex gap-2 flex-shrink-0">
                                 <button
                                   onClick={() => openEditItemModal(pi)}
                                   className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"

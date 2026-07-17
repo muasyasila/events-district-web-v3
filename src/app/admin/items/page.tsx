@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Edit2, Trash2, X, Check, Eye, EyeOff, Package as PackageIcon } from 'lucide-react'
+import { Plus, Edit2, Trash2, X, Check, Eye, EyeOff, Package as PackageIcon, Search } from 'lucide-react'
 import { ImageUpload } from '@/components/admin/ImageUpload'
+import { toast, Toaster } from 'sonner'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -68,6 +69,13 @@ export default function AdminItemsPage() {
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | null>(null)
+  
+  // ─── Search and Filter States ──────────────────────────────────────────────
+  const [searchTerm, setSearchTerm] = useState('')
+  const [filterCategory, setFilterCategory] = useState('all')
+  const [filterTier, setFilterTier] = useState('all')
+  const [filterStatus, setFilterStatus] = useState('all')
+  
   const [formData, setFormData] = useState({
     service_id: 1,
     category_id: 0,
@@ -81,6 +89,26 @@ export default function AdminItemsPage() {
     is_active: true,
     quantity_rule: 'fixed',
     max_capacity: 0
+  })
+
+  // ─── Filtered Items ──────────────────────────────────────────────────────────
+  const filteredItems = items.filter(item => {
+    // Search by name or description
+    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
+    
+    // Filter by category
+    const matchesCategory = filterCategory === 'all' || item.category_id === parseInt(filterCategory)
+    
+    // Filter by tier
+    const matchesTier = filterTier === 'all' || item.source_tier === filterTier
+    
+    // Filter by status
+    const matchesStatus = filterStatus === 'all' || 
+                         (filterStatus === 'active' && item.is_active) ||
+                         (filterStatus === 'inactive' && !item.is_active)
+    
+    return matchesSearch && matchesCategory && matchesTier && matchesStatus
   })
 
   useEffect(() => {
@@ -145,11 +173,11 @@ export default function AdminItemsPage() {
         .eq('id', editingItem.id)
       
       if (!error) {
-        alert('Item updated successfully')
+        toast.success('Item updated successfully')
         setShowModal(false)
         fetchItems()
       } else {
-        alert('Error updating item: ' + error.message)
+        toast.error('Error updating item: ' + error.message)
       }
     } else {
       const { error } = await supabase
@@ -157,11 +185,11 @@ export default function AdminItemsPage() {
         .insert([formData])
       
       if (!error) {
-        alert('Item created successfully')
+        toast.success('Item created successfully')
         setShowModal(false)
         fetchItems()
       } else {
-        alert('Error creating item: ' + error.message)
+        toast.error('Error creating item: ' + error.message)
       }
     }
   }
@@ -173,6 +201,7 @@ export default function AdminItemsPage() {
       .eq('id', item.id)
     
     if (!error) {
+      toast.success(`Item ${!item.is_active ? 'activated' : 'deactivated'}`)
       fetchItems()
     }
   }
@@ -185,10 +214,10 @@ export default function AdminItemsPage() {
         .eq('id', id)
       
       if (!error) {
-        alert('Item deleted')
+        toast.success('Item deleted')
         fetchItems()
       } else {
-        alert('Error deleting item: ' + error.message)
+        toast.error('Error deleting item: ' + error.message)
       }
     }
   }
@@ -231,6 +260,14 @@ export default function AdminItemsPage() {
     setShowModal(true)
   }
 
+  // ─── Clear Filters ──────────────────────────────────────────────────────────
+  function clearFilters() {
+    setSearchTerm('')
+    setFilterCategory('all')
+    setFilterTier('all')
+    setFilterStatus('all')
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -241,6 +278,8 @@ export default function AdminItemsPage() {
 
   return (
     <div>
+      <Toaster position="top-center" richColors />
+      
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-light text-foreground">Items</h1>
@@ -273,8 +312,71 @@ export default function AdminItemsPage() {
         ))}
       </div>
 
+      {/* ─── SEARCH AND FILTERS ─── */}
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <div className="flex-1 min-w-[200px] relative">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+          <input
+            type="text"
+            placeholder="Search items by name or description..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full bg-transparent border-b border-foreground/20 py-2 pl-10 pr-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+          />
+        </div>
+        
+        <select
+          value={filterCategory}
+          onChange={(e) => setFilterCategory(e.target.value)}
+          className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+        >
+          <option value="all">All Categories</option>
+          {categories.map(cat => (
+            <option key={cat.id} value={cat.id}>{cat.name}</option>
+          ))}
+        </select>
+        
+        <select
+          value={filterTier}
+          onChange={(e) => setFilterTier(e.target.value)}
+          className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+        >
+          <option value="all">All Tiers</option>
+          <option value="essential">Essential</option>
+          <option value="signature">Signature</option>
+          <option value="luxury">Luxury</option>
+          <option value="standalone">Standalone</option>
+        </select>
+        
+        <select
+          value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value)}
+          className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+        >
+          <option value="all">All Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+        
+        {(searchTerm || filterCategory !== 'all' || filterTier !== 'all' || filterStatus !== 'all') && (
+          <button
+            onClick={clearFilters}
+            className="px-3 py-2 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+            style={{ borderColor: gold.border }}
+          >
+            <X size={12} className="inline mr-1" /> Clear Filters
+          </button>
+        )}
+      </div>
+
+      {/* ─── RESULTS COUNT ─── */}
+      <p className="text-xs text-foreground/40 mb-4">
+        Found {filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''}
+        {searchTerm && ` matching "${searchTerm}"`}
+      </p>
+
       <div className="grid gap-4">
-        {items.map((item) => {
+        {filteredItems.map((item) => {
           const category = categories.find(c => c.id === item.category_id)
           const tierLabel = sourceTiers.find(t => t.value === item.source_tier)?.label || item.source_tier
           const unitLabel = unitTypes.find(u => u.value === item.unit_type)?.label || item.unit_type
@@ -320,18 +422,21 @@ export default function AdminItemsPage() {
                   <button
                     onClick={() => toggleActive(item)}
                     className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
+                    title={item.is_active ? 'Deactivate' : 'Activate'}
                   >
                     {item.is_active ? <EyeOff size={16} className="text-foreground/40" /> : <Eye size={16} className="text-foreground/40" />}
                   </button>
                   <button
                     onClick={() => openEditModal(item)}
                     className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
+                    title="Edit"
                   >
                     <Edit2 size={16} className="text-foreground/40" />
                   </button>
                   <button
                     onClick={() => deleteItem(item.id)}
                     className="p-2 rounded-full hover:bg-red-500/10 transition-colors"
+                    title="Delete"
                   >
                     <Trash2 size={16} className="text-red-500/60" />
                   </button>
@@ -342,9 +447,15 @@ export default function AdminItemsPage() {
         })}
       </div>
 
-      {items.length === 0 && (
+      {filteredItems.length === 0 && (
         <div className="text-center py-12">
-          <p className="text-foreground/40">No items yet. Click "Add Item" to create one.</p>
+          <PackageIcon size={32} className="mx-auto text-foreground/20 mb-3" />
+          <p className="text-sm text-foreground/40">No items found</p>
+          {(searchTerm || filterCategory !== 'all' || filterTier !== 'all' || filterStatus !== 'all') && (
+            <p className="text-xs text-foreground/30 mt-1">
+              Try adjusting your search or filters
+            </p>
+          )}
         </div>
       )}
 
