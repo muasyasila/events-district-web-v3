@@ -3,8 +3,8 @@ export const WEDDING_ITEMS = [
   { id: 1, name: 'BLine Tent 20x20', category: 'tents', sourceTier: 'signature', basePrice: 45000, unitType: 'each', popular: true },
   { id: 2, name: 'Chiavari Chair', category: 'furniture', sourceTier: 'signature', basePrice: 350, unitType: 'per_guest', popular: true },
   { id: 3, name: 'Tiffany Chair', category: 'furniture', sourceTier: 'luxury', basePrice: 500, unitType: 'per_guest', popular: false },
-  { id: 4, name: 'Round Table (seats 8)', category: 'furniture', sourceTier: 'essential', basePrice: 4000, unitType: 'each', popular: false },
-  { id: 5, name: 'Fairy Lights (100ft)', category: 'decor', sourceTier: 'essential', basePrice: 8000, unitType: 'each', popular: false },
+  { id: 4, name: 'Round Table', category: 'furniture', sourceTier: 'essential', basePrice: 4000, unitType: 'each', popular: false },
+  { id: 5, name: 'Fairy Lights', category: 'decor', sourceTier: 'essential', basePrice: 8000, unitType: 'each', popular: false },
   { id: 6, name: 'Centrepiece', category: 'florals', sourceTier: 'essential', basePrice: 2500, unitType: 'each', popular: false },
   { id: 7, name: 'Floral Arch', category: 'florals', sourceTier: 'luxury', basePrice: 20000, unitType: 'each', popular: false },
 ]
@@ -37,8 +37,8 @@ export const PICNIC_ITEMS = [
   { id: 302, name: 'Cooler Bag', category: 'gear', sourceTier: 'standalone', basePrice: 1500, unitType: 'each', popular: false },
   { id: 303, name: 'Floor Cushion', category: 'comfort', sourceTier: 'standalone', basePrice: 800, unitType: 'each', popular: true },
   { id: 304, name: 'Low Picnic Table', category: 'furniture', sourceTier: 'standalone', basePrice: 2500, unitType: 'each', popular: false },
-  { id: 305, name: 'Melamine Plates (set of 4)', category: 'dining', sourceTier: 'standalone', basePrice: 1200, unitType: 'set', popular: false },
-  { id: 306, name: 'Wine Glasses (set of 2)', category: 'dining', sourceTier: 'standalone', basePrice: 600, unitType: 'set', popular: false },
+  { id: 305, name: 'Melamine Plates', category: 'dining', sourceTier: 'standalone', basePrice: 1200, unitType: 'set', popular: false },
+  { id: 306, name: 'Wine Glasses', category: 'dining', sourceTier: 'standalone', basePrice: 600, unitType: 'set', popular: false },
   { id: 307, name: 'Fresh Flower Arrangement', category: 'decor', sourceTier: 'standalone', basePrice: 3500, unitType: 'each', popular: true },
   { id: 308, name: 'Picnic Blanket', category: 'comfort', sourceTier: 'standalone', basePrice: 2000, unitType: 'each', popular: false },
 ]
