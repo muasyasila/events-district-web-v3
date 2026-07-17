@@ -17,7 +17,8 @@ import { supabase } from '@/lib/supabase'
 import { UrgencyBar } from '@/components/ui/UrgencyBar'
 import { ScarcityBadge } from '@/components/ui/ScarcityBadge'
 import { useSearchParams } from 'next/navigation'
-import { validateAndFormatEmail } from '@/lib/emailValidation'  // ← ADDED
+import { validateAndFormatEmail } from '@/lib/emailValidation'
+import { getTableSize } from '@/lib/settings'  // ← ADDED: Import table size setting
 
 
 
@@ -83,45 +84,15 @@ const TIER_CONFIG = {
   },
 } as const
 
-// ─── Helper functions with per_capacity support ────────────────────────────────
-function getItemTotalCost(item: InventoryItem, pax: number): number {
-  const rule = item.quantityRule || 'fixed'
-  const maxCapacity = item.maxCapacity || 0
-  let quantity = 1
-
-  switch (rule) {
-    case 'per_guest':
-      quantity = Math.ceil(pax)
-      break
-    case 'per_table':
-      quantity = Math.ceil(pax / 9)
-      break
-    case 'per_capacity':
-      if (maxCapacity > 0) {
-        quantity = Math.ceil(pax / maxCapacity)
-      }
-      break
-    case 'fixed':
-    default:
-      quantity = 1
-      break
-  }
-
-  return item.basePrice * quantity
-}
-
-function getScaledQuantity(pax: number, itemName: string, item?: InventoryItem): number {
+// ─── Helper function with per_capacity support ────────────────────────────────
+function getScaledQuantity(pax: number, itemName: string, item?: InventoryItem, tableSize: number = 9): number {
   if (itemName.includes('Chair')) return pax
-  if (itemName.includes('Table')) return Math.ceil(pax / 9)
-  if (itemName.includes('Centrepiece')) return Math.ceil(pax / 9)
+  if (itemName.includes('Table')) return Math.ceil(pax / tableSize)
+  if (itemName.includes('Centrepiece')) return Math.ceil(pax / tableSize)
   if (item?.quantityRule === 'per_capacity' && item.maxCapacity > 0) {
     return Math.ceil(pax / item.maxCapacity)
   }
   return 1
-}
-
-function calculateTierTotal(items: InventoryItem[], pax: number): number {
-  return items.reduce((sum, item) => sum + getItemTotalCost(item, pax), 0)
 }
 
 // ─── Animated price counter ───────────────────────────────────────────────────
@@ -228,6 +199,9 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({})
   const [selectedTier, setSelectedTier] = useState<TierType | null>('signature')
   
+  // ─── Table Size State (Dynamic from database) ──────────────────────────────
+  const [tableSize, setTableSize] = useState(9)  // ← ADDED: State for table size
+  
   // ─── Modal States ────────────────────────────────────────────────────────────
   const [showEmailModal, setShowEmailModal] = useState(false)
   const [showConsultModal, setShowConsultModal] = useState(false)
@@ -265,6 +239,56 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   const [showSticky, setShowSticky] = useState(false)
 
   const searchParams = useSearchParams()
+
+  // ─── ADDED: Fetch table size from database on mount ────────────────────────────
+  useEffect(() => {
+    async function fetchTableSize() {
+      try {
+        const size = await getTableSize()
+        if (size) {
+          setTableSize(size)
+          console.log(`📊 Table size set to: ${size} guests per table`)
+        }
+      } catch (error) {
+        console.error('Error fetching table size:', error)
+        // Fallback to default 9
+        setTableSize(9)
+      }
+    }
+    fetchTableSize()
+  }, [])
+
+  // ─── getItemTotalCost with dynamic tableSize ──────────────────────────────
+  const getItemTotalCost = useCallback((item: InventoryItem, pax: number): number => {
+    const rule = item.quantityRule || 'fixed'
+    const maxCapacity = item.maxCapacity || 0
+    let quantity = 1
+
+    switch (rule) {
+      case 'per_guest':
+        quantity = Math.ceil(pax)
+        break
+      case 'per_table':
+        quantity = Math.ceil(pax / tableSize)  // ← Uses dynamic tableSize
+        break
+      case 'per_capacity':
+        if (maxCapacity > 0) {
+          quantity = Math.ceil(pax / maxCapacity)
+        }
+        break
+      case 'fixed':
+      default:
+        quantity = 1
+        break
+    }
+
+    return item.basePrice * quantity
+  }, [tableSize])  // ← Added tableSize as dependency
+
+  // ─── calculateTierTotal with dynamic tableSize ────────────────────────────
+  const calculateTierTotal = useCallback((items: InventoryItem[], pax: number): number => {
+    return items.reduce((sum, item) => sum + getItemTotalCost(item, pax), 0)
+  }, [getItemTotalCost])
 
 useEffect(() => {
     const buildParam = searchParams.get('build')
@@ -433,7 +457,7 @@ useEffect(() => {
   const getTierTotal = useCallback((tier: TierType): number => {
     const items = getItemsForTier(tier)
     return calculateTierTotal(items, pax)
-  }, [getItemsForTier, pax])
+  }, [getItemsForTier, calculateTierTotal, pax])
 
   const getGroupedItems = useCallback((tier: TierType): Record<string, InventoryItem[]> => {
     const items = getItemsForTier(tier)
@@ -903,7 +927,7 @@ useEffect(() => {
                                         >
                                           <div className="px-3 py-3 space-y-2 border-t" style={{ borderColor: gold.border }}>
                                             {items.map(item => {
-                                              const scaledQty = getScaledQuantity(pax, item.name, item)
+                                              const scaledQty = getScaledQuantity(pax, item.name, item, tableSize)
                                               const itemTotal = getItemTotalCost(item, pax)
                                               return (
                                                 <ItemWithImage
@@ -974,7 +998,7 @@ useEffect(() => {
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-6 flex flex-wrap items-center justify-center gap-6 text-center">
                 {[
                   { label: `Per guest`, value: `KES ${Math.round(activeTotal / pax).toLocaleString()}` },
-                  { label: `Per table (8 guests)`, value: `KES ${Math.round((activeTotal / pax) * 8).toLocaleString()}` },
+                  { label: `Per table (${tableSize} guests)`, value: `KES ${Math.round((activeTotal / pax) * tableSize).toLocaleString()}` },
                   { label: `Selected package`, value: TIER_CONFIG[selectedTier].label },
                 ].map((stat, i) => (
                   <div key={i} className="px-5 py-3 rounded-xl border" style={{ borderColor: gold.border, background: gold.glow }}>

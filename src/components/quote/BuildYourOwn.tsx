@@ -13,6 +13,8 @@ import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
 import { getActiveQuoteBuilders } from '@/lib/urgency'
 // ─── Add this import for email validation ───
 import { validateAndFormatEmail } from '@/lib/emailValidation'
+// ─── Add this import for table size setting ───
+import { getTableSize } from '@/lib/settings'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -59,38 +61,8 @@ const defaultImages: Record<string, string> = {
 }
 
 // ─── Helper functions with per_capacity support ────────────────────────────────
-function getItemQuantity(item: BuildableItem, guestCount: number): number {
-  // First check if item has quantityRule property
-  const rule = (item as any).quantityRule || ''
-  const maxCapacity = (item as any).maxCapacity || 0
-  
-  // Use rule if available
-  if (rule === 'per_guest') {
-    return guestCount
-  }
-  if (rule === 'per_table') {
-    return Math.ceil(guestCount / 9)
-  }
-  if (rule === 'per_capacity' && maxCapacity > 0) {
-    return Math.ceil(guestCount / maxCapacity)
-  }
-  
-  // Fallback to name-based logic
-  if (item.unitType === 'per_guest') {
-    return guestCount
-  }
-  if (item.name.includes('Table')) {
-    return Math.ceil(guestCount / 9)
-  }
-  if (item.name.includes('Centrepiece')) {
-    return Math.ceil(guestCount / 9)
-  }
-  if (item.name.includes('Tent') || item.name.includes('Marquee') || item.name.includes('Canopy')) {
-    const capacity = maxCapacity > 0 ? maxCapacity : 100
-    return Math.ceil(guestCount / capacity)
-  }
-  return 1
-}
+// NOTE: getItemQuantity is defined inside the component to access tableSize
+// The function is moved inside BuildYourOwn component
 
 // Helper to check if an item should be auto-calculated
 function isAutoCalculatedItem(item: BuildableItem | CartItem): boolean {
@@ -104,27 +76,6 @@ function isAutoCalculatedItem(item: BuildableItem | CartItem): boolean {
          (item as any).quantityRule === 'per_guest' ||
          (item as any).quantityRule === 'per_table' ||
          (item as any).quantityRule === 'per_capacity'
-}
-
-// Helper to get user-friendly explanation for auto-calculated items
-function getAutoCalculationExplanation(itemName: string, guestCount: number, quantity: number, originalItem?: BuildableItem): string {
-  if (itemName.includes('Chair')) {
-    return `For ${guestCount} guests, you need ${quantity} chairs (one per guest).`
-  }
-  if (itemName.includes('Table')) {
-    const tablesNeeded = Math.ceil(guestCount / 9)
-    return `Each table seats 8 guests. With ${guestCount} guests, you need ${tablesNeeded} tables.`
-  }
-  if (itemName.includes('Centrepiece')) {
-    const centrepiecesNeeded = Math.ceil(guestCount / 9)
-    return `Typically one centrepiece per table. With ${guestCount} guests (${Math.ceil(guestCount / 9)} tables), you need ${centrepiecesNeeded} centrepieces.`
-  }
-  if (itemName.includes('Tent') || itemName.includes('Marquee') || itemName.includes('Canopy')) {
-    const maxCapacity = (originalItem as any)?.maxCapacity || 100
-    const tentsNeeded = Math.ceil(guestCount / maxCapacity)
-    return `Each tent fits up to ${maxCapacity} guests. With ${guestCount} guests, you need ${tentsNeeded} tent(s).`
-  }
-  return `This item's quantity is automatically calculated based on your guest count of ${guestCount}.`
 }
 
 // Warning Modal Component
@@ -274,6 +225,82 @@ export function BuildYourOwn({
   const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
   // Add this state
   const [activeViewers, setActiveViewers] = useState(0)
+
+  // ─── Table Size State (Dynamic from database) ──────────────────────────────
+  const [tableSize, setTableSize] = useState(9)  // ← ADDED: State for table size
+
+  // ─── Fetch table size from database on mount ────────────────────────────────
+  useEffect(() => {
+    async function fetchTableSize() {
+      try {
+        const size = await getTableSize()
+        if (size) {
+          setTableSize(size)
+          console.log(`📊 BuildYourOwn table size set to: ${size} guests per table`)
+        }
+      } catch (error) {
+        console.error('Error fetching table size:', error)
+        // Fallback to default 9
+        setTableSize(9)
+      }
+    }
+    fetchTableSize()
+  }, [])
+
+  // ─── UPDATED: getItemQuantity with dynamic tableSize ──────────────────────
+  function getItemQuantity(item: BuildableItem, guestCount: number): number {
+    // First check if item has quantityRule property
+    const rule = (item as any).quantityRule || ''
+    const maxCapacity = (item as any).maxCapacity || 0
+    
+    // Use rule if available
+    if (rule === 'per_guest') {
+      return guestCount
+    }
+    if (rule === 'per_table') {
+      return Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
+    }
+    if (rule === 'per_capacity' && maxCapacity > 0) {
+      return Math.ceil(guestCount / maxCapacity)
+    }
+    
+    // Fallback to name-based logic
+    if (item.unitType === 'per_guest') {
+      return guestCount
+    }
+    if (item.name.includes('Table')) {
+      return Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
+    }
+    if (item.name.includes('Centrepiece')) {
+      return Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
+    }
+    if (item.name.includes('Tent') || item.name.includes('Marquee') || item.name.includes('Canopy')) {
+      const capacity = maxCapacity > 0 ? maxCapacity : 100
+      return Math.ceil(guestCount / capacity)
+    }
+    return 1
+  }
+
+  // ─── UPDATED: getAutoCalculationExplanation with dynamic tableSize ────────
+  function getAutoCalculationExplanation(itemName: string, guestCount: number, quantity: number, originalItem?: BuildableItem): string {
+    if (itemName.includes('Chair')) {
+      return `For ${guestCount} guests, you need ${quantity} chairs (one per guest).`
+    }
+    if (itemName.includes('Table')) {
+      const tablesNeeded = Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
+      return `Each table seats ${tableSize} guests. With ${guestCount} guests, you need ${tablesNeeded} tables.`
+    }
+    if (itemName.includes('Centrepiece')) {
+      const centrepiecesNeeded = Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
+      return `Typically one centrepiece per table. With ${guestCount} guests (${Math.ceil(guestCount / tableSize)} tables), you need ${centrepiecesNeeded} centrepieces.`
+    }
+    if (itemName.includes('Tent') || itemName.includes('Marquee') || itemName.includes('Canopy')) {
+      const maxCapacity = (originalItem as any)?.maxCapacity || 100
+      const tentsNeeded = Math.ceil(guestCount / maxCapacity)
+      return `Each tent fits up to ${maxCapacity} guests. With ${guestCount} guests, you need ${tentsNeeded} tent(s).`
+    }
+    return `This item's quantity is automatically calculated based on your guest count of ${guestCount}.`
+  }
 
   // Local setup type state
   const [localSetupType, setLocalSetupType] = useState<'theater' | 'restaurant'>(setupType as 'theater' | 'restaurant')

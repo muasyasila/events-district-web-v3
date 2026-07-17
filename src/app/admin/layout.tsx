@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { 
   LayoutDashboard, Package, ShoppingBag, Tag, Layers, LogOut,
-  Mail, Users
+  Mail, Users, SettingsIcon,
 } from 'lucide-react'
 
 const gold = {
@@ -34,6 +34,7 @@ export default function AdminLayout({
     { href: '/admin/packages', label: 'Packages', icon: ShoppingBag },
     { href: '/admin/email-templates', label: 'Email Management', icon: Mail },
     { href: '/admin/newsletter', label: 'Newsletter', icon: Users },
+    { href: '/admin/settings', label: 'Settings', icon: SettingsIcon },
   ]
 
   const handleLogout = () => {
