@@ -1,7 +1,9 @@
+// src/components/ui/ScarcityBadge.tsx
+
 'use client'
 
 import { useState, useEffect } from 'react'
-import { getAvailableSpots, getCurrentMonth } from '@/lib/urgency'
+import { getAvailableSpots, getActiveQuoteBuilders } from '@/lib/urgency'
 
 interface ScarcityBadgeProps {
   tier?: 'essential' | 'signature' | 'luxury'
@@ -10,41 +12,30 @@ interface ScarcityBadgeProps {
 
 export function ScarcityBadge({ tier = 'signature', className = '' }: ScarcityBadgeProps) {
   const [spots, setSpots] = useState<{ spots: number; isLimited: boolean } | null>(null)
+  const [activeBuilders, setActiveBuilders] = useState(0)
   
   useEffect(() => {
     setSpots(getAvailableSpots())
+    setActiveBuilders(getActiveQuoteBuilders())
     
     const interval = setInterval(() => {
       setSpots(getAvailableSpots())
-    }, 60000) // Update every minute
+      setActiveBuilders(getActiveQuoteBuilders())
+    }, 60000)
     
     return () => clearInterval(interval)
   }, [])
   
   if (!spots) return null
-  
-  // Only show for Signature and Luxury (most popular)
   if (tier === 'essential') return null
-  
-  // Don't show if not limited
-  if (!spots.isLimited && tier === 'signature') return null
-  
-  const getBadgeStyle = () => {
-    if (spots.spots <= 2) return 'bg-black/80 text-white animate-pulse'
-    if (spots.spots <= 5) return 'bg-black/70 text-white'
-    return 'bg-black/60 text-white'
-  }
+  if (activeBuilders < 2) return null
+  if (!spots.isLimited && spots.spots > 7) return null
   
   return (
     <div className={`mt-2 mb-2 ${className}`}>
-      <div className="relative inline-block">
-        {spots.spots <= 2 && (
-          <div className="absolute inset-0 animate-ping rounded-full bg-black/40 w-full h-full" />
-        )}
-        <span className={`relative text-[9px] px-2 py-1 rounded-full font-bold ${getBadgeStyle()}`}>
-          {spots.spots <= 1 ? 'Last spot available!' : `Only ${spots.spots} spots left this month`}
-        </span>
-      </div>
+      <span className="text-[9px] px-2.5 py-1 rounded-full font-medium bg-amber-500/20 text-amber-600 border border-amber-500/30">
+        {spots.spots <= 1 ? 'Last spot available!' : `Only ${spots.spots} spots left`}
+      </span>
     </div>
   )
 }

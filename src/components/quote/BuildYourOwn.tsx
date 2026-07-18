@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus, Minus, Trash2, ShoppingCart, Package, Sparkles,
   Tent, Sofa, Lamp, Flower2, X, Send, Mail, Calendar,
-  CheckCircle2, Crown, Star, Eye, Users, Theater, Coffee, Info, AlertCircle
+  CheckCircle2, Crown, Star, Eye, Users, Theater, Coffee, Info, AlertCircle, Search
 } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
@@ -234,6 +234,9 @@ export function BuildYourOwn({
   // ─── Table Size State (Dynamic from database) ──────────────────────────────
   const [tableSize, setTableSize] = useState(9)  // ← ADDED: State for table size
 
+  // ─── Search State ──────────────────────────────────────────────────────────
+  const [searchTerm, setSearchTerm] = useState('')
+
   // ─── Fetch table size from database on mount ────────────────────────────────
   useEffect(() => {
     async function fetchTableSize() {
@@ -251,6 +254,46 @@ export function BuildYourOwn({
     }
     fetchTableSize()
   }, [])
+
+  // ─── Universal Filtered Items with Search ─────────────────────────────────
+  const filteredItems = useMemo(() => {
+    if (!searchTerm.trim()) {
+      return serviceItems.filter(item => item.category === selectedCategory)
+    }
+    
+    const searchLower = searchTerm.toLowerCase().trim()
+    // Search ALL items across ALL categories, not just the selected one
+    return serviceItems.filter(item => 
+      item.name.toLowerCase().includes(searchLower) ||
+      (item.description && item.description.toLowerCase().includes(searchLower)) ||
+      item.category.toLowerCase().includes(searchLower) ||
+      item.sourceTier.toLowerCase().includes(searchLower)
+    )
+  }, [serviceItems, selectedCategory, searchTerm])
+
+  // ─── Search results count for the selected category ──────────────────────
+  const categorySearchResults = useMemo(() => {
+    if (!searchTerm.trim()) return 0
+    return serviceItems.filter(item => 
+      item.category === selectedCategory &&
+      (item.name.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
+       (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase().trim())) ||
+       item.category.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
+       item.sourceTier.toLowerCase().includes(searchTerm.toLowerCase().trim()))
+    ).length
+  }, [serviceItems, selectedCategory, searchTerm])
+
+  // ─── Check if search has results in any category ─────────────────────────
+  const totalSearchResults = useMemo(() => {
+    if (!searchTerm.trim()) return 0
+    const searchLower = searchTerm.toLowerCase().trim()
+    return serviceItems.filter(item => 
+      item.name.toLowerCase().includes(searchLower) ||
+      (item.description && item.description.toLowerCase().includes(searchLower)) ||
+      item.category.toLowerCase().includes(searchLower) ||
+      item.sourceTier.toLowerCase().includes(searchLower)
+    ).length
+  }, [serviceItems, searchTerm])
 
   // ─── UPDATED: getItemQuantity with dynamic tableSize ──────────────────────
   function getItemQuantity(item: BuildableItem, guestCount: number): number {
@@ -588,8 +631,6 @@ export function BuildYourOwn({
     if (onClose) onClose()
   }
 
-  const filteredItems = serviceItems.filter(item => item.category === selectedCategory)
-
   // Guest count adjustment handlers
   const increaseGuests = () => {
     onGuestCountChange(Math.min(500, guestCount + 50))
@@ -707,24 +748,67 @@ export function BuildYourOwn({
         </p>
       </div>
 
+      {/* ─── SEARCH BAR - Centered and Compact ─── */}
+      <div className="mb-4 max-w-md mx-auto">
+        <div className="relative">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+          <input
+            type="text"
+            placeholder="Search all items..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full bg-transparent border-b border-foreground/20 py-2 pl-9 pr-8 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+          />
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground/30 hover:text-foreground/60 transition-colors"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+        {searchTerm && (
+          <p className="text-[9px] text-foreground/30 text-center mt-1">
+            Found {totalSearchResults} item{totalSearchResults !== 1 ? 's' : ''} across all categories
+            {selectedCategory && ` (${categorySearchResults} in "${serviceCategories.find(c => c.id === selectedCategory)?.name || selectedCategory}")`}
+          </p>
+        )}
+      </div>
+
       <div className="grid lg:grid-cols-4 gap-6">
-        {/* Left: Categories */}
+        {/* Left: Categories - Without Icons */}
         <div className="space-y-1">
           {serviceCategories.map(cat => {
-            const Icon = cat.icon
             const isActive = selectedCategory === cat.id
+            // Count items in this category (or search results in this category)
+            const countInCategory = searchTerm 
+              ? serviceItems.filter(item => 
+                  item.category === cat.id &&
+                  (item.name.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
+                   (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase().trim())) ||
+                   item.category.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
+                   item.sourceTier.toLowerCase().includes(searchTerm.toLowerCase().trim()))
+                ).length
+              : serviceItems.filter(item => item.category === cat.id).length
+            
             return (
               <button
                 key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
+                onClick={() => {
+                  setSelectedCategory(cat.id)
+                  setSearchTerm('')
+                }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200 ${
                   isActive ? 'bg-foreground/10 border' : 'hover:bg-foreground/5'
                 }`}
                 style={isActive ? { borderColor: gold.border, background: gold.glow } : {}}
               >
-                <Icon size={16} style={{ color: isActive ? gold.light : '#666' }} />
-                <span className={`text-xs font-medium ${isActive ? 'text-foreground' : 'text-foreground/60'}`}>
+                <span className={`text-xs font-medium flex-1 ${isActive ? 'text-foreground' : 'text-foreground/60'}`}>
                   {cat.name}
+                </span>
+                <span className="text-[9px] text-foreground/30">
+                  {countInCategory}
                 </span>
               </button>
             )
@@ -734,106 +818,118 @@ export function BuildYourOwn({
         {/* Center: Items Grid */}
         <div className="lg:col-span-2">
           <div className="grid gap-3 max-h-[500px] overflow-y-auto pr-2">
-            {filteredItems.map(item => {
-              const tierConfig = TIER_CONFIG_BY_SOURCE[item.sourceTier as keyof typeof TIER_CONFIG_BY_SOURCE] || TIER_CONFIG_BY_SOURCE.standalone
-              const isInCart = cart.some(c => c.itemId === item.id)
-              const quantity = getItemQuantity(item, guestCount)
-              const totalPrice = item.basePrice * quantity
-              const imageUrl = item.image || defaultImages[item.category] || defaultImages['decor']
-              
-              return (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex items-center justify-between p-3 rounded-xl border transition-all hover:border-amber-500/30"
-                  style={{ borderColor: isInCart ? gold.light : gold.border, background: gold.glow }}
-                >
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    {/* Thumbnail */}
-                    <div 
-                      className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 cursor-pointer group"
-                      onClick={() => setExpandedImage({ url: imageUrl, name: item.name })}
-                    >
-                      <img 
-                        src={imageUrl} 
-                        alt={item.name} 
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                      />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <Eye size={14} className="text-white" />
+            {filteredItems.length === 0 ? (
+              <div className="text-center py-12 col-span-full">
+                <Package size={32} className="mx-auto text-foreground/20 mb-2" />
+                <p className="text-sm text-foreground/40">No items found</p>
+                {searchTerm && (
+                  <p className="text-xs text-foreground/30 mt-1">
+                    Try adjusting your search term or browse a different category
+                  </p>
+                )}
+              </div>
+            ) : (
+              filteredItems.map(item => {
+                const tierConfig = TIER_CONFIG_BY_SOURCE[item.sourceTier as keyof typeof TIER_CONFIG_BY_SOURCE] || TIER_CONFIG_BY_SOURCE.standalone
+                const isInCart = cart.some(c => c.itemId === item.id)
+                const quantity = getItemQuantity(item, guestCount)
+                const totalPrice = item.basePrice * quantity
+                const imageUrl = item.image || defaultImages[item.category] || defaultImages['decor']
+                
+                return (
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex items-center justify-between p-3 rounded-xl border transition-all hover:border-amber-500/30"
+                    style={{ borderColor: isInCart ? gold.light : gold.border, background: gold.glow }}
+                  >
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      {/* Thumbnail */}
+                      <div 
+                        className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 cursor-pointer group"
+                        onClick={() => setExpandedImage({ url: imageUrl, name: item.name })}
+                      >
+                        <img 
+                          src={imageUrl} 
+                          alt={item.name} 
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <Eye size={14} className="text-white" />
+                        </div>
+                      </div>
+                      
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-medium text-foreground truncate">{item.name}</span>
+                          {item.sourceTier !== 'standalone' && (
+                            <span
+                              className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0"
+                              style={{ background: tierConfig.bg, color: tierConfig.color }}
+                            >
+                              {tierConfig.label}
+                            </span>
+                          )}
+                          {item.popular && (
+                            <span className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0" style={{ background: gold.light + '20', color: gold.light }}>
+                              🔥 Popular
+                            </span>
+                          )}
+                          {isAutoCalculatedItem(item) && (
+                            <span className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0" style={{ background: gold.glow, color: gold.light }}>
+                              Auto-calculated
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10px] text-foreground/40 truncate">
+                          {item.unitType === 'per_guest' ? `KES ${item.basePrice.toLocaleString()} per guest` : `KES ${item.basePrice.toLocaleString()} each`}
+                        </p>
+                        <p className="text-[9px] text-foreground/30 mt-1 truncate">
+                          Quantity needed: {quantity} {item.unitType === 'per_guest' ? 'for ' + guestCount + ' guests' : ''}
+                        </p>
                       </div>
                     </div>
-                    
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <span className="text-sm font-medium text-foreground truncate">{item.name}</span>
-                        {item.sourceTier !== 'standalone' && (
-                          <span
-                            className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0"
-                            style={{ background: tierConfig.bg, color: tierConfig.color }}
-                          >
-                            {tierConfig.label}
-                          </span>
-                        )}
-                        {item.popular && (
-                          <span className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0" style={{ background: gold.light + '20', color: gold.light }}>
-                            🔥 Popular
-                          </span>
-                        )}
-                        {isAutoCalculatedItem(item) && (
-                          <span className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0" style={{ background: gold.glow, color: gold.light }}>
-                            Auto-calculated
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-foreground/40 truncate">
-                        {item.unitType === 'per_guest' ? `KES ${item.basePrice.toLocaleString()} per guest` : `KES ${item.basePrice.toLocaleString()} each`}
+                    <div className="flex flex-col items-end gap-2 flex-shrink-0 ml-2">
+                      <p className="text-sm font-medium whitespace-nowrap" style={{ color: gold.light }}>
+                        KES {totalPrice.toLocaleString()}
                       </p>
-                      <p className="text-[9px] text-foreground/30 mt-1 truncate">
-                        Quantity needed: {quantity} {item.unitType === 'per_guest' ? 'for ' + guestCount + ' guests' : ''}
-                      </p>
+                      <button
+                        onClick={() => addToCart(item)}
+                        disabled={isInCart}
+                        className={`px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-bold transition-all whitespace-nowrap ${
+                          isInCart 
+                            ? 'bg-foreground/10 text-foreground/30 cursor-not-allowed'
+                            : 'text-black hover:scale-105'
+                        }`}
+                        style={!isInCart ? { background: gold.metallic } : {}}
+                      >
+                        {isInCart ? 'Added' : 'Add to Build'}
+                      </button>
                     </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-2 flex-shrink-0 ml-2">
-                    <p className="text-sm font-medium whitespace-nowrap" style={{ color: gold.light }}>
-                      KES {totalPrice.toLocaleString()}
-                    </p>
-                    <button
-                      onClick={() => addToCart(item)}
-                      disabled={isInCart}
-                      className={`px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-bold transition-all whitespace-nowrap ${
-                        isInCart 
-                          ? 'bg-foreground/10 text-foreground/30 cursor-not-allowed'
-                          : 'text-black hover:scale-105'
-                      }`}
-                      style={!isInCart ? { background: gold.metallic } : {}}
-                    >
-                      {isInCart ? 'Added' : 'Add to Build'}
-                    </button>
-                  </div>
-                </motion.div>
-              )
-            })}
+                  </motion.div>
+                )
+              })
+            )}
           </div>
         </div>
 
-        {/* Right: Cart - Redesigned without horizontal scroll */}
+        {/* Right: Cart - Fixed Horizontal Scrollbar Issue */}
         <div className="lg:col-span-1">
           <div
             id="cart-section"
-            className="rounded-xl border p-4 sticky top-24"
+            className="rounded-xl border p-4 sticky top-24 w-full overflow-hidden"
             style={{ borderColor: gold.border, background: gold.glow }}
           >
-            <div className="flex items-center gap-2 mb-4 pb-3 border-b" style={{ borderColor: gold.border }}>
-              <ShoppingCart size={14} className="text-foreground/50" />
+            <div className="flex items-center gap-2 mb-4 pb-3 border-b w-full" style={{ borderColor: gold.border }}>
+              <ShoppingCart size={14} className="text-foreground/50 flex-shrink-0" />
               <span className="text-xs font-medium text-foreground">Your Build</span>
-              <span className="text-[10px] text-foreground/40 ml-auto">{cart.length} items</span>
+              <span className="text-[10px] text-foreground/40 ml-auto flex-shrink-0">{cart.length} items</span>
             </div>
 
             {/* Active viewers */}
             {activeViewers > 0 && (
-              <div className="mb-3 pb-2 border-b border-amber-500/20">
+              <div className="mb-3 pb-2 border-b border-amber-500/20 w-full">
                 <div className="flex items-center justify-center gap-1.5 text-[9px]">
                   <div className="flex -space-x-1">
                     {[...Array(Math.min(3, activeViewers))].map((_, i) => (
@@ -850,14 +946,14 @@ export function BuildYourOwn({
             )}
 
             {cart.length === 0 ? (
-              <div className="text-center py-8">
+              <div className="text-center py-8 w-full">
                 <Package size={32} className="mx-auto text-foreground/20 mb-2" />
                 <p className="text-xs text-foreground/40">No items added yet</p>
                 <p className="text-[10px] text-foreground/30">Click "Add to Build" on items you want</p>
               </div>
             ) : (
               <>
-                <div className="space-y-3 max-h-[300px] overflow-y-auto mb-4 pr-1">
+                <div className="space-y-3 max-h-[300px] overflow-y-auto mb-4 pr-1 w-full overflow-x-hidden">
                   {cart.map(item => {
                     const tierConfig = TIER_CONFIG_BY_SOURCE[item.sourceTier as keyof typeof TIER_CONFIG_BY_SOURCE] || TIER_CONFIG_BY_SOURCE.standalone
                     const itemImage = getImageForItem(item.name)
@@ -880,8 +976,8 @@ export function BuildYourOwn({
                     })
                     
                     return (
-                      <div key={item.itemId} className="flex flex-col gap-2 pb-3 border-b border-foreground/10 w-full">
-                        <div className="flex items-start gap-2 w-full">
+                      <div key={item.itemId} className="flex flex-col gap-2 pb-3 border-b border-foreground/10 w-full overflow-hidden">
+                        <div className="flex items-start gap-2 w-full min-w-0">
                           <div 
                             className="relative w-10 h-10 rounded-md overflow-hidden flex-shrink-0 cursor-pointer group"
                             onClick={() => setExpandedImage({ url: itemImage, name: item.name })}
@@ -898,11 +994,11 @@ export function BuildYourOwn({
                           <div className="flex-1 min-w-0 w-full">
                             <div className="flex flex-col w-full">
                               <div className="flex flex-wrap items-start justify-between gap-1 w-full">
-                                <div className="flex items-center gap-1 flex-wrap flex-1">
+                                <div className="flex items-center gap-1 flex-wrap flex-1 min-w-0">
                                   <span className="text-xs text-foreground font-medium break-words">{item.name}</span>
                                   {isAutoCalculated && (
-                                    <div className="relative group/tooltip inline-flex">
-                                      <Info size={10} className="text-foreground/30 cursor-help flex-shrink-0" />
+                                    <div className="relative group/tooltip inline-flex flex-shrink-0">
+                                      <Info size={10} className="text-foreground/30 cursor-help" />
                                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded text-[9px] whitespace-nowrap bg-black/80 text-white opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-50">
                                         {getAutoCalculationExplanation(item.name, guestCount, correctQuantity, originalItem)}
                                       </div>
@@ -920,7 +1016,7 @@ export function BuildYourOwn({
                                   )}
                                   <button
                                     onClick={() => removeFromCart(item.itemId)}
-                                    className="text-foreground/30 hover:text-red-500 transition-colors"
+                                    className="text-foreground/30 hover:text-red-500 transition-colors flex-shrink-0"
                                   >
                                     <Trash2 size={12} />
                                   </button>
@@ -930,12 +1026,12 @@ export function BuildYourOwn({
                           </div>
                         </div>
                         
-                        <div className="flex flex-wrap items-center justify-between gap-2 pl-12 w-full">
-                          <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pl-12 w-full min-w-0">
+                          <div className="flex items-center gap-1 flex-wrap min-w-0">
                             {isAutoCalculated ? (
-                              <div className="flex items-center gap-1 flex-wrap">
+                              <div className="flex items-center gap-1 flex-wrap min-w-0">
                                 <span className="text-xs text-foreground/60">{displayQuantity}</span>
-                                <span className="text-[8px] text-foreground/30 italic">
+                                <span className="text-[8px] text-foreground/30 italic whitespace-nowrap">
                                   {isAuto ? `(based on ${guestCount} guests)` : '(manually set)'}
                                 </span>
                               </div>
@@ -943,27 +1039,27 @@ export function BuildYourOwn({
                               <div className="flex items-center gap-2">
                                 <button
                                   onClick={() => updateQuantity(item.itemId, item.quantity - 1, item)}
-                                  className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors"
+                                  className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors flex-shrink-0"
                                 >
                                   <Minus size={10} className="text-foreground/50" />
                                 </button>
                                 <span className="text-xs text-foreground/60 min-w-[20px] text-center">{displayQuantity}</span>
                                 <button
                                   onClick={() => updateQuantity(item.itemId, item.quantity + 1, item)}
-                                  className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors"
+                                  className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors flex-shrink-0"
                                 >
                                   <Plus size={10} className="text-foreground/50" />
                                 </button>
                               </div>
                             )}
                           </div>
-                          <p className="text-xs font-medium whitespace-nowrap" style={{ color: gold.light }}>
-                            KES {item.total.toLocaleString()}
+                          <p className="text-xs font-medium whitespace-nowrap flex-shrink-0" style={{ color: gold.light }}>
+                            {item.total.toLocaleString()}
                           </p>
                         </div>
                         
                         {isAutoCalculated && !isCorrect && (
-                          <div className="text-[9px] text-amber-500/80 pl-12 mt-1">
+                          <div className="text-[9px] text-amber-500/80 pl-12 mt-1 w-full">
                             ⚠️ Should be {correctQuantity} for {guestCount} guests. 
                             <button 
                               onClick={() => {
@@ -1001,11 +1097,11 @@ export function BuildYourOwn({
                   })}
                 </div>
 
-                <div className="pt-3 border-t" style={{ borderColor: gold.border }}>
-                  <div className="flex justify-between items-center mb-4">
+                <div className="pt-3 border-t w-full" style={{ borderColor: gold.border }}>
+                  <div className="flex justify-between items-center mb-4 w-full">
                     <span className="text-sm text-foreground/60">Total</span>
                     <span className="text-lg font-light whitespace-nowrap" style={{ color: gold.light }}>
-                      KES {cartTotal.toLocaleString()}
+                      {cartTotal.toLocaleString()}
                     </span>
                   </div>
                   <button

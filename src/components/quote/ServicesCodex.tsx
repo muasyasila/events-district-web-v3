@@ -309,21 +309,21 @@ function TierCards({
 }) {
   if (pricingLoading) {
     return (
-      <div className="grid grid-cols-3 gap-1.5 lg:gap-2 mb-5">
+      <div className="grid grid-cols-3 gap-1.5 mb-2">
         {['essential', 'signature', 'luxury'].map((t) => (
-          <div key={t} className="h-24 rounded-xl animate-pulse" style={{ background: 'rgba(255,255,255,0.04)' }} />
+          <div key={t} className="h-16 rounded-xl animate-pulse" style={{ background: 'rgba(255,255,255,0.04)' }} />
         ))}
       </div>
     )
   }
 
   return (
-    <div className="mb-5">
-      <p className="text-[9px] uppercase tracking-[0.3em] mb-3 text-left" style={{ color: gold.light }}>
+    <div className="mb-2">
+      <p className="text-[9px] uppercase tracking-[0.3em] mb-1.5 text-left" style={{ color: gold.light }}>
         Choose your package
       </p>
       
-      <div className="grid grid-cols-3 gap-1.5 lg:gap-2 items-stretch">
+      <div className="grid grid-cols-3 gap-1.5 items-stretch">
         {(['essential', 'signature', 'luxury'] as const).map((tier) => {
           const cfg = TIER_CONFIG[tier]
           const price = tiers[tier]
@@ -337,7 +337,7 @@ function TierCards({
               className="group relative flex flex-col rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-0.5 text-left"
               style={{
                 border: `1px solid ${cfg.border}`,
-                boxShadow: `0 4px 20px ${cfg.glow}`,
+                boxShadow: `0 2px 12px ${cfg.glow}`,
               }}
             >
               <div className="absolute inset-0" style={{ background: cfg.bg, opacity: isLuxury ? 1 : 0.9 }} />
@@ -348,23 +348,23 @@ function TierCards({
                 />
               )}
               
-              <div className="relative z-10 flex flex-col h-full p-2.5 lg:p-3">
-                <div className="text-[7px] lg:text-[8px] uppercase tracking-wider font-medium opacity-80 leading-[1.2]" style={{ color: cfg.subText }}>
+              <div className="relative z-10 flex flex-col h-full p-1.5 lg:p-2">
+                <div className="text-[6px] lg:text-[7px] uppercase tracking-wider font-medium opacity-80 leading-[1.1]" style={{ color: cfg.subText }}>
                   {cfg.badge}
                 </div>
-                <div className="flex-grow flex items-center py-2">
-                  <p className="text-[11px] lg:text-[14px] font-bold uppercase tracking-wide leading-tight" style={{ color: cfg.text }}>
+                <div className="flex-grow flex items-center py-1">
+                  <p className="text-[10px] lg:text-[12px] font-bold uppercase tracking-wide leading-tight" style={{ color: cfg.text }}>
                     {cfg.label}
                   </p>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <p className="text-sm lg:text-xl font-light leading-none" style={{ color: cfg.text }}>
+                <div className="flex flex-col gap-0">
+                  <p className="text-xs lg:text-base font-light leading-none" style={{ color: cfg.text }}>
                     {(price / 1000).toFixed(0)}
-                    <span className="text-[8px] lg:text-[10px] ml-0.5 font-normal">K</span>
+                    <span className="text-[7px] lg:text-[9px] ml-0.5 font-normal">K</span>
                   </p>
-                  <div className="flex items-center gap-1" style={{ color: cfg.subText }}>
-                    <span className="text-[8px] lg:text-[9px] uppercase tracking-wider font-semibold">Select</span>
-                    <ArrowRight size={8} className="group-hover:translate-x-0.5 transition-transform" />
+                  <div className="flex items-center gap-0.5" style={{ color: cfg.subText }}>
+                    <span className="text-[7px] lg:text-[8px] uppercase tracking-wider font-semibold">Select</span>
+                    <ArrowRight size={7} className="group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </div>
               </div>
@@ -376,10 +376,9 @@ function TierCards({
   )
 }
 
-// Utility function for smooth scroll with navbar offset - FIXED to account for navbar
+// Utility function for smooth scroll with navbar offset
 const smoothScrollToElement = (element: HTMLElement, offset: number = 120) => {
   const elementPosition = element.getBoundingClientRect().top + window.scrollY
-  // Use a larger offset (120px) to ensure content is fully visible below navbar
   const offsetPosition = elementPosition - offset
   
   window.scrollTo({
@@ -410,18 +409,16 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
     setFormData({ name: '', email: '', phone: '', date: '', time: '', message: '', question: '' })
   }, [service?.name])
 
-  // Smooth scroll to drawer when opened - FIXED with larger offset and delay
+  // Smooth scroll to drawer when opened
   useEffect(() => {
     if (service && drawerRef.current) {
-      // Add a longer delay to ensure the DOM is fully rendered
       setTimeout(() => {
         const element = drawerRef.current
         if (element) {
-          // Get navbar height (adjust based on your actual navbar)
-          const navbarHeight = 80 // Default navbar height in pixels
+          const navbarHeight = 80
           const elementRect = element.getBoundingClientRect()
           const absoluteElementTop = elementRect.top + window.scrollY
-          const scrollToPosition = absoluteElementTop - navbarHeight - 20 // Extra 20px padding
+          const scrollToPosition = absoluteElementTop - navbarHeight - 20
           
           window.scrollTo({
             top: scrollToPosition,
@@ -455,61 +452,66 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.38, ease: [0.19, 1, 0.22, 1] }}
-      className="w-full rounded-2xl overflow-hidden border mt-2"
+      className="w-full rounded-2xl overflow-hidden border mt-2 max-h-[80vh] flex flex-col"
       style={{ borderColor: gold.border, background: gold.glow }}
     >
-      <div className="flex items-center justify-between px-5 md:px-7 py-3.5 border-b" style={{ borderColor: gold.border }}>
-        <div className="flex items-center gap-3 min-w-0">
-          <GoldRule className="w-5 flex-shrink-0" />
-          <span className="text-[9px] uppercase tracking-[0.3em] flex-shrink-0" style={{ color: gold.light }}>{categoryTitle}</span>
-          <ChevronRight size={9} className="text-foreground/25 flex-shrink-0" />
-          <span className="text-[9px] uppercase tracking-[0.3em] text-foreground/55 truncate">{service.name}</span>
+      {/* Fixed Header */}
+      <div className="flex items-center justify-between px-4 md:px-6 py-2.5 border-b flex-shrink-0" style={{ borderColor: gold.border }}>
+        <div className="flex items-center gap-2 min-w-0">
+          <GoldRule className="w-4 flex-shrink-0" />
+          <span className="text-[8px] uppercase tracking-[0.3em] flex-shrink-0" style={{ color: gold.light }}>{categoryTitle}</span>
+          <ChevronRight size={8} className="text-foreground/25 flex-shrink-0" />
+          <span className="text-[8px] uppercase tracking-[0.3em] text-foreground/55 truncate">{service.name}</span>
         </div>
-        <button onClick={onClose} className="w-7 h-7 rounded-full flex items-center justify-center border transition-colors hover:bg-foreground/5 flex-shrink-0 ml-3" style={{ borderColor: gold.border }}>
-          <X size={12} className="text-foreground/50" />
+        <button onClick={onClose} className="w-6 h-6 rounded-full flex items-center justify-center border transition-colors hover:bg-foreground/5 flex-shrink-0 ml-2" style={{ borderColor: gold.border }}>
+          <X size={11} className="text-foreground/50" />
         </button>
       </div>
 
-      <div className="grid md:grid-cols-2">
-        <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[280px] overflow-hidden">
+      {/* Content Grid - Adjusted heights */}
+      <div className="grid md:grid-cols-2 flex-1 overflow-hidden" style={{ minHeight: '280px', maxHeight: 'calc(80vh - 52px)' }}>
+        {/* Left: Image - Constrained height */}
+        <div className="relative aspect-[4/3] md:aspect-auto md:h-[280px] overflow-hidden flex-shrink-0">
           <img src={service.image} alt={service.name} className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
           {service.trending && (
-            <div className="absolute top-4 right-4 text-[8px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider" style={{ background: gold.metallic, color: 'black' }}>
+            <div className="absolute top-3 right-3 text-[7px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider" style={{ background: gold.metallic, color: 'black' }}>
               Trending
             </div>
           )}
           {hasTiers && !pricingLoading && (
-            <div className="absolute bottom-4 left-5">
-              <p className="text-[9px] uppercase tracking-[0.25em] text-white/55 mb-0.5">Packages from</p>
-              <p className="text-xl font-light text-white">KES {tiers.essential.toLocaleString()}</p>
+            <div className="absolute bottom-3 left-4">
+              <p className="text-[8px] uppercase tracking-[0.25em] text-white/55 mb-0.5">Packages from</p>
+              <p className="text-lg font-light text-white">KES {tiers.essential.toLocaleString()}</p>
             </div>
           )}
         </div>
 
-        <div className="p-5 md:p-7 flex flex-col">
-          <div className="flex-1">
-            <h3 className="text-xl md:text-2xl font-light text-foreground mb-2 leading-tight">{service.name}</h3>
-            <p className="text-sm text-foreground/58 leading-relaxed mb-5">{service.fullDesc}</p>
+        {/* Right: Details - Optimized spacing */}
+        <div className="flex flex-col h-full overflow-hidden">
+          {/* Scrollable Content Area - Tightened spacing */}
+          <div className="flex-1 overflow-y-auto px-4 md:px-5 py-3 space-y-2">
+            <h3 className="text-lg md:text-xl font-light text-foreground leading-tight">{service.name}</h3>
+            <p className="text-xs text-foreground/58 leading-relaxed">{service.fullDesc}</p>
 
             {hasTiers && service.quoteHref && (
               <TierCards tiers={tiers} quoteHref={service.quoteHref} pricingLoading={pricingLoading} />
             )}
 
             {!service.hasPackages && (
-              <div className="flex items-center gap-3 px-4 py-3 rounded-xl mb-5" style={{ background: gold.glow, border: `1px solid ${gold.border}` }}>
-                <p className="text-xs text-foreground/60 leading-snug">
-                  Pricing is custom-quoted based on your event size, venue, and vision. Book a free consultation to get your number.
+              <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg" style={{ background: gold.glow, border: `1px solid ${gold.border}` }}>
+                <p className="text-[10px] text-foreground/60 leading-snug">
+                  Custom-quoted based on your event size, venue, and vision. Book a free consultation.
                 </p>
               </div>
             )}
 
             {formMode === 'idle' && (
-              <div className="mb-4">
-                <p className="text-[9px] uppercase tracking-[0.3em] mb-2.5" style={{ color: gold.light }}>Pairs well with</p>
-                <div className="flex flex-wrap gap-2">
+              <div>
+                <p className="text-[8px] uppercase tracking-[0.3em] mb-1.5" style={{ color: gold.light }}>Pairs well with</p>
+                <div className="flex flex-wrap gap-1.5">
                   {service.related.map(r => (
-                    <button key={r} onClick={() => onRelatedClick(r)} className="text-[10px] px-3 py-1.5 rounded-full border transition-all duration-200 hover:bg-foreground hover:text-background text-foreground/55" style={{ borderColor: gold.border }}>
+                    <button key={r} onClick={() => onRelatedClick(r)} className="text-[9px] px-2 py-0.5 rounded-full border transition-all duration-200 hover:bg-foreground hover:text-background text-foreground/55" style={{ borderColor: gold.border }}>
                       {r}
                     </button>
                   ))}
@@ -518,17 +520,18 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
             )}
           </div>
 
-          <div className="mt-auto pt-4 border-t" style={{ borderColor: gold.border }}>
+          {/* Fixed Footer - Compact buttons */}
+          <div className="flex-shrink-0 px-4 md:px-5 py-2.5 border-t" style={{ borderColor: gold.border }}>
             <AnimatePresence mode="wait">
               {formMode === 'idle' && (
-                <motion.div key="ctas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-3">
+                <motion.div key="ctas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-1.5">
                   {service.hasPackages && service.quoteHref && (
                     <Link
                       href={service.quoteHref}
-                      className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black"
-                      style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}
+                      className="w-full flex items-center justify-center gap-2 py-2 rounded-full text-[9px] uppercase tracking-widest font-bold text-black"
+                      style={{ background: gold.metallic, boxShadow: `0 2px 12px ${gold.shadow}` }}
                     >
-                      <Package size={12} />
+                      <Package size={11} />
                       View Packages
                     </Link>
                   )}
@@ -536,9 +539,9 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                   {service.hasBuildYourOwn && service.quoteHref && (
                     <Link
                       href={`${service.quoteHref}?build=true`}
-                      className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold border border-foreground/20 hover:border-foreground/40 transition-colors"
+                      className="w-full flex items-center justify-center gap-2 py-1.5 rounded-full text-[9px] uppercase tracking-widest font-bold border border-foreground/20 hover:border-foreground/40 transition-colors"
                     >
-                      <Calculator size={12} />
+                      <Calculator size={10} />
                       Build Your Own Quote
                     </Link>
                   )}
@@ -546,7 +549,7 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                   {service.hasCustomQuote !== false && (
                     <button
                       onClick={() => setFormMode('consult')}
-                      className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-foreground/60 hover:text-foreground transition-colors"
+                      className="w-full flex items-center justify-center gap-2 py-1.5 rounded-full text-[9px] uppercase tracking-widest font-bold text-foreground/60 hover:text-foreground transition-colors"
                     >
                       Request Custom Quote
                     </button>
@@ -554,61 +557,61 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                   
                   <button
                     onClick={() => setFormMode('chat')}
-                    className="w-full flex items-center justify-center gap-2 py-2 text-[10px] text-foreground/40 hover:text-foreground transition-colors"
+                    className="w-full flex items-center justify-center gap-1.5 py-1 text-[9px] text-foreground/40 hover:text-foreground transition-colors"
                   >
-                    <MessageCircle size={11} />
+                    <MessageCircle size={10} />
                     <span className="underline underline-offset-4">Just a quick question?</span>
-                    <span className="text-foreground/22 ml-1">· Reply in 10 min</span>
+                    <span className="text-foreground/22 ml-0.5">· Reply in 10 min</span>
                   </button>
                 </motion.div>
               )}
 
               {formMode === 'consult' && (
-                <motion.form key="consult-form" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} onSubmit={handleConsultSubmit} className="space-y-3">
-                  <div className="flex items-center justify-between mb-1">
-                    <p className="text-[10px] uppercase tracking-[0.2em] font-bold text-foreground">Book Consultation</p>
-                    <button type="button" onClick={() => setFormMode('idle')} className="text-foreground/35 hover:text-foreground transition-colors"><X size={13} /></button>
+                <motion.form key="consult-form" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} onSubmit={handleConsultSubmit} className="space-y-1.5">
+                  <div className="flex items-center justify-between mb-0.5">
+                    <p className="text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">Book Consultation</p>
+                    <button type="button" onClick={() => setFormMode('idle')} className="text-foreground/35 hover:text-foreground transition-colors"><X size={12} /></button>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <input type="text" placeholder="Your Name" required value={formData.name} onChange={e => setFormData(d => ({ ...d, name: e.target.value }))} className="bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1" />
-                    <input type="email" placeholder="Email" required value={formData.email} onChange={e => setFormData(d => ({ ...d, email: e.target.value }))} className="bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1" />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input type="text" placeholder="Your Name" required value={formData.name} onChange={e => setFormData(d => ({ ...d, name: e.target.value }))} className="bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1" />
+                    <input type="email" placeholder="Email" required value={formData.email} onChange={e => setFormData(d => ({ ...d, email: e.target.value }))} className="bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1" />
                   </div>
-                  <input type="tel" placeholder="Phone (optional)" value={formData.phone} onChange={e => setFormData(d => ({ ...d, phone: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
-                  <div className="grid grid-cols-2 gap-3">
-                    <input type="date" min={minDate} value={formData.date} onChange={e => setFormData(d => ({ ...d, date: e.target.value }))} className={`bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors ${formData.date ? 'text-foreground' : 'text-foreground/35'}`} />
-                    <select value={formData.time} onChange={e => setFormData(d => ({ ...d, time: e.target.value }))} className={`bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors appearance-none ${formData.time ? 'text-foreground' : 'text-foreground/35'}`}>
-                      <option value="">Preferred Time</option>
+                  <input type="tel" placeholder="Phone (optional)" value={formData.phone} onChange={e => setFormData(d => ({ ...d, phone: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input type="date" min={minDate} value={formData.date} onChange={e => setFormData(d => ({ ...d, date: e.target.value }))} className={`bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors ${formData.date ? 'text-foreground' : 'text-foreground/35'}`} />
+                    <select value={formData.time} onChange={e => setFormData(d => ({ ...d, time: e.target.value }))} className={`bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors appearance-none ${formData.time ? 'text-foreground' : 'text-foreground/35'}`}>
+                      <option value="">Time</option>
                       {TIME_SLOTS.map(t => <option key={t} value={t} className="bg-background">{t}</option>)}
                     </select>
                   </div>
-                  <textarea placeholder="Tell us about your event..." required value={formData.message} onChange={e => setFormData(d => ({ ...d, message: e.target.value }))} rows={2} className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none" />
-                  <button type="submit" className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic }}>Confirm Consultation</button>
-                  <button type="button" onClick={() => setFormMode('chat')} className="w-full text-[10px] text-foreground/40 hover:text-foreground transition-colors flex items-center justify-center gap-1">
-                    <MessageCircle size={10} /> Just a quick question instead?
+                  <textarea placeholder="Tell us about your event..." required value={formData.message} onChange={e => setFormData(d => ({ ...d, message: e.target.value }))} rows={1} className="w-full bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none" />
+                  <button type="submit" className="w-full py-2 rounded-full text-[9px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic }}>Confirm Consultation</button>
+                  <button type="button" onClick={() => setFormMode('chat')} className="w-full text-[9px] text-foreground/40 hover:text-foreground transition-colors flex items-center justify-center gap-1">
+                    <MessageCircle size={9} /> Quick question instead?
                   </button>
                 </motion.form>
               )}
 
               {formMode === 'chat' && (
-                <motion.form key="chat-form" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} onSubmit={handleChatSubmit} className="space-y-3">
-                  <div className="flex items-center justify-between mb-1">
+                <motion.form key="chat-form" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} onSubmit={handleChatSubmit} className="space-y-1.5">
+                  <div className="flex items-center justify-between mb-0.5">
                     <div>
-                      <p className="text-[10px] uppercase tracking-[0.2em] font-bold text-foreground">Quick Question</p>
-                      <p className="text-[9px] text-foreground/40">Typical reply: 10 minutes</p>
+                      <p className="text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">Quick Question</p>
+                      <p className="text-[8px] text-foreground/40">Reply in 10 min</p>
                     </div>
-                    <button type="button" onClick={() => setFormMode('idle')} className="text-foreground/35 hover:text-foreground transition-colors"><X size={13} /></button>
+                    <button type="button" onClick={() => setFormMode('idle')} className="text-foreground/35 hover:text-foreground transition-colors"><X size={12} /></button>
                   </div>
-                  <input type="text" placeholder="Your Name" required value={formData.name} onChange={e => setFormData(d => ({ ...d, name: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
-                  <input type="email" placeholder="Email for reply" required value={formData.email} onChange={e => setFormData(d => ({ ...d, email: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
-                  <textarea placeholder="What's your question about this service?" required value={formData.question} onChange={e => setFormData(d => ({ ...d, question: e.target.value }))} rows={3} className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none" />
-                  <button type="submit" className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic }}>
-                    <Send size={11} /> Send Question
+                  <input type="text" placeholder="Your Name" required value={formData.name} onChange={e => setFormData(d => ({ ...d, name: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
+                  <input type="email" placeholder="Email for reply" required value={formData.email} onChange={e => setFormData(d => ({ ...d, email: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
+                  <textarea placeholder="What's your question?" required value={formData.question} onChange={e => setFormData(d => ({ ...d, question: e.target.value }))} rows={1} className="w-full bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none" />
+                  <button type="submit" className="w-full flex items-center justify-center gap-2 py-2 rounded-full text-[9px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic }}>
+                    <Send size={10} /> Send Question
                   </button>
                   <div className="flex items-center justify-between">
-                    <button type="button" onClick={() => setFormMode('consult')} className="text-[10px] text-foreground/40 hover:text-foreground transition-colors flex items-center gap-1">
-                      <Calendar size={10} /> Book full consultation
+                    <button type="button" onClick={() => setFormMode('consult')} className="text-[9px] text-foreground/40 hover:text-foreground transition-colors flex items-center gap-1">
+                      <Calendar size={9} /> Book consultation
                     </button>
-                    <p className="text-[9px] text-foreground/30">WhatsApp: +254 700 000 000</p>
+                    <p className="text-[8px] text-foreground/30">WhatsApp: +254 700 000 000</p>
                   </div>
                 </motion.form>
               )}
@@ -648,7 +651,6 @@ export function ServicesCodex() {
         setActiveCatIdx(catIdx)
         setMobileExpandedCat(catIdx)
         setActiveService(svc)
-        // Smooth scroll to the clicked service with navbar offset
         setTimeout(() => {
           const elementId = `service-${svc.name.replace(/\s+/g, '-')}`
           const element = document.getElementById(elementId)

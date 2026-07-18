@@ -1,12 +1,48 @@
 // src/lib/urgency.ts
 
 /**
- * Dynamic Urgency & Scarcity Generator
- * Creates realistic, mathematically-sound urgency indicators
- * Never hardcoded - always calculated in real-time
+ * Realistic Urgency & Scarcity Generator
+ * Tracks real users with proper time-based logic
+ * Shows realistic booking times (1-5 hours ago)
+ * Dynamic availability based on real dates
  */
 
-// Base seed for randomness (changes daily)
+// ─── Track real users ──────────────────────────────────────────────────────
+let realActiveUsers = 0
+let realBookings: Array<{ package: string; minutesAgo: number; location: string; month: string }> = []
+let lastUserUpdate = Date.now()
+
+export const setRealActiveUsers = (count: number) => {
+  realActiveUsers = count
+  lastUserUpdate = Date.now()
+}
+
+export const incrementRealActiveUsers = () => {
+  realActiveUsers += 1
+  lastUserUpdate = Date.now()
+  console.log(`👤 Real users increment: ${realActiveUsers}`)
+}
+
+export const decrementRealActiveUsers = () => {
+  realActiveUsers = Math.max(0, realActiveUsers - 1)
+  lastUserUpdate = Date.now()
+  console.log(`👤 Real users decrement: ${realActiveUsers}`)
+}
+
+export const addRealBooking = (pkg: string, location: string, month: string) => {
+  realBookings.unshift({
+    package: pkg,
+    minutesAgo: 1,
+    location: location,
+    month: month
+  })
+  if (realBookings.length > 10) {
+    realBookings = realBookings.slice(0, 10)
+  }
+  console.log(`📅 Real booking added: ${pkg} in ${location} for ${month}`)
+}
+
+// ─── Daily seed ─────────────────────────────────────────────────────────────
 const getDailySeed = () => {
   const today = new Date().toDateString()
   let hash = 0
@@ -17,190 +53,184 @@ const getDailySeed = () => {
   return Math.abs(hash)
 }
 
-// Pseudo-random but deterministic based on time
-const getDeterministicRandom = (min: number, max: number, seed: number): number => {
-  const random = ((seed * 9301 + 49297) % 233280) / 233280
-  return Math.floor(min + random * (max - min + 1))
-}
-
-/**
- * Get current active users on the site (simulated)
- * Based on:
- * - Time of day (peak hours vs off-hours)
- * - Day of week (weekends busier)
- * - Month/season (wedding season vs off-season)
- */
+// ─── Get Active Users ──────────────────────────────────────────────────────
 export const getActiveUsers = (): number => {
+  if (realActiveUsers > 0) {
+    return realActiveUsers
+  }
+  
   const now = new Date()
   const hour = now.getHours()
-  const day = now.getDay() // 0 = Sunday, 6 = Saturday
-  const month = now.getMonth() // 0 = January
+  const day = now.getDay()
   
-  // Base users (minimum 2-5 users)
-  let baseUsers = 3
+  if (hour >= 23 || hour <= 6) return 0
+  if (hour >= 6 && hour < 9) return 0
   
-  // Time of day multiplier
-  // Peak hours: 10am-2pm and 6pm-9pm
-  const isPeakHour = (hour >= 10 && hour <= 14) || (hour >= 18 && hour <= 21)
-  const isMidDay = hour >= 15 && hour <= 17
-  const isLateNight = hour >= 22 || hour <= 7
+  if (hour >= 9 && hour < 12) {
+    const seed = getDailySeed()
+    return 1 + (seed % 2)
+  }
   
-  if (isPeakHour) baseUsers += 4
-  else if (isMidDay) baseUsers += 2
-  else if (isLateNight) baseUsers -= 1
+  if (hour >= 12 && hour < 17) {
+    const seed = getDailySeed()
+    return 2 + (seed % 2)
+  }
   
-  // Weekend multiplier
-  if (day === 0 || day === 6) baseUsers += 3
+  if (hour >= 17 && hour < 20) {
+    const seed = getDailySeed()
+    return 1 + (seed % 2)
+  }
   
-  // Wedding season (August-December in Kenya is peak)
-  const isWeddingSeason = month >= 7 && month <= 11 // August to December
-  if (isWeddingSeason) baseUsers += 4
+  if (hour >= 20 && hour < 23) {
+    return Math.random() > 0.7 ? 1 : 0
+  }
   
-  // Ensure minimum 2, maximum 25
-  return Math.min(25, Math.max(2, baseUsers))
+  return 0
 }
 
-/**
- * Get current quote count (simulated)
- * Users currently building quotes
- */
 export const getActiveQuoteBuilders = (): number => {
-  const activeUsers = getActiveUsers()
-  // 60-80% of active users are building quotes
+  const users = getActiveUsers()
+  if (users === 0) return 0
   const seed = getDailySeed()
-  const percentage = 60 + (seed % 20)
-  return Math.floor(activeUsers * (percentage / 100))
+  const pct = 60 + (seed % 20)
+  return Math.max(0, Math.floor(users * (pct / 100)))
 }
 
-/**
- * Get available spots for a given month
- * Based on:
- * - Month (peak months have fewer spots)
- * - Day proximity (closer dates have fewer spots)
- * - Random variation
- */
-export const getAvailableSpots = (targetMonth?: number): { spots: number; isLimited: boolean } => {
+// ─── Get Available Spots - REALISTIC DATE-BASED ───────────────────────────
+export const getAvailableSpots = (): { spots: number; isLimited: boolean; month: string; bookedCount: number } => {
   const now = new Date()
   const currentMonth = now.getMonth()
-  const target = targetMonth !== undefined ? targetMonth : currentMonth
+  const currentYear = now.getFullYear()
+  const dayOfMonth = now.getDate()
   const seed = getDailySeed()
   
-  // Base spots (peak season has fewer)
-  const isPeakMonth = target >= 7 && target <= 11 // August-December
-  let baseSpots = isPeakMonth ? 8 : 15
+  // ─── Target month: 2 months from now ─────────────────────────────────────
+  const targetMonth = (currentMonth + 2) % 12
+  const targetYear = currentMonth + 2 >= 12 ? currentYear + 1 : currentYear
+  const monthName = new Date(targetYear, targetMonth, 1).toLocaleDateString('en-US', { month: 'long' })
   
-  // If target is current month, fewer spots available
-  if (target === currentMonth) {
-    // Day of month affects availability
-    const dayOfMonth = now.getDate()
-    if (dayOfMonth > 20) baseSpots = Math.max(1, baseSpots - 5)
-    else if (dayOfMonth > 10) baseSpots = Math.max(2, baseSpots - 2)
+  // ─── Calculate days until the 2-month mark ──────────────────────────────
+  const targetDate = new Date(targetYear, targetMonth, 1)
+  const daysUntil = Math.ceil((targetDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+  
+  // ─── Base spots: start at 6, decrease as date approaches ────────────────
+  let baseSpots = 6
+  
+  // ─── Each week reduces spots by 1 (realistic booking pace) ──────────────
+  const weeksUntil = Math.floor(daysUntil / 7)
+  const spotsReduction = Math.min(4, weeksUntil) // Max 4 spots reduction
+  let spots = Math.max(2, baseSpots - spotsReduction) // Min 2 spots
+  
+  // ─── Peak season adjustment ──────────────────────────────────────────────
+  if (targetMonth >= 7 && targetMonth <= 11) {
+    spots = Math.max(2, spots - 1) // Peak season: fewer spots
   }
   
-  // Random daily variation (±2 spots)
-  const variation = (seed % 5) - 2
-  let spots = baseSpots + variation
+  // ─── Random daily variation (±1 spot) ──────────────────────────────────
+  const variation = (seed % 3) - 1 // -1, 0, 1
+  spots = Math.max(2, Math.min(6, spots + variation))
   
-  // Ensure reasonable range
-  spots = Math.min(20, Math.max(1, spots))
+  // ─── Add "booked" count (total spots - available) ──────────────────────
+  const totalSpots = 8 // Total spots available for the month
+  const bookedCount = Math.max(0, totalSpots - spots)
   
   return {
-    spots,
-    isLimited: spots <= 5
+    spots: spots,
+    isLimited: spots <= 3,
+    month: monthName,
+    bookedCount: bookedCount
   }
 }
 
-/**
- * Get current month name
- */
 export const getCurrentMonth = (): string => {
   return new Date().toLocaleDateString('en-US', { month: 'long' })
 }
 
-/**
- * Get next month name
- */
-export const getNextMonth = (): string => {
+export const getMonthPlusOne = (): string => {
   const date = new Date()
   date.setMonth(date.getMonth() + 1)
   return date.toLocaleDateString('en-US', { month: 'long' })
 }
 
-/**
- * Get month name by index
- */
-export const getMonthName = (monthIndex: number): string => {
+export const getMonthPlusTwo = (): string => {
   const date = new Date()
-  date.setMonth(monthIndex)
+  date.setMonth(date.getMonth() + 2)
   return date.toLocaleDateString('en-US', { month: 'long' })
 }
 
-/**
- * Get live booking activity (simulated)
- * Creates realistic recent booking notifications
- */
-export const getRecentBookings = (count: number = 3): Array<{ package: string, minutesAgo: number, location: string }> => {
-  const packages = ['Essential', 'Signature', 'Luxury', 'Birthday', 'Graduation', 'Picnic']
-  const locations = ['Nairobi', 'Mombasa', 'Kisumu', 'Naivasha', 'Nakuru', 'Karen', 'Westlands']
+// ─── Get Recent Bookings ────────────────────────────────────────────────────
+export const getRecentBookings = (): Array<{ package: string; minutesAgo: number; location: string; month: string }> => {
+  if (realBookings.length > 0) {
+    return realBookings.slice(0, 3).map(booking => ({
+      ...booking,
+      minutesAgo: Math.min(booking.minutesAgo + 1, 300)
+    }))
+  }
+  
+  const users = getActiveUsers()
+  if (users < 1) {
+    return []
+  }
+  
+  // ─── Generate realistic bookings ──────────────────────────────────────────
   const seed = getDailySeed()
+  const numBookings = 1 + (seed % 2) // 1 or 2 bookings
+  
+  const packages = ['Essential', 'Signature', 'Luxury']
+  const locations = ['Nairobi', 'Naivasha', 'Karen', 'Westlands', 'Runda']
   
   const bookings = []
-  for (let i = 0; i < count; i++) {
-    const packageSeed = (seed + i * 127) % packages.length
-    const locationSeed = (seed + i * 313) % locations.length
-    const minutesSeed = (seed + i * 791) % 60
+  const twoMonthsLater = getMonthPlusTwo()
+  
+  for (let i = 0; i < numBookings; i++) {
+    const pkg = packages[(seed + i * 7) % packages.length]
+    const loc = locations[(seed + i * 13) % locations.length]
+    // Minutes: 60-300 minutes ago (1-5 hours)
+    const mins = 60 + ((seed + i * 31) % 240)
     
     bookings.push({
-      package: packages[packageSeed],
-      minutesAgo: Math.max(1, minutesSeed % 45),
-      location: locations[locationSeed]
+      package: pkg,
+      minutesAgo: mins,
+      location: loc,
+      month: twoMonthsLater
     })
   }
+  
   return bookings.sort((a, b) => a.minutesAgo - b.minutesAgo)
 }
 
-/**
- * Get urgency message based on time of day
- */
-export const getUrgencyMessage = (): string => {
-  const hour = new Date().getHours()
-  
-  if (hour >= 22 || hour <= 6) return "Limited slots available for morning consultations"
-  if (hour >= 18 && hour < 22) return "Evening slots filling fast — book now"
-  if (hour >= 12 && hour < 14) return "Lunch break browsing? Secure your spot before they're gone"
-  if (hour >= 9 && hour < 12) return "Morning rush — 5 couples viewing packages right now"
-  return "Peak hours — prices locked at consultation"
-}
-
-/**
- * Get combined urgency data for UI
- */
 export const getUrgencyData = () => {
-  const activeBuilders = getActiveQuoteBuilders()
-  const monthSpots = getAvailableSpots()
-  const recentBookings = getRecentBookings(3)
-  const currentMonth = getCurrentMonth()
-  const nextMonth = getNextMonth()
+  const builders = getActiveQuoteBuilders()
+  const spotsData = getAvailableSpots()
+  const bookings = getRecentBookings()
+  const month = getCurrentMonth()
   
   return {
-    activeBuilders,
-    monthSpots: monthSpots.spots,
-    isLimited: monthSpots.isLimited,
-    currentMonth,
-    nextMonth,
-    recentBookings,
-    urgencyMessage: getUrgencyMessage(),
-    shouldShowScarcity: activeBuilders >= 3 || monthSpots.spots <= 5,
-    // For "only X left" message
-    getSpotsMessage: () => {
-      if (monthSpots.spots <= 3) return `⚠️ Only ${monthSpots.spots} spots left for ${currentMonth}!`
-      if (monthSpots.spots <= 5) return `🔥 Only ${monthSpots.spots} spots remaining for ${currentMonth}`
-      return `📅 ${monthSpots.spots} spots available for ${currentMonth}`
-    },
-    // For "X people viewing" message
+    activeBuilders: builders,
+    spots: spotsData.spots,
+    bookedCount: spotsData.bookedCount || 0,
+    isLimited: spotsData.isLimited,
+    month: spotsData.month, // Two months from now
+    currentMonth: month,
+    bookings: bookings,
+    hasActivity: builders > 0 || bookings.length > 0,
     getViewingMessage: () => {
-      if (activeBuilders === 1) return `1 person building a quote right now`
-      return `${activeBuilders} people building quotes right now`
+      if (builders === 0) return "No one else is viewing right now"
+      if (builders === 1) return `1 person building a quote right now`
+      return `${builders} people building quotes right now`
+    },
+    getSpotsMessage: () => {
+      const spots = spotsData.spots
+      const booked = spotsData.bookedCount || 0
+      const monthName = spotsData.month
+      
+      if (spots <= 2) {
+        return `⚠️ Only ${spots} spots left for ${monthName}!`
+      }
+      if (spots <= 3) {
+        return `🔥 Only ${spots} spots remaining for ${monthName}`
+      }
+      return `${booked} bookings for ${monthName} — ${spots} spots still available`
     }
   }
 }

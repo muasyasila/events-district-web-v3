@@ -19,6 +19,7 @@ import { ScarcityBadge } from '@/components/ui/ScarcityBadge'
 import { useSearchParams } from 'next/navigation'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { getTableSize } from '@/lib/settings'  // ← ADDED: Import table size setting
+import { incrementRealActiveUsers, decrementRealActiveUsers, addRealBooking, getMonthPlusOne } from '@/lib/urgency'
 
 
 
@@ -45,6 +46,11 @@ interface InventoryItem {
   sourceTier: string
   quantityRule: string
   maxCapacity: number
+  // ─── ADDED: Manual override fields ──────────────────────────────────────
+  isManualOverride?: boolean
+  manualQuantity?: number
+  // ─── ADDED: Package quantity included ────────────────────────────────────
+  quantityIncluded?: number
 }
 
 // ─── Tier configs ──────────────────────────────────────────────────────────
@@ -87,18 +93,36 @@ const TIER_CONFIG = {
 // ─── UPDATED: Helper function with per_capacity support ────────────────────────────────
 // EXCLUDES Cake Table and High Table from per_table calculation
 function getScaledQuantity(pax: number, itemName: string, item?: InventoryItem, tableSize: number = 9): number {
-  if (itemName.includes('Chair')) return pax
-  // EXCLUDE "Cake Table" and "High Table" from per_table calculation
-  if (itemName.includes('Table') && 
-      !itemName.includes('Cake') && 
-      !itemName.includes('High')) {
+  // ─── 1. CHECK MANUAL OVERRIDE FIRST ──────────────────────────────────────
+  if (item?.isManualOverride && item?.manualQuantity !== undefined && item.manualQuantity > 0) {
+    return item.manualQuantity
+  }
+  
+  // ─── 2. CHECK QUANTITY RULE ──────────────────────────────────────────────
+  const rule = item?.quantityRule || 'fixed'
+  
+  if (rule === 'per_guest') {
+    return pax
+  }
+  if (rule === 'per_table') {
     return Math.ceil(pax / tableSize)
   }
-  if (itemName.includes('Centrepiece')) return Math.ceil(pax / tableSize)
-  if (item?.quantityRule === 'per_capacity' && item.maxCapacity > 0) {
-    return Math.ceil(pax / item.maxCapacity)
+  if (rule === 'per_capacity') {
+    const maxCap = item?.maxCapacity || 0
+    if (maxCap > 0) {
+      return Math.ceil(pax / maxCap)
+    }
+    // If per_capacity but no maxCapacity, use quantityIncluded
+    return item?.quantityIncluded || 1
   }
-  return 1
+  if (rule === 'fixed') {
+    // ─── For fixed items, use the quantity from the package ──────────────
+    return item?.quantityIncluded || 1
+  }
+  
+  // ─── 3. FALLBACK ──────────────────────────────────────────────────────────
+  // If no rule matches, return the quantity from the package
+  return item?.quantityIncluded || 1
 }
 
 // ─── Animated price counter ───────────────────────────────────────────────────
@@ -201,7 +225,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   
   const [pax, setPax] = useState(150)
   const [setup, setSetup] = useState<SetupType>('theater')
-  const [activeTier, setActiveTier] = useState<TierType | null>(null)
+  const [expandedTiers, setExpandedTiers] = useState<TierType[]>([])
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({})
   const [selectedTier, setSelectedTier] = useState<TierType | null>('signature')
   
@@ -239,7 +263,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   const [buildItems, setBuildItems] = useState<BuildableItem[]>([])
   const [buildCategories, setBuildCategories] = useState<ServiceCategory[]>([])
   const [packagesList, setPackagesList] = useState<any[]>([])
-  const [categoryNamesMap, setCategoryNamesMap] = useState<Record<string, string>>({})
+  // ─── FIX: Changed from Record<string, string> to Record<number, string> ───
+  const [categoryNamesMap, setCategoryNamesMap] = useState<Record<number, string>>({})
 
   const heroRef = useRef<HTMLDivElement>(null)
   const [showSticky, setShowSticky] = useState(false)
@@ -264,8 +289,14 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
     fetchTableSize()
   }, [])
 
-  // ─── UPDATED: getItemTotalCost with dynamic tableSize ──────────────────────────────
+  // ─── UPDATED: getItemTotalCost with dynamic tableSize AND manual override ──────
   const getItemTotalCost = useCallback((item: InventoryItem, pax: number): number => {
+    // ─── 1. CHECK MANUAL OVERRIDE FIRST ──────────────────────────────────────
+    if (item.isManualOverride && item.manualQuantity !== undefined && item.manualQuantity > 0) {
+      return item.basePrice * item.manualQuantity
+    }
+    
+    // ─── 2. AUTO-CALCULATE BASED ON RULE ─────────────────────────────────────
     const rule = item.quantityRule || 'fixed'
     const maxCapacity = item.maxCapacity || 0
     let quantity = 1
@@ -280,11 +311,15 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
       case 'per_capacity':
         if (maxCapacity > 0) {
           quantity = Math.ceil(pax / maxCapacity)
+        } else {
+          // If no maxCapacity, use quantityIncluded
+          quantity = item.quantityIncluded || 1
         }
         break
       case 'fixed':
       default:
-        quantity = 1
+        // ─── For fixed items, use quantityIncluded ──────────────────────────
+        quantity = item.quantityIncluded || 1
         break
     }
 
@@ -313,7 +348,22 @@ useEffect(() => {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+// ─── Track real users ──────────────────────────────────────────────────────
+useEffect(() => {
+  // When user visits the page, increment real user count
+  incrementRealActiveUsers()
+  
+  // Clean up when user leaves
+  return () => {
+    decrementRealActiveUsers()
+  }
+}, [])
 
+// ─── When a real booking happens ──────────────────────────────────────────
+// Call this when a user actually completes a booking:
+const handleRealBooking = (packageName: string, location: string) => {
+  addRealBooking(packageName, location, getMonthPlusOne())
+}
 
   // Fetch wedding data from Supabase
   useEffect(() => {
@@ -338,11 +388,10 @@ useEffect(() => {
         
         if (categoriesError) throw categoriesError
         
-        // Build category name map
-        const catNameMap: Record<string, string> = {}
+        // ─── FIX: Build category name map - map category_id to category name ──
+        const catNameMap: Record<number, string> = {}
         categoriesData.forEach((cat: any) => {
-          catNameMap[cat.name] = cat.name
-          catNameMap[cat.name.toLowerCase().replace(/\s+/g, '_')] = cat.name
+          catNameMap[cat.id] = cat.name  // ← Map ID to name
         })
         setCategoryNamesMap(catNameMap)
         
@@ -394,6 +443,8 @@ useEffect(() => {
             package_items (
               quantity_included,
               setup_type,
+              is_manual_override,
+              manual_quantity,
               items (
                 id,
                 name,
@@ -402,7 +453,8 @@ useEffect(() => {
                 image_url,
                 source_tier,
                 quantity_rule,
-                max_capacity
+                max_capacity,
+                category_id
               )
             )
           `)
@@ -424,7 +476,7 @@ useEffect(() => {
     fetchWeddingData()
   }, [])
 
-  // Helper to get items for selected tier - NOW FILTERS BY SETUP TYPE
+  // ─── UPDATED: Helper to get items for selected tier WITH manual overrides ──────
   const getItemsForTier = useCallback((tier: TierType): InventoryItem[] => {
     const tierNameMap: Record<TierType, string> = {
       essential: 'Essential',
@@ -442,23 +494,31 @@ useEffect(() => {
         // Filter by current setup type (theater or restaurant)
         if (pi.setup_type === setup && pi.items) {
           const item = pi.items
+          // ─── FIX: Get the actual category name using category_id ────────────
+          const categoryName = categoryNamesMap[item.category_id] || 'Uncategorized'
+          
           items.push({
             id: item.id,
             name: item.name,
-            category: 'Furniture',
+            category: categoryName,  // ← USE ACTUAL CATEGORY
             basePrice: item.base_price,
             unitType: item.unit_type,
             image: item.image_url || undefined,
             sourceTier: item.source_tier,
             quantityRule: item.quantity_rule || 'fixed',
-            maxCapacity: item.max_capacity || 0
+            maxCapacity: item.max_capacity || 0,
+            // ─── ADDED: Manual override data from package_items ──────────────
+            isManualOverride: pi.is_manual_override || false,
+            manualQuantity: pi.manual_quantity || pi.quantity_included || 1,
+            // ─── ADDED: Package quantity included ────────────────────────────
+            quantityIncluded: pi.quantity_included || 1
           })
         }
       })
     }
     
     return items
-  }, [packagesList, setup])
+  }, [packagesList, setup, categoryNamesMap])  // ← Added categoryNamesMap as dependency
 
   const getTierTotal = useCallback((tier: TierType): number => {
     const items = getItemsForTier(tier)
@@ -817,28 +877,63 @@ useEffect(() => {
         </div>
       </div>
 
-      {/* MODE SWITCHER */}
+      {/* ─── ENHANCED MODE SWITCHER - GOLD TOGGLE SELECTOR ─── */}
       <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8">
-        <div className="flex items-center justify-center gap-4 mb-8">
-          <button
-            onClick={() => setMode('packages')}
-            className={`px-6 py-2 rounded-full text-xs font-medium transition-all ${
-              mode === 'packages' ? 'text-black' : 'text-foreground/40'
-            }`}
-            style={mode === 'packages' ? { background: gold.metallic } : {}}
+        <div className="flex items-center justify-center">
+          <div 
+            className="relative flex p-1 rounded-full border transition-all duration-300 bg-background/50 backdrop-blur-sm"
+            style={{ 
+              borderColor: gold.border,
+              boxShadow: `inset 0 0 30px ${gold.glow}, 0 0 20px ${gold.glow}`
+            }}
           >
-            📦 Browse Packages
-          </button>
-          <button
-            onClick={() => setMode('build')}
-            className={`px-6 py-2 rounded-full text-xs font-medium transition-all ${
-              mode === 'build' ? 'text-black' : 'text-foreground/40'
-            }`}
-            style={mode === 'build' ? { background: gold.metallic } : {}}
-          >
-            🔨 Build Your Own
-          </button>
+            {/* ─── Gold Sliding Background ─── */}
+            <motion.div
+              className="absolute top-1 bottom-1 rounded-full transition-all duration-500 ease-in-out"
+              style={{
+                background: gold.metallic,
+                boxShadow: `0 4px 30px ${gold.shadow}, inset 0 1px 0 rgba(255,255,255,0.3)`,
+                width: 'calc(50% - 4px)',
+                left: mode === 'packages' ? '4px' : 'calc(50% + 2px)',
+              }}
+              layoutId="goldSlider"
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            />
+            
+            {/* ─── Browse Packages Button ─── */}
+            <button
+              onClick={() => setMode('packages')}
+              className={`relative z-10 flex items-center justify-center gap-2 px-8 py-3 rounded-full text-sm font-medium transition-all duration-300 min-w-[160px] ${
+                mode === 'packages' 
+                  ? 'text-black' 
+                  : 'text-foreground/50 hover:text-foreground'
+              }`}
+            >
+              <span>📦</span>
+              <span>Browse Packages</span>
+            </button>
+
+            {/* ─── Build Your Own Button ─── */}
+            <button
+              onClick={() => setMode('build')}
+              className={`relative z-10 flex items-center justify-center gap-2 px-8 py-3 rounded-full text-sm font-medium transition-all duration-300 min-w-[160px] ${
+                mode === 'build' 
+                  ? 'text-black' 
+                  : 'text-foreground/50 hover:text-foreground'
+              }`}
+            >
+              <span>🔨</span>
+              <span>Build Your Own</span>
+            </button>
+          </div>
         </div>
+        
+        {/* ─── Subtle Helper Text ─── */}
+        <p className="text-center text-[10px] text-foreground/30 mt-3 tracking-wider">
+          {mode === 'packages' 
+            ? 'Choose from our curated tiered packages' 
+            : 'Select individual items to build your custom package'}
+        </p>
       </div>
 
       {/* CONDITIONAL RENDERING - Packages Mode */}
@@ -854,23 +949,36 @@ useEffect(() => {
               <p className="text-sm text-foreground/45 max-w-xs leading-relaxed">Click any tier to expand the full itemised breakdown. Prices update live with your guest count.</p>
             </div>
 
-            <div className="grid lg:grid-cols-3 gap-5 md:gap-6">
+            <div className="grid lg:grid-cols-3 gap-5 md:gap-6 items-start">
               {tiers.map((tier, tidx) => {
                 const cfg = TIER_CONFIG[tier]
                 const total = getTierTotal(tier)
-                const isOpen = activeTier === tier
+                const isOpen = expandedTiers.includes(tier)
                 const isSelected = selectedTier === tier
                 const isLuxury = tier === 'luxury'
                 const groupedItems = getGroupedItems(tier)
 
                 return (
-                  <motion.div key={tier} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: tidx * 0.1 }} className="relative flex flex-col">
+                  <motion.div 
+                    key={tier} 
+                    initial={{ opacity: 0, y: 20 }} 
+                    animate={{ opacity: 1, y: 0 }} 
+                    transition={{ duration: 0.5, delay: tidx * 0.1 }} 
+                    className="relative flex flex-col"
+                  >
                     {tier === 'signature' && (
                       <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10">
                         <div className="px-4 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest text-black" style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}>✦ Most Chosen</div>
                       </div>
                     )}
-                    <div className="flex flex-col flex-1 rounded-2xl overflow-hidden border transition-all duration-300" style={{ borderColor: isSelected ? gold.light : cfg.border, boxShadow: isSelected ? `0 8px 40px ${gold.shadow}` : isLuxury ? `0 4px 24px ${cfg.glow}` : 'none' }}>
+                    <div 
+                      className="flex flex-col flex-1 rounded-2xl overflow-hidden border transition-all duration-300 cursor-pointer"
+                      style={{ 
+                        borderColor: isSelected ? gold.light : cfg.border, 
+                        boxShadow: isSelected ? `0 8px 40px ${gold.shadow}` : isLuxury ? `0 4px 24px ${cfg.glow}` : 'none'
+                      }}
+                      onClick={() => setSelectedTier(tier)}
+                    >
                       <div className="relative p-6 md:p-7" style={{ background: cfg.bg }}>
                         {isLuxury && <div className="absolute inset-0 opacity-30 pointer-events-none" style={{ background: 'linear-gradient(135deg, transparent 30%, rgba(255,255,255,0.2) 50%, transparent 70%)' }} />}
                         <div className="relative z-10">
@@ -893,13 +1001,23 @@ useEffect(() => {
                         <div className="space-y-2">{cfg.includes.map((item, i) => (<div key={i} className="flex items-center gap-2"><CheckCircle2 size={11} style={{ color: gold.light, flexShrink: 0 }} /><span className="text-xs text-foreground/65">{item}</span></div>))}</div>
                       </div>
                       <div className="px-6 py-4 flex flex-col gap-2.5" style={{ background: gold.glow }}>
-                        <button onClick={() => setSelectedTier(tier)} className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold transition-all duration-200" style={{ background: isSelected ? gold.metallic : 'transparent', color: isSelected ? 'black' : undefined, border: `1px solid ${isSelected ? gold.light : gold.border}`, boxShadow: isSelected ? `0 4px 16px ${gold.shadow}` : 'none' }}>{isSelected ? '✦ Selected' : 'Select Package'}</button>
                         <button 
-                          onClick={() => {
-                            if (activeTier === tier) {
-                              setActiveTier(null);
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedTier(tier);
+                          }} 
+                          className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold transition-all duration-200" 
+                          style={{ background: isSelected ? gold.metallic : 'transparent', color: isSelected ? 'black' : undefined, border: `1px solid ${isSelected ? gold.light : gold.border}`, boxShadow: isSelected ? `0 4px 16px ${gold.shadow}` : 'none' }}
+                        >
+                          {isSelected ? '✦ Selected' : 'Select Package'}
+                        </button>
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (expandedTiers.includes(tier)) {
+                              setExpandedTiers(expandedTiers.filter(t => t !== tier));
                             } else {
-                              setActiveTier(tier);
+                              setExpandedTiers([...expandedTiers, tier]);
                             }
                           }} 
                           className="w-full py-2.5 rounded-full text-[10px] uppercase tracking-widest font-medium border flex items-center justify-center gap-2 transition-all duration-200 hover:bg-foreground/5" 
@@ -910,15 +1028,30 @@ useEffect(() => {
                       </div>
                       <AnimatePresence>
                         {isOpen && (
-                          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.4 }} className="overflow-hidden border-t" style={{ borderColor: gold.border }}>
+                          <motion.div 
+                            initial={{ height: 0, opacity: 0 }} 
+                            animate={{ height: 'auto', opacity: 1 }} 
+                            exit={{ height: 0, opacity: 0 }} 
+                            transition={{ duration: 0.4 }} 
+                            className="overflow-hidden border-t" 
+                            style={{ borderColor: gold.border }}
+                          >
                             <div className="px-5 py-5 space-y-3">
                               {Object.entries(groupedItems).map(([cat, items]) => {
                                 const catTotal = items.reduce((s, item) => s + getItemTotalCost(item, pax), 0)
                                 const isExpanded = isCatExpanded(tier, cat)
-                                const displayCatName = categoryNamesMap[cat] || cat
+                                // ─── Fix: Use category name from map or fallback ───
+                                const displayCatName = categoryNamesMap[parseInt(cat)] || cat
                                 return (
                                   <div key={cat} className="rounded-xl border overflow-hidden" style={{ borderColor: gold.border }}>
-                                    <button onClick={() => toggleCategory(tier, cat)} className="w-full flex items-center justify-between px-4 py-3 text-left transition-colors hover:bg-foreground/3" style={{ background: gold.glow }}>
+                                    <button 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleCategory(tier, cat);
+                                      }} 
+                                      className="w-full flex items-center justify-between px-4 py-3 text-left transition-colors hover:bg-foreground/3" 
+                                      style={{ background: gold.glow }}
+                                    >
                                       <div><p className="text-[9px] uppercase tracking-wider text-foreground/35">{displayCatName}</p><p className="text-xs font-medium text-foreground mt-0.5">KES {catTotal.toLocaleString()}</p></div>
                                       <motion.div animate={{ rotate: isExpanded ? 180 : 0 }}><ChevronDown size={13} className="text-foreground/40" /></motion.div>
                                     </button>
@@ -943,6 +1076,9 @@ useEffect(() => {
                                                   price={itemTotal}
                                                   category={cat}
                                                   imageUrl={item.image}
+                                                  basePrice={item.basePrice}
+                                                  guestCount={pax}
+                                                  isFixed={item.quantityRule === 'fixed'}
                                                 />
                                               )
                                             })}
@@ -957,7 +1093,8 @@ useEffect(() => {
                               {/* ─── ALWAYS VISIBLE BUTTONS ─── */}
                               <div className="flex gap-2 pt-4 mt-2 border-t" style={{ borderColor: gold.border }}>
                                 <button
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.stopPropagation();
                                     setSelectedTier(tier);
                                     setShowEmailModal(true);
                                   }}
@@ -967,7 +1104,8 @@ useEffect(() => {
                                   <Mail size={12} /> Email Quote
                                 </button>
                                 <button
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.stopPropagation();
                                     setSelectedTier(tier);
                                     setShowConsultModal(true);
                                   }}

@@ -1,49 +1,87 @@
+// src/components/ui/UrgencyBar.tsx
+
 'use client'
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Users, Flame, Clock, TrendingUp } from 'lucide-react'
-import { getUrgencyData, getRecentBookings } from '@/lib/urgency'
+import { Users, Flame, Clock, TrendingUp, Calendar } from 'lucide-react'
+import { getUrgencyData } from '@/lib/urgency'
 
 export function UrgencyBar() {
-  const [urgencyData, setUrgencyData] = useState<any>(null)
-  const [currentBookingIndex, setCurrentBookingIndex] = useState(0)
+  const [data, setData] = useState<any>(null)
+  const [bookingIndex, setBookingIndex] = useState(0)
   
   useEffect(() => {
-    // Initial load
-    setUrgencyData(getUrgencyData())
+    const updateData = () => {
+      const newData = getUrgencyData()
+      console.log('📊 Urgency Data:', newData)
+      setData(newData)
+    }
     
-    // Update every 30 seconds (real-time feel)
-    const interval = setInterval(() => {
-      setUrgencyData(getUrgencyData())
-    }, 30000)
+    updateData()
+    
+    const interval = setInterval(updateData, 15000)
     
     return () => clearInterval(interval)
   }, [])
   
-  // Rotate recent bookings every 5 seconds
   useEffect(() => {
-    const bookings = getRecentBookings(3)
-    if (bookings.length <= 1) return
+    if (!data?.bookings || data.bookings.length <= 1) return
     
     const interval = setInterval(() => {
-      setCurrentBookingIndex(prev => (prev + 1) % bookings.length)
-    }, 5000)
+      setBookingIndex(prev => (prev + 1) % data.bookings.length)
+    }, 8000)
     
     return () => clearInterval(interval)
-  }, [])
+  }, [data])
   
-  if (!urgencyData) return null
+  if (!data) {
+    return (
+      <div className="w-full py-2">
+        <div className="max-w-6xl mx-auto px-4 md:px-6">
+          <div className="flex items-center justify-center gap-2 text-[10px] text-foreground/30">
+            <span className="animate-pulse">●</span>
+            Loading activity...
+          </div>
+        </div>
+      </div>
+    )
+  }
   
-  const recentBookingsList = getRecentBookings(3)
-  const currentBooking = recentBookingsList[currentBookingIndex]
+  const now = new Date()
+  const hour = now.getHours()
+  const isBusinessHours = (hour >= 8 && hour <= 20) || (hour >= 9 && hour <= 18)
+  
+  if (!data.hasActivity && !isBusinessHours) {
+    return null
+  }
+  
+  const currentBooking = data.bookings?.length > 0 
+    ? data.bookings[bookingIndex % data.bookings.length] 
+    : null
+  
+  const formatTime = (minutes: number) => {
+    if (minutes < 60) return `${minutes} min ago`
+    const hours = Math.floor(minutes / 60)
+    if (hours === 1) return '1 hour ago'
+    return `${hours} hours ago`
+  }
+  
+  const getTimeGreeting = () => {
+    const h = new Date().getHours()
+    if (h >= 6 && h < 12) return '🌅 Morning'
+    if (h >= 12 && h < 17) return '☀️ Afternoon'
+    if (h >= 17 && h < 20) return '🌆 Evening'
+    if (h >= 20 && h < 23) return '🌙 Night'
+    return '🌙 Late night'
+  }
   
   return (
     <div className="w-full bg-gradient-to-r from-amber-500/5 via-amber-500/10 to-amber-500/5 border-y border-amber-500/20 py-2">
       <div className="max-w-6xl mx-auto px-4 md:px-6">
         <div className="flex flex-wrap items-center justify-center gap-4 md:gap-6 text-[10px] md:text-[11px]">
           
-          {/* Live indicator */}
+          {/* ─── Live indicator ─── */}
           <div className="flex items-center gap-1.5">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -52,25 +90,36 @@ export function UrgencyBar() {
             <span className="text-foreground/50 uppercase tracking-wider">Live</span>
           </div>
           
-          {/* Active users */}
-          <div className="flex items-center gap-1.5">
-            <Users size={10} className="text-amber-500" />
-            <span className="text-foreground/70">{urgencyData.getViewingMessage()}</span>
-          </div>
+          {/* ─── Active users ─── */}
+          {data.activeBuilders > 0 ? (
+            <div className="flex items-center gap-1.5">
+              <Users size={10} className="text-amber-500" />
+              <span className="text-foreground/70">
+                {data.getViewingMessage()}
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <Users size={10} className="text-foreground/30" />
+              <span className="text-foreground/40">
+                {getTimeGreeting()} — quiet time
+              </span>
+            </div>
+          )}
           
-          {/* Available spots */}
+          {/* ─── Available spots with bookings count ─── */}
           <div className="flex items-center gap-1.5">
-            <Clock size={10} className="text-amber-500" />
-            <span className={`${urgencyData.isLimited ? 'text-amber-500 font-medium' : 'text-foreground/70'}`}>
-              {urgencyData.getSpotsMessage()}
+            <Calendar size={10} className={data.isLimited ? 'text-amber-500' : 'text-foreground/40'} />
+            <span className={data.isLimited ? 'text-amber-500 font-medium' : 'text-foreground/60'}>
+              {data.getSpotsMessage()}
             </span>
           </div>
           
-          {/* Recent booking ticker */}
-          <AnimatePresence mode="wait">
-            {currentBooking && (
+          {/* ─── Recent booking ─── */}
+          {currentBooking ? (
+            <AnimatePresence mode="wait">
               <motion.div
-                key={currentBookingIndex}
+                key={bookingIndex}
                 initial={{ opacity: 0, y: 5 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -5 }}
@@ -78,16 +127,29 @@ export function UrgencyBar() {
               >
                 <Flame size={10} className="text-amber-500" />
                 <span className="text-foreground/70">
-                  {currentBooking.package} package booked • {currentBooking.location} • {currentBooking.minutesAgo} min ago
+                  {currentBooking.package} booked • {currentBooking.location} • {formatTime(currentBooking.minutesAgo)}
                 </span>
               </motion.div>
-            )}
-          </AnimatePresence>
+            </AnimatePresence>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <Flame size={10} className="text-foreground/30" />
+              <span className="text-foreground/40">
+                No recent bookings
+              </span>
+            </div>
+          )}
           
-          {/* Urgency message (rotates based on time) */}
+          {/* ─── Time-based message ─── */}
           <div className="hidden md:flex items-center gap-1.5">
-            <TrendingUp size={10} className="text-amber-500" />
-            <span className="text-foreground/50">{urgencyData.urgencyMessage}</span>
+            <TrendingUp size={10} className="text-foreground/30" />
+            <span className="text-foreground/40">
+              {new Date().getHours() >= 9 && new Date().getHours() < 12 && 'Morning planning'}
+              {new Date().getHours() >= 12 && new Date().getHours() < 17 && 'Afternoon browsing'}
+              {new Date().getHours() >= 17 && new Date().getHours() < 20 && 'Evening planning'}
+              {new Date().getHours() >= 20 && new Date().getHours() < 23 && 'Late night browsing'}
+              {new Date().getHours() >= 23 || new Date().getHours() < 6 && 'Offline — back soon!'}
+            </span>
           </div>
         </div>
       </div>
