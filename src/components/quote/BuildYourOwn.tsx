@@ -1109,7 +1109,7 @@ export function BuildYourOwn({
                     className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black"
                     style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}
                   >
-                    Email This Quote
+                    Email Me This Quote
                   </button>
                 </div>
               </>

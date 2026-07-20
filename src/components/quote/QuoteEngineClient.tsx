@@ -1357,7 +1357,7 @@ const handleRealBooking = (packageName: string, location: string) => {
                   {sending ? (
                     <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8 }} className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full" />
                   ) : (
-                    <><Send size={12} /> Send Quote</>
+                    <><Send size={12} /> Send Me This Quote</>
                   )}
                 </button>
               </div>
