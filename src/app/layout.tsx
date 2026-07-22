@@ -37,31 +37,35 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL('https://eventsdistrict.co.ke'),
   title: {
-    default: 'Events District | Premier Event Design & Décor - Nairobi, Kenya',
-    template: '%s | Events District | Event & Décor Design'
+    default: 'Events District | Event Planning Nairobi, Kenya',
+    template: '%s | Events District'
   },
-  description: 'From breathtaking weddings to corporate galas, birthday celebrations to picnics — we create extraordinary experiences through exceptional design. Free quote available.',
-  
+  description: 'Event design and décor across Nairobi, Kenya — weddings, corporate galas, birthdays, graduations, picnics, anniversaries & baby showers. Free quotes.',
+
   // Comprehensive keywords for maximum SEO reach
   keywords: [
     // Primary keywords
     'event decor',
     'wedding decor',
     'event design',
-    'luxury events',
-    
-    // Service-specific
+    'event planning',
+
+    // Service-specific (all event types)
     'wedding decor Kenya',
     'wedding planner Nairobi',
     'birthday decor Nairobi',
     'graduation decor Kenya',
-    'corporate event planners',
-    'luxury picnic setup',
+    'corporate event planners Nairobi',
+    'corporate gala decor Kenya',
+    'picnic setup Nairobi',
+    'anniversary decor Kenya',
+    'baby shower decor Nairobi',
+    'private event planners Kenya',
     'party decorators',
     'event stylist Kenya',
     'wedding decorations',
     'party decorations Nairobi',
-    
+
     // Location-based (Geo SEO)
     'Nairobi events',
     'Kenya events',
@@ -69,18 +73,18 @@ export const metadata: Metadata = {
     'wedding planner Kenya',
     'event management Nairobi',
     'event design studio Nairobi',
-    'luxury event planners Kenya',
+    'event planners Kenya',
     'corporate event decorators Nairobi',
     'wedding decorators Karen Nairobi',
     'event planners Westlands',
     'event decor Lavington',
     'wedding planner Mombasa',
     'event decor Kisumu',
-    
+
     // Long-tail keywords
     'best event decorators in Nairobi',
     'affordable wedding decor Kenya',
-    'luxury event design services',
+    'event design services Nairobi',
     'professional event stylists near me',
     'event decoration companies in Kenya',
     'wedding decoration packages Nairobi',
@@ -120,8 +124,8 @@ export const metadata: Metadata = {
   
   // Open Graph for social media (Facebook, LinkedIn, etc.)
   openGraph: {
-    title: 'Events District | Kenya\'s Premier Luxury Event Design Studio',
-    description: 'Transform your vision into reality with Kenya\'s most trusted event designers. From intimate gatherings to grand celebrations, we create unforgettable experiences.',
+    title: 'Events District | Event Planning in Nairobi, Kenya',
+    description: 'Transform your vision into reality with Nairobi, Kenya\'s trusted event design team. From intimate gatherings to grand celebrations, we create unforgettable experiences.',
     url: 'https://eventsdistrict.co.ke',
     siteName: 'Events District',
     images: [
@@ -158,8 +162,8 @@ export const metadata: Metadata = {
     siteId: 'eventsdistrict',
     creator: '@eventsdistrict',
     creatorId: 'eventsdistrict',
-    title: 'Events District | Luxury Event Design & Décor',
-    description: 'Kenya\'s premier event design studio. Get your free wedding quote today.',
+    title: 'Events District | Event Design & Décor',
+    description: 'Nairobi, Kenya\'s event design studio. Get your free wedding quote today.',
     images: {
       url: '/twitter-image.jpg',
       alt: 'Events District - Professional Event Design',
@@ -280,7 +284,7 @@ const localBusinessSchemaString = JSON.stringify({
   "@id": "https://eventsdistrict.co.ke/#localbusiness",
   "name": "Events District",
   "alternateName": "Events District Studio",
-  "description": "Kenya's premier event design studio specializing in weddings, corporate events, social celebrations, and luxury experiences.",
+  "description": "Nairobi, Kenya event design studio specializing in weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations.",
   "url": "https://eventsdistrict.co.ke",
   "logo": "https://eventsdistrict.co.ke/logo.png",
   "image": "https://eventsdistrict.co.ke/og-image.jpg",
@@ -335,47 +339,79 @@ const localBusinessSchemaString = JSON.stringify({
         "itemOffered": {
           "@type": "Service",
           "name": "Wedding Decor",
-          "description": "Complete wedding decoration services including ceremonies and receptions",
-          "provider": {
-            "@type": "LocalBusiness",
-            "name": "Events District"
-          }
+          "description": "Complete wedding decoration services including ceremonies and receptions, in Nairobi and across Kenya",
+          "provider": { "@type": "LocalBusiness", "name": "Events District" },
+          "areaServed": "Kenya"
         }
       },
       {
         "@type": "Offer",
         "itemOffered": {
           "@type": "Service",
-          "name": "Corporate Events",
-          "description": "Professional corporate event design and execution",
-          "provider": {
-            "@type": "LocalBusiness",
-            "name": "Events District"
-          }
+          "name": "Corporate Events & Galas",
+          "description": "Professional corporate event and gala design and execution in Nairobi, Kenya",
+          "provider": { "@type": "LocalBusiness", "name": "Events District" },
+          "areaServed": "Kenya"
         }
       },
       {
         "@type": "Offer",
         "itemOffered": {
           "@type": "Service",
-          "name": "Social Celebrations",
-          "description": "Birthday, graduation, and social event decorations",
-          "provider": {
-            "@type": "LocalBusiness",
-            "name": "Events District"
-          }
+          "name": "Birthday Parties",
+          "description": "Milestone and themed birthday party decor in Nairobi, Kenya",
+          "provider": { "@type": "LocalBusiness", "name": "Events District" },
+          "areaServed": "Kenya"
         }
       },
       {
         "@type": "Offer",
         "itemOffered": {
           "@type": "Service",
-          "name": "Luxury Picnics",
-          "description": "Bespoke luxury picnic setups",
-          "provider": {
-            "@type": "LocalBusiness",
-            "name": "Events District"
-          }
+          "name": "Graduation Parties",
+          "description": "Graduation celebration decor and achievement backdrops in Nairobi, Kenya",
+          "provider": { "@type": "LocalBusiness", "name": "Events District" },
+          "areaServed": "Kenya"
+        }
+      },
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Picnics",
+          "description": "Styled outdoor picnic setups with florals and grazing platters in Nairobi, Kenya",
+          "provider": { "@type": "LocalBusiness", "name": "Events District" },
+          "areaServed": "Kenya"
+        }
+      },
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Anniversary Celebrations",
+          "description": "Milestone anniversary and vow renewal decor in Nairobi, Kenya",
+          "provider": { "@type": "LocalBusiness", "name": "Events District" },
+          "areaServed": "Kenya"
+        }
+      },
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Baby Showers",
+          "description": "Baby shower and gender reveal decor in Nairobi, Kenya",
+          "provider": { "@type": "LocalBusiness", "name": "Events District" },
+          "areaServed": "Kenya"
+        }
+      },
+      {
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": "Private Celebrations",
+          "description": "Bespoke private and social event design in Nairobi, Kenya",
+          "provider": { "@type": "LocalBusiness", "name": "Events District" },
+          "areaServed": "Kenya"
         }
       }
     ]
@@ -443,7 +479,7 @@ const organizationSchemaString = JSON.stringify({
   },
   "award": [
     "Best Event Design Studio - Kenya 2023",
-    "Luxury Wedding Planner of the Year 2023"
+    "Wedding Planner of the Year 2023"
   ],
   "brand": {
     "@type": "Brand",
@@ -491,7 +527,7 @@ const faqSchemaString = JSON.stringify({
       "name": "What event decor services do you offer?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "We offer comprehensive event design services including weddings, birthdays, graduations, corporate events, luxury picnics, galas, and private celebrations."
+        "text": "We offer comprehensive event design services in Nairobi, Kenya including weddings, corporate events and galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations."
       }
     },
     {
@@ -499,7 +535,7 @@ const faqSchemaString = JSON.stringify({
       "name": "Do you offer instant quotes?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes! We offer instant quotes for weddings, birthdays, graduations, and luxury picnics through our online quote engine."
+        "text": "Yes! We offer instant quotes for weddings, birthdays, graduations, and picnics through our online quote engine, with custom quotes available for corporate events, anniversaries, baby showers, and private celebrations."
       }
     },
     {

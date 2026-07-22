@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Edit2, Trash2, X, Check, Eye, EyeOff, Package as PackageIcon, Search } from 'lucide-react'
+import { Plus, Edit2, Trash2, X, Check, Eye, EyeOff, Package as PackageIcon, Search, Filter } from 'lucide-react'
 import { ImageUpload } from '@/components/admin/ImageUpload'
 import { toast, Toaster } from 'sonner'
 
@@ -25,6 +25,14 @@ type Category = {
   name: string
 }
 
+type Package = {
+  id: number
+  name: string
+  description: string
+  base_price: number
+  is_active: boolean
+}
+
 type Item = {
   id: number
   service_id: number
@@ -39,6 +47,13 @@ type Item = {
   is_active: boolean
   quantity_rule: string
   max_capacity: number
+}
+
+type PackageItem = {
+  package_id: number
+  item_id: number
+  quantity_included: number
+  setup_type: string
 }
 
 const unitTypes = [
@@ -65,6 +80,8 @@ export default function AdminItemsPage() {
   const [items, setItems] = useState<Item[]>([])
   const [services, setServices] = useState<Service[]>([])
   const [categories, setCategories] = useState<Category[]>([])
+  const [packages, setPackages] = useState<Package[]>([])
+  const [packageItems, setPackageItems] = useState<PackageItem[]>([])
   const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
@@ -75,6 +92,7 @@ export default function AdminItemsPage() {
   const [filterCategory, setFilterCategory] = useState('all')
   const [filterTier, setFilterTier] = useState('all')
   const [filterStatus, setFilterStatus] = useState('all')
+  const [filterPackage, setFilterPackage] = useState('all') // ← NEW: Package filter
   
   const [formData, setFormData] = useState({
     service_id: 1,
@@ -108,7 +126,15 @@ export default function AdminItemsPage() {
                          (filterStatus === 'active' && item.is_active) ||
                          (filterStatus === 'inactive' && !item.is_active)
     
-    return matchesSearch && matchesCategory && matchesTier && matchesStatus
+    // ─── NEW: Filter by package ──────────────────────────────────────────────
+    let matchesPackage = true
+    if (filterPackage !== 'all') {
+      // Check if this item is in the selected package
+      const packageId = parseInt(filterPackage)
+      matchesPackage = packageItems.some(pi => pi.item_id === item.id && pi.package_id === packageId)
+    }
+    
+    return matchesSearch && matchesCategory && matchesTier && matchesStatus && matchesPackage
   })
 
   useEffect(() => {
@@ -119,6 +145,8 @@ export default function AdminItemsPage() {
     if (selectedServiceId) {
       fetchCategories()
       fetchItems()
+      fetchPackages()
+      fetchPackageItems()
     }
   }, [selectedServiceId])
 
@@ -160,6 +188,31 @@ export default function AdminItemsPage() {
     
     if (!error && data) {
       setItems(data)
+    }
+  }
+
+  async function fetchPackages() {
+    if (!selectedServiceId) return
+    const { data, error } = await supabase
+      .from('packages')
+      .select('id, name, description, base_price, is_active')
+      .eq('service_id', selectedServiceId)
+      .eq('is_active', true)
+      .order('display_order')
+    
+    if (!error && data) {
+      setPackages(data)
+    }
+  }
+
+  async function fetchPackageItems() {
+    if (!selectedServiceId) return
+    const { data, error } = await supabase
+      .from('package_items')
+      .select('package_id, item_id, quantity_included, setup_type')
+    
+    if (!error && data) {
+      setPackageItems(data)
     }
   }
 
@@ -266,6 +319,7 @@ export default function AdminItemsPage() {
     setFilterCategory('all')
     setFilterTier('all')
     setFilterStatus('all')
+    setFilterPackage('all')
   }
 
   if (loading) {
@@ -357,8 +411,20 @@ export default function AdminItemsPage() {
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
         </select>
+
+        {/* ─── NEW: Package Filter ─── */}
+        <select
+          value={filterPackage}
+          onChange={(e) => setFilterPackage(e.target.value)}
+          className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+        >
+          <option value="all">All Packages</option>
+          {packages.map(pkg => (
+            <option key={pkg.id} value={pkg.id}>{pkg.name}</option>
+          ))}
+        </select>
         
-        {(searchTerm || filterCategory !== 'all' || filterTier !== 'all' || filterStatus !== 'all') && (
+        {(searchTerm || filterCategory !== 'all' || filterTier !== 'all' || filterStatus !== 'all' || filterPackage !== 'all') && (
           <button
             onClick={clearFilters}
             className="px-3 py-2 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
@@ -373,6 +439,7 @@ export default function AdminItemsPage() {
       <p className="text-xs text-foreground/40 mb-4">
         Found {filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''}
         {searchTerm && ` matching "${searchTerm}"`}
+        {filterPackage !== 'all' && ` in ${packages.find(p => p.id === parseInt(filterPackage))?.name || 'selected package'}`}
       </p>
 
       <div className="grid gap-4">
@@ -381,6 +448,12 @@ export default function AdminItemsPage() {
           const tierLabel = sourceTiers.find(t => t.value === item.source_tier)?.label || item.source_tier
           const unitLabel = unitTypes.find(u => u.value === item.unit_type)?.label || item.unit_type
           const ruleLabel = quantityRules.find(r => r.value === item.quantity_rule)?.label || item.quantity_rule
+          
+          // ─── Check which packages this item belongs to ──────────────────────
+          const itemPackages = packageItems
+            .filter(pi => pi.item_id === item.id)
+            .map(pi => packages.find(p => p.id === pi.package_id))
+            .filter(Boolean)
           
           return (
             <div
@@ -408,7 +481,7 @@ export default function AdminItemsPage() {
                   {item.description && (
                     <p className="text-foreground/60 text-sm mt-2">{item.description}</p>
                   )}
-                  <div className="flex items-center gap-4 mt-2">
+                  <div className="flex items-center gap-4 mt-2 flex-wrap">
                     <p className="text-sm font-medium" style={{ color: gold.light }}>KES {item.base_price.toLocaleString()}</p>
                     {item.quantity_rule === 'per_capacity' && item.max_capacity > 0 && (
                       <p className="text-xs text-foreground/40">Max Capacity: {item.max_capacity} guests</p>
@@ -417,6 +490,19 @@ export default function AdminItemsPage() {
                       <img src={item.image_url} alt={item.name} className="w-8 h-8 rounded object-cover" />
                     )}
                   </div>
+                  
+                  {/* ─── Show which packages this item is in ──────────────────── */}
+                  {itemPackages.length > 0 && (
+                    <div className="flex items-center gap-2 mt-2 flex-wrap">
+                      <PackageIcon size={12} className="text-foreground/30" />
+                      <span className="text-[9px] text-foreground/30">In:</span>
+                      {itemPackages.map((pkg, idx) => (
+                        <span key={pkg!.id} className="text-[9px] px-2 py-0.5 rounded-full bg-foreground/5 text-foreground/40 border border-foreground/10">
+                          {pkg!.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -451,7 +537,7 @@ export default function AdminItemsPage() {
         <div className="text-center py-12">
           <PackageIcon size={32} className="mx-auto text-foreground/20 mb-3" />
           <p className="text-sm text-foreground/40">No items found</p>
-          {(searchTerm || filterCategory !== 'all' || filterTier !== 'all' || filterStatus !== 'all') && (
+          {(searchTerm || filterCategory !== 'all' || filterTier !== 'all' || filterStatus !== 'all' || filterPackage !== 'all') && (
             <p className="text-xs text-foreground/30 mt-1">
               Try adjusting your search or filters
             </p>
@@ -614,7 +700,7 @@ export default function AdminItemsPage() {
                 {formData.quantity_rule === 'per_table' && (
                   <div>
                     <p className="text-[9px] text-foreground/30 mt-1">
-                      Applies to tables, centerpieces, tablecloths. 8 guests per table.
+                      Applies to tables, centerpieces, tablecloths. 9 guests per table.
                     </p>
                   </div>
                 )}

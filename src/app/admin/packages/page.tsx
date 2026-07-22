@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Edit2, Trash2, X, Check, Package as PackageIcon, Layers, Theater, Coffee, Eye, Search } from 'lucide-react'
+import { Plus, Edit2, Trash2, X, Check, Package as PackageIcon, Layers, Theater, Coffee, Eye, Search, Filter } from 'lucide-react'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -103,6 +103,7 @@ export default function AdminPackagesPage() {
   const [items, setItems] = useState<Item[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [packageItems, setPackageItems] = useState<PackageItem[]>([])
+  const [allPackageItems, setAllPackageItems] = useState<PackageItem[]>([]) // ← NEW: Store all package items across all packages
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [showItemsModal, setShowItemsModal] = useState(false)
@@ -119,6 +120,7 @@ export default function AdminPackagesPage() {
   // ─── Search and Filter States ──────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
   const [filterCategory, setFilterCategory] = useState('all')
+  const [filterPackage, setFilterPackage] = useState('all') // ← Package filter for items list
   
   // ─── Refs for scrolling ──────────────────────────────────────────────────────
   const itemsContainerRef = useRef<HTMLDivElement>(null)
@@ -137,15 +139,32 @@ export default function AdminPackagesPage() {
   const filteredItems = items.filter(item => {
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesCategory = filterCategory === 'all' || item.category_id === parseInt(filterCategory)
-    // Don't show items already in the package for the current setup type
-    const alreadyAdded = packageItems.some(pi => pi.item_id === item.id && pi.setup_type === selectedSetupType)
-    return matchesSearch && matchesCategory && !alreadyAdded
+    
+    // ─── Check if item is in the selected package (for package filter) ────
+    let matchesPackage = true
+    if (filterPackage !== 'all') {
+      const packageId = parseInt(filterPackage)
+      // Check if this item is in the selected package for ANY setup type
+      matchesPackage = allPackageItems.some(pi => 
+        pi.item_id === item.id && 
+        pi.package_id === packageId
+      )
+    }
+    
+    // ─── EXCLUDE items already in the CURRENT package for this setup type ───
+    const alreadyAdded = packageItems.some(pi => 
+      pi.item_id === item.id && 
+      pi.setup_type === selectedSetupType
+    )
+    
+    return matchesSearch && matchesCategory && matchesPackage && !alreadyAdded
   })
 
   useEffect(() => {
     fetchPackages()
     fetchItems()
     fetchCategories()
+    fetchAllPackageItems() // ← NEW: Fetch all package items
   }, [])
 
   async function fetchPackages() {
@@ -183,6 +202,17 @@ export default function AdminPackagesPage() {
     
     if (!error && data) {
       setCategories(data)
+    }
+  }
+
+  // ← NEW: Fetch all package items across all packages
+  async function fetchAllPackageItems() {
+    const { data, error } = await supabase
+      .from('package_items')
+      .select('*')
+    
+    if (!error && data) {
+      setAllPackageItems(data)
     }
   }
 
@@ -259,6 +289,7 @@ export default function AdminPackagesPage() {
     if (!error) {
       alert('Item added to package')
       fetchPackageItems(selectedPackageId!)
+      fetchAllPackageItems() // ← Refresh all package items
     } else {
       alert('Error adding item: ' + error.message)
     }
@@ -281,6 +312,7 @@ export default function AdminPackagesPage() {
       alert('Item updated successfully')
       setShowEditItemModal(false)
       fetchPackageItems(selectedPackageId!)
+      fetchAllPackageItems() // ← Refresh all package items
     } else {
       alert('Error updating item: ' + error.message)
     }
@@ -298,6 +330,7 @@ export default function AdminPackagesPage() {
       if (!error) {
         alert('Item removed from package')
         fetchPackageItems(selectedPackageId!)
+        fetchAllPackageItems() // ← Refresh all package items
       } else {
         alert('Error removing item: ' + error.message)
       }
@@ -332,6 +365,7 @@ export default function AdminPackagesPage() {
     setSelectedPackageId(packageId)
     setSearchTerm('')
     setFilterCategory('all')
+    setFilterPackage('all')
     fetchPackageItems(packageId)
     setShowItemsModal(true)
   }
@@ -348,6 +382,7 @@ export default function AdminPackagesPage() {
   function clearFilters() {
     setSearchTerm('')
     setFilterCategory('all')
+    setFilterPackage('all')
   }
 
   // Helper to get image URL for an item
@@ -573,6 +608,7 @@ export default function AdminPackagesPage() {
                         setSelectedSetupType('theater')
                         setSearchTerm('')
                         setFilterCategory('all')
+                        setFilterPackage('all')
                       }}
                       className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
                         selectedSetupType === 'theater' ? 'text-black' : 'text-foreground/40 border'
@@ -590,6 +626,7 @@ export default function AdminPackagesPage() {
                         setSelectedSetupType('restaurant')
                         setSearchTerm('')
                         setFilterCategory('all')
+                        setFilterPackage('all')
                       }}
                       className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
                         selectedSetupType === 'restaurant' ? 'text-black' : 'text-foreground/40 border'
@@ -627,8 +664,20 @@ export default function AdminPackagesPage() {
                       <option key={cat.id} value={cat.id}>{cat.name}</option>
                     ))}
                   </select>
+
+                  {/* ─── Package Filter ─── */}
+                  <select
+                    value={filterPackage}
+                    onChange={(e) => setFilterPackage(e.target.value)}
+                    className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                  >
+                    <option value="all">All Packages</option>
+                    {packages.map(pkg => (
+                      <option key={pkg.id} value={pkg.id}>{pkg.name}</option>
+                    ))}
+                  </select>
                   
-                  {(searchTerm || filterCategory !== 'all') && (
+                  {(searchTerm || filterCategory !== 'all' || filterPackage !== 'all') && (
                     <button
                       onClick={clearFilters}
                       className="px-3 py-2 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5 whitespace-nowrap"
@@ -643,6 +692,7 @@ export default function AdminPackagesPage() {
                 <p className="text-xs text-foreground/40 mb-3 flex-shrink-0">
                   {filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''} available
                   {searchTerm && ` matching "${searchTerm}"`}
+                  {filterPackage !== 'all' && ` in ${packages.find(p => p.id === parseInt(filterPackage))?.name || 'selected package'}`}
                 </p>
 
                 {/* Add Item Section with Images */}
@@ -698,11 +748,11 @@ export default function AdminPackagesPage() {
                     <div className="text-center py-8">
                       <PackageIcon size={24} className="mx-auto text-foreground/20 mb-2" />
                       <p className="text-foreground/40 text-sm">
-                        {searchTerm || filterCategory !== 'all' 
-                          ? 'No items match your search' 
+                        {searchTerm || filterCategory !== 'all' || filterPackage !== 'all'
+                          ? 'No items match your filters' 
                           : 'All items already added to this setup'}
                       </p>
-                      {(searchTerm || filterCategory !== 'all') && (
+                      {(searchTerm || filterCategory !== 'all' || filterPackage !== 'all') && (
                         <button
                           onClick={clearFilters}
                           className="text-xs text-foreground/30 underline mt-1 hover:text-foreground/60 transition-colors"

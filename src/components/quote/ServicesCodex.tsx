@@ -452,66 +452,97 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.38, ease: [0.19, 1, 0.22, 1] }}
-      className="w-full rounded-2xl overflow-hidden border mt-2 max-h-[80vh] flex flex-col"
+      className="w-full rounded-2xl overflow-hidden border mt-2"
       style={{ borderColor: gold.border, background: gold.glow }}
     >
-      {/* Fixed Header */}
-      <div className="flex items-center justify-between px-4 md:px-6 py-2.5 border-b flex-shrink-0" style={{ borderColor: gold.border }}>
-        <div className="flex items-center gap-2 min-w-0">
-          <GoldRule className="w-4 flex-shrink-0" />
-          <span className="text-[8px] uppercase tracking-[0.3em] flex-shrink-0" style={{ color: gold.light }}>{categoryTitle}</span>
-          <ChevronRight size={8} className="text-foreground/25 flex-shrink-0" />
-          <span className="text-[8px] uppercase tracking-[0.3em] text-foreground/55 truncate">{service.name}</span>
-        </div>
-        <button onClick={onClose} className="w-6 h-6 rounded-full flex items-center justify-center border transition-colors hover:bg-foreground/5 flex-shrink-0 ml-2" style={{ borderColor: gold.border }}>
-          <X size={11} className="text-foreground/50" />
-        </button>
-      </div>
-
-      {/* Content Grid - Adjusted heights */}
-      <div className="grid md:grid-cols-2 flex-1 overflow-hidden" style={{ minHeight: '280px', maxHeight: 'calc(80vh - 52px)' }}>
-        {/* Left: Image - Constrained height */}
-        <div className="relative aspect-[4/3] md:aspect-auto md:h-[280px] overflow-hidden flex-shrink-0">
-          <img src={service.image} alt={service.name} className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+      {/* ─── FIXED: Content Grid - Full height with proper flex ─── */}
+      <div className="flex flex-col md:grid md:grid-cols-2">
+        
+        {/* ─── LEFT: Image Column - Fills entire height ─── */}
+        <div className="relative w-full aspect-[4/3] md:aspect-auto md:h-full min-h-[200px] md:min-h-[280px] overflow-hidden">
+          <img 
+            src={service.image} 
+            alt={service.name} 
+            className="w-full h-full object-cover"
+          />
+          {/* Dark overlay gradient */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+          
+          {/* Trending badge */}
           {service.trending && (
-            <div className="absolute top-3 right-3 text-[7px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider" style={{ background: gold.metallic, color: 'black' }}>
+            <div className="absolute top-3 right-3 text-[7px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider z-10" style={{ background: gold.metallic, color: 'black' }}>
               Trending
             </div>
           )}
+          
+          {/* ─── FIXED: Price overlay - Pinned to bottom-left ─── */}
           {hasTiers && !pricingLoading && (
-            <div className="absolute bottom-3 left-4">
-              <p className="text-[8px] uppercase tracking-[0.25em] text-white/55 mb-0.5">Packages from</p>
-              <p className="text-lg font-light text-white">KES {tiers.essential.toLocaleString()}</p>
+            <div className="absolute bottom-4 left-4 z-10">
+              <p className="text-[8px] uppercase tracking-[0.25em] text-white/70 mb-0.5">Packages from</p>
+              <p className="text-xl md:text-2xl font-light text-white drop-shadow-lg">
+                KES {tiers.essential.toLocaleString()}
+              </p>
             </div>
           )}
         </div>
 
-        {/* Right: Details - Optimized spacing */}
-        <div className="flex flex-col h-full overflow-hidden">
-          {/* Scrollable Content Area - Tightened spacing */}
-          <div className="flex-1 overflow-y-auto px-4 md:px-5 py-3 space-y-2">
-            <h3 className="text-lg md:text-xl font-light text-foreground leading-tight">{service.name}</h3>
-            <p className="text-xs text-foreground/58 leading-relaxed">{service.fullDesc}</p>
+        {/* ─── RIGHT: Content Column - Scrollable, no overflow ─── */}
+        <div className="flex flex-col h-full max-h-[400px] md:max-h-[400px] overflow-hidden">
+          {/* Scrollable content area */}
+          <div className="flex-1 overflow-y-auto px-4 md:px-5 py-3 space-y-2.5">
+            {/* Header */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 min-w-0">
+                <GoldRule className="w-4 flex-shrink-0" />
+                <span className="text-[7px] md:text-[8px] uppercase tracking-[0.3em] flex-shrink-0" style={{ color: gold.light }}>
+                  {categoryTitle}
+                </span>
+                <ChevronRight size={8} className="text-foreground/25 flex-shrink-0" />
+                <span className="text-[7px] md:text-[8px] uppercase tracking-[0.3em] text-foreground/55 truncate">
+                  {service.name}
+                </span>
+              </div>
+              <button 
+                onClick={onClose} 
+                className="w-6 h-6 rounded-full flex items-center justify-center border transition-colors hover:bg-foreground/5 flex-shrink-0 ml-2" 
+                style={{ borderColor: gold.border }}
+              >
+                <X size={11} className="text-foreground/50" />
+              </button>
+            </div>
 
+            {/* Title & Description */}
+            <h3 className="text-base md:text-lg font-light text-foreground leading-tight">{service.name}</h3>
+            <p className="text-[11px] md:text-xs text-foreground/58 leading-relaxed">{service.fullDesc}</p>
+
+            {/* Tier Cards */}
             {hasTiers && service.quoteHref && (
               <TierCards tiers={tiers} quoteHref={service.quoteHref} pricingLoading={pricingLoading} />
             )}
 
+            {/* Custom Quote notice */}
             {!service.hasPackages && (
               <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg" style={{ background: gold.glow, border: `1px solid ${gold.border}` }}>
-                <p className="text-[10px] text-foreground/60 leading-snug">
+                <p className="text-[9px] md:text-[10px] text-foreground/60 leading-snug">
                   Custom-quoted based on your event size, venue, and vision. Book a free consultation.
                 </p>
               </div>
             )}
 
+            {/* Related tags */}
             {formMode === 'idle' && (
               <div>
-                <p className="text-[8px] uppercase tracking-[0.3em] mb-1.5" style={{ color: gold.light }}>Pairs well with</p>
+                <p className="text-[7px] md:text-[8px] uppercase tracking-[0.3em] mb-1.5" style={{ color: gold.light }}>
+                  Pairs well with
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {service.related.map(r => (
-                    <button key={r} onClick={() => onRelatedClick(r)} className="text-[9px] px-2 py-0.5 rounded-full border transition-all duration-200 hover:bg-foreground hover:text-background text-foreground/55" style={{ borderColor: gold.border }}>
+                    <button 
+                      key={r} 
+                      onClick={() => onRelatedClick(r)} 
+                      className="text-[8px] md:text-[9px] px-2 py-0.5 rounded-full border transition-all duration-200 hover:bg-foreground hover:text-background text-foreground/55" 
+                      style={{ borderColor: gold.border }}
+                    >
                       {r}
                     </button>
                   ))}
@@ -520,7 +551,7 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
             )}
           </div>
 
-          {/* Fixed Footer - Compact buttons */}
+          {/* ─── Fixed Footer Actions ─── */}
           <div className="flex-shrink-0 px-4 md:px-5 py-2.5 border-t" style={{ borderColor: gold.border }}>
             <AnimatePresence mode="wait">
               {formMode === 'idle' && (
@@ -528,7 +559,7 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                   {service.hasPackages && service.quoteHref && (
                     <Link
                       href={service.quoteHref}
-                      className="w-full flex items-center justify-center gap-2 py-2 rounded-full text-[9px] uppercase tracking-widest font-bold text-black"
+                      className="w-full flex items-center justify-center gap-2 py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black"
                       style={{ background: gold.metallic, boxShadow: `0 2px 12px ${gold.shadow}` }}
                     >
                       <Package size={11} />
@@ -539,7 +570,7 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                   {service.hasBuildYourOwn && service.quoteHref && (
                     <Link
                       href={`${service.quoteHref}?build=true`}
-                      className="w-full flex items-center justify-center gap-2 py-1.5 rounded-full text-[9px] uppercase tracking-widest font-bold border border-foreground/20 hover:border-foreground/40 transition-colors"
+                      className="w-full flex items-center justify-center gap-2 py-1.5 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold border border-foreground/20 hover:border-foreground/40 transition-colors"
                     >
                       <Calculator size={10} />
                       Build Your Own Quote
@@ -549,7 +580,7 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                   {service.hasCustomQuote !== false && (
                     <button
                       onClick={() => setFormMode('consult')}
-                      className="w-full flex items-center justify-center gap-2 py-1.5 rounded-full text-[9px] uppercase tracking-widest font-bold text-foreground/60 hover:text-foreground transition-colors"
+                      className="w-full flex items-center justify-center gap-2 py-1.5 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-foreground/60 hover:text-foreground transition-colors"
                     >
                       Request Custom Quote
                     </button>
@@ -557,11 +588,11 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                   
                   <button
                     onClick={() => setFormMode('chat')}
-                    className="w-full flex items-center justify-center gap-1.5 py-1 text-[9px] text-foreground/40 hover:text-foreground transition-colors"
+                    className="w-full flex items-center justify-center gap-1.5 py-1 text-[8px] md:text-[9px] text-foreground/40 hover:text-foreground transition-colors"
                   >
                     <MessageCircle size={10} />
                     <span className="underline underline-offset-4">Just a quick question?</span>
-                    <span className="text-foreground/22 ml-0.5">· Reply in 10 min</span>
+                    <span className="text-foreground/22 ml-0.5 hidden sm:inline">· Reply in 10 min</span>
                   </button>
                 </motion.div>
               )}
@@ -569,24 +600,24 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
               {formMode === 'consult' && (
                 <motion.form key="consult-form" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} onSubmit={handleConsultSubmit} className="space-y-1.5">
                   <div className="flex items-center justify-between mb-0.5">
-                    <p className="text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">Book Consultation</p>
+                    <p className="text-[8px] md:text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">Book Consultation</p>
                     <button type="button" onClick={() => setFormMode('idle')} className="text-foreground/35 hover:text-foreground transition-colors"><X size={12} /></button>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
-                    <input type="text" placeholder="Your Name" required value={formData.name} onChange={e => setFormData(d => ({ ...d, name: e.target.value }))} className="bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1" />
-                    <input type="email" placeholder="Email" required value={formData.email} onChange={e => setFormData(d => ({ ...d, email: e.target.value }))} className="bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1" />
+                    <input type="text" placeholder="Your Name" required value={formData.name} onChange={e => setFormData(d => ({ ...d, name: e.target.value }))} className="bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1" />
+                    <input type="email" placeholder="Email" required value={formData.email} onChange={e => setFormData(d => ({ ...d, email: e.target.value }))} className="bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1" />
                   </div>
-                  <input type="tel" placeholder="Phone (optional)" value={formData.phone} onChange={e => setFormData(d => ({ ...d, phone: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
+                  <input type="tel" placeholder="Phone (optional)" value={formData.phone} onChange={e => setFormData(d => ({ ...d, phone: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
                   <div className="grid grid-cols-2 gap-1.5">
-                    <input type="date" min={minDate} value={formData.date} onChange={e => setFormData(d => ({ ...d, date: e.target.value }))} className={`bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors ${formData.date ? 'text-foreground' : 'text-foreground/35'}`} />
-                    <select value={formData.time} onChange={e => setFormData(d => ({ ...d, time: e.target.value }))} className={`bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors appearance-none ${formData.time ? 'text-foreground' : 'text-foreground/35'}`}>
+                    <input type="date" min={minDate} value={formData.date} onChange={e => setFormData(d => ({ ...d, date: e.target.value }))} className={`bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors ${formData.date ? 'text-foreground' : 'text-foreground/35'}`} />
+                    <select value={formData.time} onChange={e => setFormData(d => ({ ...d, time: e.target.value }))} className={`bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors appearance-none ${formData.time ? 'text-foreground' : 'text-foreground/35'}`}>
                       <option value="">Time</option>
                       {TIME_SLOTS.map(t => <option key={t} value={t} className="bg-background">{t}</option>)}
                     </select>
                   </div>
-                  <textarea placeholder="Tell us about your event..." required value={formData.message} onChange={e => setFormData(d => ({ ...d, message: e.target.value }))} rows={1} className="w-full bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none" />
-                  <button type="submit" className="w-full py-2 rounded-full text-[9px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic }}>Confirm Consultation</button>
-                  <button type="button" onClick={() => setFormMode('chat')} className="w-full text-[9px] text-foreground/40 hover:text-foreground transition-colors flex items-center justify-center gap-1">
+                  <textarea placeholder="Tell us about your event..." required value={formData.message} onChange={e => setFormData(d => ({ ...d, message: e.target.value }))} rows={1} className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none" />
+                  <button type="submit" className="w-full py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic }}>Confirm Consultation</button>
+                  <button type="button" onClick={() => setFormMode('chat')} className="w-full text-[8px] md:text-[9px] text-foreground/40 hover:text-foreground transition-colors flex items-center justify-center gap-1">
                     <MessageCircle size={9} /> Quick question instead?
                   </button>
                 </motion.form>
@@ -596,22 +627,22 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                 <motion.form key="chat-form" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} onSubmit={handleChatSubmit} className="space-y-1.5">
                   <div className="flex items-center justify-between mb-0.5">
                     <div>
-                      <p className="text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">Quick Question</p>
-                      <p className="text-[8px] text-foreground/40">Reply in 10 min</p>
+                      <p className="text-[8px] md:text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">Quick Question</p>
+                      <p className="text-[7px] md:text-[8px] text-foreground/40">Reply in 10 min</p>
                     </div>
                     <button type="button" onClick={() => setFormMode('idle')} className="text-foreground/35 hover:text-foreground transition-colors"><X size={12} /></button>
                   </div>
-                  <input type="text" placeholder="Your Name" required value={formData.name} onChange={e => setFormData(d => ({ ...d, name: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
-                  <input type="email" placeholder="Email for reply" required value={formData.email} onChange={e => setFormData(d => ({ ...d, email: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
-                  <textarea placeholder="What's your question?" required value={formData.question} onChange={e => setFormData(d => ({ ...d, question: e.target.value }))} rows={1} className="w-full bg-transparent border-b border-foreground/20 py-1 text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none" />
-                  <button type="submit" className="w-full flex items-center justify-center gap-2 py-2 rounded-full text-[9px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic }}>
+                  <input type="text" placeholder="Your Name" required value={formData.name} onChange={e => setFormData(d => ({ ...d, name: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
+                  <input type="email" placeholder="Email for reply" required value={formData.email} onChange={e => setFormData(d => ({ ...d, email: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
+                  <textarea placeholder="What's your question?" required value={formData.question} onChange={e => setFormData(d => ({ ...d, question: e.target.value }))} rows={1} className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none" />
+                  <button type="submit" className="w-full flex items-center justify-center gap-2 py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic }}>
                     <Send size={10} /> Send Question
                   </button>
                   <div className="flex items-center justify-between">
-                    <button type="button" onClick={() => setFormMode('consult')} className="text-[9px] text-foreground/40 hover:text-foreground transition-colors flex items-center gap-1">
+                    <button type="button" onClick={() => setFormMode('consult')} className="text-[8px] md:text-[9px] text-foreground/40 hover:text-foreground transition-colors flex items-center gap-1">
                       <Calendar size={9} /> Book consultation
                     </button>
-                    <p className="text-[8px] text-foreground/30">WhatsApp: +254 700 000 000</p>
+                    <p className="text-[7px] md:text-[8px] text-foreground/30">WhatsApp: +254 700 000 000</p>
                   </div>
                 </motion.form>
               )}

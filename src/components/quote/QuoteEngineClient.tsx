@@ -20,6 +20,8 @@ import { useSearchParams } from 'next/navigation'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { getTableSize } from '@/lib/settings'  // ← ADDED: Import table size setting
 import { incrementRealActiveUsers, decrementRealActiveUsers, addRealBooking, getMonthPlusOne } from '@/lib/urgency'
+import { UnderConstructionNotification } from '@/components/ui/UnderConstructionNotification'
+
 
 
 
@@ -756,6 +758,8 @@ const handleRealBooking = (packageName: string, location: string) => {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {/* ─── ADD THE NOTIFICATION HERE ─── */}
+      <UnderConstructionNotification />
       <Toaster position="top-center" richColors />
       <div className="h-px w-full" style={{ background: gold.metallic }} />
 

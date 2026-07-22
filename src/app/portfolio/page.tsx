@@ -742,15 +742,15 @@ function StatsSection() {
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 py-6 md:py-8 border-y" style={{ borderColor: gold.border }}>
       <div className="text-center">
-        <div className="text-xl md:text-2xl lg:text-3xl font-light" style={{ color: gold.light }}>500+</div>
+        <div className="text-xl md:text-2xl lg:text-3xl font-light" style={{ color: gold.light }}>150</div>
         <div className="text-[8px] md:text-[10px] uppercase tracking-wider text-foreground/40 mt-1">Events Executed</div>
       </div>
       <div className="text-center">
-        <div className="text-xl md:text-2xl lg:text-3xl font-light" style={{ color: gold.light }}>98%</div>
+        <div className="text-xl md:text-2xl lg:text-3xl font-light" style={{ color: gold.light }}>100%</div>
         <div className="text-[8px] md:text-[10px] uppercase tracking-wider text-foreground/40 mt-1">Happy Clients</div>
       </div>
       <div className="text-center">
-        <div className="text-xl md:text-2xl lg:text-3xl font-light" style={{ color: gold.light }}>10+</div>
+        <div className="text-xl md:text-2xl lg:text-3xl font-light" style={{ color: gold.light }}>5+</div>
         <div className="text-[8px] md:text-[10px] uppercase tracking-wider text-foreground/40 mt-1">Years Experience</div>
       </div>
       <div className="text-center">

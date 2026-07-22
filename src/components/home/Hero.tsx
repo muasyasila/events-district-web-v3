@@ -369,9 +369,9 @@ export default function Hero() {
               <div className="flex items-center justify-between pt-1">
                 <div className="flex gap-3">
                   {[
-                    { value: "10+", label: "Years" },
-                    { value: "500+", label: "Events" },
-                    { value: "100%", label: "Satisfaction" }
+                    { value: "5+", label: "Years" },
+                    { value: "150", label: "Events" },
+                    { value: "98%", label: "Satisfaction" }
                   ].map((stat, i) => (
                     <div key={i} className="text-center">
                       <div className="text-xs font-bold" style={{ color: goldColors.light }}>{stat.value}</div>
@@ -380,7 +380,7 @@ export default function Hero() {
                   ))}
                 </div>
                 <div className="text-right">
-                  <p className="text-[8px] text-white/40">150+ luxury events</p>
+                  <p className="text-[8px] text-white/40">150+ events</p>
                 </div>
               </div>
             </div>
@@ -544,14 +544,14 @@ export default function Hero() {
                       ))}
                     </div>
                   </div>
-                  <p className={`text-xs ${isDark ? 'text-white/40' : 'text-black/40'}`}>From 150+ luxury events</p>
+                  <p className={`text-xs ${isDark ? 'text-white/40' : 'text-black/40'}`}>From 150+ events</p>
                 </div>
 
                 <div className={`hidden lg:flex gap-4 ml-2 pl-4 border-l ${isDark ? 'border-white/10' : 'border-black/10'}`}>
                   {[
-                    { value: "10+", label: "Years" },
-                    { value: "500+", label: "Events" },
-                    { value: "100%", label: "Satisfaction" }
+                    { value: "5+", label: "Years" },
+                    { value: "150", label: "Events" },
+                    { value: "98%", label: "Satisfaction" }
                   ].map((stat, i) => (
                     <motion.div
                       key={i}
