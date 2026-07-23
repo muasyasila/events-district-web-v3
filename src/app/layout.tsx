@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     default: 'Events District | Event Planning Nairobi, Kenya',
     template: '%s | Events District'
   },
-  description: 'Event design and décor across Nairobi, Kenya — weddings, corporate galas, birthdays, graduations, picnics, anniversaries & baby showers. Free quotes.',
+  description: 'Full-service event design studio in Nairobi, Kenya. We design weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations with instant quotes available.',
 
   // Comprehensive keywords for maximum SEO reach
   keywords: [
@@ -113,34 +113,34 @@ export const metadata: Metadata = {
   
   // Canonical and language alternatives
   alternates: {
-    canonical: 'https://eventsdistrict.co.ke',
+    canonical: 'https://www.eventsdistrict.co.ke',
     languages: {
-      'en': 'https://eventsdistrict.co.ke',
-      'en-US': 'https://eventsdistrict.co.ke',
-      'en-KE': 'https://eventsdistrict.co.ke/ke',
-      'sw': 'https://eventsdistrict.co.ke/sw',
+      'en': 'https://www.eventsdistrict.co.ke',
+      'en-US': 'https://www.eventsdistrict.co.ke',
+      'en-KE': 'https://www.eventsdistrict.co.ke/ke',
+      'sw': 'https://www.eventsdistrict.co.ke/sw',
     },
   },
   
   // Open Graph for social media (Facebook, LinkedIn, etc.)
   openGraph: {
     title: 'Events District | Event Planning in Nairobi, Kenya',
-    description: 'Transform your vision into reality with Nairobi, Kenya\'s trusted event design team. From intimate gatherings to grand celebrations, we create unforgettable experiences.',
-    url: 'https://eventsdistrict.co.ke',
+    description: 'Full-service event design studio in Nairobi, Kenya. Transform your vision into reality with Kenya\'s trusted event design team for weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations.',
+    url: 'https://www.eventsdistrict.co.ke',
     siteName: 'Events District',
     images: [
       {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'Events District - Event Design & Decor',
+        alt: 'Events District - Event Design & Decor in Nairobi, Kenya',
         type: 'image/jpeg',
       },
       {
         url: '/og-image-square.jpg',
         width: 600,
         height: 600,
-        alt: 'Events District Logo',
+        alt: 'Events District Logo - Event Design Studio Nairobi',
         type: 'image/jpeg',
       },
     ],
@@ -162,11 +162,11 @@ export const metadata: Metadata = {
     siteId: 'eventsdistrict',
     creator: '@eventsdistrict',
     creatorId: 'eventsdistrict',
-    title: 'Events District | Event Design & Décor',
-    description: 'Nairobi, Kenya\'s event design studio. Get your free wedding quote today.',
+    title: 'Events District | Event Design Studio Nairobi, Kenya',
+    description: 'Full-service event design studio in Nairobi, Kenya. Weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations.',
     images: {
       url: '/twitter-image.jpg',
-      alt: 'Events District - Professional Event Design',
+      alt: 'Events District - Professional Event Design in Nairobi, Kenya',
     },
   },
   
@@ -224,7 +224,7 @@ export const metadata: Metadata = {
   
   // Categorization for better search understanding
   category: 'event-design',
-  classification: 'Event Design & Décor Services | Wedding Planning | Corporate Events',
+  classification: 'Event Design & Décor Services | Wedding Planning | Corporate Events | Party Planning | Nairobi, Kenya',
   
   // Additional metadata
   applicationName: 'Events District',
@@ -236,7 +236,7 @@ export const metadata: Metadata = {
   },
   
   // Bookmark and social links
-  bookmarks: ['https://eventsdistrict.co.ke'],
+  bookmarks: ['https://www.eventsdistrict.co.ke'],
   
   // Apple specific
   appleWebApp: {
@@ -271,23 +271,23 @@ export const metadata: Metadata = {
     'currency': 'KES',
     
     // Price range indicator
-    'price:range': '$$$',
+    'price:range': 'KES 15,000 - KES 2,000,000+',
     
     'format-detection': 'telephone=yes',
   },
 }
 
-// Structured Data for rich results - Updated domain
+// Structured Data for rich results - Updated domain to include www
 const localBusinessSchemaString = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
-  "@id": "https://eventsdistrict.co.ke/#localbusiness",
+  "@id": "https://www.eventsdistrict.co.ke/#localbusiness",
   "name": "Events District",
   "alternateName": "Events District Studio",
-  "description": "Nairobi, Kenya event design studio specializing in weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations.",
-  "url": "https://eventsdistrict.co.ke",
-  "logo": "https://eventsdistrict.co.ke/logo.png",
-  "image": "https://eventsdistrict.co.ke/og-image.jpg",
+  "description": "Full-service event design studio in Nairobi, Kenya specializing in weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations. Get instant quotes online.",
+  "url": "https://www.eventsdistrict.co.ke",
+  "logo": "https://www.eventsdistrict.co.ke/logo.png",
+  "image": "https://www.eventsdistrict.co.ke/og-image.jpg",
   "priceRange": "KES 15,000 - KES 2,000,000+",
   "telephone": "+254768842000",
   "email": "hello@eventsdistrict.co.ke",
@@ -428,7 +428,7 @@ const localBusinessSchemaString = JSON.stringify({
     "@type": "ReserveAction",
     "target": {
       "@type": "EntryPoint",
-      "urlTemplate": "https://eventsdistrict.co.ke/contact",
+      "urlTemplate": "https://www.eventsdistrict.co.ke/contact",
       "inLanguage": "en",
       "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -441,12 +441,12 @@ const localBusinessSchemaString = JSON.stringify({
 const organizationSchemaString = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "Organization",
-  "@id": "https://eventsdistrict.co.ke/#organization",
+  "@id": "https://www.eventsdistrict.co.ke/#organization",
   "name": "Events District",
-  "url": "https://eventsdistrict.co.ke",
+  "url": "https://www.eventsdistrict.co.ke",
   "logo": {
     "@type": "ImageObject",
-    "url": "https://eventsdistrict.co.ke/logo.png",
+    "url": "https://www.eventsdistrict.co.ke/logo.png",
     "width": "512",
     "height": "512"
   },
@@ -484,21 +484,21 @@ const organizationSchemaString = JSON.stringify({
   "brand": {
     "@type": "Brand",
     "name": "Events District",
-    "logo": "https://eventsdistrict.co.ke/logo.png"
+    "logo": "https://www.eventsdistrict.co.ke/logo.png"
   }
 })
 
 const websiteSchemaString = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "@id": "https://eventsdistrict.co.ke/#website",
+  "@id": "https://www.eventsdistrict.co.ke/#website",
   "name": "Events District",
-  "url": "https://eventsdistrict.co.ke",
+  "url": "https://www.eventsdistrict.co.ke",
   "potentialAction": {
     "@type": "SearchAction",
     "target": {
       "@type": "EntryPoint",
-      "urlTemplate": "https://eventsdistrict.co.ke/services?q={search_term_string}"
+      "urlTemplate": "https://www.eventsdistrict.co.ke/services?q={search_term_string}"
     },
     "query-input": "required name=search_term_string"
   },
@@ -513,7 +513,7 @@ const breadcrumbSchemaString = JSON.stringify({
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://eventsdistrict.co.ke"
+      "item": "https://www.eventsdistrict.co.ke"
     }
   ]
 })
@@ -553,6 +553,22 @@ const faqSchemaString = JSON.stringify({
         "@type": "Answer",
         "text": "We recommend booking 3-6 months in advance for weddings and large events. For smaller events, 1-2 months is typically sufficient."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "What areas do you serve?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "We serve clients across Kenya including Nairobi, Mombasa, Kisumu, Nakuru, Eldoret, and other major towns. We also provide services for destination events across East Africa."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do you have a physical location?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, our studio is located at Karen Shopping Centre in Nairobi, Kenya. We welcome clients by appointment for consultations and planning sessions."
+      }
     }
   ]
 })
@@ -584,6 +600,13 @@ export default function RootLayout({
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="shortcut icon" href="/favicon.ico" />
+        
+        {/* Additional SEO meta tags that Google looks for */}
+        <meta name="google-site-verification" content="your-google-verification-code" />
+        <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
       </head>
       <body className={`${inter.className} antialiased`}>
         <ThemeProvider 
