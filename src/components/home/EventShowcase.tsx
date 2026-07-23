@@ -53,7 +53,7 @@ const EVENT_TYPES = [
     tag: '03',
     category: 'Corporate',
     title: 'Galas & Brand Events',
-    description: 'Your brand is a living entity. We give it physical form — staging environments that communicate authority, elegance, and intent to every guest in the room.',
+    description: 'Your brand is a living entity. We give it physical form - staging environments that communicate authority, elegance, and intent to every guest in the room.',
     img: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&h=600&fit=crop',
     tags: ['Gala Dinners', 'Product Launches', 'Award Ceremonies'],
     href: '/contact',

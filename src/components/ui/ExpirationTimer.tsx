@@ -44,7 +44,7 @@ export function ExpirationTimer({ expiresAt, onExpire, className = '' }: Expirat
   if (isExpired) {
     return (
       <div className={`text-xs text-red-500 ${className}`}>
-        Quote expired — contact us for updated pricing
+        Quote expired - contact us for updated pricing
       </div>
     )
   }

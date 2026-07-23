@@ -68,7 +68,7 @@ const EMAIL_EXAMPLES = {
   <li>🎁 Exclusive offers</li>
 </ul>
 <p>Check out our <a href="https://eventsdistrict.co.ke/portfolio">portfolio</a> to see our work.</p>
-<p>— The Events District Team</p>`
+<p>- The Events District Team</p>`
   },
   monthly_inspiration: {
     name: 'Monthly Inspiration',
@@ -84,7 +84,7 @@ const EMAIL_EXAMPLES = {
   <li><strong>Suspended Lighting</strong> – Dramatic & elegant</li>
 </ol>
 <p>Ready to bring your vision to life? <a href="https://eventsdistrict.co.ke/contact">Book a consultation</a></p>
-<p>— The Events District Team</p>`
+<p>- The Events District Team</p>`
   },
   promotion: {
     name: 'Special Offer',
@@ -95,7 +95,7 @@ const EMAIL_EXAMPLES = {
 <p>Use code: <strong>NEWSLETTER10</strong></p>
 <p><a href="https://eventsdistrict.co.ke/quote">Get Your Quote Now →</a></p>
 <p>Valid until {{expires_at}}</p>
-<p>— The Events District Team</p>`
+<p>- The Events District Team</p>`
   }
 }
 
@@ -412,11 +412,11 @@ export default function AdminNewsletterPage() {
           <div className="flex-1">
             <h3 className="text-sm font-medium text-foreground mb-1">📖 How to Use This Newsletter</h3>
             <p className="text-xs text-foreground/60 leading-relaxed max-w-2xl">
-              <strong>1. Create a Campaign</strong> — Click "New Campaign" and give it a name.<br />
-              <strong>2. Write Your Email</strong> — Use the template examples below or write your own HTML.<br />
-              <strong>3. Use Placeholders</strong> — Click any placeholder button to insert dynamic content.<br />
-              <strong>4. Schedule or Send</strong> — Set a date/time or send immediately.<br />
-              <strong>5. Track Performance</strong> — View open rates and click rates in Analytics.
+              <strong>1. Create a Campaign</strong> - Click "New Campaign" and give it a name.<br />
+              <strong>2. Write Your Email</strong> - Use the template examples below or write your own HTML.<br />
+              <strong>3. Use Placeholders</strong> - Click any placeholder button to insert dynamic content.<br />
+              <strong>4. Schedule or Send</strong> - Set a date/time or send immediately.<br />
+              <strong>5. Track Performance</strong> - View open rates and click rates in Analytics.
             </p>
           </div>
           <button onClick={() => setShowTemplateHelp(!showTemplateHelp)} className="text-foreground/40 hover:text-foreground transition-colors">
@@ -626,7 +626,7 @@ export default function AdminNewsletterPage() {
                   <tr key={sub.id} className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors">
                     <td className="py-3 px-4 text-xs text-foreground/40">{index + 1}</td>
                     <td className="py-3 px-4 text-sm text-foreground">{sub.email}</td>
-                    <td className="py-3 px-4 text-sm text-foreground/60">{sub.name || '—'}</td>
+                    <td className="py-3 px-4 text-sm text-foreground/60">{sub.name || '-'}</td>
                     <td className="py-3 px-4 text-xs text-foreground/40">{getSourceLabel(sub.source)}</td>
                     <td className="py-3 px-4">
                       <span className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(sub.status)}`}>

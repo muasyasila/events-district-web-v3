@@ -85,9 +85,9 @@ export function LiveTicker() {
       let fallbackText = "Start planning your dream event today"
       
       if (hour >= 22 || hour <= 6) {
-        fallbackText = "We'll be back tomorrow — check availability then"
+        fallbackText = "We'll be back tomorrow - check availability then"
       } else {
-        fallbackText = "Plan your event with confidence — availability is good"
+        fallbackText = "Plan your event with confidence - availability is good"
       }
       
       newMessages.push({

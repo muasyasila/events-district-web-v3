@@ -230,7 +230,7 @@ export const getUrgencyData = () => {
       if (spots <= 3) {
         return `🔥 Only ${spots} spots remaining for ${monthName}`
       }
-      return `${booked} bookings for ${monthName} — ${spots} spots still available`
+      return `${booked} bookings for ${monthName} - ${spots} spots still available`
     }
   }
 }

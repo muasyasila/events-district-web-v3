@@ -3,7 +3,7 @@ import { siteUrl, siteName, defaultRobots, ogImages } from '@/lib/seo'
 
 export const metadata: Metadata = {
   title: 'Services',
-  description: 'Weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers & private events — full-service event design in Nairobi, Kenya.',
+  description: 'Weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers & private events - full-service event design in Nairobi, Kenya.',
   keywords: [
     'event design services Nairobi',
     'wedding decor Kenya',
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   robots: defaultRobots,
   openGraph: {
     title: 'Services | Events District',
-    description: "Nairobi, Kenya's full-service event design studio — weddings, corporate events, celebrations, and picnics.",
+    description: "Nairobi, Kenya's full-service event design studio - weddings, corporate events, celebrations, and picnics.",
     url: `${siteUrl}/services`,
     siteName,
     locale: 'en_KE',

@@ -1,6 +1,6 @@
 // src/components/ui/UrgencyBar.tsx
 
-'use client'
+ {/* ───/'use client'
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -81,7 +81,13 @@ export function UrgencyBar() {
       <div className="max-w-6xl mx-auto px-4 md:px-6">
         <div className="flex flex-wrap items-center justify-center gap-4 md:gap-6 text-[10px] md:text-[11px]">
           
-          {/* ─── Live indicator ─── */}
+
+ ─── */}
+
+
+
+
+          {/* ─── Live indicator 
           <div className="flex items-center gap-1.5">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -89,8 +95,10 @@ export function UrgencyBar() {
             </span>
             <span className="text-foreground/50 uppercase tracking-wider">Live</span>
           </div>
+
+          ─── */}
           
-          {/* ─── Active users ─── */}
+          {/* ─── Active users
           {data.activeBuilders > 0 ? (
             <div className="flex items-center gap-1.5">
               <Users size={10} className="text-amber-500" />
@@ -102,20 +110,25 @@ export function UrgencyBar() {
             <div className="flex items-center gap-1.5">
               <Users size={10} className="text-foreground/30" />
               <span className="text-foreground/40">
-                {getTimeGreeting()} — quiet time
+                {getTimeGreeting()} - quiet time
               </span>
             </div>
           )}
+
+
+           ─── */}
           
-          {/* ─── Available spots with bookings count ─── */}
+          {/* ─── Available spots with bookings count 
           <div className="flex items-center gap-1.5">
             <Calendar size={10} className={data.isLimited ? 'text-amber-500' : 'text-foreground/40'} />
             <span className={data.isLimited ? 'text-amber-500 font-medium' : 'text-foreground/60'}>
               {data.getSpotsMessage()}
             </span>
           </div>
+
+          ─── */}
           
-          {/* ─── Recent booking ─── */}
+          {/* ─── Recent booking
           {currentBooking ? (
             <AnimatePresence mode="wait">
               <motion.div
@@ -139,8 +152,9 @@ export function UrgencyBar() {
               </span>
             </div>
           )}
+             ─── */}
           
-          {/* ─── Time-based message ─── */}
+          {/* ─── Time-based message
           <div className="hidden md:flex items-center gap-1.5">
             <TrendingUp size={10} className="text-foreground/30" />
             <span className="text-foreground/40">
@@ -148,11 +162,21 @@ export function UrgencyBar() {
               {new Date().getHours() >= 12 && new Date().getHours() < 17 && 'Afternoon browsing'}
               {new Date().getHours() >= 17 && new Date().getHours() < 20 && 'Evening planning'}
               {new Date().getHours() >= 20 && new Date().getHours() < 23 && 'Late night browsing'}
-              {new Date().getHours() >= 23 || new Date().getHours() < 6 && 'Offline — back soon!'}
+              {new Date().getHours() >= 23 || new Date().getHours() < 6 && 'Offline - back soon!'}
             </span>
           </div>
         </div>
       </div>
     </div>
   )
+}  ─── */}
+
+// src/components/ui/UrgencyBar.tsx
+
+'use client'
+
+// ─── Temporarily disabled - will be re-enabled with real data ──────────────
+export function UrgencyBar() {
+  // Return null to hide the urgency bar completely
+  return null
 }

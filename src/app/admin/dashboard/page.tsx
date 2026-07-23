@@ -879,7 +879,7 @@ export default function AdminDashboard() {
                         <td className="py-3 px-4">
                           <div>
                             <p className="text-sm text-foreground cursor-pointer hover:text-amber-400" onClick={() => setSelectedQuote(quote)}>
-                              {quote.customer_name || '—'}
+                              {quote.customer_name || '-'}
                             </p>
                             <p className="text-[10px] text-foreground/40">{quote.customer_email}</p>
                             {quote.customer_phone && (
@@ -997,10 +997,10 @@ export default function AdminDashboard() {
                         </div>
                       </td>
                       <td className="py-3 px-4 text-sm text-foreground/60">
-                        {request.event_type || '—'}
+                        {request.event_type || '-'}
                       </td>
                       <td className="py-3 px-4 text-sm text-foreground/60">
-                        {request.guest_count || '—'}
+                        {request.guest_count || '-'}
                       </td>
                       <td className="py-3 px-4">
                         <span className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(request.status)}`}>
@@ -1263,9 +1263,9 @@ export default function AdminDashboard() {
                     const csv = [
                       ['Name', 'Email', 'Phone', 'Total', 'Expired At', 'Guests'],
                       ...getFilteredExpiredQuotes().map(q => [
-                        q.customer_name || '—',
+                        q.customer_name || '-',
                         q.customer_email,
-                        q.customer_phone || '—',
+                        q.customer_phone || '-',
                         q.total_price,
                         new Date(q.expires_at).toLocaleDateString(),
                         q.guest_count
@@ -1306,7 +1306,7 @@ export default function AdminDashboard() {
                     >
                       <td className="py-3 px-4">
                         <div>
-                          <p className="text-sm text-foreground">{quote.customer_name || '—'}</p>
+                          <p className="text-sm text-foreground">{quote.customer_name || '-'}</p>
                           <p className="text-[10px] text-foreground/40">{quote.customer_email}</p>
                         </div>
                       </td>
@@ -1474,7 +1474,7 @@ Thank you!`
                   <div>
                     <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3 flex items-center gap-2"><User size={12} /> Customer</p>
                     <div className="space-y-2">
-                      <p><span className="text-foreground/40 text-sm">Name:</span> <span className="text-foreground">{selectedQuote.customer_name || '—'}</span></p>
+                      <p><span className="text-foreground/40 text-sm">Name:</span> <span className="text-foreground">{selectedQuote.customer_name || '-'}</span></p>
                       <p><span className="text-foreground/40 text-sm">Email:</span> <span className="text-foreground">{selectedQuote.customer_email}</span></p>
                       {selectedQuote.customer_phone && (
                         <p><span className="text-foreground/40 text-sm">Phone:</span> <span className="text-foreground">{selectedQuote.customer_phone}</span></p>
@@ -1651,7 +1651,7 @@ Thank you!`
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Guests</p>
-                    <p className="text-sm text-foreground">{selectedRequest.guest_count || '—'}</p>
+                    <p className="text-sm text-foreground">{selectedRequest.guest_count || '-'}</p>
                   </div>
                 </div>
 
@@ -1956,7 +1956,7 @@ Thank you!`
                 <div className="grid grid-cols-2 gap-4 pb-4 border-b" style={{ borderColor: gold.border }}>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Customer</p>
-                    <p className="text-sm text-foreground">{selectedExpiredQuote.customer_name || '—'}</p>
+                    <p className="text-sm text-foreground">{selectedExpiredQuote.customer_name || '-'}</p>
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Email</p>
@@ -1964,7 +1964,7 @@ Thank you!`
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Phone</p>
-                    <p className="text-sm text-foreground">{selectedExpiredQuote.customer_phone || '—'}</p>
+                    <p className="text-sm text-foreground">{selectedExpiredQuote.customer_phone || '-'}</p>
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">Total</p>

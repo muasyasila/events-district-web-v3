@@ -401,7 +401,7 @@ export default function ServicesPage() {
               We didn't find "{searchTerm}"
             </h2>
             <p className="text-foreground/50 text-sm mb-6 max-w-md mx-auto">
-              But don't worry — we design ALL types of events, even if they're not listed here.
+              But don't worry - we design ALL types of events, even if they're not listed here.
             </p>
             
             <div className="rounded-2xl border p-6 md:p-8 text-left" style={{ borderColor: gold.border, background: gold.glow }}>
@@ -572,7 +572,7 @@ export default function ServicesPage() {
           <MessageCircle size={24} style={{ color: '#25D366' }} />
           <div className="text-left">
             <p className="text-sm font-medium text-foreground">Chat with us on WhatsApp</p>
-            <p className="text-[10px] text-foreground/40">Get quick answers — typically within 10 minutes</p>
+            <p className="text-[10px] text-foreground/40">Get quick answers - typically within 10 minutes</p>
           </div>
           <ArrowRight size={16} className="ml-auto text-foreground/40" />
         </a>

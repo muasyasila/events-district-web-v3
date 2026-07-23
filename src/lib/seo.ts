@@ -19,7 +19,7 @@ export const ogImages = [
     url: '/og-image.jpg',
     width: 1200,
     height: 630,
-    alt: 'Events District — event design and decor in Nairobi, Kenya',
+    alt: 'Events District - event design and decor in Nairobi, Kenya',
     type: 'image/jpeg',
   },
 ]

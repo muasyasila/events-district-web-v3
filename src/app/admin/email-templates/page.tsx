@@ -614,7 +614,7 @@ if (composeForm.to === 'specific') {
                       {new Date(item.created_at).toLocaleDateString()}
                     </td>
                     <td className="py-3 px-4">
-                      <p className="text-sm text-foreground">{item.customer_name || '—'}</p>
+                      <p className="text-sm text-foreground">{item.customer_name || '-'}</p>
                       <p className="text-[10px] text-foreground/40">{item.customer_email}</p>
                     </td>
                     <td className="py-3 px-4">

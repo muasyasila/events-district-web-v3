@@ -564,7 +564,7 @@ export function ContactAtelier() {
                           className="block py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black text-center"
                           style={{ background: 'var(--gold-metallic)' }}
                         >
-                          While you wait — get a quote
+                          While you wait - get a quote
                         </Link>
                         <button
                           onClick={() => { setStep(1); setForm({ eventType:'', eventDate:'', guestCount:'', name:'', email:'', phone:'', message:'', customEvent:'' }) }}

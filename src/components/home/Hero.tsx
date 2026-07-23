@@ -369,8 +369,8 @@ export default function Hero() {
               <div className="flex items-center justify-between pt-1">
                 <div className="flex gap-3">
                   {[
-                    { value: "5+", label: "Years" },
-                    { value: "150", label: "Events" },
+                    { value: "10+", label: "Years" },
+                    { value: "150+", label: "Events" },
                     { value: "98%", label: "Satisfaction" }
                   ].map((stat, i) => (
                     <div key={i} className="text-center">
@@ -549,8 +549,8 @@ export default function Hero() {
 
                 <div className={`hidden lg:flex gap-4 ml-2 pl-4 border-l ${isDark ? 'border-white/10' : 'border-black/10'}`}>
                   {[
-                    { value: "5+", label: "Years" },
-                    { value: "150", label: "Events" },
+                    { value: "10+", label: "Years" },
+                    { value: "150+", label: "Events" },
                     { value: "98%", label: "Satisfaction" }
                   ].map((stat, i) => (
                     <motion.div

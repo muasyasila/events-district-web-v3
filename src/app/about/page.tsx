@@ -22,7 +22,7 @@ const gold = {
 const COMPANY_STATS = [
   { value: "150+", label: "Events Delivered", icon: Calendar },
   { value: "98%", label: "Client Satisfaction", icon: Heart },
-  { value: "5+", label: "Years of Excellence", icon: Crown },
+  { value: "10+", label: "Years of Excellence", icon: Crown },
 ]
 
 // Core Values

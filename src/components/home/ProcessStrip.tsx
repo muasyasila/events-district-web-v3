@@ -29,7 +29,7 @@ const PROCESS_STEPS = [
   {
     number: '04',
     title: 'You Celebrate',
-    description: 'Walk into your event and feel exactly how you imagined — with nothing left to worry about.',
+    description: 'Walk into your event and feel exactly how you imagined - with nothing left to worry about.',
     duration: 'Your moment',
   },
 ]
