@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import { getSetting, getAllSettings, updateSetting } from '@/lib/settings'
-import { toast, Toaster } from 'sonner'
+import { toast } from 'sonner'
 import { Users, Calendar, ArrowRight, Save, RefreshCw, Settings as SettingsIcon } from 'lucide-react'
 
 const gold = {
@@ -79,8 +79,6 @@ export default function AdminSettingsPage() {
 
   return (
     <div>
-      <Toaster position="top-center" richColors />
-      
       {/* ─── HEADER ─── */}
       <div className="flex items-center justify-between mb-6">
         <div>

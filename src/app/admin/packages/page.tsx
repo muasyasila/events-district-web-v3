@@ -20,7 +20,15 @@ type Package = {
   base_price: number
   display_order: number
   is_active: boolean
+  source_tier: string | null
 }
+
+const sourceTiers = [
+  { value: '', label: 'None (not tier-linked)' },
+  { value: 'essential', label: 'Essential' },
+  { value: 'signature', label: 'Signature' },
+  { value: 'luxury', label: 'Luxury' },
+]
 
 type Item = {
   id: number
@@ -132,7 +140,8 @@ export default function AdminPackagesPage() {
     description: '',
     base_price: 0,
     display_order: 0,
-    is_active: true
+    is_active: true,
+    source_tier: '' as string | null
   })
 
   // ─── Filtered Items ──────────────────────────────────────────────────────────
@@ -229,13 +238,14 @@ export default function AdminPackagesPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    
+    const payload = { ...formData, source_tier: formData.source_tier || null }
+
     if (editingPackage) {
       const { error } = await supabase
         .from('packages')
-        .update(formData)
+        .update(payload)
         .eq('id', editingPackage.id)
-      
+
       if (!error) {
         alert('Package updated successfully')
         setShowModal(false)
@@ -246,8 +256,8 @@ export default function AdminPackagesPage() {
     } else {
       const { error } = await supabase
         .from('packages')
-        .insert([{ ...formData, service_id: 1 }])
-      
+        .insert([{ ...payload, service_id: 1 }])
+
       if (!error) {
         alert('Package created successfully')
         setShowModal(false)
@@ -344,7 +354,8 @@ export default function AdminPackagesPage() {
       description: '',
       base_price: 0,
       display_order: packages.length,
-      is_active: true
+      is_active: true,
+      source_tier: ''
     })
     setShowModal(true)
   }
@@ -356,7 +367,8 @@ export default function AdminPackagesPage() {
       description: pkg.description || '',
       base_price: pkg.base_price,
       display_order: pkg.display_order,
-      is_active: pkg.is_active
+      is_active: pkg.is_active,
+      source_tier: pkg.source_tier || ''
     })
     setShowModal(true)
   }
@@ -530,6 +542,22 @@ export default function AdminPackagesPage() {
                   />
                 </div>
                 
+                <div>
+                  <label className="text-xs text-foreground/50 mb-1 block">Source Tier</label>
+                  <select
+                    value={formData.source_tier || ''}
+                    onChange={(e) => setFormData({ ...formData, source_tier: e.target.value })}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                  >
+                    {sourceTiers.map((tier) => (
+                      <option key={tier.value} value={tier.value} className="bg-background">{tier.label}</option>
+                    ))}
+                  </select>
+                  <p className="text-[9px] text-foreground/30 mt-1">
+                    Items with this tier are automatically added to this package when saved.
+                  </p>
+                </div>
+
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Display Order</label>
                   <input

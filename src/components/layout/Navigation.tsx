@@ -29,7 +29,6 @@ export default function Navigation() {
 
   // Hide navbar on admin routes
   const isAdminRoute = pathname?.startsWith('/admin')
-  if (isAdminRoute) return null
 
   useEffect(() => {
     setMounted(true)
@@ -75,7 +74,8 @@ export default function Navigation() {
     setOpenDropdown(null)
   }, [pathname])
 
-  if (!mounted) return null
+  // ─── Bail out AFTER all hooks have run, per Rules of Hooks ───
+  if (!mounted || isAdminRoute) return null
 
   const isActiveLink = (href: string) => {
     if (href === '/quote/wedding') return pathname === '/quote/wedding'
