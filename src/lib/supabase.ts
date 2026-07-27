@@ -42,8 +42,8 @@ if (!supabaseAnonKey.startsWith('eyJ')) {
 // Create and export Supabase client
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    persistSession: false, // Since you're not using user accounts
-    autoRefreshToken: false,
+    persistSession: true,
+    autoRefreshToken: true,
   },
 })
 

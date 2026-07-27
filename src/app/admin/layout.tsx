@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { 
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+import {
   LayoutDashboard, Package, ShoppingBag, Tag, Layers, LogOut,
   Mail, Users, SettingsIcon,
 } from 'lucide-react'
@@ -21,10 +23,35 @@ export default function AdminLayout({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
-  
+  const router = useRouter()
+  const [checkingAuth, setCheckingAuth] = useState(true)
+
   // ─── CHECK IF ON LOGIN PAGE (MORE STRICT) ───
   const isLoginPage = pathname === '/admin/login' || pathname?.endsWith('/login')
   const isAuthPage = pathname?.includes('/auth/') || pathname?.includes('/login')
+
+  useEffect(() => {
+    if (isAuthPage) {
+      setCheckingAuth(false)
+      return
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) {
+        router.replace('/admin/login')
+        return
+      }
+      setCheckingAuth(false)
+    })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        router.replace('/admin/login')
+      }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [isAuthPage, router])
 
   const navItems = [
     { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -37,7 +64,8 @@ export default function AdminLayout({
     { href: '/admin/settings', label: 'Settings', icon: SettingsIcon },
   ]
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
     localStorage.removeItem('admin_logged_in')
     window.location.href = '/admin/login'
   }
@@ -51,6 +79,11 @@ export default function AdminLayout({
         </main>
       </div>
     )
+  }
+
+  // ─── STILL VERIFYING SESSION: RENDER NOTHING (AVOID FLASH OF PROTECTED CONTENT) ───
+  if (checkingAuth) {
+    return <div className="min-h-screen bg-background" />
   }
 
   // ─── FOR ALL OTHER ADMIN PAGES: SHOW SIDEBAR ───

@@ -1,11 +1,9 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { supabase } from '@/lib/supabase'
-import { Upload, X, Loader2, Image as ImageIcon } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { X, Loader2, Image as ImageIcon } from 'lucide-react'
+import { toast } from 'sonner'
 
-// ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
   light: 'var(--gold-light)',
   metallic: 'var(--gold-metallic)',
@@ -25,17 +23,28 @@ export function ImageUpload({ onImageUploaded, existingImage, folder = 'items' }
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   async function uploadImage(file: File) {
-    if (!file) return
+    if (!file) {
+      console.error('❌ No file provided')
+      return
+    }
+
+    console.log('📤 Upload function called with:', {
+      name: file.name,
+      type: file.type,
+      size: file.size
+    })
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
       setError('Please upload an image file')
+      toast.error('Please upload an image file')
       return
     }
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       setError('Image must be less than 5MB')
+      toast.error('Image must be less than 5MB')
       return
     }
 
@@ -43,38 +52,42 @@ export function ImageUpload({ onImageUploaded, existingImage, folder = 'items' }
     setError(null)
 
     try {
-      // Generate unique file name
-      const fileExt = file.name.split('.').pop()
-      const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 15)}.${fileExt}`
-      const filePath = `${folder}/${fileName}`
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('folder', folder)
 
-      // Upload to Supabase Storage
-      const { data, error: uploadError } = await supabase.storage
-        .from('item-images')
-        .upload(filePath, file, {
-          cacheControl: '3600',
-          upsert: false
-        })
+      console.log('📤 Uploading via /api/upload:', { folder, fileSize: file.size })
 
-      if (uploadError) throw uploadError
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      })
 
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from('item-images')
-        .getPublicUrl(filePath)
+      const result = await res.json()
 
-      setPreview(publicUrl)
-      onImageUploaded(publicUrl)
-      setUploading(false)
+      if (!res.ok || !result.success) {
+        console.error('❌ Upload error:', result.error)
+        throw new Error(result.error || 'Failed to upload image')
+      }
+
+      console.log('✅ Public URL:', result.url)
+
+      setPreview(result.url)
+      onImageUploaded(result.url)
+      toast.success('Image uploaded successfully!')
+
     } catch (err: any) {
-      console.error('Upload error:', err)
+      console.error('❌ Upload error:', err)
       setError(err.message || 'Failed to upload image')
+      toast.error(err.message || 'Failed to upload image')
+    } finally {
       setUploading(false)
     }
   }
 
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
+    console.log('📎 File selected:', file?.name || 'No file')
     if (file) {
       uploadImage(file)
     }
@@ -97,6 +110,10 @@ export function ImageUpload({ onImageUploaded, existingImage, folder = 'items' }
             alt="Preview"
             className="w-full h-40 object-cover rounded-xl border"
             style={{ borderColor: gold.border }}
+            onError={(e) => {
+              console.error('❌ Image failed to load:', preview)
+              e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" fill="%23f0f0f0"/%3E%3Ctext x="50" y="50" text-anchor="middle" dy=".3em" fill="%23999" font-size="10" font-family="sans-serif"%3ENo Image%3C/text%3E%3C/svg%3E'
+            }}
           />
           <button
             type="button"
