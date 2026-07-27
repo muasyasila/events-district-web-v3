@@ -184,13 +184,8 @@ export default function AdminDashboard() {
     mostPopularTier: 'N/A'
   })
 
-  // ─── Auth Check ─────────────────────────────────────────────────────────────
+  // ─── Auth is enforced by the admin layout; just load data ──────────────────
   useEffect(() => {
-    const isLoggedIn = localStorage.getItem('admin_logged_in')
-    if (!isLoggedIn) {
-      router.push('/admin/login')
-      return
-    }
     fetchData()
   }, [])
 
@@ -300,7 +295,8 @@ export default function AdminDashboard() {
   }
 
   // ─── Logout ──────────────────────────────────────────────────────────────────
-  function handleLogout() {
+  async function handleLogout() {
+    await supabase.auth.signOut()
     localStorage.removeItem('admin_logged_in')
     router.push('/admin/login')
   }

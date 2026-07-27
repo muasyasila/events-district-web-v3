@@ -21,12 +21,15 @@ export default function AdminLoginPage() {
   const [error, setError] = useState('')
   const router = useRouter()
 
-  // ─── Check if already logged in ───
+  // ─── Check if already logged in (real session, not just the UI flag) ───
   useEffect(() => {
-    const isLoggedIn = localStorage.getItem('admin_logged_in')
-    if (isLoggedIn) {
-      router.push('/admin/dashboard')
-    }
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        router.push('/admin/dashboard')
+      } else {
+        localStorage.removeItem('admin_logged_in')
+      }
+    })
   }, [router])
 
   // ─── Prevent body scroll ───
