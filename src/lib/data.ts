@@ -94,11 +94,24 @@ export async function saveQuote(quoteData: {
   expires_at: string
 }) {
   const { data, error } = await supabase
-    .from('quotes')
-    .insert([quoteData])
-    .select()
+    .rpc('create_quote', {
+      p_data: {
+        token: quoteData.token,
+        customer_name: quoteData.customer_name || null,
+        customer_email: quoteData.customer_email,
+        customer_phone: quoteData.customer_phone || null,
+        service_id: quoteData.service_id,
+        package_id: quoteData.package_id || null,
+        quote_type: quoteData.quote_type,
+        guest_count: quoteData.guest_count,
+        items_snapshot: quoteData.items_snapshot,
+        total_price: quoteData.total_price,
+        setup_type: 'theater',
+        expires_at: quoteData.expires_at,
+      },
+    })
     .single()
-  
+
   if (error) throw error
   return data
 }
@@ -126,14 +139,14 @@ export async function saveCustomQuoteRequest(requestData: {
   return data
 }
 
-// Get a quote by token (for private link)
+// Get a quote by token (for private link) — via a SECURITY DEFINER RPC so an
+// anonymous caller can only ever fetch the one quote whose token they have,
+// not the quotes table at large.
 export async function getQuoteByToken(token: string) {
   const { data, error } = await supabase
-    .from('quotes')
-    .select('*')
-    .eq('token', token)
+    .rpc('get_quote_by_token', { p_token: token })
     .single()
-  
+
   if (error) throw error
   return data
 }

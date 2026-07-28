@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
+import { adminFetch } from '@/lib/adminFetch'
+import { sanitizeEmailHtml } from '@/lib/sanitizeHtml'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Plus, Send, Users, Mail, Clock, CheckCircle, X, 
@@ -248,7 +250,7 @@ export default function AdminNewsletterPage() {
 
     setSending(true)
     try {
-      const response = await fetch('/api/newsletter/send', {
+      const response = await adminFetch('/api/newsletter/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ campaignId })
@@ -735,7 +737,7 @@ export default function AdminNewsletterPage() {
                   <X size={18} className="text-black/50" />
                 </button>
               </div>
-              <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
+              <div dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(previewHtml) }} />
             </motion.div>
           </motion.div>
         )}

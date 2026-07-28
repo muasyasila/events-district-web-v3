@@ -78,13 +78,11 @@ export async function GET() {
         let quote = null
         if (email.quote_token) {
           const { data: quoteData, error: quoteError } = await supabase
-            .from('quotes')
-            .select('*')
-            .eq('token', email.quote_token)
+            .rpc('get_quote_by_token', { p_token: email.quote_token })
             .single()
-          
+
           if (!quoteError) {
-            quote = quoteData
+            quote = quoteData as any
           } else {
             console.warn(`[ProcessEmails] ⚠️ Quote not found for token ${email.quote_token}`)
           }

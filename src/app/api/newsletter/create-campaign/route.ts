@@ -2,8 +2,12 @@
 
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
+import { requireAdmin } from '@/lib/adminAuth'
 
 export async function POST(request: Request) {
+  const unauthorized = await requireAdmin(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { name, subject, html_content, schedule } = await request.json()
 

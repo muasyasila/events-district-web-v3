@@ -58,7 +58,7 @@ export async function calculateItemQuantity(context: CalculationContext): Promis
         return guestCount
       case 'per_table':
         const tableSize = await getTableSize()
-        return Math.ceil(guestCount / tableSize)
+        return Math.ceil(guestCount / (tableSize > 0 ? tableSize : 9))
       case 'per_capacity':
         if (maxCapacity > 0) {
           return Math.ceil(guestCount / maxCapacity)

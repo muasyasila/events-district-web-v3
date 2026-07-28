@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
+import { adminFetch } from '@/lib/adminFetch'
+import { sanitizeEmailHtml } from '@/lib/sanitizeHtml'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Plus, Edit2, X, Check, Eye, 
@@ -249,7 +251,7 @@ export default function AdminEmailTemplatesPage() {
       // ─── For specific email, send directly ──────────────────────────────
 if (composeForm.to === 'specific') {
   try {
-    const response = await fetch('/api/email/send-direct', {
+    const response = await adminFetch('/api/email/send-direct', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -287,7 +289,7 @@ if (composeForm.to === 'specific') {
 }
 
       // ─── For all subscribers (create campaign) ──────────────────────────
-      const campaignResponse = await fetch('/api/newsletter/create-campaign', {
+      const campaignResponse = await adminFetch('/api/newsletter/create-campaign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -307,7 +309,7 @@ if (composeForm.to === 'specific') {
       }
 
       // Send the campaign
-      const sendResponse = await fetch('/api/newsletter/send', {
+      const sendResponse = await adminFetch('/api/newsletter/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -754,7 +756,7 @@ if (composeForm.to === 'specific') {
                   <X size={18} className="text-black/50" />
                 </button>
               </div>
-              <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
+              <div dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(previewHtml) }} />
             </motion.div>
           </motion.div>
         )}

@@ -3,6 +3,7 @@
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
+import { requireAdmin } from '@/lib/adminAuth'
 
 // Configuration
 const BATCH_SIZE = 10        // Reduced for better reliability
@@ -52,6 +53,9 @@ function replaceAllPlaceholders(html: string, data: any): string {
 }
 
 export async function POST(request: Request) {
+  const unauthorized = await requireAdmin(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { campaignId } = await request.json()
     

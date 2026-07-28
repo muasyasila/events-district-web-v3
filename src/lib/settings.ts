@@ -35,7 +35,10 @@ export async function getSetting(key: string): Promise<string | null> {
 // ─── Get table size (with default fallback) ──────────────────────────────────
 export async function getTableSize(): Promise<number> {
   const value = await getSetting('table_size')
-  return parseInt(value || '9', 10)
+  const parsed = parseInt(value || '9', 10)
+  // Guard against a bad stored value (0, negative, non-numeric) turning every
+  // per-table quote into Infinity/NaN.
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 9
 }
 
 // ─── Get max guests ────────────────────────────────────────────────────────────
@@ -56,9 +59,19 @@ export async function getGuestIncrement(): Promise<number> {
   return parseInt(value || '50', 10)
 }
 
+// Settings that quote math divides by — must never be saved as 0/negative/non-numeric.
+const POSITIVE_INTEGER_KEYS = new Set(['table_size', 'max_guests', 'quote_validity_days', 'guest_increment'])
+
 // ─── Update a setting ──────────────────────────────────────────────────────────
 export async function updateSetting(key: string, value: string): Promise<{ success: boolean; error?: any }> {
   try {
+    if (POSITIVE_INTEGER_KEYS.has(key)) {
+      const parsed = parseInt(value, 10)
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        return { success: false, error: `${key} must be a positive number` }
+      }
+    }
+
     const { error } = await supabase
       .from('settings')
       .upsert({

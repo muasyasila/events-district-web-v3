@@ -93,27 +93,25 @@ export default function ViewBuildQuotePage() {
       try {
         setLoading(true)
         
-        // First try to fetch from database
-        const { data: dbQuote, error: dbError } = await supabase
-          .from('quotes')
-          .select('*')
-          .eq('token', token)
+        // First try to fetch from database — via a SECURITY DEFINER RPC so an
+        // anonymous visitor can only ever look up the exact quote whose token
+        // they already have, not browse/dump the quotes table directly.
+        const { data, error: dbError } = await supabase
+          .rpc('get_quote_by_token', { p_token: token })
           .single()
-        
+        const dbQuote = data as any
+
         if (dbQuote) {
           // ─── Check BOTH the status AND the expiry date ───
           const isExpired = dbQuote.status === 'expired' || new Date(dbQuote.expires_at) < new Date()
-          
+
           if (isExpired) {
             setExpired(true)
             setQuote(dbQuote) // Keep quote data for displaying expiry date
           } else {
             setQuote(dbQuote)
-            // Increment view count
-            await supabase
-              .from('quotes')
-              .update({ viewed_count: (dbQuote.viewed_count || 0) + 1 })
-              .eq('token', token)
+            // Increment view count via the same narrow, token-scoped RPC
+            await supabase.rpc('increment_quote_view', { p_token: token })
           }
           setLoading(false)
           return

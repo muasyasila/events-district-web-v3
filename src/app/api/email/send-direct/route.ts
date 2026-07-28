@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
 import { wrapInEmailTemplate } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
+import { requireAdmin } from '@/lib/adminAuth'
 
 // ─── Helper: Replace all placeholders ─────────────────────────────────────
 function replaceAllPlaceholders(html: string, data: any): string {
@@ -31,6 +32,9 @@ function replaceAllPlaceholders(html: string, data: any): string {
 }
 
 export async function POST(request: Request) {
+  const unauthorized = await requireAdmin(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { to, subject, html, schedule, name } = await request.json()
 

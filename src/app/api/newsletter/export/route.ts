@@ -1,8 +1,12 @@
 // src/app/api/newsletter/export/route.ts
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
+import { requireAdmin } from '@/lib/adminAuth'
 
-export async function GET() {
+export async function GET(request: Request) {
+  const unauthorized = await requireAdmin(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { data, error } = await supabase
       .from('newsletter_subscribers')

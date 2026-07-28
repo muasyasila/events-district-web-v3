@@ -55,13 +55,16 @@ export default function AdminSettingsPage() {
       updateSetting('guest_increment', settings.guest_increment)
     ])
 
-    const errors = results.filter(r => r.status === 'rejected')
-    
-    if (errors.length === 0) {
+    const failures = results.filter(r => r.status === 'rejected' || !r.value.success)
+
+    if (failures.length === 0) {
       toast.success('✅ Settings saved successfully!')
       setOriginalSettings(settings)
     } else {
-      toast.error('❌ Failed to save some settings')
+      const firstError = failures
+        .map(r => (r.status === 'fulfilled' ? r.value.error : r.reason))
+        .find(Boolean)
+      toast.error(firstError ? `❌ ${firstError}` : '❌ Failed to save some settings')
     }
     
     setSaving(false)
