@@ -2,6 +2,7 @@
 
 import { Resend } from 'resend'
 import { wrapInEmailTemplate, brand } from './emailStyles'
+import { generateUnsubscribeToken } from './unsubscribeToken'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -15,8 +16,8 @@ const MAX_RETRIES = 3
 
 interface SendEmailResult {
   success: boolean
-  error?: any
-  data?: any
+  error?: string | { message?: string; name?: string }
+  data?: { id: string } | null
   message?: string
 }
 
@@ -26,12 +27,11 @@ interface AdminNotificationParams {
   total_price?: number
   service_id?: number
   token?: string
-  [key: string]: any
 }
 
 /**
  * Send an email using Resend
- * 
+ *
  * @param to - Recipient email address
  * @param subject - Email subject line
  * @param html - HTML content of the email
@@ -39,8 +39,8 @@ interface AdminNotificationParams {
  * @returns Promise<SendEmailResult>
  */
 export async function sendEmail(
-  to: string, 
-  subject: string, 
+  to: string,
+  subject: string,
   html: string,
   from?: string
 ): Promise<SendEmailResult> {
@@ -56,10 +56,10 @@ export async function sendEmail(
   // Validate email
   if (!to || !to.includes('@')) {
     console.error('Invalid email address:', to)
-    return { 
-      success: false, 
+    return {
+      success: false,
       error: 'Invalid email address',
-      message: 'Please provide a valid email address'
+      message: 'Please provide a valid email address',
     }
   }
 
@@ -72,58 +72,58 @@ export async function sendEmail(
     console.log('📧 [Mock Email] To:', to)
     console.log('📧 [Mock Email] Subject:', subject)
     console.log('📧 [Mock Email] HTML length:', html.length)
-    return { 
-      success: true, 
+    return {
+      success: true,
       data: { id: 'mock_' + Date.now() },
-      message: 'Mock email sent (no API key)'
+      message: 'Mock email sent (no API key)',
     }
   }
-  
+
   try {
     console.log('[sendEmail] 📤 Attempting to send via Resend...')
     const { data, error } = await resend.emails.send({
-      from: fromAddress,  // ← ALWAYS hello@eventsdistrict.co.ke
+      from: fromAddress, // ← ALWAYS hello@eventsdistrict.co.ke
       to: [to.trim()],
       subject: subject.trim(),
       html: html,
     })
-    
+
     if (error) {
       console.error('❌ Resend error:', error)
       console.error('❌ Resend error details:', JSON.stringify(error, null, 2))
-      return { 
-        success: false, 
+      return {
+        success: false,
         error,
-        message: error.message || 'Failed to send email via Resend'
+        message: error.message || 'Failed to send email via Resend',
       }
     }
-    
+
     console.log(`✅ Email sent from ${fromAddress} to ${to} (ID: ${data?.id})`)
-    return { 
-      success: true, 
+    return {
+      success: true,
       data,
-      message: 'Email sent successfully'
+      message: 'Email sent successfully',
     }
   } catch (error) {
     console.error('❌ Email sending error:', error)
     console.error('❌ Error details:', JSON.stringify(error, null, 2))
-    return { 
-      success: false, 
-      error,
-      message: error instanceof Error ? error.message : 'Unknown error occurred'
+    return {
+      success: false,
+      error: error instanceof Error ? { message: error.message, name: error.name } : String(error),
+      message: error instanceof Error ? error.message : 'Unknown error occurred',
     }
   }
 }
 
 /**
  * Send an email to multiple recipients (with rate limiting)
- * 
+ *
  * @param recipients - Array of email addresses
  * @param subject - Email subject line
  * @param html - HTML content of the email
  * @param batchSize - Number of emails to send per batch (default: 10)
  * @param delayMs - Delay between batches in milliseconds (default: 1000)
- * @returns Promise<{ sent: number, failed: number, errors: any[] }>
+ * @returns Promise<{ sent: number, failed: number, errors: Array<{ email: string; error: string }> }>
  */
 export async function sendBulkEmail(
   recipients: string[],
@@ -131,41 +131,41 @@ export async function sendBulkEmail(
   html: string,
   batchSize: number = 10,
   delayMs: number = 1000
-): Promise<{ sent: number; failed: number; errors: any[] }> {
+): Promise<{ sent: number; failed: number; errors: Array<{ email: string; error: string }> }> {
   if (!recipients || recipients.length === 0) {
-    return { sent: 0, failed: 0, errors: ['No recipients provided'] }
+    return { sent: 0, failed: 0, errors: [{ email: '', error: 'No recipients provided' }] }
   }
 
   // Warn if sending to many recipients
   if (recipients.length > 1000) {
-    console.warn(`⚠️ Sending to ${recipients.length} recipients may take a while. Consider splitting into multiple campaigns.`)
+    console.warn(
+      `⚠️ Sending to ${recipients.length} recipients may take a while. Consider splitting into multiple campaigns.`
+    )
   }
 
   // Filter and clean email addresses
   const validRecipients = recipients
-    .filter(email => email && email.includes('@'))
-    .map(email => email.trim())
+    .filter((email) => email && email.includes('@'))
+    .map((email) => email.trim())
 
   if (validRecipients.length === 0) {
-    return { sent: 0, failed: 0, errors: ['No valid email addresses'] }
+    return { sent: 0, failed: 0, errors: [{ email: '', error: 'No valid email addresses' }] }
   }
 
   console.log(`📧 Sending bulk email to ${validRecipients.length} recipients`)
 
   let sent = 0
   let failed = 0
-  const errors: any[] = []
+  const errors: Array<{ email: string; error: string }> = []
 
   // Process in batches
   for (let i = 0; i < validRecipients.length; i += batchSize) {
     const batch = validRecipients.slice(i, i + batchSize)
-    
+
     console.log(`📧 Processing batch ${Math.floor(i / batchSize) + 1} (${batch.length} emails)`)
 
     // Send each email in the batch
-    const batchPromises = batch.map(email => 
-      sendEmail(email, subject, html)
-    )
+    const batchPromises = batch.map((email) => sendEmail(email, subject, html))
 
     const results = await Promise.all(batchPromises)
 
@@ -174,9 +174,13 @@ export async function sendBulkEmail(
         sent++
       } else {
         failed++
+        const errorMessage =
+          typeof result.error === 'string'
+            ? result.error
+            : result.error?.message || result.message || 'Failed to send email'
         errors.push({
           email: batch[index],
-          error: result.error || result.message
+          error: errorMessage,
         })
       }
     })
@@ -184,7 +188,7 @@ export async function sendBulkEmail(
     // If there are more batches, wait before continuing
     if (i + batchSize < validRecipients.length) {
       console.log(`⏳ Waiting ${delayMs}ms before next batch...`)
-      await new Promise(resolve => setTimeout(resolve, delayMs))
+      await new Promise((resolve) => setTimeout(resolve, delayMs))
     }
   }
 
@@ -195,13 +199,13 @@ export async function sendBulkEmail(
 
 /**
  * Send a test email to verify Resend configuration
- * 
+ *
  * @param testEmail - Email address to send the test to
  * @returns Promise<SendEmailResult>
  */
 export async function sendTestEmail(testEmail: string): Promise<SendEmailResult> {
   const subject = '✅ Email Configuration Test - Events District'
-  
+
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Email Configuration Test</h2>
     
@@ -224,7 +228,7 @@ export async function sendTestEmail(testEmail: string): Promise<SendEmailResult>
 
 /**
  * Send admin notification for new quote
- * 
+ *
  * @param quote - Quote data object
  * @param adminEmail - Optional override for admin email
  * @returns Promise<SendEmailResult>
@@ -235,15 +239,15 @@ export async function sendAdminNotification(
 ): Promise<SendEmailResult> {
   if (!quote) {
     console.error('❌ No quote data provided for admin notification')
-    return { 
-      success: false, 
+    return {
+      success: false,
       error: 'No quote data provided',
-      message: 'Quote data is required for admin notification'
+      message: 'Quote data is required for admin notification',
     }
   }
 
   const subject = `📋 New Quote: KES ${quote.total_price?.toLocaleString() || '0'}`
-  
+
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Quote Generated</h2>
     
@@ -263,20 +267,20 @@ export async function sendAdminNotification(
   const html = wrapInEmailTemplate(content, subject)
 
   const to = adminEmail || process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'admin@eventsdistrict.co.ke'
-  
+
   return sendEmail(to, subject, html)
 }
 
 /**
  * Send welcome email to new subscriber
- * 
+ *
  * @param email - Subscriber email
  * @param name - Subscriber name (optional)
  * @returns Promise<SendEmailResult>
  */
 export async function sendWelcomeEmail(email: string, name?: string): Promise<SendEmailResult> {
   const subject = '🎉 Welcome to Events District Newsletter!'
-  
+
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name || 'there'}! 👋</h2>
     
@@ -299,11 +303,11 @@ export async function sendWelcomeEmail(email: string, name?: string): Promise<Se
     </div>
     
     <p style="font-size: 12px; color: #888; text-align: center; margin-top: 20px;">
-      <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${email}" style="color: #888;">Unsubscribe anytime</a>
+      <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${email}&token=${generateUnsubscribeToken(email)}" style="color: #888;">Unsubscribe anytime</a>
     </p>
   `
 
   const html = wrapInEmailTemplate(content, subject)
-  
+
   return sendEmail(email, subject, html)
 }

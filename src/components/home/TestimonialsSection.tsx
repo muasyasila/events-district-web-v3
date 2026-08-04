@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { ArrowRight, Star, ChevronLeft, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
+import Image from 'next/image'
 
 // Gold colors now use CSS variables - NO hardcoded values
 
@@ -16,7 +17,8 @@ const TESTIMONIALS = [
     event: 'Garden Wedding · Nairobi',
     avatar: '/images/testimonials/avatar1.webp',
     rating: 5,
-    quote: "Events District didn't just decorate our venue, they translated our entire love story into a physical space. Every single guest spent the evening asking who designed it.",
+    quote:
+      "Events District didn't just decorate our venue, they translated our entire love story into a physical space. Every single guest spent the evening asking who designed it.",
     keyWord: 'Love story made physical',
     category: 'Wedding',
   },
@@ -27,7 +29,8 @@ const TESTIMONIALS = [
     event: 'Corporate Event · Nairobi',
     avatar: '/images/testimonials/avatar2.webp',
     rating: 5,
-    quote: "The most seamless gala we've ever hosted. The branding integration was so precise our CEO loved it",
+    quote:
+      "The most seamless gala we've ever hosted. The branding integration was so precise our CEO loved it",
     keyWord: 'High-level production',
     category: 'Corporate',
   },
@@ -38,7 +41,8 @@ const TESTIMONIALS = [
     event: 'Birthday Extravaganza · Nairobi',
     avatar: '/images/testimonials/avatar3.webp',
     rating: 5,
-    quote: "I gave them three words: gold, intimate, unforgettable. Their concept was so perfectly aligned with my vision, it left me speechless at the reveal.",
+    quote:
+      'I gave them three words: gold, intimate, unforgettable. Their concept was so perfectly aligned with my vision, it left me speechless at the reveal.',
     keyWord: 'Three words. One revelation.',
     category: 'Celebration',
   },
@@ -52,14 +56,24 @@ const TRUST_METRICS = [
 ]
 
 function GoldRule({ className = '' }: { className?: string }) {
-  return <div className={`h-px flex-shrink-0 ${className}`} style={{ background: 'var(--gold-metallic)' }} />
+  return (
+    <div
+      className={`h-px flex-shrink-0 ${className}`}
+      style={{ background: 'var(--gold-metallic)' }}
+    />
+  )
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3">
       <GoldRule className="w-8" />
-      <span className="text-[9px] uppercase tracking-[0.35em]" style={{ color: 'var(--gold-light)' }}>{children}</span>
+      <span
+        className="text-[9px] uppercase tracking-[0.35em]"
+        style={{ color: 'var(--gold-light)' }}
+      >
+        {children}
+      </span>
     </div>
   )
 }
@@ -78,14 +92,14 @@ export default function TestimonialsSection() {
     if (paused) return
     const t = setInterval(() => {
       setDir(1)
-      setActive(p => (p + 1) % TESTIMONIALS.length)
+      setActive((p) => (p + 1) % TESTIMONIALS.length)
     }, 6000)
     return () => clearInterval(t)
   }, [paused, active])
 
   const navigate = (d: number) => {
     setDir(d)
-    setActive(p => (p + d + TESTIMONIALS.length) % TESTIMONIALS.length)
+    setActive((p) => (p + d + TESTIMONIALS.length) % TESTIMONIALS.length)
     setPaused(true)
     setTimeout(() => setPaused(false), 8000)
   }
@@ -106,7 +120,6 @@ export default function TestimonialsSection() {
       />
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-16 md:py-24">
-
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -159,7 +172,12 @@ export default function TestimonialsSection() {
           <div>
             <div
               className="font-serif leading-none mb-3 -ml-1 select-none"
-              style={{ fontSize: 'clamp(64px, 8vw, 96px)', color: 'var(--gold-light)', opacity: 0.2, lineHeight: 1 }}
+              style={{
+                fontSize: 'clamp(64px, 8vw, 96px)',
+                color: 'var(--gold-light)',
+                opacity: 0.2,
+                lineHeight: 1,
+              }}
             >
               "
             </div>
@@ -187,9 +205,11 @@ export default function TestimonialsSection() {
                 </blockquote>
 
                 <div className="flex items-center gap-4">
-                  <img
+                  <Image
                     src={t.avatar}
                     alt={t.name}
+                    width={44}
+                    height={44}
                     className="w-11 h-11 rounded-full object-cover flex-shrink-0"
                     style={{ border: `2px solid var(--gold-light)` }}
                   />
@@ -220,7 +240,11 @@ export default function TestimonialsSection() {
               {TESTIMONIALS.map((_, i) => (
                 <button
                   key={i}
-                  onClick={() => { setDir(i > active ? 1 : -1); setActive(i); setPaused(true) }}
+                  onClick={() => {
+                    setDir(i > active ? 1 : -1)
+                    setActive(i)
+                    setPaused(true)
+                  }}
                 >
                   <motion.div
                     animate={{
@@ -259,26 +283,45 @@ export default function TestimonialsSection() {
                 {TESTIMONIALS.map((test, i) => (
                   <button
                     key={test.id}
-                    onClick={() => { setDir(i > active ? 1 : -1); setActive(i) }}
+                    onClick={() => {
+                      setDir(i > active ? 1 : -1)
+                      setActive(i)
+                    }}
                     className={`w-full flex items-center gap-3 p-2 rounded-xl transition-all duration-200 text-left ${
                       i === active ? 'bg-foreground/5' : 'hover:bg-foreground/3'
                     }`}
-                    style={{ border: i === active ? `1px solid var(--gold-border)` : '1px solid transparent' }}
+                    style={{
+                      border:
+                        i === active ? `1px solid var(--gold-border)` : '1px solid transparent',
+                    }}
                   >
-                    <img
+                    <Image
                       src={test.avatar}
                       alt={test.name}
+                      width={28}
+                      height={28}
                       className="w-7 h-7 rounded-full object-cover flex-shrink-0"
-                      style={{ border: i === active ? `1.5px solid var(--gold-light)` : '1.5px solid transparent' }}
+                      style={{
+                        border:
+                          i === active
+                            ? `1.5px solid var(--gold-light)`
+                            : '1.5px solid transparent',
+                      }}
                     />
                     <div className="flex-1 min-w-0">
-                      <p className={`text-xs font-medium truncate ${i === active ? 'text-foreground' : 'text-foreground/55'}`}>
+                      <p
+                        className={`text-xs font-medium truncate ${i === active ? 'text-foreground' : 'text-foreground/55'}`}
+                      >
                         {test.name}
                       </p>
                       <p className="text-[9px] text-foreground/35 truncate">{test.event}</p>
                     </div>
                     {i === active && (
-                      <motion.div layoutId="active-dot" className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: 'var(--gold-light)' }} />
+                      <motion.div
+                        layoutId="active-dot"
+                        className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                        style={{ background: 'var(--gold-light)' }}
+                      />
                     )}
                   </button>
                 ))}
@@ -296,7 +339,10 @@ export default function TestimonialsSection() {
               <Link
                 href="/quote"
                 className="block w-full py-3 text-center text-[10px] uppercase tracking-widest font-bold rounded-full text-black"
-                style={{ background: 'var(--gold-metallic)', boxShadow: `0 4px 16px var(--gold-shadow)` }}
+                style={{
+                  background: 'var(--gold-metallic)',
+                  boxShadow: `0 4px 16px var(--gold-shadow)`,
+                }}
               >
                 Get Your Free Quote
               </Link>

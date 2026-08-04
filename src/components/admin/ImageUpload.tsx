@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react'
 import { X, Loader2, Image as ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { adminFetch } from '@/lib/adminFetch'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -16,7 +17,11 @@ interface ImageUploadProps {
   folder?: string
 }
 
-export function ImageUpload({ onImageUploaded, existingImage, folder = 'items' }: ImageUploadProps) {
+export function ImageUpload({
+  onImageUploaded,
+  existingImage,
+  folder = 'items',
+}: ImageUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState<string | null>(existingImage || null)
   const [error, setError] = useState<string | null>(null)
@@ -31,7 +36,7 @@ export function ImageUpload({ onImageUploaded, existingImage, folder = 'items' }
     console.log('📤 Upload function called with:', {
       name: file.name,
       type: file.type,
-      size: file.size
+      size: file.size,
     })
 
     // Validate file type
@@ -58,7 +63,7 @@ export function ImageUpload({ onImageUploaded, existingImage, folder = 'items' }
 
       console.log('📤 Uploading via /api/upload:', { folder, fileSize: file.size })
 
-      const res = await fetch('/api/upload', {
+      const res = await adminFetch('/api/upload', {
         method: 'POST',
         body: formData,
       })
@@ -75,11 +80,11 @@ export function ImageUpload({ onImageUploaded, existingImage, folder = 'items' }
       setPreview(result.url)
       onImageUploaded(result.url)
       toast.success('Image uploaded successfully!')
-
-    } catch (err: any) {
+    } catch (err) {
       console.error('❌ Upload error:', err)
-      setError(err.message || 'Failed to upload image')
-      toast.error(err.message || 'Failed to upload image')
+      const message = err instanceof Error ? err.message : 'Failed to upload image'
+      setError(message)
+      toast.error(message)
     } finally {
       setUploading(false)
     }
@@ -112,7 +117,8 @@ export function ImageUpload({ onImageUploaded, existingImage, folder = 'items' }
             style={{ borderColor: gold.border }}
             onError={(e) => {
               console.error('❌ Image failed to load:', preview)
-              e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" fill="%23f0f0f0"/%3E%3Ctext x="50" y="50" text-anchor="middle" dy=".3em" fill="%23999" font-size="10" font-family="sans-serif"%3ENo Image%3C/text%3E%3C/svg%3E'
+              e.currentTarget.src =
+                'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" fill="%23f0f0f0"/%3E%3Ctext x="50" y="50" text-anchor="middle" dy=".3em" fill="%23999" font-size="10" font-family="sans-serif"%3ENo Image%3C/text%3E%3C/svg%3E'
             }}
           />
           <button
@@ -150,9 +156,7 @@ export function ImageUpload({ onImageUploaded, existingImage, folder = 'items' }
         </div>
       )}
 
-      {error && (
-        <p className="text-xs text-red-500">{error}</p>
-      )}
+      {error && <p className="text-xs text-red-500">{error}</p>}
     </div>
   )
 }

@@ -3,9 +3,30 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Plus, Minus, Trash2, ShoppingCart, Package, Sparkles,
-  Tent, Sofa, Lamp, Flower2, X, Send, Mail, Calendar,
-  CheckCircle2, Crown, Star, Eye, Users, Theater, Coffee, Info, AlertCircle, Search
+  Plus,
+  Minus,
+  Trash2,
+  ShoppingCart,
+  Package,
+  Sparkles,
+  Tent,
+  Sofa,
+  Lamp,
+  Flower2,
+  X,
+  Send,
+  Mail,
+  Calendar,
+  CheckCircle2,
+  Crown,
+  Star,
+  Eye,
+  Users,
+  Theater,
+  Coffee,
+  Info,
+  AlertCircle,
+  Search,
 } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
@@ -16,7 +37,11 @@ import { validateAndFormatEmail } from '@/lib/emailValidation'
 // ─── Add this import for table size setting ───
 import { getTableSize } from '@/lib/settings'
 // ─── Add this import for quote calculations ───
-import { calculateItemQuantity, getDisplayQuantity, isAutoCalculated as isItemAutoCalculated } from '@/lib/quoteCalculations'
+import {
+  calculateItemQuantity,
+  getDisplayQuantity,
+  isAutoCalculated as isItemAutoCalculated,
+} from '@/lib/quoteCalculations'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -29,13 +54,76 @@ const gold = {
 
 // ─── Default Wedding Items (fallback) ─────────────────────────────────────────
 const DEFAULT_WEDDING_ITEMS: BuildableItem[] = [
-  { id: 1, name: 'BLine Tent 20x20', category: 'tents', sourceTier: 'signature', basePrice: 45000, unitType: 'each', popular: true, image: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop' },
-  { id: 2, name: 'Chiavari Chair', category: 'furniture', sourceTier: 'signature', basePrice: 350, unitType: 'per_guest', popular: true, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
-  { id: 3, name: 'Tiffany Chair', category: 'furniture', sourceTier: 'luxury', basePrice: 500, unitType: 'per_guest', popular: false, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
-  { id: 4, name: 'Round Table', category: 'furniture', sourceTier: 'essential', basePrice: 4000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop' },
-  { id: 5, name: 'Fairy Lights', category: 'decor', sourceTier: 'essential', basePrice: 8000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop' },
-  { id: 6, name: 'Centrepiece', category: 'florals', sourceTier: 'essential', basePrice: 2500, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop' },
-  { id: 7, name: 'Floral Arch', category: 'florals', sourceTier: 'luxury', basePrice: 20000, unitType: 'each', popular: false, image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop' },
+  {
+    id: 1,
+    name: 'BLine Tent 20x20',
+    category: 'tents',
+    sourceTier: 'signature',
+    basePrice: 45000,
+    unitType: 'each',
+    popular: true,
+    image: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop',
+  },
+  {
+    id: 2,
+    name: 'Chiavari Chair',
+    category: 'furniture',
+    sourceTier: 'signature',
+    basePrice: 350,
+    unitType: 'per_guest',
+    popular: true,
+    image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop',
+  },
+  {
+    id: 3,
+    name: 'Tiffany Chair',
+    category: 'furniture',
+    sourceTier: 'luxury',
+    basePrice: 500,
+    unitType: 'per_guest',
+    popular: false,
+    image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop',
+  },
+  {
+    id: 4,
+    name: 'Round Table',
+    category: 'furniture',
+    sourceTier: 'essential',
+    basePrice: 4000,
+    unitType: 'each',
+    popular: false,
+    image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop',
+  },
+  {
+    id: 5,
+    name: 'Fairy Lights',
+    category: 'decor',
+    sourceTier: 'essential',
+    basePrice: 8000,
+    unitType: 'each',
+    popular: false,
+    image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop',
+  },
+  {
+    id: 6,
+    name: 'Centrepiece',
+    category: 'florals',
+    sourceTier: 'essential',
+    basePrice: 2500,
+    unitType: 'each',
+    popular: false,
+    image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop',
+  },
+  {
+    id: 7,
+    name: 'Floral Arch',
+    category: 'florals',
+    sourceTier: 'luxury',
+    basePrice: 20000,
+    unitType: 'each',
+    popular: false,
+    image: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop',
+  },
 ]
 
 // ─── Default Wedding Categories (fallback) ────────────────────────────────────
@@ -56,10 +144,10 @@ const TIER_CONFIG_BY_SOURCE = {
 
 // ─── Default images by category for fallback ─────────────────────────────────
 const defaultImages: Record<string, string> = {
-  'tents': 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop',
-  'furniture': 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop',
-  'decor': 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop',
-  'florals': 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop',
+  tents: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop',
+  furniture: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop',
+  decor: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop',
+  florals: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop',
 }
 
 // ─── Helper functions with per_capacity support ────────────────────────────────
@@ -69,28 +157,36 @@ const defaultImages: Record<string, string> = {
 // Helper to check if an item should be auto-calculated
 // UPDATED: Exclude Cake Table and High Table from auto-calculation
 function isAutoCalculatedItem(item: BuildableItem | CartItem): boolean {
-  return item.unitType === 'per_guest' || 
-         (item.name.includes('Table') && 
-          !item.name.includes('Cake') && 
-          !item.name.includes('High')) || 
-         item.name.includes('Centrepiece') ||
-         item.name.includes('Chair') ||
-         item.name.includes('Tent') ||
-         item.name.includes('Marquee') ||
-         item.name.includes('Canopy') ||
-         (item as any).quantityRule === 'per_guest' ||
-         (item as any).quantityRule === 'per_table' ||
-         (item as any).quantityRule === 'per_capacity'
+  const quantityRule = 'quantityRule' in item ? item.quantityRule : undefined
+  return (
+    item.unitType === 'per_guest' ||
+    (item.name.includes('Table') && !item.name.includes('Cake') && !item.name.includes('High')) ||
+    item.name.includes('Centrepiece') ||
+    item.name.includes('Chair') ||
+    item.name.includes('Tent') ||
+    item.name.includes('Marquee') ||
+    item.name.includes('Canopy') ||
+    quantityRule === 'per_guest' ||
+    quantityRule === 'per_table' ||
+    quantityRule === 'per_capacity'
+  )
 }
 
 // Warning Modal Component
-function WarningModal({ isOpen, onClose, title, message, onAction, actionLabel }: { 
-  isOpen: boolean; 
-  onClose: () => void; 
-  title: string; 
-  message: React.ReactNode;
-  onAction?: () => void;
-  actionLabel?: string;
+function WarningModal({
+  isOpen,
+  onClose,
+  title,
+  message,
+  onAction,
+  actionLabel,
+}: {
+  isOpen: boolean
+  onClose: () => void
+  title: string
+  message: React.ReactNode
+  onAction?: () => void
+  actionLabel?: string
 }) {
   if (!isOpen) return null
 
@@ -108,7 +204,7 @@ function WarningModal({ isOpen, onClose, title, message, onAction, actionLabel }
         exit={{ scale: 0.95, opacity: 0 }}
         className="relative w-full max-w-md bg-background rounded-2xl overflow-hidden border"
         style={{ borderColor: gold.border }}
-        onClick={e => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       >
         <div className="h-px w-full" style={{ background: gold.metallic }} />
         <div className="p-6">
@@ -117,13 +213,14 @@ function WarningModal({ isOpen, onClose, title, message, onAction, actionLabel }
               <AlertCircle size={20} style={{ color: gold.light }} />
               <h3 className="text-lg font-light text-foreground">{title}</h3>
             </div>
-            <button onClick={onClose} className="p-1 rounded-full hover:bg-foreground/10 transition-colors">
+            <button
+              onClick={onClose}
+              className="p-1 rounded-full hover:bg-foreground/10 transition-colors"
+            >
               <X size={16} className="text-foreground/50" />
             </button>
           </div>
-          <div className="text-foreground/60 text-sm mb-6">
-            {message}
-          </div>
+          <div className="text-foreground/60 text-sm mb-6">{message}</div>
           <div className="flex gap-3">
             {onAction && actionLabel && (
               <button
@@ -152,7 +249,15 @@ function WarningModal({ isOpen, onClose, title, message, onAction, actionLabel }
 }
 
 // ─── Image Modal Component ───────────────────────────────────────────────────
-function ImageModal({ imageUrl, itemName, onClose }: { imageUrl: string; itemName: string; onClose: () => void }) {
+function ImageModal({
+  imageUrl,
+  itemName,
+  onClose,
+}: {
+  imageUrl: string
+  itemName: string
+  onClose: () => void
+}) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -167,7 +272,7 @@ function ImageModal({ imageUrl, itemName, onClose }: { imageUrl: string; itemNam
         exit={{ scale: 0.9, opacity: 0 }}
         className="max-w-2xl w-full bg-background rounded-2xl overflow-hidden border"
         style={{ borderColor: 'rgba(212,175,55,0.3)' }}
-        onClick={e => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       >
         <div className="relative">
           <img src={imageUrl} alt={itemName} className="w-full h-80 object-cover" />
@@ -198,7 +303,11 @@ interface BuildYourOwnProps {
   onGuestCountChange: (count: number) => void
   onClose?: () => void
   serviceItems?: BuildableItem[]
-  serviceCategories?: Array<{ id: string; name: string; icon: any }>
+  serviceCategories?: Array<{
+    id: string
+    name: string
+    icon: React.ComponentType<{ size?: number }>
+  }>
   serviceName?: string
   serviceId?: number
   setupType?: string
@@ -206,22 +315,27 @@ interface BuildYourOwnProps {
 }
 
 // ─── Main Component ──────────────────────────────────────────────────────────
-export function BuildYourOwn({ 
-  guestCount, 
-  onGuestCountChange, 
+export function BuildYourOwn({
+  guestCount,
+  onGuestCountChange,
   onClose,
   serviceItems = DEFAULT_WEDDING_ITEMS,
   serviceCategories = DEFAULT_WEDDING_CATEGORIES,
   serviceName = 'Wedding',
   serviceId = 1,
   setupType = 'theater',
-  onSetupTypeChange
+  onSetupTypeChange,
 }: BuildYourOwnProps) {
   const [cart, setCart] = useState<CartItem[]>([])
   const [selectedCategory, setSelectedCategory] = useState(serviceCategories[0]?.id || 'tents')
   const [showEmailModal, setShowEmailModal] = useState(false)
   const [showWarningModal, setShowWarningModal] = useState(false)
-  const [warningData, setWarningData] = useState<{ title: string; message: React.ReactNode; onAction?: () => void; actionLabel?: string } | null>(null)
+  const [warningData, setWarningData] = useState<{
+    title: string
+    message: React.ReactNode
+    onAction?: () => void
+    actionLabel?: string
+  } | null>(null)
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [sending, setSending] = useState(false)
@@ -232,7 +346,7 @@ export function BuildYourOwn({
   const [activeViewers, setActiveViewers] = useState(0)
 
   // ─── Table Size State (Dynamic from database) ──────────────────────────────
-  const [tableSize, setTableSize] = useState(9)  // ← ADDED: State for table size
+  const [tableSize, setTableSize] = useState(9) // ← ADDED: State for table size
 
   // ─── Search State ──────────────────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
@@ -258,28 +372,31 @@ export function BuildYourOwn({
   // ─── Universal Filtered Items with Search ─────────────────────────────────
   const filteredItems = useMemo(() => {
     if (!searchTerm.trim()) {
-      return serviceItems.filter(item => item.category === selectedCategory)
+      return serviceItems.filter((item) => item.category === selectedCategory)
     }
-    
+
     const searchLower = searchTerm.toLowerCase().trim()
     // Search ALL items across ALL categories, not just the selected one
-    return serviceItems.filter(item => 
-      item.name.toLowerCase().includes(searchLower) ||
-      (item.description && item.description.toLowerCase().includes(searchLower)) ||
-      item.category.toLowerCase().includes(searchLower) ||
-      item.sourceTier.toLowerCase().includes(searchLower)
+    return serviceItems.filter(
+      (item) =>
+        item.name.toLowerCase().includes(searchLower) ||
+        (item.description && item.description.toLowerCase().includes(searchLower)) ||
+        item.category.toLowerCase().includes(searchLower) ||
+        item.sourceTier.toLowerCase().includes(searchLower)
     )
   }, [serviceItems, selectedCategory, searchTerm])
 
   // ─── Search results count for the selected category ──────────────────────
   const categorySearchResults = useMemo(() => {
     if (!searchTerm.trim()) return 0
-    return serviceItems.filter(item => 
-      item.category === selectedCategory &&
-      (item.name.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
-       (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase().trim())) ||
-       item.category.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
-       item.sourceTier.toLowerCase().includes(searchTerm.toLowerCase().trim()))
+    return serviceItems.filter(
+      (item) =>
+        item.category === selectedCategory &&
+        (item.name.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
+          (item.description &&
+            item.description.toLowerCase().includes(searchTerm.toLowerCase().trim())) ||
+          item.category.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
+          item.sourceTier.toLowerCase().includes(searchTerm.toLowerCase().trim()))
     ).length
   }, [serviceItems, selectedCategory, searchTerm])
 
@@ -287,48 +404,51 @@ export function BuildYourOwn({
   const totalSearchResults = useMemo(() => {
     if (!searchTerm.trim()) return 0
     const searchLower = searchTerm.toLowerCase().trim()
-    return serviceItems.filter(item => 
-      item.name.toLowerCase().includes(searchLower) ||
-      (item.description && item.description.toLowerCase().includes(searchLower)) ||
-      item.category.toLowerCase().includes(searchLower) ||
-      item.sourceTier.toLowerCase().includes(searchLower)
+    return serviceItems.filter(
+      (item) =>
+        item.name.toLowerCase().includes(searchLower) ||
+        (item.description && item.description.toLowerCase().includes(searchLower)) ||
+        item.category.toLowerCase().includes(searchLower) ||
+        item.sourceTier.toLowerCase().includes(searchLower)
     ).length
   }, [serviceItems, searchTerm])
 
   // ─── UPDATED: getItemQuantity with dynamic tableSize ──────────────────────
   function getItemQuantity(item: BuildableItem, guestCount: number): number {
     // First check if item has quantityRule property
-    const rule = (item as any).quantityRule || ''
-    const maxCapacity = (item as any).maxCapacity || 0
-    
+    const rule = item.quantityRule || ''
+    const maxCapacity = item.maxCapacity || 0
+
     // Use rule if available - PRIORITY CHECK
     if (rule === 'per_guest') {
       return guestCount
     }
     if (rule === 'per_table') {
-      return Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
+      return Math.ceil(guestCount / tableSize) // ← Uses dynamic tableSize
     }
     if (rule === 'per_capacity' && maxCapacity > 0) {
       return Math.ceil(guestCount / maxCapacity)
     }
     if (rule === 'fixed') {
-      return 1  // ← Fixed items always return 1
+      return 1 // ← Fixed items always return 1
     }
-    
+
     // Fallback to name-based logic - ONLY if no rule is set
     if (item.unitType === 'per_guest') {
       return guestCount
     }
     // EXCLUDE "Cake Table" and "High Table" from per_table calculation
-    if (item.name.includes('Table') && 
-        !item.name.includes('Cake') && 
-        !item.name.includes('High')) {
-      return Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
+    if (item.name.includes('Table') && !item.name.includes('Cake') && !item.name.includes('High')) {
+      return Math.ceil(guestCount / tableSize) // ← Uses dynamic tableSize
     }
     if (item.name.includes('Centrepiece')) {
-      return Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
+      return Math.ceil(guestCount / tableSize) // ← Uses dynamic tableSize
     }
-    if (item.name.includes('Tent') || item.name.includes('Marquee') || item.name.includes('Canopy')) {
+    if (
+      item.name.includes('Tent') ||
+      item.name.includes('Marquee') ||
+      item.name.includes('Canopy')
+    ) {
       const capacity = maxCapacity > 0 ? maxCapacity : 100
       return Math.ceil(guestCount / capacity)
     }
@@ -336,23 +456,26 @@ export function BuildYourOwn({
   }
 
   // ─── UPDATED: getAutoCalculationExplanation with dynamic tableSize ────────
-  function getAutoCalculationExplanation(itemName: string, guestCount: number, quantity: number, originalItem?: BuildableItem): string {
+  function getAutoCalculationExplanation(
+    itemName: string,
+    guestCount: number,
+    quantity: number,
+    originalItem?: BuildableItem
+  ): string {
     if (itemName.includes('Chair')) {
       return `For ${guestCount} guests, you need ${quantity} chairs (one per guest).`
     }
     // EXCLUDE "Cake Table" and "High Table" from table explanation
-    if (itemName.includes('Table') && 
-        !itemName.includes('Cake') && 
-        !itemName.includes('High')) {
-      const tablesNeeded = Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
+    if (itemName.includes('Table') && !itemName.includes('Cake') && !itemName.includes('High')) {
+      const tablesNeeded = Math.ceil(guestCount / tableSize) // ← Uses dynamic tableSize
       return `Each table seats ${tableSize} guests. With ${guestCount} guests, you need ${tablesNeeded} tables.`
     }
     if (itemName.includes('Centrepiece')) {
-      const centrepiecesNeeded = Math.ceil(guestCount / tableSize)  // ← Uses dynamic tableSize
+      const centrepiecesNeeded = Math.ceil(guestCount / tableSize) // ← Uses dynamic tableSize
       return `Typically one centrepiece per table. With ${guestCount} guests (${Math.ceil(guestCount / tableSize)} tables), you need ${centrepiecesNeeded} centrepieces.`
     }
     if (itemName.includes('Tent') || itemName.includes('Marquee') || itemName.includes('Canopy')) {
-      const maxCapacity = (originalItem as any)?.maxCapacity || 100
+      const maxCapacity = originalItem?.maxCapacity || 100
       const tentsNeeded = Math.ceil(guestCount / maxCapacity)
       return `Each tent fits up to ${maxCapacity} guests. With ${guestCount} guests, you need ${tentsNeeded} tent(s).`
     }
@@ -360,7 +483,9 @@ export function BuildYourOwn({
   }
 
   // Local setup type state
-  const [localSetupType, setLocalSetupType] = useState<'theater' | 'restaurant'>(setupType as 'theater' | 'restaurant')
+  const [localSetupType, setLocalSetupType] = useState<'theater' | 'restaurant'>(
+    setupType as 'theater' | 'restaurant'
+  )
 
   // Handle setup type change
   const handleSetupTypeChange = (newType: 'theater' | 'restaurant') => {
@@ -381,95 +506,117 @@ export function BuildYourOwn({
   }, [])
 
   // Add item to cart
-  const addToCart = useCallback((item: BuildableItem) => {
-    const quantity = getItemQuantity(item, guestCount)
-    const existingIndex = cart.findIndex(c => c.itemId === item.id)
-    
-    if (existingIndex >= 0) {
-      const updated = [...cart]
-      updated[existingIndex].quantity += quantity
-      updated[existingIndex].total = updated[existingIndex].unitPrice * updated[existingIndex].quantity
-      setCart(updated)
-    } else {
-      setCart([...cart, {
-        itemId: item.id,
-        name: item.name,
-        quantity: quantity,
-        manualQuantity: quantity,  // ← NEW: Initialize manualQuantity
-        isManual: false,  // ← NEW: Initialize isManual
-        unitPrice: item.basePrice,
-        total: item.basePrice * quantity,
-        sourceTier: item.sourceTier,
-        unitType: item.unitType
-      }])
-    }
-    toast.success(`Added ${item.name} to your build`)
-  }, [cart, guestCount])
+  const addToCart = useCallback(
+    (item: BuildableItem) => {
+      const quantity = getItemQuantity(item, guestCount)
+      const existingIndex = cart.findIndex((c) => c.itemId === item.id)
+
+      if (existingIndex >= 0) {
+        const updated = [...cart]
+        updated[existingIndex].quantity += quantity
+        updated[existingIndex].total =
+          updated[existingIndex].unitPrice * updated[existingIndex].quantity
+        setCart(updated)
+      } else {
+        setCart([
+          ...cart,
+          {
+            itemId: item.id,
+            name: item.name,
+            quantity: quantity,
+            manualQuantity: quantity, // ← NEW: Initialize manualQuantity
+            isManual: false, // ← NEW: Initialize isManual
+            unitPrice: item.basePrice,
+            total: item.basePrice * quantity,
+            sourceTier: item.sourceTier,
+            unitType: item.unitType,
+          },
+        ])
+      }
+      toast.success(`Added ${item.name} to your build`)
+    },
+    [cart, guestCount]
+  )
 
   // Remove item from cart
-  const removeFromCart = useCallback((itemId: number) => {
-    setCart(cart.filter(c => c.itemId !== itemId))
-    toast.info('Item removed')
-  }, [cart])
+  const removeFromCart = useCallback(
+    (itemId: number) => {
+      setCart(cart.filter((c) => c.itemId !== itemId))
+      toast.info('Item removed')
+    },
+    [cart]
+  )
 
   // Update quantity with warning modal instead of toast
-  const updateQuantity = useCallback((itemId: number, newQuantity: number, cartItem: CartItem) => {
-    // Find the original item to get its properties
-    const originalItem = serviceItems.find(i => i.id === itemId)
-    if (!originalItem) return
-    
-    // Check if this item should be auto-calculated
-    const isAutoCalculated = isAutoCalculatedItem(originalItem)
-    
-    // Calculate the correct quantity for this guest count
-    const correctQuantity = getItemQuantity(originalItem, guestCount)
-    
-    // If it's an auto-calculated item and user is trying to change it
-    if (isAutoCalculated && newQuantity !== correctQuantity) {
-      const explanation = getAutoCalculationExplanation(cartItem.name, guestCount, correctQuantity, originalItem)
-      
-      setWarningData({
-        title: `${cartItem.name}`,
-        message: (
-          <div className="space-y-2">
-            <p>{explanation}</p>
-            <p className="text-foreground/50 text-xs">Quantity cannot be manually adjusted.</p>
-            <p className="text-foreground/50 text-xs">Adjust the guest count above to change this quantity automatically.</p>
-          </div>
-        ),
-        actionLabel: 'Got it',
-        onAction: () => {}
-      })
-      setShowWarningModal(true)
-      return
-    }
-    
-    // For non-auto-calculated items, allow normal changes
-    if (newQuantity <= 0) {
-      removeFromCart(itemId)
-      return
-    }
-    setCart(cart.map(c => {
-      if (c.itemId === itemId) {
-        return { 
-          ...c, 
-          quantity: newQuantity, 
-          manualQuantity: newQuantity,  // ← NEW: Update manualQuantity
-          isManual: true,  // ← NEW: Set isManual to true
-          total: c.unitPrice * newQuantity 
-        }
+  const updateQuantity = useCallback(
+    (itemId: number, newQuantity: number, cartItem: CartItem) => {
+      // Find the original item to get its properties
+      const originalItem = serviceItems.find((i) => i.id === itemId)
+      if (!originalItem) return
+
+      // Check if this item should be auto-calculated
+      const isAutoCalculated = isAutoCalculatedItem(originalItem)
+
+      // Calculate the correct quantity for this guest count
+      const correctQuantity = getItemQuantity(originalItem, guestCount)
+
+      // If it's an auto-calculated item and user is trying to change it
+      if (isAutoCalculated && newQuantity !== correctQuantity) {
+        const explanation = getAutoCalculationExplanation(
+          cartItem.name,
+          guestCount,
+          correctQuantity,
+          originalItem
+        )
+
+        setWarningData({
+          title: `${cartItem.name}`,
+          message: (
+            <div className="space-y-2">
+              <p>{explanation}</p>
+              <p className="text-foreground/50 text-xs">Quantity cannot be manually adjusted.</p>
+              <p className="text-foreground/50 text-xs">
+                Adjust the guest count above to change this quantity automatically.
+              </p>
+            </div>
+          ),
+          actionLabel: 'Got it',
+          onAction: () => {},
+        })
+        setShowWarningModal(true)
+        return
       }
-      return c
-    }))
-  }, [cart, guestCount, removeFromCart, serviceItems])
+
+      // For non-auto-calculated items, allow normal changes
+      if (newQuantity <= 0) {
+        removeFromCart(itemId)
+        return
+      }
+      setCart(
+        cart.map((c) => {
+          if (c.itemId === itemId) {
+            return {
+              ...c,
+              quantity: newQuantity,
+              manualQuantity: newQuantity, // ← NEW: Update manualQuantity
+              isManual: true, // ← NEW: Set isManual to true
+              total: c.unitPrice * newQuantity,
+            }
+          }
+          return c
+        })
+      )
+    },
+    [cart, guestCount, removeFromCart, serviceItems]
+  )
 
   // When guest count changes, update all auto-calculated items in cart
   useEffect(() => {
     let updatedCart = [...cart]
     let hasChanges = false
-    
-    updatedCart = updatedCart.map(cartItem => {
-      const originalItem = serviceItems.find(i => i.id === cartItem.itemId)
+
+    updatedCart = updatedCart.map((cartItem) => {
+      const originalItem = serviceItems.find((i) => i.id === cartItem.itemId)
       if (originalItem && isAutoCalculatedItem(originalItem)) {
         // Only update if not manually overridden
         if (!cartItem.isManual) {
@@ -479,15 +626,15 @@ export function BuildYourOwn({
             return {
               ...cartItem,
               quantity: newQuantity,
-              manualQuantity: newQuantity,  // ← NEW: Update manualQuantity
-              total: cartItem.unitPrice * newQuantity
+              manualQuantity: newQuantity, // ← NEW: Update manualQuantity
+              total: cartItem.unitPrice * newQuantity,
             }
           }
         }
       }
       return cartItem
     })
-    
+
     if (hasChanges) {
       setCart(updatedCart)
       // Show modal notification instead of toast
@@ -495,15 +642,22 @@ export function BuildYourOwn({
         title: 'Guest Count Updated',
         message: (
           <div className="space-y-2">
-            <p>Guest count updated to <strong>{guestCount}</strong> guests.</p>
-            <p>Auto-calculated items (chairs, tables, tents, centrepieces) have been updated automatically.</p>
-            <p className="text-foreground/50 text-xs">Review your cart below to confirm quantities.</p>
+            <p>
+              Guest count updated to <strong>{guestCount}</strong> guests.
+            </p>
+            <p>
+              Auto-calculated items (chairs, tables, tents, centrepieces) have been updated
+              automatically.
+            </p>
+            <p className="text-foreground/50 text-xs">
+              Review your cart below to confirm quantities.
+            </p>
           </div>
         ),
         actionLabel: 'Review Cart',
         onAction: () => {
           document.getElementById('cart-section')?.scrollIntoView({ behavior: 'smooth' })
-        }
+        },
       })
       setShowWarningModal(true)
     }
@@ -516,79 +670,82 @@ export function BuildYourOwn({
 
   // Generate unique token for saved quote
   const generateToken = () => {
-  return 'qt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10)
-}
+    return 'qt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10)
+  }
 
   // Save quote to localStorage and generate private link
-  const saveQuote = useCallback(async (customerEmail: string, customerName: string) => {
-    const token = generateToken()
-    const quoteData: SavedQuote = {
-      id: token,
-      token: token,
-      createdAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
-      customerEmail: customerEmail,
-      customerName: customerName,
-      items: cart,
-      guestCount: guestCount,
-      total: cartTotal,
-      viewedCount: 0,
-      pdfDownloaded: false
-    }
-    
-    const savedQuotes = JSON.parse(localStorage.getItem('savedBuildQuotes') || '[]')
-    savedQuotes.push(quoteData)
-    localStorage.setItem('savedBuildQuotes', JSON.stringify(savedQuotes))
-    
-    const privateLink = `${window.location.origin}/quote/build/${token}`
-    
-    return { token, privateLink, quoteData }
-  }, [cart, cartTotal, guestCount])
+  const saveQuote = useCallback(
+    async (customerEmail: string, customerName: string) => {
+      const token = generateToken()
+      const quoteData: SavedQuote = {
+        id: token,
+        token: token,
+        createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+        customerEmail: customerEmail,
+        customerName: customerName,
+        items: cart,
+        guestCount: guestCount,
+        total: cartTotal,
+        viewedCount: 0,
+        pdfDownloaded: false,
+      }
+
+      const savedQuotes = JSON.parse(localStorage.getItem('savedBuildQuotes') || '[]')
+      savedQuotes.push(quoteData)
+      localStorage.setItem('savedBuildQuotes', JSON.stringify(savedQuotes))
+
+      const privateLink = `${window.location.origin}/quote/build/${token}`
+
+      return { token, privateLink, quoteData }
+    },
+    [cart, cartTotal, guestCount]
+  )
 
   // Handle email send - Now saves to database with setup_type
   const handleSendQuote = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     // ─── Validate email before submitting ──────────────────────────────────────
     const emailValidation = validateAndFormatEmail(email)
     if (!emailValidation.valid || !emailValidation.formattedEmail) {
       toast.error(emailValidation.error || 'Please enter a valid email address')
       return
     }
-    
+
     // Use the formatted email - now guaranteed to be defined
     const formattedEmail = emailValidation.formattedEmail
-    
+
     setSending(true)
     try {
       const token = generateToken()
       const expiresAt = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString()
-      
+
       // Save to database via API - INCLUDING setup_type
       const response = await fetch('/api/save-quote', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    token: token,
-    customer_name: name,
-    customer_email: formattedEmail,
-    customer_phone: null,
-    service_id: serviceId,
-    quote_type: 'build_your_own',
-    guest_count: guestCount,
-    items_snapshot: cart,
-    total_price: cartTotal,
-    expires_at: expiresAt,
-    setup_type: localSetupType
-  })
-})
-      
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: token,
+          customer_name: name,
+          customer_email: formattedEmail,
+          customer_phone: null,
+          service_id: serviceId,
+          quote_type: 'build_your_own',
+          guest_count: guestCount,
+          items_snapshot: cart,
+          total_price: cartTotal,
+          expires_at: expiresAt,
+          setup_type: localSetupType,
+        }),
+      })
+
       if (!response.ok) {
         throw new Error('Failed to save quote')
       }
-      
+
       const result = await response.json()
-      
+
       // Also save to localStorage as backup
       const quoteData: SavedQuote = {
         id: token,
@@ -601,16 +758,16 @@ export function BuildYourOwn({
         guestCount: guestCount,
         total: cartTotal,
         viewedCount: 0,
-        pdfDownloaded: false  // ← FIXED: Changed from 0 to false
+        pdfDownloaded: false, // ← FIXED: Changed from 0 to false
       }
-      
+
       const savedQuotes = JSON.parse(localStorage.getItem('savedBuildQuotes') || '[]')
       savedQuotes.push(quoteData)
       localStorage.setItem('savedBuildQuotes', JSON.stringify(savedQuotes))
-      
+
       const privateLink = `${window.location.origin}/quote/build/${token}`
       setSavedQuoteLink(privateLink)
-      
+
       setShowSuccess(true)
       toast.success(`Quote saved! Check your email for the private link.`)
     } catch (error) {
@@ -642,7 +799,7 @@ export function BuildYourOwn({
 
   // Get image URL for an item
   const getImageForItem = (itemName: string, category?: string): string => {
-    const foundItem = serviceItems.find(i => i.name === itemName)
+    const foundItem = serviceItems.find((i) => i.name === itemName)
     if (foundItem?.image) return foundItem.image
     if (category && defaultImages[category]) return defaultImages[category]
     return defaultImages['decor']
@@ -651,7 +808,7 @@ export function BuildYourOwn({
   return (
     <div className="w-full">
       <Toaster position="top-center" richColors />
-      
+
       {/* Warning Modal */}
       <AnimatePresence>
         {showWarningModal && warningData && (
@@ -670,30 +827,46 @@ export function BuildYourOwn({
       </AnimatePresence>
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-6 pb-4 border-b" style={{ borderColor: gold.border }}>
+      <div
+        className="flex items-center justify-between mb-6 pb-4 border-b"
+        style={{ borderColor: gold.border }}
+      >
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
+          <div
+            className="w-8 h-8 rounded-full flex items-center justify-center"
+            style={{ background: gold.metallic }}
+          >
             <Package size={14} className="text-black" />
           </div>
           <div>
             <h3 className="text-lg font-light text-foreground">Build Your {serviceName} Package</h3>
-            <p className="text-[10px] text-foreground/40">Select items from our {serviceName.toLowerCase()} collection</p>
+            <p className="text-[10px] text-foreground/40">
+              Select items from our {serviceName.toLowerCase()} collection
+            </p>
           </div>
         </div>
         {onClose && (
-          <button onClick={onClose} className="p-1 rounded-full hover:bg-foreground/10 transition-colors">
+          <button
+            onClick={onClose}
+            className="p-1 rounded-full hover:bg-foreground/10 transition-colors"
+          >
             <X size={16} className="text-foreground/50" />
           </button>
         )}
       </div>
 
       {/* Guest count control */}
-      <div className="mb-4 p-4 rounded-xl border" style={{ borderColor: gold.border, background: gold.glow }}>
+      <div
+        className="mb-4 p-4 rounded-xl border"
+        style={{ borderColor: gold.border, background: gold.glow }}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Users size={14} className="text-foreground/40" />
             <span className="text-sm text-foreground/60">Guest Count:</span>
-            <span className="text-lg font-light" style={{ color: gold.light }}>{guestCount}</span>
+            <span className="text-lg font-light" style={{ color: gold.light }}>
+              {guestCount}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -712,7 +885,9 @@ export function BuildYourOwn({
             </button>
           </div>
         </div>
-        <p className="text-[9px] text-foreground/30 mt-2">Adjust guest count to update per-guest item quantities</p>
+        <p className="text-[9px] text-foreground/30 mt-2">
+          Adjust guest count to update per-guest item quantities
+        </p>
       </div>
 
       {/* Setup Type Selector - Theater vs Restaurant */}
@@ -723,7 +898,11 @@ export function BuildYourOwn({
             className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
               localSetupType === 'theater' ? 'text-black' : 'text-foreground/40 border'
             }`}
-            style={localSetupType === 'theater' ? { background: gold.metallic } : { borderColor: gold.border }}
+            style={
+              localSetupType === 'theater'
+                ? { background: gold.metallic }
+                : { borderColor: gold.border }
+            }
           >
             <Theater size={16} />
             Theater Style
@@ -734,7 +913,11 @@ export function BuildYourOwn({
             className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
               localSetupType === 'restaurant' ? 'text-black' : 'text-foreground/40 border'
             }`}
-            style={localSetupType === 'restaurant' ? { background: gold.metallic } : { borderColor: gold.border }}
+            style={
+              localSetupType === 'restaurant'
+                ? { background: gold.metallic }
+                : { borderColor: gold.border }
+            }
           >
             <Coffee size={16} />
             Restaurant Style
@@ -742,8 +925,8 @@ export function BuildYourOwn({
           </button>
         </div>
         <p className="text-[9px] text-foreground/30 text-center mt-2">
-          {localSetupType === 'theater' 
-            ? '🎭 Theater setup: Chairs only arranged in rows' 
+          {localSetupType === 'theater'
+            ? '🎭 Theater setup: Chairs only arranged in rows'
             : '🍽️ Restaurant setup: Tables with chairs for dining'}
         </p>
       </div>
@@ -751,7 +934,10 @@ export function BuildYourOwn({
       {/* ─── SEARCH BAR - Centered and Compact ─── */}
       <div className="mb-4 max-w-md mx-auto">
         <div className="relative">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+          <Search
+            size={14}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30"
+          />
           <input
             type="text"
             placeholder="Search all items..."
@@ -770,8 +956,10 @@ export function BuildYourOwn({
         </div>
         {searchTerm && (
           <p className="text-[9px] text-foreground/30 text-center mt-1">
-            Found {totalSearchResults} item{totalSearchResults !== 1 ? 's' : ''} across all categories
-            {selectedCategory && ` (${categorySearchResults} in "${serviceCategories.find(c => c.id === selectedCategory)?.name || selectedCategory}")`}
+            Found {totalSearchResults} item{totalSearchResults !== 1 ? 's' : ''} across all
+            categories
+            {selectedCategory &&
+              ` (${categorySearchResults} in "${serviceCategories.find((c) => c.id === selectedCategory)?.name || selectedCategory}")`}
           </p>
         )}
       </div>
@@ -779,19 +967,21 @@ export function BuildYourOwn({
       <div className="grid lg:grid-cols-4 gap-6">
         {/* Left: Categories - Without Icons */}
         <div className="space-y-1">
-          {serviceCategories.map(cat => {
+          {serviceCategories.map((cat) => {
             const isActive = selectedCategory === cat.id
             // Count items in this category (or search results in this category)
-            const countInCategory = searchTerm 
-              ? serviceItems.filter(item => 
-                  item.category === cat.id &&
-                  (item.name.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
-                   (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase().trim())) ||
-                   item.category.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
-                   item.sourceTier.toLowerCase().includes(searchTerm.toLowerCase().trim()))
+            const countInCategory = searchTerm
+              ? serviceItems.filter(
+                  (item) =>
+                    item.category === cat.id &&
+                    (item.name.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
+                      (item.description &&
+                        item.description.toLowerCase().includes(searchTerm.toLowerCase().trim())) ||
+                      item.category.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
+                      item.sourceTier.toLowerCase().includes(searchTerm.toLowerCase().trim()))
                 ).length
-              : serviceItems.filter(item => item.category === cat.id).length
-            
+              : serviceItems.filter((item) => item.category === cat.id).length
+
             return (
               <button
                 key={cat.id}
@@ -804,12 +994,12 @@ export function BuildYourOwn({
                 }`}
                 style={isActive ? { borderColor: gold.border, background: gold.glow } : {}}
               >
-                <span className={`text-xs font-medium flex-1 ${isActive ? 'text-foreground' : 'text-foreground/60'}`}>
+                <span
+                  className={`text-xs font-medium flex-1 ${isActive ? 'text-foreground' : 'text-foreground/60'}`}
+                >
                   {cat.name}
                 </span>
-                <span className="text-[9px] text-foreground/30">
-                  {countInCategory}
-                </span>
+                <span className="text-[9px] text-foreground/30">{countInCategory}</span>
               </button>
             )
           })}
@@ -829,40 +1019,48 @@ export function BuildYourOwn({
                 )}
               </div>
             ) : (
-              filteredItems.map(item => {
-                const tierConfig = TIER_CONFIG_BY_SOURCE[item.sourceTier as keyof typeof TIER_CONFIG_BY_SOURCE] || TIER_CONFIG_BY_SOURCE.standalone
-                const isInCart = cart.some(c => c.itemId === item.id)
+              filteredItems.map((item) => {
+                const tierConfig =
+                  TIER_CONFIG_BY_SOURCE[item.sourceTier as keyof typeof TIER_CONFIG_BY_SOURCE] ||
+                  TIER_CONFIG_BY_SOURCE.standalone
+                const isInCart = cart.some((c) => c.itemId === item.id)
                 const quantity = getItemQuantity(item, guestCount)
                 const totalPrice = item.basePrice * quantity
-                const imageUrl = item.image || defaultImages[item.category] || defaultImages['decor']
-                
+                const imageUrl =
+                  item.image || defaultImages[item.category] || defaultImages['decor']
+
                 return (
                   <motion.div
                     key={item.id}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="flex items-center justify-between p-3 rounded-xl border transition-all hover:border-amber-500/30"
-                    style={{ borderColor: isInCart ? gold.light : gold.border, background: gold.glow }}
+                    style={{
+                      borderColor: isInCart ? gold.light : gold.border,
+                      background: gold.glow,
+                    }}
                   >
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                       {/* Thumbnail */}
-                      <div 
+                      <div
                         className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 cursor-pointer group"
                         onClick={() => setExpandedImage({ url: imageUrl, name: item.name })}
                       >
-                        <img 
-                          src={imageUrl} 
-                          alt={item.name} 
+                        <img
+                          src={imageUrl}
+                          alt={item.name}
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                         />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                           <Eye size={14} className="text-white" />
                         </div>
                       </div>
-                      
+
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-medium text-foreground truncate">{item.name}</span>
+                          <span className="text-sm font-medium text-foreground truncate">
+                            {item.name}
+                          </span>
                           {item.sourceTier !== 'standalone' && (
                             <span
                               className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0"
@@ -872,33 +1070,45 @@ export function BuildYourOwn({
                             </span>
                           )}
                           {item.popular && (
-                            <span className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0" style={{ background: gold.light + '20', color: gold.light }}>
+                            <span
+                              className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0"
+                              style={{ background: gold.light + '20', color: gold.light }}
+                            >
                               🔥 Popular
                             </span>
                           )}
                           {isAutoCalculatedItem(item) && (
-                            <span className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0" style={{ background: gold.glow, color: gold.light }}>
+                            <span
+                              className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0"
+                              style={{ background: gold.glow, color: gold.light }}
+                            >
                               Auto-calculated
                             </span>
                           )}
                         </div>
                         <p className="text-[10px] text-foreground/40 truncate">
-                          {item.unitType === 'per_guest' ? `KES ${item.basePrice.toLocaleString()} per guest` : `KES ${item.basePrice.toLocaleString()} each`}
+                          {item.unitType === 'per_guest'
+                            ? `KES ${item.basePrice.toLocaleString()} per guest`
+                            : `KES ${item.basePrice.toLocaleString()} each`}
                         </p>
                         <p className="text-[9px] text-foreground/30 mt-1 truncate">
-                          Quantity needed: {quantity} {item.unitType === 'per_guest' ? 'for ' + guestCount + ' guests' : ''}
+                          Quantity needed: {quantity}{' '}
+                          {item.unitType === 'per_guest' ? 'for ' + guestCount + ' guests' : ''}
                         </p>
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-2 flex-shrink-0 ml-2">
-                      <p className="text-sm font-medium whitespace-nowrap" style={{ color: gold.light }}>
+                      <p
+                        className="text-sm font-medium whitespace-nowrap"
+                        style={{ color: gold.light }}
+                      >
                         KES {totalPrice.toLocaleString()}
                       </p>
                       <button
                         onClick={() => addToCart(item)}
                         disabled={isInCart}
                         className={`px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-bold transition-all whitespace-nowrap ${
-                          isInCart 
+                          isInCart
                             ? 'bg-foreground/10 text-foreground/30 cursor-not-allowed'
                             : 'text-black hover:scale-105'
                         }`}
@@ -921,10 +1131,15 @@ export function BuildYourOwn({
             className="rounded-xl border p-4 sticky top-24 w-full overflow-hidden"
             style={{ borderColor: gold.border, background: gold.glow }}
           >
-            <div className="flex items-center gap-2 mb-4 pb-3 border-b w-full" style={{ borderColor: gold.border }}>
+            <div
+              className="flex items-center gap-2 mb-4 pb-3 border-b w-full"
+              style={{ borderColor: gold.border }}
+            >
               <ShoppingCart size={14} className="text-foreground/50 flex-shrink-0" />
               <span className="text-xs font-medium text-foreground">Your Build</span>
-              <span className="text-[10px] text-foreground/40 ml-auto flex-shrink-0">{cart.length} items</span>
+              <span className="text-[10px] text-foreground/40 ml-auto flex-shrink-0">
+                {cart.length} items
+              </span>
             </div>
 
             {/* Active viewers */}
@@ -933,13 +1148,17 @@ export function BuildYourOwn({
                 <div className="flex items-center justify-center gap-1.5 text-[9px]">
                   <div className="flex -space-x-1">
                     {[...Array(Math.min(3, activeViewers))].map((_, i) => (
-                      <div key={i} className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
+                      <div
+                        key={i}
+                        className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center"
+                      >
                         <span className="text-[6px]">👤</span>
                       </div>
                     ))}
                   </div>
                   <span className="text-amber-500">
-                    {activeViewers} {activeViewers === 1 ? 'person is' : 'people are'} viewing this page
+                    {activeViewers} {activeViewers === 1 ? 'person is' : 'people are'} viewing this
+                    page
                   </span>
                 </div>
               </div>
@@ -949,42 +1168,55 @@ export function BuildYourOwn({
               <div className="text-center py-8 w-full">
                 <Package size={32} className="mx-auto text-foreground/20 mb-2" />
                 <p className="text-xs text-foreground/40">No items added yet</p>
-                <p className="text-[10px] text-foreground/30">Click "Add to Build" on items you want</p>
+                <p className="text-[10px] text-foreground/30">
+                  Click "Add to Build" on items you want
+                </p>
               </div>
             ) : (
               <>
                 <div className="space-y-3 max-h-[300px] overflow-y-auto mb-4 pr-1 w-full overflow-x-hidden">
-                  {cart.map(item => {
-                    const tierConfig = TIER_CONFIG_BY_SOURCE[item.sourceTier as keyof typeof TIER_CONFIG_BY_SOURCE] || TIER_CONFIG_BY_SOURCE.standalone
+                  {cart.map((item) => {
+                    const tierConfig =
+                      TIER_CONFIG_BY_SOURCE[
+                        item.sourceTier as keyof typeof TIER_CONFIG_BY_SOURCE
+                      ] || TIER_CONFIG_BY_SOURCE.standalone
                     const itemImage = getImageForItem(item.name)
-                    const originalItem = serviceItems.find(i => i.id === item.itemId)
+                    const originalItem = serviceItems.find((i) => i.id === item.itemId)
                     const isAutoCalculated = isAutoCalculatedItem(item)
-                    const correctQuantity = isAutoCalculated && originalItem ? getItemQuantity(originalItem, guestCount) : item.quantity
+                    const correctQuantity =
+                      isAutoCalculated && originalItem
+                        ? getItemQuantity(originalItem, guestCount)
+                        : item.quantity
                     const isCorrect = correctQuantity === item.quantity
-                    
+
                     // ─── Calculate display quantity ────────────────────────────
                     const displayQuantity = getDisplayQuantity(
                       item.quantity,
                       item.isManual || false,
                       item.manualQuantity
                     )
-                    
+
                     // ─── Check if auto-calculated ──────────────────────────────
                     const isAuto = isItemAutoCalculated({
-                      quantity_rule: (originalItem as any)?.quantityRule || 'fixed',
-                      default_auto_calculate: (originalItem as any)?.default_auto_calculate !== false
+                      quantity_rule: originalItem?.quantityRule || 'fixed',
+                      // Always true today — default_auto_calculate is never populated by any
+                      // current row-mapping function (see src/types/quote.ts's BuildableItem).
+                      default_auto_calculate: originalItem?.default_auto_calculate !== false,
                     })
-                    
+
                     return (
-                      <div key={item.itemId} className="flex flex-col gap-2 pb-3 border-b border-foreground/10 w-full overflow-hidden">
+                      <div
+                        key={item.itemId}
+                        className="flex flex-col gap-2 pb-3 border-b border-foreground/10 w-full overflow-hidden"
+                      >
                         <div className="flex items-start gap-2 w-full min-w-0">
-                          <div 
+                          <div
                             className="relative w-10 h-10 rounded-md overflow-hidden flex-shrink-0 cursor-pointer group"
                             onClick={() => setExpandedImage({ url: itemImage, name: item.name })}
                           >
-                            <img 
-                              src={itemImage} 
-                              alt={item.name} 
+                            <img
+                              src={itemImage}
+                              alt={item.name}
                               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                             />
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -995,12 +1227,19 @@ export function BuildYourOwn({
                             <div className="flex flex-col w-full">
                               <div className="flex flex-wrap items-start justify-between gap-1 w-full">
                                 <div className="flex items-center gap-1 flex-wrap flex-1 min-w-0">
-                                  <span className="text-xs text-foreground font-medium break-words">{item.name}</span>
+                                  <span className="text-xs text-foreground font-medium break-words">
+                                    {item.name}
+                                  </span>
                                   {isAutoCalculated && (
                                     <div className="relative group/tooltip inline-flex flex-shrink-0">
                                       <Info size={10} className="text-foreground/30 cursor-help" />
                                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded text-[9px] whitespace-nowrap bg-black/80 text-white opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-50">
-                                        {getAutoCalculationExplanation(item.name, guestCount, correctQuantity, originalItem)}
+                                        {getAutoCalculationExplanation(
+                                          item.name,
+                                          guestCount,
+                                          correctQuantity,
+                                          originalItem
+                                        )}
                                       </div>
                                     </div>
                                   )}
@@ -1025,12 +1264,14 @@ export function BuildYourOwn({
                             </div>
                           </div>
                         </div>
-                        
+
                         <div className="flex flex-wrap items-center justify-between gap-2 pl-12 w-full min-w-0">
                           <div className="flex items-center gap-1 flex-wrap min-w-0">
                             {isAutoCalculated ? (
                               <div className="flex items-center gap-1 flex-wrap min-w-0">
-                                <span className="text-xs text-foreground/60">{displayQuantity}</span>
+                                <span className="text-xs text-foreground/60">
+                                  {displayQuantity}
+                                </span>
                                 <span className="text-[8px] text-foreground/30 italic whitespace-nowrap">
                                   {isAuto ? `(based on ${guestCount} guests)` : '(manually set)'}
                                 </span>
@@ -1038,14 +1279,20 @@ export function BuildYourOwn({
                             ) : (
                               <div className="flex items-center gap-2">
                                 <button
-                                  onClick={() => updateQuantity(item.itemId, item.quantity - 1, item)}
+                                  onClick={() =>
+                                    updateQuantity(item.itemId, item.quantity - 1, item)
+                                  }
                                   className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors flex-shrink-0"
                                 >
                                   <Minus size={10} className="text-foreground/50" />
                                 </button>
-                                <span className="text-xs text-foreground/60 min-w-[20px] text-center">{displayQuantity}</span>
+                                <span className="text-xs text-foreground/60 min-w-[20px] text-center">
+                                  {displayQuantity}
+                                </span>
                                 <button
-                                  onClick={() => updateQuantity(item.itemId, item.quantity + 1, item)}
+                                  onClick={() =>
+                                    updateQuantity(item.itemId, item.quantity + 1, item)
+                                  }
                                   className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors flex-shrink-0"
                                 >
                                   <Plus size={10} className="text-foreground/50" />
@@ -1053,35 +1300,40 @@ export function BuildYourOwn({
                               </div>
                             )}
                           </div>
-                          <p className="text-xs font-medium whitespace-nowrap flex-shrink-0" style={{ color: gold.light }}>
+                          <p
+                            className="text-xs font-medium whitespace-nowrap flex-shrink-0"
+                            style={{ color: gold.light }}
+                          >
                             {item.total.toLocaleString()}
                           </p>
                         </div>
-                        
+
                         {isAutoCalculated && !isCorrect && (
                           <div className="text-[9px] text-amber-500/80 pl-12 mt-1 w-full">
-                            ⚠️ Should be {correctQuantity} for {guestCount} guests. 
-                            <button 
+                            ⚠️ Should be {correctQuantity} for {guestCount} guests.
+                            <button
                               onClick={() => {
                                 if (originalItem) {
                                   const newQuantity = getItemQuantity(originalItem, guestCount)
-                                  setCart(cart.map(c => {
-                                    if (c.itemId === item.itemId) {
-                                      return { 
-                                        ...c, 
-                                        quantity: newQuantity, 
-                                        manualQuantity: newQuantity,
-                                        isManual: false,
-                                        total: c.unitPrice * newQuantity 
+                                  setCart(
+                                    cart.map((c) => {
+                                      if (c.itemId === item.itemId) {
+                                        return {
+                                          ...c,
+                                          quantity: newQuantity,
+                                          manualQuantity: newQuantity,
+                                          isManual: false,
+                                          total: c.unitPrice * newQuantity,
+                                        }
                                       }
-                                    }
-                                    return c
-                                  }))
+                                      return c
+                                    })
+                                  )
                                   setWarningData({
                                     title: 'Quantity Updated',
                                     message: `${item.name} updated to ${newQuantity} for ${guestCount} guests.`,
                                     actionLabel: 'Got it',
-                                    onAction: () => {}
+                                    onAction: () => {},
                                   })
                                   setShowWarningModal(true)
                                 }
@@ -1100,7 +1352,10 @@ export function BuildYourOwn({
                 <div className="pt-3 border-t w-full" style={{ borderColor: gold.border }}>
                   <div className="flex justify-between items-center mb-4 w-full">
                     <span className="text-sm text-foreground/60">Total</span>
-                    <span className="text-lg font-light whitespace-nowrap" style={{ color: gold.light }}>
+                    <span
+                      className="text-lg font-light whitespace-nowrap"
+                      style={{ color: gold.light }}
+                    >
                       {cartTotal.toLocaleString()}
                     </span>
                   </div>
@@ -1143,7 +1398,7 @@ export function BuildYourOwn({
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              onClick={e => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
               className="w-full max-w-md rounded-2xl overflow-hidden bg-background border"
               style={{ borderColor: gold.border }}
             >
@@ -1151,12 +1406,20 @@ export function BuildYourOwn({
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <p className="text-[9px] uppercase tracking-[0.3em] mb-1" style={{ color: gold.light }}>
+                    <p
+                      className="text-[9px] uppercase tracking-[0.3em] mb-1"
+                      style={{ color: gold.light }}
+                    >
                       Save Your Build
                     </p>
-                    <h3 className="text-lg font-light text-foreground">Get your private quote link</h3>
+                    <h3 className="text-lg font-light text-foreground">
+                      Get your private quote link
+                    </h3>
                   </div>
-                  <button onClick={() => setShowEmailModal(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                  <button
+                    onClick={() => setShowEmailModal(false)}
+                    className="p-1 rounded-full hover:bg-foreground/10"
+                  >
                     <X size={16} className="text-foreground/50" />
                   </button>
                 </div>
@@ -1166,7 +1429,7 @@ export function BuildYourOwn({
                     type="text"
                     placeholder="Your name"
                     value={name}
-                    onChange={e => setName(e.target.value)}
+                    onChange={(e) => setName(e.target.value)}
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
                     required
                   />
@@ -1174,7 +1437,7 @@ export function BuildYourOwn({
                     type="email"
                     placeholder="Your email address"
                     value={email}
-                    onChange={e => setEmail(e.target.value)}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
                     required
                   />
@@ -1185,7 +1448,9 @@ export function BuildYourOwn({
                       <span>{cart.length} items</span>
                       <span style={{ color: gold.light }}>KES {cartTotal.toLocaleString()}</span>
                     </div>
-                    <p className="text-[9px] text-foreground/30 mt-2">✓ Private link sent to your email</p>
+                    <p className="text-[9px] text-foreground/30 mt-2">
+                      ✓ Private link sent to your email
+                    </p>
                     <p className="text-[9px] text-foreground/30">✓ Valid for 15 days</p>
                   </div>
 
@@ -1196,9 +1461,15 @@ export function BuildYourOwn({
                     style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}
                   >
                     {sending ? (
-                      <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8 }} className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full" />
+                      <motion.div
+                        animate={{ rotate: 360 }}
+                        transition={{ repeat: Infinity, duration: 0.8 }}
+                        className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full"
+                      />
                     ) : (
-                      <><Send size={12} /> Send Quote & Get Private Link</>
+                      <>
+                        <Send size={12} /> Send Me This Quote & Get Private Link
+                      </>
                     )}
                   </button>
                 </form>
@@ -1230,12 +1501,16 @@ export function BuildYourOwn({
             >
               <div className="h-px w-full" style={{ background: gold.metallic }} />
               <div className="p-6">
-                <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: gold.glow }}>
+                <div
+                  className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
+                  style={{ background: gold.glow }}
+                >
                   <CheckCircle2 size={32} style={{ color: gold.light }} />
                 </div>
                 <h3 className="text-xl font-light text-foreground mb-2">Quote Saved!</h3>
                 <p className="text-sm text-foreground/60 mb-4">
-                  We've sent your private quote link to <span className="text-foreground">{email}</span>
+                  We've sent your private quote link to{' '}
+                  <span className="text-foreground">{email}</span>
                 </p>
                 <div className="bg-foreground/5 rounded-xl p-3 mb-4">
                   <p className="text-[10px] text-foreground/40 mb-1">Your Private Link</p>

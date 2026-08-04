@@ -1,25 +1,23 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { requireAdmin } from '@/lib/adminAuth'
 
 export async function POST(request: Request) {
+  const unauthorized = await requireAdmin(request)
+  if (unauthorized) return unauthorized
+
   try {
     const formData = await request.formData()
     const file = formData.get('file') as File
-    const folder = formData.get('folder') as string || 'items'
-    
+    const folder = (formData.get('folder') as string) || 'items'
+
     if (!file) {
-      return NextResponse.json(
-        { success: false, error: 'No file provided' },
-        { status: 400 }
-      )
+      return NextResponse.json({ success: false, error: 'No file provided' }, { status: 400 })
     }
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      return NextResponse.json(
-        { success: false, error: 'File must be an image' },
-        { status: 400 }
-      )
+      return NextResponse.json({ success: false, error: 'File must be an image' }, { status: 400 })
     }
 
     // Validate file size (max 5MB)
@@ -39,7 +37,7 @@ export async function POST(request: Request) {
         persistSession: false,
       },
     })
-    
+
     const fileExt = file.name.split('.').pop()
     const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 15)}.${fileExt}`
     const filePath = `${folder}/${fileName}`
@@ -57,36 +55,29 @@ export async function POST(request: Request) {
       .upload(filePath, buffer, {
         cacheControl: '3600',
         upsert: false,
-        contentType: file.type
+        contentType: file.type,
       })
 
     if (uploadError) {
-      console.error('❌ Upload error:', uploadError)
-      return NextResponse.json(
-        { success: false, error: uploadError.message },
-        { status: 500 }
-      )
+      console.error('[Upload] ❌ Upload error:', uploadError)
+      return NextResponse.json({ success: false, error: 'Upload failed' }, { status: 500 })
     }
 
     console.log('✅ Upload successful:', data)
 
     // Get public URL
-    const { data: { publicUrl } } = supabase.storage
-      .from(bucketName)
-      .getPublicUrl(filePath)
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from(bucketName).getPublicUrl(filePath)
 
     console.log('✅ Public URL:', publicUrl)
 
-    return NextResponse.json({ 
-      success: true, 
-      url: publicUrl
+    return NextResponse.json({
+      success: true,
+      url: publicUrl,
     })
-
-  } catch (error: any) {
-    console.error('❌ Upload error:', error)
-    return NextResponse.json(
-      { success: false, error: error.message || 'Upload failed' },
-      { status: 500 }
-    )
+  } catch (error) {
+    console.error('[Upload] ❌ Upload error:', error)
+    return NextResponse.json({ success: false, error: 'Upload failed' }, { status: 500 })
   }
 }

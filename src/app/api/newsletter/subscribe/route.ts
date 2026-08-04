@@ -5,75 +5,81 @@ import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
 import { wrapInEmailTemplate } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
+import { generateUnsubscribeToken } from '@/lib/unsubscribeToken'
 
 export async function POST(request: Request) {
   try {
     const { email, name, source } = await request.json()
-    
+
     // ─── 1. Validate email ──────────────────────────────────────────────────
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 })
     }
-    
+
     // ─── Validate and format email ──────────────────────────────────────────
     const emailValidation = validateAndFormatEmail(email)
     if (!emailValidation.valid || !emailValidation.formattedEmail) {
-      return NextResponse.json({ 
-        error: emailValidation.error || 'Invalid email address',
-        field: 'email'
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: emailValidation.error || 'Invalid email address',
+          field: 'email',
+        },
+        { status: 400 }
+      )
     }
 
     const formattedEmail = emailValidation.formattedEmail
-    
+
     // ─── 2. Check if already subscribed ─────────────────────────────────────
     const { data: existing, error: checkError } = await supabase
       .from('newsletter_subscribers')
       .select('id, status')
       .eq('email', formattedEmail)
       .single()
-    
+
     if (existing) {
       if (existing.status === 'active') {
-        return NextResponse.json({ 
-          success: true, 
+        return NextResponse.json({
+          success: true,
           message: 'Already subscribed',
-          alreadySubscribed: true
+          alreadySubscribed: true,
         })
       } else {
         // Reactivate
         await supabase
           .from('newsletter_subscribers')
-          .update({ 
+          .update({
             status: 'active',
-            subscribed_at: new Date().toISOString()
+            subscribed_at: new Date().toISOString(),
           })
           .eq('id', existing.id)
-        
-        return NextResponse.json({ 
-          success: true, 
-          message: 'Re-subscribed successfully'
+
+        return NextResponse.json({
+          success: true,
+          message: 'Re-subscribed successfully',
         })
       }
     }
-    
+
     // ─── 3. Insert new subscriber ──────────────────────────────────────────
     const { data, error } = await supabase
       .from('newsletter_subscribers')
-      .insert([{
-        email: formattedEmail,
-        name: name || null,
-        source: source || 'website',
-        status: 'active'
-      }])
+      .insert([
+        {
+          email: formattedEmail,
+          name: name || null,
+          source: source || 'website',
+          status: 'active',
+        },
+      ])
       .select()
       .single()
-    
+
     if (error) {
-      console.error('Subscribe insert error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('[NewsletterSubscribe] Subscribe insert error:', error)
+      return NextResponse.json({ error: 'Failed to subscribe' }, { status: 500 })
     }
-    
+
     // ─── 4. Send welcome email ─────────────────────────────────────────────
     try {
       const content = `
@@ -96,7 +102,7 @@ export async function POST(request: Request) {
         </div>
 
         <p style="font-size: 12px; color: #888; text-align: center;">
-          <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${formattedEmail}" style="color: #888;">Unsubscribe anytime</a>
+          <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${formattedEmail}&token=${generateUnsubscribeToken(formattedEmail)}" style="color: #888;">Unsubscribe anytime</a>
         </p>
       `
 
@@ -108,17 +114,19 @@ export async function POST(request: Request) {
       console.error('Welcome email error:', welcomeError)
       // Don't fail the subscription if welcome email fails
     }
-    
-    return NextResponse.json({ 
-      success: true, 
+
+    return NextResponse.json({
+      success: true,
       message: 'Subscribed successfully',
-      data
+      data,
     })
-    
   } catch (error) {
-    console.error('Subscribe error:', error)
-    return NextResponse.json({ 
-      error: error instanceof Error ? error.message : 'Failed to subscribe' 
-    }, { status: 500 })
+    console.error('[NewsletterSubscribe] Subscribe error:', error)
+    return NextResponse.json(
+      {
+        error: 'Failed to subscribe',
+      },
+      { status: 500 }
+    )
   }
 }

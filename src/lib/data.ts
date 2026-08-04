@@ -1,4 +1,9 @@
 import { supabase } from './supabase'
+import type { CartItem, ItemRow } from '@/types/quote'
+
+// Raw `items` row joined with its parent category name, as returned by
+// getItemsForService()'s select() below.
+type ItemWithCategoryRow = ItemRow & { categories?: { id: number; name: string } | null }
 
 // Fetch all services
 export async function getServices() {
@@ -7,7 +12,7 @@ export async function getServices() {
     .select('*')
     .eq('is_active', true)
     .order('display_order', { ascending: true })
-  
+
   if (error) throw error
   return data
 }
@@ -20,7 +25,7 @@ export async function getCategoriesForService(serviceId: number) {
     .eq('service_id', serviceId)
     .eq('is_active', true)
     .order('display_order', { ascending: true })
-  
+
   if (error) throw error
   return data
 }
@@ -29,20 +34,22 @@ export async function getCategoriesForService(serviceId: number) {
 export async function getItemsForService(serviceId: number) {
   const { data, error } = await supabase
     .from('items')
-    .select(`
+    .select(
+      `
       *,
       categories (
         id,
         name
       )
-    `)
+    `
+    )
     .eq('service_id', serviceId)
     .eq('is_active', true)
-  
+
   if (error) throw error
-  
+
   // Transform to match BuildableItem interface
-  return data.map((item: any) => ({
+  return (data as ItemWithCategoryRow[]).map((item) => ({
     id: item.id,
     name: item.name,
     category: item.categories?.name?.toLowerCase().replace(/\s+/g, '_') || 'decor',
@@ -58,7 +65,8 @@ export async function getItemsForService(serviceId: number) {
 export async function getPackagesForWedding() {
   const { data, error } = await supabase
     .from('packages')
-    .select(`
+    .select(
+      `
       *,
       package_items (
         quantity_included,
@@ -70,11 +78,12 @@ export async function getPackagesForWedding() {
           image_url
         )
       )
-    `)
+    `
+    )
     .eq('service_id', 1)
     .eq('is_active', true)
     .order('display_order', { ascending: true })
-  
+
   if (error) throw error
   return data
 }
@@ -89,7 +98,7 @@ export async function saveQuote(quoteData: {
   package_id?: number
   quote_type: string
   guest_count: number
-  items_snapshot: any
+  items_snapshot: CartItem[]
   total_price: number
   expires_at: string
 }) {
@@ -134,7 +143,7 @@ export async function saveCustomQuoteRequest(requestData: {
     .insert([requestData])
     .select()
     .single()
-  
+
   if (error) throw error
   return data
 }
@@ -143,9 +152,7 @@ export async function saveCustomQuoteRequest(requestData: {
 // anonymous caller can only ever fetch the one quote whose token they have,
 // not the quotes table at large.
 export async function getQuoteByToken(token: string) {
-  const { data, error } = await supabase
-    .rpc('get_quote_by_token', { p_token: token })
-    .single()
+  const { data, error } = await supabase.rpc('get_quote_by_token', { p_token: token }).single()
 
   if (error) throw error
   return data

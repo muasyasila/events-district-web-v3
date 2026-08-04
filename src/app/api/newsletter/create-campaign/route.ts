@@ -12,9 +12,12 @@ export async function POST(request: Request) {
     const { name, subject, html_content, schedule } = await request.json()
 
     if (!subject || !html_content) {
-      return NextResponse.json({ 
-        error: 'Missing required fields: subject, html_content' 
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: 'Missing required fields: subject, html_content',
+        },
+        { status: 400 }
+      )
     }
 
     const campaignData = {
@@ -23,7 +26,7 @@ export async function POST(request: Request) {
       html_content: html_content,
       status: schedule && new Date(schedule) > new Date() ? 'scheduled' : 'draft',
       scheduled_for: schedule && new Date(schedule) > new Date() ? schedule : null,
-      created_at: new Date().toISOString()
+      created_at: new Date().toISOString(),
     }
 
     const { data, error } = await supabase
@@ -33,21 +36,23 @@ export async function POST(request: Request) {
       .single()
 
     if (error) {
-      console.error('Campaign creation error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('[CreateCampaign] Campaign creation error:', error)
+      return NextResponse.json({ error: 'Failed to create campaign' }, { status: 500 })
     }
 
     return NextResponse.json({
       success: true,
       message: 'Campaign created successfully',
       campaignId: data.id,
-      campaign: data
+      campaign: data,
     })
-
   } catch (error) {
-    console.error('Create campaign error:', error)
-    return NextResponse.json({
-      error: error instanceof Error ? error.message : 'Failed to create campaign'
-    }, { status: 500 })
+    console.error('[CreateCampaign] Create campaign error:', error)
+    return NextResponse.json(
+      {
+        error: 'Failed to create campaign',
+      },
+      { status: 500 }
+    )
   }
 }

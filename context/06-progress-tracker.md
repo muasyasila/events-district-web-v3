@@ -1,0 +1,276 @@
+# Progress Tracker: Events District
+
+## A Note on What This Tracker Actually Tracks
+
+Unlike a pre-launch project starting from zero, **Events District is a live, production site** (eventsdistrict.co.ke) with a substantial amount of real functionality already built before this tracker existed. There is no sprint calendar or phase-gated rollout in this project's history — this file starts from the real, current state (as established by writing `context/00-05` and doing a security/code-quality remediation pass, all in this same documentation effort) and tracks forward from here.
+
+Where a build date for existing functionality isn't knowable (no changelog or commit-dated feature log exists for the original build), it's marked **"pre-existing — build date not tracked"** rather than guessed.
+
+---
+
+## Project Status Overview
+
+Mirrors `context/01-project-overview.md`'s Product Evolution phases.
+
+| Phase                                                 | Status                   | Progress |
+| ----------------------------------------------------- | ------------------------ | -------- |
+| Phase 1: Convert Visitors, Run the Back Office        | 🟡 Live, with known gaps | ~80%     |
+| Phase 2: Operational Depth (real bookings, reporting) | ⏳ Not started           | 0%       |
+| Phase 3: Client Relationship Continuity               | ⏳ Not started           | 0%       |
+
+"Phase 1 at ~80%" reflects that the public site, quote builder, and most of the admin back office are live and working, but two admin sections described as in-scope (`/admin/bookings`, `/admin/users`) are still "Coming Soon" placeholders — see Technical Debt.
+
+---
+
+## Completed
+
+### Public Site (pre-existing — build date not tracked)
+
+- [x] Homepage, services catalog, portfolio, about/story, contact, terms, privacy pages
+- [x] Quote Builder — wedding/birthday/graduation/picnic flows, "Build Your Own" with tier (Essential/Signature/Luxury/Standalone) and guest-count-aware pricing
+- [x] Save-quote-by-token + email delivery, saved-quote retrieval via private link (`/quote/build/[token]`)
+- [x] Newsletter subscribe (public-facing signup component)
+- [x] Consultation/contact request intake, validated and emailed to staff
+
+### Admin Back Office (pre-existing — build date not tracked)
+
+- [x] Services, Categories, Items, Packages — full CRUD, RLS-protected, direct-to-Supabase
+- [x] Newsletter campaigns — creation, sending, open/unsubscribe tracking, stats
+- [x] Email templates management
+- [x] Settings
+- [x] Admin auth (Supabase session + `is_admin_secure()` RLS gating)
+- [x] Image upload (Supabase Storage, `requireAdmin()`-gated)
+
+### Security & Data-Integrity Audit — 2026-08-04
+
+- [x] `/api/upload` was public/unauthenticated — added `requireAdmin()`, client now calls via `adminFetch()`
+- [x] `/api/trigger-emails` and `/api/process-emails` were public unauthenticated `GET` routes — added `CRON_SECRET` shared-secret check
+- [x] `/api/test-email` and `/api/test-db` were unauthenticated debug routes (one sent real Resend emails to a hardcoded address) — deleted both
+- [x] Newsletter unsubscribe had no token verification — added `src/lib/unsubscribeToken.ts` (HMAC-signed), required on both `GET` and `POST`
+- [x] `AGENTS.md` corrected to match verified reality (admin CRUD's real security boundary is RLS, not `requireAdmin()`; no rate limiting exists; `sharp` isn't in the live upload path)
+
+### Context Documentation Set — 2026-08-04
+
+- [x] `context/00-product-vision.md` — mission, brand, product pillars, explicit non-goals (not multi-tenant, not a CRM, not a payments platform)
+- [x] `context/01-project-overview.md` — real feature scope, personas, user journeys; surfaced that `/admin/bookings` and `/admin/users` are placeholders despite being described as real elsewhere
+- [x] `context/02-architecture.md` — the Two-Boundary Model, quote pricing engine, email architecture (including the real drip-email schedule), security model, flagged the `error.message` leak in `save-quote`
+- [x] `context/03-ui-context.md` — real design tokens (`--gold-*`, `--background`/`--foreground`), component inventory (`GoldElements`, `ConfirmDialog`, `EmptyState`, `Pagination`), flagged the missing semantic status tokens and missing `prefers-reduced-motion` handling
+- [x] `context/04-code-standards.md` — real conventions (no Zod/Prisma/shadcn/TanStack Query, `[ModuleName]` console-log bracket convention), flagged `any` usage (initially estimated 39, verified count ~74) and the `error.message` leak pattern across more routes than the one originally known
+- [x] `context/05-ai-workflow-rules.md` — process rules for future AI-assisted sessions on this repo, using this session's own `any`-cleanup as the worked precedent for "estimate, verify the estimate, phase the work"
+- [x] `context/06-progress-tracker.md` — this file
+
+### Two Findings From `03-ui-context.md`, Fixed — 2026-08-04
+
+- [x] Added `--danger`/`--danger-hover`/`--danger-foreground` semantic CSS variables (matching the existing `--background`/`--foreground` RGB-triplet convention) and Tailwind mappings; `ConfirmDialog.tsx`'s danger variant now uses them instead of hardcoded `red-500`/`red-600`
+- [x] Added a global `@media (prefers-reduced-motion: reduce)` CSS override, and wrapped the app in Framer Motion's `<MotionConfig reducedMotion="user">` in `layout.tsx` — every existing `motion.*` usage now respects the OS setting automatically, no per-component changes needed
+- [x] Verified via lint + a full build from a non-OneDrive-synced copy (see Technical Debt re: the OneDrive build issue)
+
+### Code-Standards Remediation — 2026-08-04
+
+Full inventory-then-phased-execution pass fixing every finding from `context/04-code-standards.md`:
+
+- [x] **Error-message leaks** — 26 sites across 15 API routes replaced with generic client-facing messages + `console.error` (or the existing `[ModuleName]` bracket convention) server-side. Routes touched: `save-quote`, `save-custom-quote`, `consultation/request`, `quote-calculate`, `newsletter/{send,create-campaign,subscribe,unsubscribe,stats}`, `process-emails`, `email/{incoming,send-quote,send-direct}`, `upload`, `trigger-emails`
+- [x] **`any` cleanup** — real count was ~74 across 24 files (verified inventory; the original 39-file grep undercounted, missing `admin/dashboard/page.tsx`, the three quote-wizard components, `BuildYourOwn.tsx`, `QuoteEngineClient.tsx`). Added shared types to `src/types/quote.ts` (`CategoryRow`, `ItemRow`, `QuoteRow`, `PlaceholderData`; widened `PackageItem`/`PackageWithItems` to match what specific queries actually select). Fixed several real latent bugs the `any` types had been hiding along the way — see Bugs Found During This Pass below
+- [x] **`@typescript-eslint/no-explicit-any: 'error'`** added to `eslint.config.mjs` — the rule is now enforced, not just documented. Confirmed clean (zero violations) immediately after the cleanup
+- [x] **Vitest** — `vitest.config.ts`, `npm run test` script, 63 unit tests across `quoteCalculations.test.ts`, `emailValidation.test.ts`, `unsubscribeToken.test.ts`, covering the edge cases identified during research (manual-override priority, per-table/per-capacity math, email typo-correction, token normalization/case-sensitivity)
+- [x] **Prettier** — `.prettierrc.json`, `.prettierignore`, `format`/`format:check` scripts. Deliberately did **not** run a repo-wide reformat (would have produced a huge, unrelated diff on top of files already mid-edit) — see Technical Debt
+- [x] **Husky + lint-staged** — `.husky/pre-commit` running `lint-staged` (`eslint --fix` + `prettier --write` on staged files), verified firing correctly (manually invoked with nothing staged, got the expected "no staged files" response)
+- [x] **`next/image`** — added `remotePatterns` for `images.unsplash.com` and the Supabase Storage host; converted the 3 safe, static, fixed-size cases (`TestimonialsSection.tsx`'s two avatars, `about/page.tsx`'s team photos). The other 33 `<img>` usages were deliberately left alone — see Technical Debt
+- [x] Full verification: `npm run build`, `npm run lint`, and `npm run test` all pass clean (build/test run from a non-OneDrive-synced copy — see Technical Debt)
+
+### Bugs Found During the `any`-Cleanup Pass (Fixed, Not Just Typed Around)
+
+- [x] `admin/dashboard/page.tsx`'s status-change modal read `editingItem.customer_name || editingItem.name` — only correct for 2 of the 4 record types it could hold. Fixed with an `'customer_name' in editingItem` narrowing check
+- [x] `quote/build/[token]/page.tsx` had two `new Date(possiblyUndefinedString)` calls that would have produced `Invalid Date` silently (masked by the field being typed `any` before). Added explicit fallbacks (`?? 0` treating a missing `expires_at` as already-expired; `|| Date.now()` for a missing `createdAt` display date)
+- [x] `QuoteEngineClient.tsx` assigned a Supabase query result straight into `useState<PackageWithItems[]>` with no cast at all — worked by accident only because the value was implicitly `any`. Making the type explicit surfaced that Supabase's `.select('col1, col2, nested(...)')` calls (as opposed to `.select('*')`) actually produce a real structural type, not `any` — a genuinely useful discovery for future work in this codebase (see Lessons Learned)
+
+---
+
+## In Progress
+
+- [ ] Nothing is currently mid-implementation. The two most recent efforts (context documentation, code-standards remediation) both reached a fully-verified, clean stopping point in this session.
+
+## Blocked
+
+- None currently.
+
+---
+
+## Decisions Log
+
+| Date       | Decision                                                                                                                                                              | Rationale                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-08-04 | Corrected `AGENTS.md`'s description of the codebase to match verified reality rather than leaving the doc aspirational                                                | A research-agent audit found the doc described `requireAdmin()` as the security boundary for admin CRUD, when RLS is what actually enforces it; described rate limiting that doesn't exist; and referenced `sharp` as part of the live upload path when it isn't                                                                                                                           |
+| 2026-08-04 | Test framework: Vitest, not Playwright                                                                                                                                | No browser-automation tool was available in-session to verify E2E tests visually; Vitest needs no browser for the pure-logic unit tests that were actually in scope, and is fast/ESM-native alongside the existing Next 16 + TS setup                                                                                                                                                      |
+| 2026-08-04 | No repo-wide Prettier reformat when adding the tool                                                                                                                   | The working tree already had unrelated uncommitted changes; a mass reformat now would have mixed unrelated formatting churn into files already mid-edit and made the actual diff unreviewable. Formatting takes effect going forward via the Husky hook instead                                                                                                                            |
+| 2026-08-04 | `next/image` migration scoped to 3 of 36 `<img>` usages, not all of them                                                                                              | The other 33 need either `fill` layout for dynamically-sized/animated containers, a rework of one DOM-mutation-based `onError` fallback pattern, or careful preservation of drag-prevention/watermark behavior — none of which could be visually verified in this environment. Converting them blind risked introducing exactly the kind of silent regression this pass was meant to avoid |
+| 2026-08-04 | Added a `--danger` semantic color token set rather than a full `success`/`warning`/`info` system                                                                      | Only `ConfirmDialog`'s danger variant actually needed a token today; the fuller set is deferred until a real feature (e.g. booking status badges) needs it, per the project's stated bias against building for hypothetical future requirements                                                                                                                                            |
+| 2026-08-04 | `default_auto_calculate` added to `BuildableItem` as an optional field, but not wired through from the database                                                       | Needed to remove an `any` cast in `BuildYourOwn.tsx` without changing behavior — the field is still never populated by any row-mapping function today, so it stays `undefined` exactly as before. Actually wiring it through would be a functional change outside the cleanup's scope — flagged as Technical Debt instead                                                                  |
+| 2026-08-04 | `PackageWithItems`/`PackageItem` (in `src/types/quote.ts`) widened with several optional fields, and one cast in `QuoteEngineClient.tsx` goes through `unknown` first | The specific query in `QuoteEngineClient.tsx` doesn't select every column these shared types originally declared as required. Confirmed via grep that these types have exactly one real consumer before widening them, so this was a safe, low-risk change                                                                                                                                 |
+
+---
+
+## Open Questions
+
+Carried over from `context/01-project-overview.md`:
+
+| Question                                                                                                                   | Status  | Notes                                                                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is there a `bookings` table already in Supabase (unused by any UI), or does booking management need a schema from scratch? | 🔄 Open | No migrations are checked into this repo — ask, or check the Supabase dashboard directly, before speccing real booking management                                                                                                                              |
+| Should consultation requests get a dedicated admin inbox/queue instead of relying on staff email?                          | 🔄 Open | Currently just an email side-effect with no stored record surfaced in `/admin`                                                                                                                                                                                 |
+| What is `src/app/test/page.tsx`?                                                                                           | 🔄 Open | Looks like a leftover debug/test page, not linked from anywhere in the app. Typed correctly during the `any`-cleanup pass rather than deleted, since deleting it wasn't in scope — still worth confirming with the business owner whether it should be removed |
+| Any plan to add staff roles beyond a single "admin" level?                                                                 | 🔄 Open | Relevant once `/admin/users` moves past its placeholder                                                                                                                                                                                                        |
+
+---
+
+## Feature Status
+
+| Feature                                                 | Status              | Notes                                                                                                                 |
+| ------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Public marketing site                                   | ✅ Live             | Home, services, portfolio, about, contact, legal pages                                                                |
+| Quote Builder (wedding/birthday/graduation/picnic)      | ✅ Live             | Build Your Own + package-based flows, guest-count pricing                                                             |
+| Save-quote + email delivery                             | ✅ Live             | Token-addressable, drip-email sequence for quotes valid 15+ days                                                      |
+| Newsletter (subscribe/unsubscribe/campaigns)            | ✅ Live             | Unsubscribe now signed-token-verified (2026-08-04 audit)                                                              |
+| Consultation/contact requests                           | ✅ Live             | Validated intake, emailed to staff — no admin-side record/inbox yet                                                   |
+| Admin catalog CRUD (services/categories/items/packages) | ✅ Live             | Direct-to-Supabase, RLS-protected                                                                                     |
+| Admin newsletter & email templates                      | ✅ Live             |                                                                                                                       |
+| Admin image upload                                      | ✅ Live             | `requireAdmin()`-gated (2026-08-04 audit)                                                                             |
+| Admin bookings                                          | ⏳ Placeholder only | "Coming Soon" UI shell, no data model, no booking logic                                                               |
+| Admin users/staff management                            | ⏳ Placeholder only | "Coming Soon" UI shell                                                                                                |
+| Automated test coverage                                 | 🟡 Started          | 63 unit tests on pure logic (`quoteCalculations`, `emailValidation`, `unsubscribeToken`); no integration or E2E tests |
+| Context documentation (`context/00`–`06`)               | ✅ Complete         | All 7 files written and verified against the actual codebase                                                          |
+| `specs/` feature specifications                         | ⏳ Not started      | Directory doesn't exist yet — no feature has a written spec                                                           |
+
+---
+
+## Technical Debt
+
+| Issue                                                                         | Priority | Status                           | Notes                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------------- | -------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/admin/bookings` has no real implementation                                  | High     | 🔄 Open                          | UI shell only; needs a data model decision (does a `bookings`-shaped table already exist unused? — see Open Questions) before it can be speced                                                                                                                                                                                                                              |
+| `/admin/users` has no real implementation                                     | Medium   | 🔄 Open                          | UI shell only; blocks any future staff-role work                                                                                                                                                                                                                                                                                                                            |
+| 33 of 36 `<img>` tags not migrated to `next/image`                            | Low      | 🔄 Open                          | Deliberately deferred (see Decisions Log) — needs a live visual check per case, not a blind conversion. Candidates: `ServicesCodex.tsx`'s animated-size boxes, `Hero.tsx`'s responsive image swap, `ImageUpload.tsx`'s `onError` DOM-mutation fallback, the portfolio lightbox's drag/watermark handling                                                                    |
+| `default_auto_calculate` on `BuildableItem` is typed but never populated      | Low      | 🔄 Open                          | Always `undefined` today; the per-item "disable auto-calculate" flag doesn't actually reach the Build-Your-Own flow end-to-end. Wiring it through the row-mapping functions is a real functional change, not a follow-up of the type cleanup                                                                                                                                |
+| `src/app/test/page.tsx` — unclear purpose, likely a debug leftover            | Low      | 🔄 Open                          | Not linked from anywhere in the app; typed correctly but not deleted — see Open Questions                                                                                                                                                                                                                                                                                   |
+| No rate limiting anywhere in the codebase                                     | Medium   | 🔄 Open                          | No `middleware.ts`; public write endpoints (`quote-calculate`, `save-quote`, `consultation/request`, `newsletter/subscribe`) have no protection against abuse                                                                                                                                                                                                               |
+| No error tracking / monitoring beyond Vercel Analytics + Speed Insights       | Low      | 🔄 Open                          | An unhandled exception in the quote or email flow is visible only in Vercel's function logs, not actively surfaced                                                                                                                                                                                                                                                          |
+| Repo-wide formatting is inconsistent (Prettier added, not applied)            | Low      | 🔄 Open                          | `npm run format:check` currently flags 134 files. A deliberate, isolated reformat commit (separate from any feature work) would need the working tree clean first                                                                                                                                                                                                           |
+| Three near-identical `replaceAllPlaceholders()` implementations               | Low      | 🔄 Open                          | In `email/send-direct`, `newsletter/send`, `process-emails` route handlers — now consistently typed (`PlaceholderData`) but still three separate copies, not deduplicated into one shared helper                                                                                                                                                                            |
+| OneDrive-synced project folder causes intermittent build/test failures        | Medium   | 🔄 Open                          | `next build` and `vitest run` can fail with a spurious `UNKNOWN: unknown error, read` while OneDrive syncs mid-build — verified as an environment artifact (build succeeds identically from a copy at a short, non-synced path). Consider excluding this folder from OneDrive sync, or moving the working copy outside OneDrive permanently, to stop needing the workaround |
+| No Supabase service-role key; RLS is 100% of the database-side security story | —        | Not debt, a deliberate invariant | Restated here only so it isn't mistaken for an oversight — see `AGENTS.md` Invariant #8 and `context/02-architecture.md`'s Security Model                                                                                                                                                                                                                                   |
+
+---
+
+## Lessons Learned
+
+### What's Working Well
+
+- The Two-Boundary Model (service-layer public site vs. direct-Supabase-with-RLS admin CRUD) held up cleanly across every file touched in the code-standards pass — no file needed to be reclassified once its boundary was identified
+- Writing an inventory _before_ estimating scope caught a real problem early: the initial "39 `any` usages" estimate was off by roughly half. Running a verified inventory via research agents before committing to a plan avoided under-scoping a large piece of work
+- Phasing the code-standards fix (error leaks → `any` cleanup → lint rule → tests → Prettier → Husky → `next/image`) with a build/lint/test check after _every_ phase caught each new type error immediately, in the file that introduced it — rather than one large, hard-to-untangle failure at the end
+- The `[ModuleName]` bracket-prefix console-log convention (already informally in use across `emailQueue.ts`, various routes) turned out to be genuinely useful once made a deliberate standard — easy to trace a log line back to its source in Vercel's function logs
+
+### What Could Be Better
+
+- `AGENTS.md`'s claims about the codebase (rate limiting, `requireAdmin()` as the admin-CRUD boundary, `any` usage) had drifted from reality before this documentation effort started. A periodic "does this doc still match the code" pass — not just at major milestones — would catch this kind of drift earlier
+- The OneDrive-synced working directory is a recurring source of false-negative build failures that cost real time to distinguish from actual code bugs on every verification cycle in this session
+- Supabase's `.select('col1, col2, nested(...)')` template-literal type inference (producing a real structural type per query, not a flat `any`) wasn't understood going into the `any`-cleanup pass, leading to a few extra fix-rebuild cycles on `QuoteEngineClient.tsx` specifically. Worth remembering for any future work that touches typed Supabase query results in this codebase
+
+### Key Insights
+
+- A doc describing "what the code does" needs to be re-verified against the code every time it's relied on for a nontrivial decision — not trusted as a historical snapshot, especially in a codebase with no enforced doc-review process
+- Removing `any` isn't just a style fix — it's a bug-finding technique. Every one of the three real latent bugs found during this pass (the dashboard field-access mismatch, the two `Date(undefined)` risks, the Supabase-result cast) was invisible specifically because `any` had suppressed the type error that would otherwise have surfaced it
+- "Fix it perfectly, without introducing any new problems" is achievable at this scale (74 `any`s, 26 error-leak sites, 3 new dev tools) but only by treating it as a planned, phased, continuously-verified effort — not a single large edit followed by one build at the end
+
+---
+
+## Milestones
+
+| Milestone                                                                                                                              | Date       | Status         |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------- |
+| 2026-08-04 security & data-integrity audit                                                                                             | 2026-08-04 | ✅ Complete    |
+| Context documentation set (`context/00`–`06`) written and verified                                                                     | 2026-08-04 | ✅ Complete    |
+| Two `03-ui-context.md` findings fixed (danger token, reduced-motion)                                                                   | 2026-08-04 | ✅ Complete    |
+| `04-code-standards.md` findings fully remediated (error leaks, `any` cleanup, lint rule, tests, Prettier, Husky, partial `next/image`) | 2026-08-04 | ✅ Complete    |
+| `specs/` directory created with first feature spec                                                                                     | —          | ⏳ Not started |
+| `/admin/bookings` real implementation                                                                                                  | —          | ⏳ Not started |
+| `/admin/users` real implementation                                                                                                     | —          | ⏳ Not started |
+
+---
+
+## Metrics
+
+### Documentation
+
+| Document                  | Status           |
+| ------------------------- | ---------------- |
+| Product Vision            | ✅ Complete      |
+| Project Overview          | ✅ Complete      |
+| Architecture              | ✅ Complete      |
+| UI Context                | ✅ Complete      |
+| Code Standards            | ✅ Complete      |
+| AI Workflow Rules         | ✅ Complete      |
+| Progress Tracker          | ✅ Complete      |
+| **Context set (7 files)** | **✅ 100%**      |
+| `specs/` feature specs    | ⏳ 0 files exist |
+
+### Code Quality (as of 2026-08-04, post-remediation)
+
+| Metric                                                      | Status                                              |
+| ----------------------------------------------------------- | --------------------------------------------------- |
+| `npm run build`                                             | ✅ Passing                                          |
+| `npm run lint` (incl. `@typescript-eslint/no-explicit-any`) | ✅ Passing, 0 warnings                              |
+| `npm run test`                                              | ✅ 63/63 passing                                    |
+| Known `any` usages remaining                                | 0                                                   |
+| Known unguarded `error.message` leaks remaining             | 0                                                   |
+| `next/image` adoption                                       | 3 of 36 `<img>` usages (rest deliberately deferred) |
+| Repo-wide Prettier formatting applied                       | Not yet (134 files flagged, tool in place)          |
+
+---
+
+## Notes
+
+### General
+
+- This is a live production site, not a pre-launch build — every change to public-facing or admin-facing code has a real user/business impact, not a staging-only one
+- No `specs/` directory exists yet; any non-trivial future feature should get one before implementation, per `AGENTS.md`
+
+### Blockers
+
+- None currently
+
+### Dependencies for Open Work
+
+- Supabase dashboard access — needed to verify whether a `bookings`-shaped table already exists before speccing real booking management
+- A decision from the business owner on `src/app/test/page.tsx`'s fate
+- A decision on whether/when to invest in rate limiting, error tracking, or the deferred `next/image` conversions
+
+---
+
+## Risk Tracking
+
+| Risk                                                                                                                                      | Probability | Impact | Mitigation                                                                                                              | Status       |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------ | ----------------------------------------------------------------------------------------------------------------------- | ------------ |
+| No rate limiting on public write endpoints                                                                                                | Medium      | Medium | None in place; would need `middleware.ts` or Vercel Edge Middleware if abuse is observed                                | 🔄 Open      |
+| RLS is the sole database-side security boundary (no service-role key)                                                                     | Low         | High   | Deliberate design; policy correctness matters enormously — any new anon write path must go through a narrow RPC         | 🔄 Accepted  |
+| `/admin/bookings` and `/admin/users` being placeholders could be mistaken for working features by anyone reading `AGENTS.md` in isolation | Medium      | Low    | Corrected in `context/01-project-overview.md` and this tracker; worth a note in `AGENTS.md` itself if it comes up again | 🔄 Mitigated |
+| OneDrive sync causing false-negative build failures                                                                                       | Medium      | Low    | Workaround documented (`context/05-ai-workflow-rules.md`); root cause (dev environment location) not fixed              | 🔄 Open      |
+| `any`-usage regression                                                                                                                    | Low         | Medium | Mitigated by `@typescript-eslint/no-explicit-any: 'error'` — new occurrences now fail lint immediately                  | ✅ Mitigated |
+| Silent image regressions from a blind `next/image` migration                                                                              | —           | —      | Avoided by deliberately scoping the migration to 3 verified-safe cases instead of all 36                                | ✅ Avoided   |
+
+---
+
+## References
+
+- `AGENTS.md` (root) — the authoritative engineering rules this tracker's decisions were made against
+- [Product Vision](./00-product-vision.md)
+- [Project Overview](./01-project-overview.md)
+- [Architecture](./02-architecture.md)
+- [UI Context](./03-ui-context.md)
+- [Code Standards](./04-code-standards.md)
+- [AI Workflow Rules](./05-ai-workflow-rules.md)
+- [Current Issues](./current-issues.md)
+
+---
+
+**END OF PROGRESS TRACKER**

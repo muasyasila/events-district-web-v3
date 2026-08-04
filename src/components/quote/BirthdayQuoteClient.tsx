@@ -3,15 +3,22 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  ArrowRight, Sparkles, Calendar, CheckCircle2,
-  X, Send, MessageCircle, Phone, Users
+  ArrowRight,
+  Sparkles,
+  Calendar,
+  CheckCircle2,
+  X,
+  Send,
+  MessageCircle,
+  Phone,
+  Users,
 } from 'lucide-react'
 import Link from 'next/link'
 import { toast, Toaster } from 'sonner'
 import { BuildYourOwn } from '@/components/quote/BuildYourOwn'
-import { BuildableItem, ServiceCategory } from '@/types/quote'
+import { BuildableItem, ServiceCategory, CategoryRow, ItemRow } from '@/types/quote'
 import { supabase } from '@/lib/supabase'
-import { Gift } from 'lucide-react'
+import { Gift, type LucideIcon } from 'lucide-react'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -22,7 +29,7 @@ const gold = {
   border: 'var(--gold-border)',
 }
 
-const iconMap: Record<string, any> = {
+const iconMap: Record<string, LucideIcon> = {
   '🎈': Gift,
   '📸': Gift,
   '🪑': Gift,
@@ -37,7 +44,7 @@ export function BirthdayQuoteClient() {
   const [sending, setSending] = useState(false)
   const [showCustomQuoteForm, setShowCustomQuoteForm] = useState(false)
   const [customQuoteSending, setCustomQuoteSending] = useState(false)
-  
+
   // Data states
   const [items, setItems] = useState<BuildableItem[]>([])
   const [categories, setCategories] = useState<ServiceCategory[]>([])
@@ -66,11 +73,11 @@ export function BirthdayQuoteClient() {
           .select('id')
           .eq('slug', 'birthday')
           .single()
-        
+
         if (serviceError) throw serviceError
-        
+
         setServiceId(serviceData.id)
-        
+
         // Get categories for Birthday
         const { data: categoriesData, error: categoriesError } = await supabase
           .from('categories')
@@ -78,34 +85,36 @@ export function BirthdayQuoteClient() {
           .eq('service_id', serviceData.id)
           .eq('is_active', true)
           .order('display_order', { ascending: true })
-        
+
         if (categoriesError) throw categoriesError
-        
-        const mappedCategories: ServiceCategory[] = categoriesData.map((cat: any) => ({
-          id: cat.name.toLowerCase().replace(/\s+/g, '_'),
-          name: cat.name,
-          icon: iconMap[cat.icon] || Gift,
-        }))
-        
+
+        const mappedCategories: ServiceCategory[] = (categoriesData as CategoryRow[]).map(
+          (cat) => ({
+            id: cat.name.toLowerCase().replace(/\s+/g, '_'),
+            name: cat.name,
+            icon: iconMap[cat.icon ?? ''] || Gift,
+          })
+        )
+
         setCategories(mappedCategories)
-        
+
         // Get items for Birthday - INCLUDING quantity_rule and max_capacity
         const { data: itemsData, error: itemsError } = await supabase
           .from('items')
           .select('*')
           .eq('service_id', serviceData.id)
           .eq('is_active', true)
-        
+
         if (itemsError) throw itemsError
-        
+
         // Map category names to items
         const categoryMap: Record<number, string> = {}
-        categoriesData.forEach((cat: any) => {
+        ;(categoriesData as CategoryRow[]).forEach((cat) => {
           const categoryKey = cat.name.toLowerCase().replace(/\s+/g, '_')
           categoryMap[cat.id] = categoryKey
         })
-        
-        const mappedItems: BuildableItem[] = itemsData.map((item: any) => ({
+
+        const mappedItems: BuildableItem[] = (itemsData as ItemRow[]).map((item) => ({
           id: item.id,
           name: item.name,
           category: categoryMap[item.category_id] || 'uncategorized',
@@ -115,9 +124,9 @@ export function BirthdayQuoteClient() {
           image: item.image_url,
           popular: item.popular,
           quantityRule: item.quantity_rule,
-          maxCapacity: item.max_capacity
+          maxCapacity: item.max_capacity,
         }))
-        
+
         setItems(mappedItems)
         setLoading(false)
       } catch (error) {
@@ -126,14 +135,17 @@ export function BirthdayQuoteClient() {
         setLoading(false)
       }
     }
-    
+
     fetchBirthdayData()
   }, [])
 
   const sendQuoteToEmail = async (email: string) => {
-    if (!email) { toast.error('Please enter your email'); return }
+    if (!email) {
+      toast.error('Please enter your email')
+      return
+    }
     setSending(true)
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    await new Promise((resolve) => setTimeout(resolve, 1000))
     toast.success(`Birthday quote sent to ${email}!`)
     setShowEmail(false)
     setEmailAddr('')
@@ -143,13 +155,14 @@ export function BirthdayQuoteClient() {
   const handleCustomQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setCustomQuoteSending(true)
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    await new Promise((resolve) => setTimeout(resolve, 1000))
     toast.success(`Custom quote request sent! We'll respond within 24 hours.`)
     setShowCustomQuoteForm(false)
     setCustomQuoteSending(false)
   }
 
-  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1)
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
   const minDate = tomorrow.toISOString().split('T')[0]
 
   if (loading) {
@@ -168,24 +181,42 @@ export function BirthdayQuoteClient() {
       {/* HERO */}
       <div ref={heroRef} className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pt-16 md:pt-24 pb-12">
         <div className="grid md:grid-cols-2 gap-10 items-center">
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+          >
             <div className="flex items-center gap-3 mb-5">
               <div className="w-8 h-px" style={{ background: gold.metallic }} />
-              <span className="text-[9px] uppercase tracking-[0.35em]" style={{ color: gold.light }}>Birthday Quote Engine</span>
+              <span
+                className="text-[9px] uppercase tracking-[0.35em]"
+                style={{ color: gold.light }}
+              >
+                Birthday Quote Engine
+              </span>
             </div>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.05] text-foreground mb-5">
               Your birthday.{' '}
-              <span className="italic bg-clip-text text-transparent" style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}>
+              <span
+                className="italic bg-clip-text text-transparent"
+                style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}
+              >
                 Celebrated beautifully.
               </span>
             </h1>
             <p className="text-base text-foreground/55 leading-relaxed mb-7 max-w-md">
-              Build your perfect birthday setup. Balloon arches, backdrops, themed decor – all with transparent pricing.
+              Build your perfect birthday setup. Balloon arches, backdrops, themed decor – all with
+              transparent pricing.
             </p>
           </motion.div>
 
-          <div className="rounded-2xl p-7 border text-center" style={{ borderColor: gold.border, background: gold.glow }}>
-            <p className="text-[9px] uppercase tracking-[0.3em] mb-4" style={{ color: gold.light }}>Build Your Birthday</p>
+          <div
+            className="rounded-2xl p-7 border text-center"
+            style={{ borderColor: gold.border, background: gold.glow }}
+          >
+            <p className="text-[9px] uppercase tracking-[0.3em] mb-4" style={{ color: gold.light }}>
+              Build Your Birthday
+            </p>
             <div className="text-4xl font-light mb-2">🎈</div>
             <p className="text-sm text-foreground/60">Custom quotes starting from KES 25,000</p>
           </div>
@@ -194,9 +225,9 @@ export function BirthdayQuoteClient() {
 
       {/* BUILD YOUR OWN MODE */}
       <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-16">
-        <BuildYourOwn 
-          guestCount={pax} 
-          onGuestCountChange={setPax} 
+        <BuildYourOwn
+          guestCount={pax}
+          onGuestCountChange={setPax}
           serviceItems={items}
           serviceCategories={categories}
           serviceName="Birthday"
@@ -211,14 +242,24 @@ export function BirthdayQuoteClient() {
             className="inline-flex items-center justify-center gap-3 px-8 py-4 border rounded-2xl text-foreground transition-all duration-300 hover:scale-105"
             style={{ borderColor: gold.border, background: gold.glow }}
           >
-            <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
+            <div
+              className="w-10 h-10 rounded-full flex items-center justify-center"
+              style={{ background: gold.metallic }}
+            >
               <Calendar size={18} className="text-black" />
             </div>
             <div className="text-left">
-              <p className="text-xs uppercase tracking-wider text-foreground/50">Need something unique?</p>
-              <p className="text-base font-semibold group-hover:text-amber-400 transition-colors">Request a Custom Quote</p>
+              <p className="text-xs uppercase tracking-wider text-foreground/50">
+                Need something unique?
+              </p>
+              <p className="text-base font-semibold group-hover:text-amber-400 transition-colors">
+                Request a Custom Quote
+              </p>
             </div>
-            <ArrowRight size={16} className="text-foreground/40 group-hover:translate-x-1 transition-transform" />
+            <ArrowRight
+              size={16}
+              className="text-foreground/40 group-hover:translate-x-1 transition-transform"
+            />
           </button>
         </div>
       </div>
@@ -226,25 +267,72 @@ export function BirthdayQuoteClient() {
       {/* CUSTOM QUOTE MODAL */}
       <AnimatePresence>
         {showCustomQuoteForm && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => setShowCustomQuoteForm(false)}>
-            <motion.div initial={{ y: 20, scale: 0.95 }} animate={{ y: 0, scale: 1 }} exit={{ y: 20, scale: 0.95 }} transition={{ duration: 0.25 }} onClick={e => e.stopPropagation()} className="w-full max-w-md rounded-2xl overflow-hidden bg-background border" style={{ borderColor: gold.border }}>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            onClick={() => setShowCustomQuoteForm(false)}
+          >
+            <motion.div
+              initial={{ y: 20, scale: 0.95 }}
+              animate={{ y: 0, scale: 1 }}
+              exit={{ y: 20, scale: 0.95 }}
+              transition={{ duration: 0.25 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl overflow-hidden bg-background border"
+              style={{ borderColor: gold.border }}
+            >
               <div className="h-px w-full" style={{ background: gold.metallic }} />
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <p className="text-[9px] uppercase tracking-[0.3em] mb-1" style={{ color: gold.light }}>Custom Quote</p>
+                    <p
+                      className="text-[9px] uppercase tracking-[0.3em] mb-1"
+                      style={{ color: gold.light }}
+                    >
+                      Custom Quote
+                    </p>
                     <h3 className="text-lg font-light text-foreground">Tell us your vision</h3>
                   </div>
-                  <button onClick={() => setShowCustomQuoteForm(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                  <button
+                    onClick={() => setShowCustomQuoteForm(false)}
+                    className="p-1 rounded-full hover:bg-foreground/10"
+                  >
                     <X size={16} className="text-foreground/50" />
                   </button>
                 </div>
                 <form onSubmit={handleCustomQuoteSubmit} className="space-y-4">
-                  <input type="text" placeholder="Your name" className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors" required />
-                  <input type="email" placeholder="Your email" className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors" required />
-                  <input type="tel" placeholder="Phone (optional)" className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors" />
-                  <textarea placeholder="Tell us about your event..." rows={3} className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors resize-none" />
-                  <button type="submit" disabled={customQuoteSending} className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-50" style={{ background: gold.metallic }}>{customQuoteSending ? "Sending..." : "Send Request"}</button>
+                  <input
+                    type="text"
+                    placeholder="Your name"
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
+                    required
+                  />
+                  <input
+                    type="email"
+                    placeholder="Your email"
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
+                    required
+                  />
+                  <input
+                    type="tel"
+                    placeholder="Phone (optional)"
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
+                  />
+                  <textarea
+                    placeholder="Tell us about your event..."
+                    rows={3}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors resize-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={customQuoteSending}
+                    className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-50"
+                    style={{ background: gold.metallic }}
+                  >
+                    {customQuoteSending ? 'Sending...' : 'Send Request'}
+                  </button>
                 </form>
               </div>
             </motion.div>
@@ -255,13 +343,41 @@ export function BirthdayQuoteClient() {
       {/* EMAIL MODAL */}
       <AnimatePresence>
         {showEmail && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setShowEmail(false)}>
-            <motion.div initial={{ y: 40, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 40, scale: 0.97 }} onClick={e => e.stopPropagation()} className="w-full max-w-md rounded-2xl overflow-hidden bg-background border" style={{ borderColor: gold.border }}>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowEmail(false)}
+          >
+            <motion.div
+              initial={{ y: 40, scale: 0.97 }}
+              animate={{ y: 0, scale: 1 }}
+              exit={{ y: 40, scale: 0.97 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl overflow-hidden bg-background border"
+              style={{ borderColor: gold.border }}
+            >
               <div className="h-px w-full" style={{ background: gold.metallic }} />
               <div className="p-6">
-                <h3 className="text-lg font-light text-foreground mb-4">Email Your Birthday Quote</h3>
-                <input type="email" placeholder="Your email address" value={emailAddr} onChange={e => setEmailAddr(e.target.value)} className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors mb-4" />
-                <button onClick={() => sendQuoteToEmail(emailAddr)} disabled={!emailAddr || sending} className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-40" style={{ background: gold.metallic }}>{sending ? "Sending..." : "Send Quote"}</button>
+                <h3 className="text-lg font-light text-foreground mb-4">
+                  Email Your Birthday Quote
+                </h3>
+                <input
+                  type="email"
+                  placeholder="Your email address"
+                  value={emailAddr}
+                  onChange={(e) => setEmailAddr(e.target.value)}
+                  className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors mb-4"
+                />
+                <button
+                  onClick={() => sendQuoteToEmail(emailAddr)}
+                  disabled={!emailAddr || sending}
+                  className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-40"
+                  style={{ background: gold.metallic }}
+                >
+                  {sending ? 'Sending...' : 'Send Quote'}
+                </button>
               </div>
             </motion.div>
           </motion.div>
@@ -271,11 +387,23 @@ export function BirthdayQuoteClient() {
       {/* STICKY BAR */}
       <AnimatePresence>
         {showSticky && (
-          <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} className="fixed bottom-0 left-0 right-0 z-50 border-t backdrop-blur-xl" style={{ borderColor: gold.border, background: 'rgba(10,10,10,0.92)' }}>
+          <motion.div
+            initial={{ y: 80, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 80, opacity: 0 }}
+            className="fixed bottom-0 left-0 right-0 z-50 border-t backdrop-blur-xl"
+            style={{ borderColor: gold.border, background: 'rgba(10,10,10,0.92)' }}
+          >
             <div className="h-px w-full" style={{ background: gold.metallic }} />
             <div className="max-w-6xl mx-auto px-4 py-3.5 flex justify-between items-center">
               <span className="text-xs text-white/40">{pax} guests</span>
-              <button onClick={() => setShowEmail(true)} className="px-5 py-2 rounded-full text-[10px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic }}>Get Quote</button>
+              <button
+                onClick={() => setShowEmail(true)}
+                className="px-5 py-2 rounded-full text-[10px] uppercase tracking-widest font-bold text-black"
+                style={{ background: gold.metallic }}
+              >
+                Get Quote
+              </button>
             </div>
           </motion.div>
         )}

@@ -12,6 +12,9 @@ module.exports = {
         background: 'rgb(var(--background))',
         foreground: 'rgb(var(--foreground))',
         'foreground-muted': 'rgb(var(--foreground-muted))',
+        danger: 'rgb(var(--danger))',
+        'danger-hover': 'rgb(var(--danger-hover))',
+        'danger-foreground': 'rgb(var(--danger-foreground))',
       },
       backgroundColor: {
         'gold-metallic': 'var(--gold-metallic)',

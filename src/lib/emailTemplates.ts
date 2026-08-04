@@ -1,11 +1,6 @@
 // src/lib/emailTemplates.ts
 
-import { 
-  brand, 
-  wrapInEmailTemplate, 
-  formatCurrency, 
-  formatDate,
-} from './emailStyles'
+import { brand, wrapInEmailTemplate, formatCurrency, formatDate } from './emailStyles'
 
 interface EmailTemplateProps {
   customerName: string
@@ -27,7 +22,7 @@ export function getQuoteReadyEmail({
   quoteTotal,
   privateLink,
   quoteToken,
-  expiresAt
+  expiresAt,
 }: EmailTemplateProps): { subject: string; html: string } {
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
@@ -59,14 +54,15 @@ export function getQuoteReadyEmail({
 
   return {
     subject: `Your event quote is ready, ${customerName || 'there'}!`,
-    html: wrapInEmailTemplate(content, 'Your Event Quote is Ready')
+    html: wrapInEmailTemplate(content, 'Your Event Quote is Ready'),
   }
 }
 
 // ─── 2. Day 3: The Midpoint Check-In ──────────────────────────────────────
-export function getCheckInEmail({
-  customerName
-}: Partial<EmailTemplateProps>): { subject: string; html: string } {
+export function getCheckInEmail({ customerName }: Partial<EmailTemplateProps>): {
+  subject: string
+  html: string
+} {
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hey ${customerName || 'there'},</h2>
     
@@ -102,7 +98,7 @@ export function getCheckInEmail({
 
   return {
     subject: `Have questions about your quote, ${customerName || 'there'}?`,
-    html: wrapInEmailTemplate(content, 'Checking In')
+    html: wrapInEmailTemplate(content, 'Checking In'),
   }
 }
 
@@ -110,7 +106,7 @@ export function getCheckInEmail({
 export function getHalfwayReminderEmail({
   customerName,
   privateLink,
-  expiresAt
+  expiresAt,
 }: Partial<EmailTemplateProps>): { subject: string; html: string } {
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
@@ -143,15 +139,15 @@ export function getHalfwayReminderEmail({
 
   return {
     subject: `⚠️ Your quote is halfway to expiring, ${customerName || 'there'}`,
-    html: wrapInEmailTemplate(content, 'Quote Halfway Expired')
+    html: wrapInEmailTemplate(content, 'Quote Halfway Expired'),
   }
 }
 
 // ─── 4. Day 9: The Quick Nudge ─────────────────────────────────────────────
-export function getNudgeEmail({
-  customerName,
-  privateLink
-}: Partial<EmailTemplateProps>): { subject: string; html: string } {
+export function getNudgeEmail({ customerName, privateLink }: Partial<EmailTemplateProps>): {
+  subject: string
+  html: string
+} {
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
@@ -187,7 +183,7 @@ export function getNudgeEmail({
 
   return {
     subject: `Still thinking about your event, ${customerName || 'there'}?`,
-    html: wrapInEmailTemplate(content, 'Quick Nudge')
+    html: wrapInEmailTemplate(content, 'Quick Nudge'),
   }
 }
 
@@ -195,7 +191,7 @@ export function getNudgeEmail({
 export function getReminderEmail({
   customerName,
   privateLink,
-  expiresAt
+  expiresAt,
 }: Partial<EmailTemplateProps>): { subject: string; html: string } {
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
@@ -231,7 +227,7 @@ export function getReminderEmail({
 
   return {
     subject: `Don't let your quote expire, ${customerName || 'there'}`,
-    html: wrapInEmailTemplate(content, 'Quote Expiring Soon')
+    html: wrapInEmailTemplate(content, 'Quote Expiring Soon'),
   }
 }
 
@@ -239,7 +235,7 @@ export function getReminderEmail({
 export function getFinalWarningEmail({
   customerName,
   privateLink,
-  expiresAt
+  expiresAt,
 }: Partial<EmailTemplateProps>): { subject: string; html: string } {
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
@@ -273,7 +269,7 @@ export function getFinalWarningEmail({
 
   return {
     subject: `⚠️ Your quote expires TOMORROW, ${customerName || 'there'}!`,
-    html: wrapInEmailTemplate(content, 'Final Call')
+    html: wrapInEmailTemplate(content, 'Final Call'),
   }
 }
 
@@ -283,7 +279,7 @@ export function getExpiredEmail({
   customerEmail,
   quoteToken,
   quoteTotal,
-  expiresAt
+  expiresAt,
 }: Partial<EmailTemplateProps>): { subject: string; html: string } {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
   const tokenDisplay = quoteToken ? quoteToken.slice(-8) : 'N/A'
@@ -342,18 +338,18 @@ Thank you!`
 
   return {
     subject: `Your Events District quote has expired, ${customerName || 'there'}`,
-    html: wrapInEmailTemplate(content, 'Quote Expired')
+    html: wrapInEmailTemplate(content, 'Quote Expired'),
   }
 }
 
 // ─── 8. Newsletter Template ────────────────────────────────────────────────
-export function getNewsletterEmail({
-  customerName,
-  content
-}: NewsletterTemplateProps): { subject: string; html: string } {
-  const monthYear = new Date().toLocaleDateString('en-US', { 
-    month: 'long', 
-    year: 'numeric' 
+export function getNewsletterEmail({ customerName, content }: NewsletterTemplateProps): {
+  subject: string
+  html: string
+} {
+  const monthYear = new Date().toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
   })
 
   const emailContent = `
@@ -363,12 +359,12 @@ export function getNewsletterEmail({
       <a href="https://eventsdistrict.co.ke" class="button">Explore Events District</a>
     </div>
     <p style="text-align: center; font-size: 12px; color: #999; margin-top: 30px;">
-      <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email={{email}}" style="color: #999;">Unsubscribe anytime</a>
+      <a href="https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email={{email}}&token={{unsubscribe_token}}" style="color: #999;">Unsubscribe anytime</a>
     </p>
   `
 
   return {
     subject: `Events District Newsletter - ${monthYear}`,
-    html: wrapInEmailTemplate(emailContent, `Events District Newsletter - ${monthYear}`)
+    html: wrapInEmailTemplate(emailContent, `Events District Newsletter - ${monthYear}`),
   }
 }

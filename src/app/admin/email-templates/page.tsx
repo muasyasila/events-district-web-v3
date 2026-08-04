@@ -5,12 +5,20 @@ import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { sanitizeEmailHtml } from '@/lib/sanitizeHtml'
 import { motion, AnimatePresence } from 'framer-motion'
-import { 
-  Plus, Edit2, X, Check, Eye, 
-  Mail, Users, Clock, 
-  Search, RefreshCw, FileText,
+import {
+  Plus,
+  Edit2,
+  X,
+  Check,
+  Eye,
+  Mail,
+  Users,
+  Clock,
+  Search,
+  RefreshCw,
+  FileText,
   Inbox,
-  Send as SendIcon, 
+  Send as SendIcon,
 } from 'lucide-react'
 
 const gold = {
@@ -92,7 +100,7 @@ export default function AdminEmailTemplatesPage() {
   const [showTemplateModal, setShowTemplateModal] = useState(false)
   const [showComposeModal, setShowComposeModal] = useState(false)
   const [editingTemplate, setEditingTemplate] = useState<EmailTemplate | null>(null)
-  
+
   // ── Template Form ──
   const [templateForm, setTemplateForm] = useState({
     slug: '',
@@ -100,7 +108,7 @@ export default function AdminEmailTemplatesPage() {
     subject_template: '',
     html_template: '',
     description: '',
-    is_active: true
+    is_active: true,
   })
 
   // ── Compose Form ──
@@ -110,7 +118,7 @@ export default function AdminEmailTemplatesPage() {
     subject: '',
     html_content: '',
     schedule: '',
-    sendNow: true
+    sendNow: true,
   })
 
   // ── Fetch Data ──
@@ -125,7 +133,7 @@ export default function AdminEmailTemplatesPage() {
       fetchEmailHistory(),
       fetchSubscribers(),
       fetchCampaigns(),
-      fetchStats()
+      fetchStats(),
     ])
     setLoading(false)
   }
@@ -171,27 +179,27 @@ export default function AdminEmailTemplatesPage() {
       .from('email_queue')
       .select('*', { count: 'exact', head: true })
       .eq('status', 'sent')
-    
+
     const { count: pendingCount } = await supabase
       .from('email_queue')
       .select('*', { count: 'exact', head: true })
       .eq('status', 'pending')
-    
+
     const { count: failedCount } = await supabase
       .from('email_queue')
       .select('*', { count: 'exact', head: true })
       .eq('status', 'failed')
-    
+
     const { count: subscriberCount } = await supabase
       .from('newsletter_subscribers')
       .select('*', { count: 'exact', head: true })
       .eq('status', 'active')
-    
+
     setStats({
       totalSent: sentCount || 0,
       pending: pendingCount || 0,
       failed: failedCount || 0,
-      subscribers: subscriberCount || 0
+      subscribers: subscriberCount || 0,
     })
   }
 
@@ -211,9 +219,7 @@ export default function AdminEmailTemplatesPage() {
         alert('Error updating template: ' + error.message)
       }
     } else {
-      const { error } = await supabase
-        .from('email_templates')
-        .insert([templateForm])
+      const { error } = await supabase.from('email_templates').insert([templateForm])
       if (!error) {
         alert('Template created!')
         setShowTemplateModal(false)
@@ -237,7 +243,7 @@ export default function AdminEmailTemplatesPage() {
           .from('newsletter_subscribers')
           .select('email, name')
           .eq('status', 'active')
-        recipients = data?.map(s => s.email) || []
+        recipients = data?.map((s) => s.email) || []
       } else if (composeForm.to === 'specific' && composeForm.specificEmail) {
         recipients = [composeForm.specificEmail]
       }
@@ -249,44 +255,46 @@ export default function AdminEmailTemplatesPage() {
       }
 
       // ─── For specific email, send directly ──────────────────────────────
-if (composeForm.to === 'specific') {
-  try {
-    const response = await adminFetch('/api/email/send-direct', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        to: recipients[0],
-        subject: composeForm.subject,
-        html: composeForm.html_content,
-        schedule: composeForm.schedule || null,
-        name: 'there' // You can make this dynamic later
-      })
-    })
+      if (composeForm.to === 'specific') {
+        try {
+          const response = await adminFetch('/api/email/send-direct', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              to: recipients[0],
+              subject: composeForm.subject,
+              html: composeForm.html_content,
+              schedule: composeForm.schedule || null,
+              name: 'there', // You can make this dynamic later
+            }),
+          })
 
-    const result = await response.json()
+          const result = await response.json()
 
-    if (result.success) {
-      alert(`✅ Email sent to ${result.recipient || recipients[0]}!`)
-      setShowComposeModal(false)
-      setComposeForm({
-        to: 'all',
-        specificEmail: '',
-        subject: '',
-        html_content: '',
-        schedule: '',
-        sendNow: true
-      })
-      fetchAllData()
-    } else {
-      const errorMsg = result.error || result.details || 'Unknown error'
-      alert('Error sending email: ' + errorMsg)
-    }
-  } catch (error) {
-    alert('Error sending email: ' + (error instanceof Error ? error.message : 'Unknown error'))
-  }
-  setSending(false)
-  return
-}
+          if (result.success) {
+            alert(`✅ Email sent to ${result.recipient || recipients[0]}!`)
+            setShowComposeModal(false)
+            setComposeForm({
+              to: 'all',
+              specificEmail: '',
+              subject: '',
+              html_content: '',
+              schedule: '',
+              sendNow: true,
+            })
+            fetchAllData()
+          } else {
+            const errorMsg = result.error || result.details || 'Unknown error'
+            alert('Error sending email: ' + errorMsg)
+          }
+        } catch (error) {
+          alert(
+            'Error sending email: ' + (error instanceof Error ? error.message : 'Unknown error')
+          )
+        }
+        setSending(false)
+        return
+      }
 
       // ─── For all subscribers (create campaign) ──────────────────────────
       const campaignResponse = await adminFetch('/api/newsletter/create-campaign', {
@@ -296,8 +304,8 @@ if (composeForm.to === 'specific') {
           name: composeForm.subject || 'Newsletter Campaign',
           subject: composeForm.subject,
           html_content: composeForm.html_content,
-          schedule: composeForm.schedule || null
-        })
+          schedule: composeForm.schedule || null,
+        }),
       })
 
       const campaignResult = await campaignResponse.json()
@@ -313,8 +321,8 @@ if (composeForm.to === 'specific') {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          campaignId: campaignResult.campaignId
-        })
+          campaignId: campaignResult.campaignId,
+        }),
       })
 
       const sendResult = await sendResponse.json()
@@ -328,7 +336,7 @@ if (composeForm.to === 'specific') {
           subject: '',
           html_content: '',
           schedule: '',
-          sendNow: true
+          sendNow: true,
         })
         fetchAllData()
       } else {
@@ -342,18 +350,22 @@ if (composeForm.to === 'specific') {
 
   // ── Helpers ──
   function getStatusColor(status: string) {
-    switch(status) {
-      case 'sent': return 'bg-green-500/20 text-green-500'
-      case 'pending': return 'bg-yellow-500/20 text-yellow-500'
-      case 'failed': return 'bg-red-500/20 text-red-500'
-      default: return 'bg-gray-500/20 text-gray-500'
+    switch (status) {
+      case 'sent':
+        return 'bg-green-500/20 text-green-500'
+      case 'pending':
+        return 'bg-yellow-500/20 text-yellow-500'
+      case 'failed':
+        return 'bg-red-500/20 text-red-500'
+      default:
+        return 'bg-gray-500/20 text-gray-500'
     }
   }
 
   function insertPlaceholder(key: string) {
-    setTemplateForm(prev => ({
+    setTemplateForm((prev) => ({
       ...prev,
-      html_template: prev.html_template + key
+      html_template: prev.html_template + key,
     }))
   }
 
@@ -366,12 +378,14 @@ if (composeForm.to === 'specific') {
     setPreviewHtml(preview)
   }
 
-  const filteredHistory = emailHistory.filter(item => {
+  const filteredHistory = emailHistory.filter((item) => {
     if (selectedStatus !== 'all' && item.status !== selectedStatus) return false
     if (searchTerm) {
       const search = searchTerm.toLowerCase()
-      return item.customer_email.toLowerCase().includes(search) ||
-             (item.customer_name && item.customer_name.toLowerCase().includes(search))
+      return (
+        item.customer_email.toLowerCase().includes(search) ||
+        (item.customer_name && item.customer_name.toLowerCase().includes(search))
+      )
     }
     return true
   })
@@ -390,7 +404,9 @@ if (composeForm.to === 'specific') {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-light text-foreground">Email Management</h1>
-          <p className="text-foreground/40 text-sm mt-1">Manage templates, send emails, and track performance</p>
+          <p className="text-foreground/40 text-sm mt-1">
+            Manage templates, send emails, and track performance
+          </p>
         </div>
         <div className="flex gap-3">
           <button
@@ -401,7 +417,18 @@ if (composeForm.to === 'specific') {
             <RefreshCw size={12} /> Refresh
           </button>
           <button
-            onClick={() => { setEditingTemplate(null); setTemplateForm({ slug: '', name: '', subject_template: '', html_template: '', description: '', is_active: true }); setShowTemplateModal(true) }}
+            onClick={() => {
+              setEditingTemplate(null)
+              setTemplateForm({
+                slug: '',
+                name: '',
+                subject_template: '',
+                html_template: '',
+                description: '',
+                is_active: true,
+              })
+              setShowTemplateModal(true)
+            }}
             className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
             style={{ background: gold.metallic }}
           >
@@ -419,30 +446,50 @@ if (composeForm.to === 'specific') {
 
       {/* ─── STATS ─── */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div className="rounded-xl border p-4" style={{ borderColor: gold.border, background: gold.glow }}>
+        <div
+          className="rounded-xl border p-4"
+          style={{ borderColor: gold.border, background: gold.glow }}
+        >
           <div className="flex items-center justify-between">
-            <p className="text-2xl font-light" style={{ color: gold.light }}>{stats.totalSent}</p>
+            <p className="text-2xl font-light" style={{ color: gold.light }}>
+              {stats.totalSent}
+            </p>
             <Mail size={18} className="text-foreground/40" />
           </div>
           <p className="text-xs text-foreground/40 uppercase tracking-wider mt-1">Total Sent</p>
         </div>
-        <div className="rounded-xl border p-4" style={{ borderColor: gold.border, background: gold.glow }}>
+        <div
+          className="rounded-xl border p-4"
+          style={{ borderColor: gold.border, background: gold.glow }}
+        >
           <div className="flex items-center justify-between">
-            <p className="text-2xl font-light" style={{ color: gold.light }}>{stats.subscribers}</p>
+            <p className="text-2xl font-light" style={{ color: gold.light }}>
+              {stats.subscribers}
+            </p>
             <Users size={18} className="text-foreground/40" />
           </div>
           <p className="text-xs text-foreground/40 uppercase tracking-wider mt-1">Subscribers</p>
         </div>
-        <div className="rounded-xl border p-4" style={{ borderColor: gold.border, background: gold.glow }}>
+        <div
+          className="rounded-xl border p-4"
+          style={{ borderColor: gold.border, background: gold.glow }}
+        >
           <div className="flex items-center justify-between">
-            <p className="text-2xl font-light" style={{ color: gold.light }}>{stats.pending}</p>
+            <p className="text-2xl font-light" style={{ color: gold.light }}>
+              {stats.pending}
+            </p>
             <Clock size={18} className="text-foreground/40" />
           </div>
           <p className="text-xs text-foreground/40 uppercase tracking-wider mt-1">Pending Queue</p>
         </div>
-        <div className="rounded-xl border p-4" style={{ borderColor: gold.border, background: gold.glow }}>
+        <div
+          className="rounded-xl border p-4"
+          style={{ borderColor: gold.border, background: gold.glow }}
+        >
           <div className="flex items-center justify-between">
-            <p className="text-2xl font-light" style={{ color: gold.light }}>{campaigns.filter(c => c.status === 'sent').length}</p>
+            <p className="text-2xl font-light" style={{ color: gold.light }}>
+              {campaigns.filter((c) => c.status === 'sent').length}
+            </p>
             <FileText size={18} className="text-foreground/40" />
           </div>
           <p className="text-xs text-foreground/40 uppercase tracking-wider mt-1">Campaigns Sent</p>
@@ -459,7 +506,11 @@ if (composeForm.to === 'specific') {
         >
           📝 Templates ({templates.length})
           {activeTab === 'templates' && (
-            <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-px" style={{ background: gold.metallic }} />
+            <motion.div
+              layoutId="tab-indicator"
+              className="absolute bottom-0 left-0 right-0 h-px"
+              style={{ background: gold.metallic }}
+            />
           )}
         </button>
         <button
@@ -470,7 +521,11 @@ if (composeForm.to === 'specific') {
         >
           📨 History ({emailHistory.length})
           {activeTab === 'history' && (
-            <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-px" style={{ background: gold.metallic }} />
+            <motion.div
+              layoutId="tab-indicator"
+              className="absolute bottom-0 left-0 right-0 h-px"
+              style={{ background: gold.metallic }}
+            />
           )}
         </button>
         <button
@@ -481,7 +536,11 @@ if (composeForm.to === 'specific') {
         >
           📊 Analytics
           {activeTab === 'analytics' && (
-            <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-px" style={{ background: gold.metallic }} />
+            <motion.div
+              layoutId="tab-indicator"
+              className="absolute bottom-0 left-0 right-0 h-px"
+              style={{ background: gold.metallic }}
+            />
           )}
         </button>
       </div>
@@ -499,9 +558,13 @@ if (composeForm.to === 'specific') {
                 <div className="flex-1">
                   <div className="flex items-center gap-3 flex-wrap">
                     <h3 className="text-lg font-light text-foreground">{template.name}</h3>
-                    <span className={`text-[9px] px-2 py-0.5 rounded-full ${
-                      template.is_active ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'
-                    }`}>
+                    <span
+                      className={`text-[9px] px-2 py-0.5 rounded-full ${
+                        template.is_active
+                          ? 'bg-green-500/20 text-green-500'
+                          : 'bg-red-500/20 text-red-500'
+                      }`}
+                    >
                       {template.is_active ? 'Active' : 'Inactive'}
                     </span>
                     <span className="text-[9px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-500">
@@ -529,7 +592,7 @@ if (composeForm.to === 'specific') {
                           subject_template: template.subject_template,
                           html_template: template.html_template,
                           description: template.description || '',
-                          is_active: template.is_active
+                          is_active: template.is_active,
                         })
                         setShowTemplateModal(true)
                       }}
@@ -546,7 +609,9 @@ if (composeForm.to === 'specific') {
           {templates.length === 0 && (
             <div className="text-center py-12">
               <Mail size={32} className="mx-auto text-foreground/20 mb-3" />
-              <p className="text-sm text-foreground/40">No templates yet. Click "New Template" to create one.</p>
+              <p className="text-sm text-foreground/40">
+                No templates yet. Click "New Template" to create one.
+              </p>
             </div>
           )}
         </div>
@@ -558,7 +623,10 @@ if (composeForm.to === 'specific') {
           <div className="flex flex-wrap gap-3 mb-4">
             <div className="flex-1 min-w-[200px]">
               <div className="relative">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+                <Search
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30"
+                />
                 <input
                   type="text"
                   placeholder="Search by email or name..."
@@ -573,10 +641,18 @@ if (composeForm.to === 'specific') {
               onChange={(e) => setSelectedStatus(e.target.value)}
               className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
             >
-              <option value="all" className="bg-background">All Status</option>
-              <option value="sent" className="bg-background">✅ Sent</option>
-              <option value="pending" className="bg-background">⏳ Pending</option>
-              <option value="failed" className="bg-background">❌ Failed</option>
+              <option value="all" className="bg-background">
+                All Status
+              </option>
+              <option value="sent" className="bg-background">
+                ✅ Sent
+              </option>
+              <option value="pending" className="bg-background">
+                ⏳ Pending
+              </option>
+              <option value="failed" className="bg-background">
+                ❌ Failed
+              </option>
             </select>
             <button
               onClick={async () => {
@@ -600,17 +676,32 @@ if (composeForm.to === 'specific') {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b" style={{ borderColor: gold.border }}>
-                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">#</th>
-                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">Date</th>
-                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">Customer</th>
-                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">Type</th>
-                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">Status</th>
-                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">Scheduled</th>
+                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">
+                    #
+                  </th>
+                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">
+                    Date
+                  </th>
+                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">
+                    Customer
+                  </th>
+                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">
+                    Type
+                  </th>
+                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">
+                    Status
+                  </th>
+                  <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40">
+                    Scheduled
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {filteredHistory.slice(0, 30).map((item, index) => (
-                  <tr key={item.id} className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors">
+                  <tr
+                    key={item.id}
+                    className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors"
+                  >
                     <td className="py-3 px-4 text-xs text-foreground/40">{index + 1}</td>
                     <td className="py-3 px-4 text-xs text-foreground/60">
                       {new Date(item.created_at).toLocaleDateString()}
@@ -625,7 +716,9 @@ if (composeForm.to === 'specific') {
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      <span className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(item.status)}`}>
+                      <span
+                        className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(item.status)}`}
+                      >
                         {item.status}
                       </span>
                     </td>
@@ -650,11 +743,16 @@ if (composeForm.to === 'specific') {
       {activeTab === 'analytics' && (
         <div className="space-y-6">
           <div className="grid md:grid-cols-2 gap-4">
-            <div className="rounded-xl border p-5" style={{ borderColor: gold.border, background: gold.glow }}>
-              <h4 className="text-xs uppercase tracking-wider text-foreground/40 mb-3">📊 Email Type Breakdown</h4>
+            <div
+              className="rounded-xl border p-5"
+              style={{ borderColor: gold.border, background: gold.glow }}
+            >
+              <h4 className="text-xs uppercase tracking-wider text-foreground/40 mb-3">
+                📊 Email Type Breakdown
+              </h4>
               <div className="space-y-2">
                 {Object.entries(
-                  emailHistory.reduce((acc: any, item) => {
+                  emailHistory.reduce((acc: Record<string, number>, item) => {
                     acc[item.email_type] = (acc[item.email_type] || 0) + 1
                     return acc
                   }, {})
@@ -662,21 +760,23 @@ if (composeForm.to === 'specific') {
                   <p className="text-sm text-foreground/40">No data yet</p>
                 ) : (
                   Object.entries(
-                    emailHistory.reduce((acc: any, item) => {
+                    emailHistory.reduce((acc: Record<string, number>, item) => {
                       acc[item.email_type] = (acc[item.email_type] || 0) + 1
                       return acc
                     }, {})
                   ).map(([type, count]) => (
                     <div key={type} className="flex justify-between items-center">
-                      <span className="text-sm text-foreground/60 capitalize">{type.replace(/_/g, ' ')}</span>
+                      <span className="text-sm text-foreground/60 capitalize">
+                        {type.replace(/_/g, ' ')}
+                      </span>
                       <div className="flex items-center gap-3">
                         <div className="w-32 h-1.5 rounded-full bg-foreground/10 overflow-hidden">
-                          <div 
-                            className="h-full rounded-full" 
-                            style={{ 
+                          <div
+                            className="h-full rounded-full"
+                            style={{
                               background: gold.metallic,
-                              width: `${Math.min((count as number / emailHistory.length) * 100, 100)}%` 
-                            }} 
+                              width: `${Math.min(((count as number) / emailHistory.length) * 100, 100)}%`,
+                            }}
                           />
                         </div>
                         <span className="text-sm text-foreground">{count as number}</span>
@@ -687,45 +787,71 @@ if (composeForm.to === 'specific') {
               </div>
             </div>
 
-            <div className="rounded-xl border p-5" style={{ borderColor: gold.border, background: gold.glow }}>
-              <h4 className="text-xs uppercase tracking-wider text-foreground/40 mb-3">📈 Campaign Performance</h4>
+            <div
+              className="rounded-xl border p-5"
+              style={{ borderColor: gold.border, background: gold.glow }}
+            >
+              <h4 className="text-xs uppercase tracking-wider text-foreground/40 mb-3">
+                📈 Campaign Performance
+              </h4>
               <div className="space-y-3">
-                {campaigns.filter(c => c.status === 'sent').slice(0, 5).map((campaign) => (
-                  <div key={campaign.id} className="flex justify-between items-center p-2 border-b border-foreground/10">
-                    <div>
-                      <p className="text-sm text-foreground">{campaign.name}</p>
-                      <p className="text-[10px] text-foreground/40">{new Date(campaign.sent_at).toLocaleDateString()}</p>
+                {campaigns
+                  .filter((c) => c.status === 'sent')
+                  .slice(0, 5)
+                  .map((campaign) => (
+                    <div
+                      key={campaign.id}
+                      className="flex justify-between items-center p-2 border-b border-foreground/10"
+                    >
+                      <div>
+                        <p className="text-sm text-foreground">{campaign.name}</p>
+                        <p className="text-[10px] text-foreground/40">
+                          {new Date(campaign.sent_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm" style={{ color: gold.light }}>
+                          {campaign.sent_count}
+                        </p>
+                        <p className="text-[10px] text-foreground/40">sent</p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="text-sm" style={{ color: gold.light }}>{campaign.sent_count}</p>
-                      <p className="text-[10px] text-foreground/40">sent</p>
-                    </div>
-                  </div>
-                ))}
-                {campaigns.filter(c => c.status === 'sent').length === 0 && (
+                  ))}
+                {campaigns.filter((c) => c.status === 'sent').length === 0 && (
                   <p className="text-sm text-foreground/40">No campaigns sent yet</p>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border p-5" style={{ borderColor: gold.border, background: gold.glow }}>
-            <h4 className="text-xs uppercase tracking-wider text-foreground/40 mb-3">📋 Subscribers</h4>
+          <div
+            className="rounded-xl border p-5"
+            style={{ borderColor: gold.border, background: gold.glow }}
+          >
+            <h4 className="text-xs uppercase tracking-wider text-foreground/40 mb-3">
+              📋 Subscribers
+            </h4>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div className="p-3 rounded-lg bg-green-500/5 border border-green-500/20 text-center">
                 <p className="text-xl font-light text-green-500">{stats.subscribers}</p>
                 <p className="text-[10px] text-foreground/40">Total Active</p>
               </div>
               <div className="p-3 rounded-lg bg-blue-500/5 border border-blue-500/20 text-center">
-                <p className="text-xl font-light text-blue-500">{subscribers.filter(s => s.source === 'website').length}</p>
+                <p className="text-xl font-light text-blue-500">
+                  {subscribers.filter((s) => s.source === 'website').length}
+                </p>
                 <p className="text-[10px] text-foreground/40">Website Signups</p>
               </div>
               <div className="p-3 rounded-lg bg-purple-500/5 border border-purple-500/20 text-center">
-                <p className="text-xl font-light text-purple-500">{subscribers.filter(s => s.source === 'checklist').length}</p>
+                <p className="text-xl font-light text-purple-500">
+                  {subscribers.filter((s) => s.source === 'checklist').length}
+                </p>
                 <p className="text-[10px] text-foreground/40">Checklist Leads</p>
               </div>
               <div className="p-3 rounded-lg bg-amber-500/5 border border-amber-500/20 text-center">
-                <p className="text-xl font-light text-amber-500">{subscribers.filter(s => s.source === 'quote').length}</p>
+                <p className="text-xl font-light text-amber-500">
+                  {subscribers.filter((s) => s.source === 'quote').length}
+                </p>
                 <p className="text-[10px] text-foreground/40">Quote Leads</p>
               </div>
             </div>
@@ -748,11 +874,14 @@ if (composeForm.to === 'specific') {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               className="w-full max-w-2xl max-h-[80vh] overflow-y-auto rounded-2xl bg-white p-6"
-              onClick={e => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-light text-black">Email Preview</h3>
-                <button onClick={() => setPreviewHtml(null)} className="p-1 rounded-full hover:bg-black/5">
+                <button
+                  onClick={() => setPreviewHtml(null)}
+                  className="p-1 rounded-full hover:bg-black/5"
+                >
                   <X size={18} className="text-black/50" />
                 </button>
               </div>
@@ -778,30 +907,43 @@ if (composeForm.to === 'specific') {
               exit={{ scale: 0.95, opacity: 0 }}
               className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-background border"
               style={{ borderColor: gold.border }}
-              onClick={e => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
             >
-              <div className="border-b p-4 flex items-center justify-between sticky top-0 bg-background z-10" style={{ borderColor: gold.border }}>
+              <div
+                className="border-b p-4 flex items-center justify-between sticky top-0 bg-background z-10"
+                style={{ borderColor: gold.border }}
+              >
                 <h2 className="text-lg font-light text-foreground">
                   {editingTemplate ? 'Edit Template' : 'New Template'}
                 </h2>
-                <button onClick={() => setShowTemplateModal(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                <button
+                  onClick={() => setShowTemplateModal(false)}
+                  className="p-1 rounded-full hover:bg-foreground/10"
+                >
                   <X size={18} className="text-foreground/50" />
                 </button>
               </div>
-              
+
               <form onSubmit={handleTemplateSubmit} className="p-5 space-y-4">
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Slug *</label>
                   <input
                     type="text"
                     value={templateForm.slug}
-                    onChange={(e) => setTemplateForm({ ...templateForm, slug: e.target.value.toLowerCase().replace(/\s+/g, '_') })}
+                    onChange={(e) =>
+                      setTemplateForm({
+                        ...templateForm,
+                        slug: e.target.value.toLowerCase().replace(/\s+/g, '_'),
+                      })
+                    }
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                     required
                   />
-                  <p className="text-[9px] text-foreground/30 mt-1">e.g., quote_ready, discount_offer</p>
+                  <p className="text-[9px] text-foreground/30 mt-1">
+                    e.g., quote_ready, discount_offer
+                  </p>
                 </div>
-                
+
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Template Name *</label>
                   <input
@@ -812,23 +954,29 @@ if (composeForm.to === 'specific') {
                     required
                   />
                 </div>
-                
+
                 <div>
-                  <label className="text-xs text-foreground/50 mb-1 block">Subject Template *</label>
+                  <label className="text-xs text-foreground/50 mb-1 block">
+                    Subject Template *
+                  </label>
                   <input
                     type="text"
                     value={templateForm.subject_template}
-                    onChange={(e) => setTemplateForm({ ...templateForm, subject_template: e.target.value })}
+                    onChange={(e) =>
+                      setTemplateForm({ ...templateForm, subject_template: e.target.value })
+                    }
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                     required
                   />
-                  <p className="text-[9px] text-foreground/30 mt-1">Use {"{{name}}"}, {"{{total}}"}, {"{{link}}"}</p>
+                  <p className="text-[9px] text-foreground/30 mt-1">
+                    Use {'{{name}}'}, {'{{total}}'}, {'{{link}}'}
+                  </p>
                 </div>
-                
+
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Placeholders</label>
                   <div className="flex flex-wrap gap-2 mt-1">
-                    {PLACEHOLDERS.map(p => (
+                    {PLACEHOLDERS.map((p) => (
                       <button
                         key={p.key}
                         type="button"
@@ -841,28 +989,32 @@ if (composeForm.to === 'specific') {
                     ))}
                   </div>
                 </div>
-                
+
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">HTML Template *</label>
                   <textarea
                     value={templateForm.html_template}
-                    onChange={(e) => setTemplateForm({ ...templateForm, html_template: e.target.value })}
+                    onChange={(e) =>
+                      setTemplateForm({ ...templateForm, html_template: e.target.value })
+                    }
                     rows={8}
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors resize-y font-mono text-xs"
                     required
                   />
                 </div>
-                
+
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Description</label>
                   <input
                     type="text"
                     value={templateForm.description}
-                    onChange={(e) => setTemplateForm({ ...templateForm, description: e.target.value })}
+                    onChange={(e) =>
+                      setTemplateForm({ ...templateForm, description: e.target.value })
+                    }
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                   />
                 </div>
-                
+
                 <div className="flex gap-3 pt-4">
                   <button
                     type="button"
@@ -902,15 +1054,21 @@ if (composeForm.to === 'specific') {
               exit={{ scale: 0.95, opacity: 0 }}
               className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-background border"
               style={{ borderColor: gold.border }}
-              onClick={e => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
             >
-              <div className="border-b p-4 flex items-center justify-between sticky top-0 bg-background z-10" style={{ borderColor: gold.border }}>
+              <div
+                className="border-b p-4 flex items-center justify-between sticky top-0 bg-background z-10"
+                style={{ borderColor: gold.border }}
+              >
                 <h2 className="text-lg font-light text-foreground">Compose Email</h2>
-                <button onClick={() => setShowComposeModal(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                <button
+                  onClick={() => setShowComposeModal(false)}
+                  className="p-1 rounded-full hover:bg-foreground/10"
+                >
                   <X size={18} className="text-foreground/50" />
                 </button>
               </div>
-              
+
               <form onSubmit={handleSendEmail} className="p-5 space-y-4">
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Send To</label>
@@ -919,11 +1077,13 @@ if (composeForm.to === 'specific') {
                       type="button"
                       onClick={() => setComposeForm({ ...composeForm, to: 'all' })}
                       className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${
-                        composeForm.to === 'all'
-                          ? 'text-black'
-                          : 'text-foreground/40 border'
+                        composeForm.to === 'all' ? 'text-black' : 'text-foreground/40 border'
                       }`}
-                      style={composeForm.to === 'all' ? { background: gold.metallic } : { borderColor: gold.border }}
+                      style={
+                        composeForm.to === 'all'
+                          ? { background: gold.metallic }
+                          : { borderColor: gold.border }
+                      }
                     >
                       📧 All Subscribers ({stats.subscribers})
                     </button>
@@ -931,11 +1091,13 @@ if (composeForm.to === 'specific') {
                       type="button"
                       onClick={() => setComposeForm({ ...composeForm, to: 'specific' })}
                       className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${
-                        composeForm.to === 'specific'
-                          ? 'text-black'
-                          : 'text-foreground/40 border'
+                        composeForm.to === 'specific' ? 'text-black' : 'text-foreground/40 border'
                       }`}
-                      style={composeForm.to === 'specific' ? { background: gold.metallic } : { borderColor: gold.border }}
+                      style={
+                        composeForm.to === 'specific'
+                          ? { background: gold.metallic }
+                          : { borderColor: gold.border }
+                      }
                     >
                       ✉️ Specific Email
                     </button>
@@ -949,7 +1111,9 @@ if (composeForm.to === 'specific') {
                       type="email"
                       placeholder="test@example.com"
                       value={composeForm.specificEmail}
-                      onChange={(e) => setComposeForm({ ...composeForm, specificEmail: e.target.value })}
+                      onChange={(e) =>
+                        setComposeForm({ ...composeForm, specificEmail: e.target.value })
+                      }
                       className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
                       required={composeForm.to === 'specific'}
                     />
@@ -969,14 +1133,18 @@ if (composeForm.to === 'specific') {
                 </div>
 
                 <div>
-                  <label className="text-xs text-foreground/50 mb-1 block">Schedule (optional)</label>
+                  <label className="text-xs text-foreground/50 mb-1 block">
+                    Schedule (optional)
+                  </label>
                   <input
                     type="datetime-local"
                     value={composeForm.schedule}
                     onChange={(e) => setComposeForm({ ...composeForm, schedule: e.target.value })}
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                   />
-                  <p className="text-[9px] text-foreground/30 mt-1">Leave blank to send immediately</p>
+                  <p className="text-[9px] text-foreground/30 mt-1">
+                    Leave blank to send immediately
+                  </p>
                 </div>
 
                 <div>
@@ -985,7 +1153,9 @@ if (composeForm.to === 'specific') {
                     rows={10}
                     placeholder="Write your email HTML content here..."
                     value={composeForm.html_content}
-                    onChange={(e) => setComposeForm({ ...composeForm, html_content: e.target.value })}
+                    onChange={(e) =>
+                      setComposeForm({ ...composeForm, html_content: e.target.value })
+                    }
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors resize-y font-mono text-xs"
                     required
                   />
@@ -1008,7 +1178,11 @@ if (composeForm.to === 'specific') {
                   >
                     {sending ? (
                       <>
-                        <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} className="w-3 h-3 border-2 border-black/20 border-t-black rounded-full" />
+                        <motion.div
+                          animate={{ rotate: 360 }}
+                          transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }}
+                          className="w-3 h-3 border-2 border-black/20 border-t-black rounded-full"
+                        />
                         Sending...
                       </>
                     ) : (

@@ -8,14 +8,19 @@
     --foreground: 10 10 10;
     --foreground-muted: 40 40 40;
     --border: 0 0 0;
-    
+
     /* Brand colors - Gold */
-    --gold-light: #D4AF37;
-    --gold-dark: #FFD700;
-    --gold-metallic: linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%);
+    --gold-light: #d4af37;
+    --gold-dark: #ffd700;
+    --gold-metallic: linear-gradient(135deg, #d4af37 0%, #fff2a8 50%, #d4af37 100%);
     --gold-border: rgba(212, 175, 55, 0.22);
     --gold-shadow: rgba(212, 175, 55, 0.18);
     --gold-glow: rgba(212, 175, 55, 0.07);
+
+    /* Semantic status color - danger/destructive (RGB triplets, matches --background/--foreground) */
+    --danger: 239 68 68;
+    --danger-hover: 220 38 38;
+    --danger-foreground: 255 255 255;
   }
 
   .dark {
@@ -23,11 +28,24 @@
     --foreground: 245 245 245;
     --foreground-muted: 160 160 160;
     --border: 255 255 255;
-    
+
     /* Dark mode brand colors */
-    --gold-light: #FFD700;
-    --gold-dark: #D4AF37;
-    --gold-metallic: linear-gradient(135deg, #FFD700 0%, #FFF2A8 50%, #FFD700 100%);
+    --gold-light: #ffd700;
+    --gold-dark: #d4af37;
+    --gold-metallic: linear-gradient(135deg, #ffd700 0%, #fff2a8 50%, #ffd700 100%);
+  }
+}
+
+/* Respect the OS-level reduced-motion preference for plain CSS transitions/animations.
+   Framer Motion is handled separately via <MotionConfig reducedMotion="user"> in layout.tsx. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -35,11 +53,13 @@
   * {
     border-color: rgba(var(--border), 0.1);
   }
-  
+
   body {
     background-color: rgb(var(--background));
     color: rgb(var(--foreground));
-    transition: background-color 0.3s ease, color 0.3s ease;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
   }
 }
 
@@ -99,7 +119,7 @@ img {
 }
 
 .protected-image-container::after {
-  content: "© Events District";
+  content: '© Events District';
   position: absolute;
   bottom: 8px;
   right: 8px;
@@ -127,7 +147,7 @@ img {
 }
 
 /* Additional protection for background images */
-*[style*="background-image"] {
+*[style*='background-image'] {
   -webkit-user-drag: none;
   user-drag: none;
 }

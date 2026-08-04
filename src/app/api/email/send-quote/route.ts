@@ -18,10 +18,13 @@ export async function POST(request: Request) {
     // ─── Validate email ──────────────────────────────────────────────────────────
     const emailValidation = validateAndFormatEmail(to)
     if (!emailValidation.valid || !emailValidation.formattedEmail) {
-      return NextResponse.json({ 
-        error: emailValidation.error || 'Invalid email address',
-        field: 'email'
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: emailValidation.error || 'Invalid email address',
+          field: 'email',
+        },
+        { status: 400 }
+      )
     }
 
     const formattedEmail = emailValidation.formattedEmail
@@ -58,14 +61,13 @@ export async function POST(request: Request) {
 
     if (!result.success) {
       console.error('[SendQuote] ❌ Failed to send quote:', result.error)
-      return NextResponse.json({ error: result.error }, { status: 500 })
+      return NextResponse.json({ error: 'Failed to send quote' }, { status: 500 })
     }
 
     // ─── Log the quote request in the database ────────────────────────────────
     try {
-      const { error: logError } = await supabase
-        .from('quote_requests')
-        .insert([{
+      const { error: logError } = await supabase.from('quote_requests').insert([
+        {
           email: formattedEmail,
           name: displayName,
           tier: tier,
@@ -74,8 +76,9 @@ export async function POST(request: Request) {
           guests: guests,
           setup: setup,
           source: 'email_quote',
-          status: 'sent'
-        }])
+          status: 'sent',
+        },
+      ])
 
       if (logError) {
         console.error('[SendQuote] ⚠️ Failed to log quote request:', logError)
@@ -116,16 +119,18 @@ export async function POST(request: Request) {
       console.error('[SendQuote] ⚠️ Failed to send admin notification:', adminError)
     }
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       data: result.data,
-      message: 'Quote sent successfully!'
+      message: 'Quote sent successfully!',
     })
-
   } catch (error) {
     console.error('[SendQuote] ❌ Error:', error)
-    return NextResponse.json({ 
-      error: error instanceof Error ? error.message : 'Failed to send quote' 
-    }, { status: 500 })
+    return NextResponse.json(
+      {
+        error: 'Failed to send quote',
+      },
+      { status: 500 }
+    )
   }
 }

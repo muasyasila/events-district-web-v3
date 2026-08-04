@@ -8,33 +8,29 @@ import { validateAndFormatEmail } from '@/lib/emailValidation'
 
 export async function POST(request: Request) {
   try {
-    const { 
-      name, 
-      email, 
-      phone, 
-      tier, 
-      tierLabel, 
-      total, 
-      guests, 
-      setup, 
-      message,
-      source 
-    } = await request.json()
+    const { name, email, phone, tier, tierLabel, total, guests, setup, message, source } =
+      await request.json()
 
     // ─── Validate required fields ──────────────────────────────────────────────
     if (!name || !email || !tier) {
-      return NextResponse.json({ 
-        error: 'Missing required fields: name, email, and tier are required' 
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: 'Missing required fields: name, email, and tier are required',
+        },
+        { status: 400 }
+      )
     }
 
     // ─── Validate email ──────────────────────────────────────────────────────────
     const emailValidation = validateAndFormatEmail(email)
     if (!emailValidation.valid || !emailValidation.formattedEmail) {
-      return NextResponse.json({ 
-        error: emailValidation.error || 'Invalid email address',
-        field: 'email'
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: emailValidation.error || 'Invalid email address',
+          field: 'email',
+        },
+        { status: 400 }
+      )
     }
 
     const formattedEmail = emailValidation.formattedEmail
@@ -46,25 +42,30 @@ export async function POST(request: Request) {
     try {
       const { data: consultation, error: dbError } = await supabase
         .from('consultation_requests')
-        .insert([{
-          name: name.trim(),
-          email: formattedEmail,
-          phone: phone?.trim() || null,
-          tier: tier,
-          tier_label: tierLabel,
-          total: total || 0,
-          guests: guests || 0,
-          setup: setup || 'theater',
-          message: message?.trim() || null,
-          source: source || 'wedding_quote_engine',
-          status: 'new'
-        }])
+        .insert([
+          {
+            name: name.trim(),
+            email: formattedEmail,
+            phone: phone?.trim() || null,
+            tier: tier,
+            tier_label: tierLabel,
+            total: total || 0,
+            guests: guests || 0,
+            setup: setup || 'theater',
+            message: message?.trim() || null,
+            source: source || 'wedding_quote_engine',
+            status: 'new',
+          },
+        ])
         .select()
         .single()
 
       if (dbError) {
         console.error('[Consultation] ❌ Database insert error:', dbError)
-        return NextResponse.json({ error: dbError.message }, { status: 500 })
+        return NextResponse.json(
+          { error: 'Failed to save your consultation request' },
+          { status: 500 }
+        )
       } else {
         console.log('[Consultation] ✅ Consultation request saved to database:', consultation.id)
       }
@@ -101,7 +102,6 @@ export async function POST(request: Request) {
 
       await sendEmail(formattedEmail, clientSubject, clientHtml)
       console.log('[Consultation] ✅ Client confirmation sent to:', formattedEmail)
-
     } catch (clientError) {
       console.error('[Consultation] ❌ Failed to send client confirmation:', clientError)
       // Don't fail the request if client email fails
@@ -140,7 +140,6 @@ export async function POST(request: Request) {
 
       await sendEmail(adminEmail, adminSubject, adminHtml)
       console.log('[Consultation] ✅ Admin notification sent to:', adminEmail)
-
     } catch (adminError) {
       console.error('[Consultation] ❌ Failed to send admin notification:', adminError)
       // Don't fail the request if admin email fails
@@ -157,14 +156,16 @@ export async function POST(request: Request) {
         tierLabel,
         total,
         guests,
-        setup
-      }
+        setup,
+      },
     })
-
   } catch (error) {
     console.error('[Consultation] ❌ Error:', error)
-    return NextResponse.json({
-      error: error instanceof Error ? error.message : 'Failed to send consultation request'
-    }, { status: 500 })
+    return NextResponse.json(
+      {
+        error: 'Failed to send consultation request',
+      },
+      { status: 500 }
+    )
   }
 }

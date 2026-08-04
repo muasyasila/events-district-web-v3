@@ -1,11 +1,43 @@
 'use client'
 
-import { useState, useEffect, useRef } from "react"
-import { motion, AnimatePresence } from "framer-motion"
-import { Sun, Moon, ChevronDown, Calculator, BookOpen, Briefcase, Users, Heart, Coffee, Crown, Calendar, MessageCircle, Clock, PartyPopper, Cake, GraduationCap, Gift, Music, Globe, Building, Church, ArrowRight, Images } from "lucide-react"
-import { useTheme } from "next-themes"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { useState, useEffect, useRef } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  Sun,
+  Moon,
+  ChevronDown,
+  Calculator,
+  BookOpen,
+  Briefcase,
+  Users,
+  Heart,
+  Coffee,
+  Crown,
+  Calendar,
+  MessageCircle,
+  Clock,
+  PartyPopper,
+  Cake,
+  GraduationCap,
+  Gift,
+  Music,
+  Globe,
+  Building,
+  Church,
+  ArrowRight,
+  Images,
+} from 'lucide-react'
+import { useTheme } from 'next-themes'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+
+interface ServiceLink {
+  name: string
+  href: string
+  icon: React.ReactNode
+  description: string
+  available?: boolean
+}
 
 // Gold colors now use CSS variables - NO hardcoded values
 const goldColors = {
@@ -33,16 +65,16 @@ export default function Navigation() {
   useEffect(() => {
     setMounted(true)
     const handleScroll = () => setScrolled(window.scrollY > 20)
-    window.addEventListener("scroll", handleScroll)
+    window.addEventListener('scroll', handleScroll)
 
     if (isOpen) {
-      document.body.style.overflow = "hidden"
-      document.body.style.position = "fixed"
-      document.body.style.width = "100%"
+      document.body.style.overflow = 'hidden'
+      document.body.style.position = 'fixed'
+      document.body.style.width = '100%'
     } else {
-      document.body.style.overflow = ""
-      document.body.style.position = ""
-      document.body.style.width = ""
+      document.body.style.overflow = ''
+      document.body.style.position = ''
+      document.body.style.width = ''
     }
 
     const handleClickOutside = (event: MouseEvent) => {
@@ -53,17 +85,20 @@ export default function Navigation() {
     document.addEventListener('mousedown', handleClickOutside)
 
     return () => {
-      window.removeEventListener("scroll", handleScroll)
-      document.body.style.overflow = ""
-      document.body.style.position = ""
-      document.body.style.width = ""
+      window.removeEventListener('scroll', handleScroll)
+      document.body.style.overflow = ''
+      document.body.style.position = ''
+      document.body.style.width = ''
       document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [isOpen])
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setIsOpen(false); setOpenDropdown(null) }
+      if (e.key === 'Escape') {
+        setIsOpen(false)
+        setOpenDropdown(null)
+      }
     }
     window.addEventListener('keydown', handleEsc)
     return () => window.removeEventListener('keydown', handleEsc)
@@ -87,57 +122,223 @@ export default function Navigation() {
     return pathname === href
   }
 
-  const allServices = {
+  const allServices: Record<string, ServiceLink[]> = {
     romance: [
-      { name: "Wedding Decor", href: "/quote/wedding", icon: <Heart size={13} />, description: "Ceremony arches, aisle styling, reception centerpieces", available: false },
-      { name: "Engagement Parties", href: "/contact", icon: <Heart size={13} />, description: "Romantic setups, proposal backdrops" },
-      { name: "Bridal Showers", href: "/contact", icon: <Gift size={13} />, description: "Feminine, elegant decor with custom backdrops" },
-      { name: "Rehearsal Dinners", href: "/contact", icon: <Coffee size={13} />, description: "Sophisticated table settings, ambient lighting" },
-      { name: "Anniversary Celebrations", href: "/contact", icon: <Heart size={13} />, description: "Milestone anniversaries, vow renewals" },
-      { name: "Traditional Ceremonies", href: "/contact", icon: <Globe size={13} />, description: "Intimate ceremonies, recommitment celebrations" },
+      {
+        name: 'Wedding Decor',
+        href: '/quote/wedding',
+        icon: <Heart size={13} />,
+        description: 'Ceremony arches, aisle styling, reception centerpieces',
+        available: false,
+      },
+      {
+        name: 'Engagement Parties',
+        href: '/contact',
+        icon: <Heart size={13} />,
+        description: 'Romantic setups, proposal backdrops',
+      },
+      {
+        name: 'Bridal Showers',
+        href: '/contact',
+        icon: <Gift size={13} />,
+        description: 'Feminine, elegant decor with custom backdrops',
+      },
+      {
+        name: 'Rehearsal Dinners',
+        href: '/contact',
+        icon: <Coffee size={13} />,
+        description: 'Sophisticated table settings, ambient lighting',
+      },
+      {
+        name: 'Anniversary Celebrations',
+        href: '/contact',
+        icon: <Heart size={13} />,
+        description: 'Milestone anniversaries, vow renewals',
+      },
+      {
+        name: 'Traditional Ceremonies',
+        href: '/contact',
+        icon: <Globe size={13} />,
+        description: 'Intimate ceremonies, recommitment celebrations',
+      },
     ],
     social: [
-      { name: "Birthday Decor", href: "/quote/birthday", icon: <Cake size={13} />, description: "Milestone birthdays, themed parties" },
-      { name: "Graduation Parties", href: "/quote/graduation", icon: <GraduationCap size={13} />, description: "Personal celebrations, achievement backdrops" },
-      { name: "Baby Showers", href: "/contact", icon: <PartyPopper size={13} />, description: "Gender reveal setups, whimsical themes" },
-      { name: "Picnic Dates", href: "/quote/picnic", icon: <Coffee size={13} />, description: "Luxury picnic setups with cushions, florals" },
-      { name: "Surprise Parties", href: "/contact", icon: <PartyPopper size={13} />, description: "Full reveal setups, dramatic entrances" },
-      { name: "Memorial Services", href: "/contact", icon: <Heart size={13} />, description: "Celebrations of life, tribute events" },
+      {
+        name: 'Birthday Decor',
+        href: '/quote/birthday',
+        icon: <Cake size={13} />,
+        description: 'Milestone birthdays, themed parties',
+      },
+      {
+        name: 'Graduation Parties',
+        href: '/quote/graduation',
+        icon: <GraduationCap size={13} />,
+        description: 'Personal celebrations, achievement backdrops',
+      },
+      {
+        name: 'Baby Showers',
+        href: '/contact',
+        icon: <PartyPopper size={13} />,
+        description: 'Gender reveal setups, whimsical themes',
+      },
+      {
+        name: 'Picnic Dates',
+        href: '/quote/picnic',
+        icon: <Coffee size={13} />,
+        description: 'Luxury picnic setups with cushions, florals',
+      },
+      {
+        name: 'Surprise Parties',
+        href: '/contact',
+        icon: <PartyPopper size={13} />,
+        description: 'Full reveal setups, dramatic entrances',
+      },
+      {
+        name: 'Memorial Services',
+        href: '/contact',
+        icon: <Heart size={13} />,
+        description: 'Celebrations of life, tribute events',
+      },
     ],
     corporate: [
-      { name: "Corporate Events", href: "/contact", icon: <Briefcase size={13} />, description: "Branded environments, stage design" },
-      { name: "Product Launches", href: "/contact", icon: <Briefcase size={13} />, description: "Immersive brand activations" },
-      { name: "Gala Dinners", href: "/contact", icon: <Crown size={13} />, description: "Luxurious table settings, red carpet" },
-      { name: "Award Ceremonies", href: "/contact", icon: <TrophyIcon size={13} />, description: "Stage grandeur, trophy displays" },
-      { name: "Conferences", href: "/contact", icon: <Users size={13} />, description: "Speaker stages, registration branding" },
-      { name: "Trade Shows", href: "/contact", icon: <Briefcase size={13} />, description: "Booth design, branded activations" },
+      {
+        name: 'Corporate Events',
+        href: '/contact',
+        icon: <Briefcase size={13} />,
+        description: 'Branded environments, stage design',
+      },
+      {
+        name: 'Product Launches',
+        href: '/contact',
+        icon: <Briefcase size={13} />,
+        description: 'Immersive brand activations',
+      },
+      {
+        name: 'Gala Dinners',
+        href: '/contact',
+        icon: <Crown size={13} />,
+        description: 'Luxurious table settings, red carpet',
+      },
+      {
+        name: 'Award Ceremonies',
+        href: '/contact',
+        icon: <TrophyIcon size={13} />,
+        description: 'Stage grandeur, trophy displays',
+      },
+      {
+        name: 'Conferences',
+        href: '/contact',
+        icon: <Users size={13} />,
+        description: 'Speaker stages, registration branding',
+      },
+      {
+        name: 'Trade Shows',
+        href: '/contact',
+        icon: <Briefcase size={13} />,
+        description: 'Booth design, branded activations',
+      },
     ],
     institutional: [
-      { name: "Graduation Ceremonies", href: "/contact", icon: <GraduationCap size={13} />, description: "Full school/university decor" },
-      { name: "University Events", href: "/contact", icon: <Building size={13} />, description: "Freshers' balls, alumni galas" },
-      { name: "Charity Galas", href: "/contact", icon: <Heart size={13} />, description: "Elegant decor, mission-driven" },
-      { name: "Community Festivals", href: "/contact", icon: <Music size={13} />, description: "Large-scale installations" },
-      { name: "Political Events", href: "/contact", icon: <Globe size={13} />, description: "Rallies, inaugurations, diplomatic functions" },
-      { name: "Religious Ceremonies", href: "/contact", icon: <Church size={13} />, description: "Weddings, baptisms, cultural celebrations" },
+      {
+        name: 'Graduation Ceremonies',
+        href: '/contact',
+        icon: <GraduationCap size={13} />,
+        description: 'Full school/university decor',
+      },
+      {
+        name: 'University Events',
+        href: '/contact',
+        icon: <Building size={13} />,
+        description: "Freshers' balls, alumni galas",
+      },
+      {
+        name: 'Charity Galas',
+        href: '/contact',
+        icon: <Heart size={13} />,
+        description: 'Elegant decor, mission-driven',
+      },
+      {
+        name: 'Community Festivals',
+        href: '/contact',
+        icon: <Music size={13} />,
+        description: 'Large-scale installations',
+      },
+      {
+        name: 'Political Events',
+        href: '/contact',
+        icon: <Globe size={13} />,
+        description: 'Rallies, inaugurations, diplomatic functions',
+      },
+      {
+        name: 'Religious Ceremonies',
+        href: '/contact',
+        icon: <Church size={13} />,
+        description: 'Weddings, baptisms, cultural celebrations',
+      },
     ],
     culinary: [
-      { name: "Catering Presentation", href: "/contact", icon: <Coffee size={13} />, description: "Food stations, buffet styling" },
-      { name: "Bar & Lounge", href: "/contact", icon: <Coffee size={13} />, description: "Signature drink stations, champagne walls" },
-      { name: "Cakes & Confectionery", href: "/contact", icon: <Cake size={13} />, description: "Custom cake displays, dessert tables" },
-      { name: "Dining Experiences", href: "/contact", icon: <Coffee size={13} />, description: "Tablescaping, thematic dining rooms" },
-      { name: "Food Festivals", href: "/contact", icon: <Music size={13} />, description: "Outdoor culinary events, tasting stations" },
-      { name: "Private Chef Experiences", href: "/contact", icon: <Crown size={13} />, description: "Intimate dining, chef table styling" },
-    ]
+      {
+        name: 'Catering Presentation',
+        href: '/contact',
+        icon: <Coffee size={13} />,
+        description: 'Food stations, buffet styling',
+      },
+      {
+        name: 'Bar & Lounge',
+        href: '/contact',
+        icon: <Coffee size={13} />,
+        description: 'Signature drink stations, champagne walls',
+      },
+      {
+        name: 'Cakes & Confectionery',
+        href: '/contact',
+        icon: <Cake size={13} />,
+        description: 'Custom cake displays, dessert tables',
+      },
+      {
+        name: 'Dining Experiences',
+        href: '/contact',
+        icon: <Coffee size={13} />,
+        description: 'Tablescaping, thematic dining rooms',
+      },
+      {
+        name: 'Food Festivals',
+        href: '/contact',
+        icon: <Music size={13} />,
+        description: 'Outdoor culinary events, tasting stations',
+      },
+      {
+        name: 'Private Chef Experiences',
+        href: '/contact',
+        icon: <Crown size={13} />,
+        description: 'Intimate dining, chef table styling',
+      },
+    ],
   }
 
   const resources = [
-    { name: "Wedding Quote", href: "/quote/wedding", icon: <Calculator size={13} />, description: "Instant pricing for weddings" },
+    {
+      name: 'Wedding Quote',
+      href: '/quote/wedding',
+      icon: <Calculator size={13} />,
+      description: 'Instant pricing for weddings',
+    },
   ]
 
   const company = [
-    { name: "About Us", href: "/about", icon: <Users size={13} />, description: "Our story & philosophy" },
-    { name: "Portfolio", href: "/portfolio", icon: <Images size={13} />, description: "Our work" },
-    { name: "Contact", href: "/contact", icon: <MessageCircle size={13} />, description: "Get in touch" },
+    {
+      name: 'About Us',
+      href: '/about',
+      icon: <Users size={13} />,
+      description: 'Our story & philosophy',
+    },
+    { name: 'Portfolio', href: '/portfolio', icon: <Images size={13} />, description: 'Our work' },
+    {
+      name: 'Contact',
+      href: '/contact',
+      icon: <MessageCircle size={13} />,
+      description: 'Get in touch',
+    },
   ]
 
   const serviceCategories = [
@@ -150,17 +351,17 @@ export default function Navigation() {
 
   return (
     <>
-      <nav className={`fixed top-0 w-full z-[100] transition-all duration-700 ${
-        scrolled
-          ? isDark
-            ? "bg-black/80 backdrop-blur-xl border-b border-white/5 shadow-lg"
-            : "bg-white/80 backdrop-blur-xl border-b border-black/5 shadow-lg"
-          : "bg-transparent"
-      }`}
-      style={{ boxShadow: scrolled ? `0 4px 30px -8px ${goldColors.shadow}` : 'none' }}
+      <nav
+        className={`fixed top-0 w-full z-[100] transition-all duration-700 ${
+          scrolled
+            ? isDark
+              ? 'bg-black/80 backdrop-blur-xl border-b border-white/5 shadow-lg'
+              : 'bg-white/80 backdrop-blur-xl border-b border-black/5 shadow-lg'
+            : 'bg-transparent'
+        }`}
+        style={{ boxShadow: scrolled ? `0 4px 30px -8px ${goldColors.shadow}` : 'none' }}
       >
         <div className="container mx-auto px-4 md:px-6 flex justify-between items-center h-16 lg:h-20">
-
           <Link href="/" className="relative z-[110] group">
             <motion.div
               initial={{ opacity: 0, x: -20 }}
@@ -168,7 +369,9 @@ export default function Navigation() {
               transition={{ duration: 0.6 }}
               className="flex items-baseline gap-0.5 relative"
             >
-              <span className={`text-lg md:text-xl lg:text-2xl font-light tracking-[0.15em] uppercase ${isDark ? 'text-white' : 'text-black'}`}>
+              <span
+                className={`text-lg md:text-xl lg:text-2xl font-light tracking-[0.15em] uppercase ${isDark ? 'text-white' : 'text-black'}`}
+              >
                 Events
               </span>
               <span
@@ -185,7 +388,6 @@ export default function Navigation() {
           </Link>
 
           <div className="hidden lg:flex items-center gap-8" ref={dropdownRef}>
-
             <DesktopDropdownTrigger
               label="Services"
               isOpen={openDropdown === 'services'}
@@ -215,7 +417,7 @@ export default function Navigation() {
             {[
               { href: '/portfolio', label: 'Portfolio', icon: <Images size={11} /> },
               { href: '/quote/wedding', label: 'Quote', icon: <Calculator size={11} /> },
-            ].map(link => (
+            ].map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -232,18 +434,21 @@ export default function Navigation() {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               className={`p-2 rounded-full transition-all duration-300 ${isDark ? 'text-white hover:bg-white/5' : 'text-black hover:bg-black/5'}`}
               aria-label="Toggle theme"
             >
-              {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
             </motion.button>
 
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
               <Link
                 href="/contact"
                 className="px-5 py-2 text-[10px] uppercase tracking-[0.2em] font-bold rounded-full transition-all duration-300 text-black"
-                style={{ background: goldColors.metallic, boxShadow: `0 2px 12px ${goldColors.shadow}` }}
+                style={{
+                  background: goldColors.metallic,
+                  boxShadow: `0 2px 12px ${goldColors.shadow}`,
+                }}
               >
                 Book Consultation
               </Link>
@@ -254,11 +459,11 @@ export default function Navigation() {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               className={`p-2 rounded-full transition-all duration-300 ${isDark ? 'text-white' : 'text-black'}`}
               aria-label="Toggle theme"
             >
-              {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
             </motion.button>
 
             <button
@@ -302,7 +507,10 @@ export default function Navigation() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
                   {serviceCategories.map((cat) => (
                     <div key={cat.key}>
-                      <p className="text-[9px] uppercase tracking-[0.3em] mb-4 pb-2 border-b" style={{ color: goldColors.light, borderColor: goldColors.light + '30' }}>
+                      <p
+                        className="text-[9px] uppercase tracking-[0.3em] mb-4 pb-2 border-b"
+                        style={{ color: goldColors.light, borderColor: goldColors.light + '30' }}
+                      >
                         {cat.label}
                       </p>
                       <div className="space-y-1">
@@ -313,21 +521,33 @@ export default function Navigation() {
                             onClick={() => setOpenDropdown(null)}
                             className={`flex items-start gap-2.5 p-2 rounded-lg transition-all duration-200 group ${isDark ? 'hover:bg-white/5' : 'hover:bg-black/4'}`}
                           >
-                            <span className={`mt-0.5 shrink-0 transition-colors ${isDark ? 'text-white/30 group-hover:text-white/70' : 'text-black/30 group-hover:text-black/70'}`}>
+                            <span
+                              className={`mt-0.5 shrink-0 transition-colors ${isDark ? 'text-white/30 group-hover:text-white/70' : 'text-black/30 group-hover:text-black/70'}`}
+                            >
                               {service.icon}
                             </span>
                             <div>
                               <div className="flex items-center gap-1.5">
-                                <p className={`text-xs font-medium transition-colors ${isDark ? 'text-white/80 group-hover:text-white' : 'text-black/80 group-hover:text-black'}`}>
+                                <p
+                                  className={`text-xs font-medium transition-colors ${isDark ? 'text-white/80 group-hover:text-white' : 'text-black/80 group-hover:text-black'}`}
+                                >
                                   {service.name}
                                 </p>
-                                {'available' in service && (service as any).available && (
-                                  <span className="text-[8px] px-1.5 py-0.5 rounded-full font-medium" style={{ background: goldColors.light + '20', color: goldColors.light }}>
+                                {'available' in service && service.available && (
+                                  <span
+                                    className="text-[8px] px-1.5 py-0.5 rounded-full font-medium"
+                                    style={{
+                                      background: goldColors.light + '20',
+                                      color: goldColors.light,
+                                    }}
+                                  >
                                     Instant
                                   </span>
                                 )}
                               </div>
-                              <p className={`text-[10px] mt-0.5 leading-snug ${isDark ? 'text-white/35' : 'text-black/40'}`}>
+                              <p
+                                className={`text-[10px] mt-0.5 leading-snug ${isDark ? 'text-white/35' : 'text-black/40'}`}
+                              >
                                 {service.description}
                               </p>
                             </div>
@@ -341,19 +561,44 @@ export default function Navigation() {
                         style={{ color: goldColors.light }}
                       >
                         <span>+3 more</span>
-                        <ArrowRight size={9} className="group-hover:translate-x-0.5 transition-transform" />
+                        <ArrowRight
+                          size={9}
+                          className="group-hover:translate-x-0.5 transition-transform"
+                        />
                       </Link>
                     </div>
                   ))}
                   <div className="pl-4 border-l" style={{ borderColor: goldColors.light + '20' }}>
-                    <p className="text-[9px] uppercase tracking-[0.3em] mb-4" style={{ color: goldColors.light }}>Featured</p>
-                    <div className="rounded-xl p-4 mb-4" style={{ background: goldColors.light + '10', border: `1px solid ${goldColors.light}25` }}>
+                    <p
+                      className="text-[9px] uppercase tracking-[0.3em] mb-4"
+                      style={{ color: goldColors.light }}
+                    >
+                      Featured
+                    </p>
+                    <div
+                      className="rounded-xl p-4 mb-4"
+                      style={{
+                        background: goldColors.light + '10',
+                        border: `1px solid ${goldColors.light}25`,
+                      }}
+                    >
                       <div className="flex items-center gap-2 mb-3">
                         <Calculator size={14} style={{ color: goldColors.light }} />
-                        <span className="text-[9px] uppercase tracking-wider font-medium" style={{ color: goldColors.light }}>Quote</span>
+                        <span
+                          className="text-[9px] uppercase tracking-wider font-medium"
+                          style={{ color: goldColors.light }}
+                        >
+                          Quote
+                        </span>
                       </div>
-                      <p className={`text-sm font-medium mb-1 ${isDark ? 'text-white' : 'text-black'}`}>Wedding Decor</p>
-                      <p className={`text-[10px] leading-relaxed mb-3 ${isDark ? 'text-white/50' : 'text-black/50'}`}>
+                      <p
+                        className={`text-sm font-medium mb-1 ${isDark ? 'text-white' : 'text-black'}`}
+                      >
+                        Wedding Decor
+                      </p>
+                      <p
+                        className={`text-[10px] leading-relaxed mb-3 ${isDark ? 'text-white/50' : 'text-black/50'}`}
+                      >
                         Get a tailored quote - packages available
                       </p>
                       <Link
@@ -372,7 +617,10 @@ export default function Navigation() {
                     >
                       <Images size={12} />
                       <span>View Portfolio</span>
-                      <ArrowRight size={10} className="ml-auto group-hover:translate-x-0.5 transition-transform" />
+                      <ArrowRight
+                        size={10}
+                        className="ml-auto group-hover:translate-x-0.5 transition-transform"
+                      />
                     </Link>
                   </div>
                 </div>
@@ -400,12 +648,22 @@ export default function Navigation() {
                       onClick={() => setOpenDropdown(null)}
                       className={`flex-1 flex items-start gap-3 p-3 rounded-xl transition-all duration-200 group ${isDark ? 'hover:bg-white/5' : 'hover:bg-black/4'}`}
                     >
-                      <span className={`mt-0.5 shrink-0 transition-colors ${isDark ? 'text-white/30 group-hover:text-white/70' : 'text-black/30 group-hover:text-black/70'}`}>
+                      <span
+                        className={`mt-0.5 shrink-0 transition-colors ${isDark ? 'text-white/30 group-hover:text-white/70' : 'text-black/30 group-hover:text-black/70'}`}
+                      >
                         {item.icon}
                       </span>
                       <div>
-                        <p className={`text-xs font-medium ${isDark ? 'text-white/80' : 'text-black/80'}`}>{item.name}</p>
-                        <p className={`text-[10px] mt-0.5 ${isDark ? 'text-white/40' : 'text-black/40'}`}>{item.description}</p>
+                        <p
+                          className={`text-xs font-medium ${isDark ? 'text-white/80' : 'text-black/80'}`}
+                        >
+                          {item.name}
+                        </p>
+                        <p
+                          className={`text-[10px] mt-0.5 ${isDark ? 'text-white/40' : 'text-black/40'}`}
+                        >
+                          {item.description}
+                        </p>
                       </div>
                     </Link>
                   ))}
@@ -434,12 +692,22 @@ export default function Navigation() {
                       onClick={() => setOpenDropdown(null)}
                       className={`flex-1 flex items-start gap-3 p-3 rounded-xl transition-all duration-200 group ${isDark ? 'hover:bg-white/5' : 'hover:bg-black/4'}`}
                     >
-                      <span className={`mt-0.5 shrink-0 transition-colors ${isDark ? 'text-white/30 group-hover:text-white/70' : 'text-black/30 group-hover:text-black/70'}`}>
+                      <span
+                        className={`mt-0.5 shrink-0 transition-colors ${isDark ? 'text-white/30 group-hover:text-white/70' : 'text-black/30 group-hover:text-black/70'}`}
+                      >
                         {item.icon}
                       </span>
                       <div>
-                        <p className={`text-xs font-medium ${isDark ? 'text-white/80' : 'text-black/80'}`}>{item.name}</p>
-                        <p className={`text-[10px] mt-0.5 ${isDark ? 'text-white/40' : 'text-black/40'}`}>{item.description}</p>
+                        <p
+                          className={`text-xs font-medium ${isDark ? 'text-white/80' : 'text-black/80'}`}
+                        >
+                          {item.name}
+                        </p>
+                        <p
+                          className={`text-[10px] mt-0.5 ${isDark ? 'text-white/40' : 'text-black/40'}`}
+                        >
+                          {item.description}
+                        </p>
                       </div>
                     </Link>
                   ))}
@@ -459,20 +727,37 @@ export default function Navigation() {
             transition={{ duration: 0.35, ease: [0.19, 1, 0.22, 1] }}
             className={`fixed inset-0 z-[200] flex flex-col lg:hidden ${isDark ? 'bg-black' : 'bg-white'}`}
           >
-            <div className="h-px w-full flex-shrink-0" style={{ background: goldColors.metallic }} />
+            <div
+              className="h-px w-full flex-shrink-0"
+              style={{ background: goldColors.metallic }}
+            />
 
             <div
               className="absolute top-0 right-0 w-64 h-64 rounded-full pointer-events-none"
-              style={{ background: `radial-gradient(circle, ${goldColors.glow} 0%, transparent 70%)` }}
+              style={{
+                background: `radial-gradient(circle, ${goldColors.glow} 0%, transparent 70%)`,
+              }}
             />
 
-            <div className={`flex justify-between items-center px-6 h-16 flex-shrink-0 border-b ${isDark ? 'border-white/5' : 'border-black/5'}`}>
-              <Link href="/" onClick={() => setIsOpen(false)} className="flex items-baseline gap-0.5">
-                <span className={`text-xl font-light tracking-[0.15em] uppercase ${isDark ? 'text-white' : 'text-black'}`}>Events</span>
+            <div
+              className={`flex justify-between items-center px-6 h-16 flex-shrink-0 border-b ${isDark ? 'border-white/5' : 'border-black/5'}`}
+            >
+              <Link
+                href="/"
+                onClick={() => setIsOpen(false)}
+                className="flex items-baseline gap-0.5"
+              >
+                <span
+                  className={`text-xl font-light tracking-[0.15em] uppercase ${isDark ? 'text-white' : 'text-black'}`}
+                >
+                  Events
+                </span>
                 <span
                   className="text-xl font-bold tracking-[0.15em] uppercase bg-clip-text text-transparent"
                   style={{ backgroundImage: goldColors.metallic, WebkitBackgroundClip: 'text' }}
-                >District</span>
+                >
+                  District
+                </span>
               </Link>
               <button
                 onClick={() => setIsOpen(false)}
@@ -480,7 +765,12 @@ export default function Navigation() {
                 aria-label="Close menu"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
                 </svg>
               </button>
             </div>
@@ -491,15 +781,27 @@ export default function Navigation() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
                 className="mb-8 rounded-2xl p-5 mt-4"
-                style={{ background: goldColors.light + '12', border: `1px solid ${goldColors.light}30` }}
+                style={{
+                  background: goldColors.light + '12',
+                  border: `1px solid ${goldColors.light}30`,
+                }}
               >
                 <div className="flex items-center gap-2 mb-1">
                   <div className="w-1 h-1 rounded-full" style={{ background: goldColors.light }} />
-                  <span className="text-[9px] uppercase tracking-[0.3em]" style={{ color: goldColors.light }}>Quote</span>
+                  <span
+                    className="text-[9px] uppercase tracking-[0.3em]"
+                    style={{ color: goldColors.light }}
+                  >
+                    Quote
+                  </span>
                 </div>
                 <Link href="/quote/wedding" onClick={() => setIsOpen(false)}>
-                  <p className={`text-xl font-light mb-1 ${isDark ? 'text-white' : 'text-black'}`}>Wedding Quote</p>
-                  <p className={`text-xs mb-3 ${isDark ? 'text-white/50' : 'text-black/50'}`}>Get instant pricing for weddings</p>
+                  <p className={`text-xl font-light mb-1 ${isDark ? 'text-white' : 'text-black'}`}>
+                    Wedding Quote
+                  </p>
+                  <p className={`text-xs mb-3 ${isDark ? 'text-white/50' : 'text-black/50'}`}>
+                    Get instant pricing for weddings
+                  </p>
                   <span
                     className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-bold"
                     style={{ color: goldColors.light }}
@@ -537,7 +839,10 @@ export default function Navigation() {
                         animate={{ rotate: mobileSection === cat.key ? 180 : 0 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <ChevronDown size={14} className={isDark ? 'text-white/40' : 'text-black/40'} />
+                        <ChevronDown
+                          size={14}
+                          className={isDark ? 'text-white/40' : 'text-black/40'}
+                        />
                       </motion.span>
                     </button>
 
@@ -558,10 +863,22 @@ export default function Navigation() {
                                 onClick={() => setIsOpen(false)}
                                 className={`flex items-start gap-3 px-2 py-2.5 rounded-lg transition-colors group ${isDark ? 'hover:bg-white/5' : 'hover:bg-black/4'}`}
                               >
-                                <span className={`mt-0.5 shrink-0 ${isDark ? 'text-white/30' : 'text-black/30'}`}>{service.icon}</span>
+                                <span
+                                  className={`mt-0.5 shrink-0 ${isDark ? 'text-white/30' : 'text-black/30'}`}
+                                >
+                                  {service.icon}
+                                </span>
                                 <div>
-                                  <p className={`text-sm ${isDark ? 'text-white/80' : 'text-black/80'}`}>{service.name}</p>
-                                  <p className={`text-[10px] mt-0.5 ${isDark ? 'text-white/35' : 'text-black/40'}`}>{service.description}</p>
+                                  <p
+                                    className={`text-sm ${isDark ? 'text-white/80' : 'text-black/80'}`}
+                                  >
+                                    {service.name}
+                                  </p>
+                                  <p
+                                    className={`text-[10px] mt-0.5 ${isDark ? 'text-white/35' : 'text-black/40'}`}
+                                  >
+                                    {service.description}
+                                  </p>
                                 </div>
                               </Link>
                             ))}
@@ -572,7 +889,10 @@ export default function Navigation() {
                               style={{ color: goldColors.light }}
                             >
                               <span>View all {cat.services.length} services</span>
-                              <ArrowRight size={9} className="group-hover:translate-x-0.5 transition-transform" />
+                              <ArrowRight
+                                size={9}
+                                className="group-hover:translate-x-0.5 transition-transform"
+                              />
                             </Link>
                           </div>
                         </motion.div>
@@ -584,7 +904,12 @@ export default function Navigation() {
 
               <div className="grid grid-cols-2 gap-6 mb-8">
                 <div>
-                  <p className="text-[9px] uppercase tracking-[0.3em] mb-3" style={{ color: goldColors.light }}>Resources</p>
+                  <p
+                    className="text-[9px] uppercase tracking-[0.3em] mb-3"
+                    style={{ color: goldColors.light }}
+                  >
+                    Resources
+                  </p>
                   {resources.map((item, i) => (
                     <motion.div
                       key={item.name}
@@ -597,14 +922,21 @@ export default function Navigation() {
                         onClick={() => setIsOpen(false)}
                         className={`flex items-center gap-2 py-2.5 text-sm font-light transition-colors ${isDark ? 'text-white/60 hover:text-white' : 'text-black/60 hover:text-black'}`}
                       >
-                        <span className={isDark ? 'text-white/30' : 'text-black/30'}>{item.icon}</span>
+                        <span className={isDark ? 'text-white/30' : 'text-black/30'}>
+                          {item.icon}
+                        </span>
                         {item.name}
                       </Link>
                     </motion.div>
                   ))}
                 </div>
                 <div>
-                  <p className="text-[9px] uppercase tracking-[0.3em] mb-3" style={{ color: goldColors.light }}>Company</p>
+                  <p
+                    className="text-[9px] uppercase tracking-[0.3em] mb-3"
+                    style={{ color: goldColors.light }}
+                  >
+                    Company
+                  </p>
                   {company.map((item, i) => (
                     <motion.div
                       key={item.name}
@@ -617,7 +949,9 @@ export default function Navigation() {
                         onClick={() => setIsOpen(false)}
                         className={`flex items-center gap-2 py-2.5 text-sm font-light transition-colors ${isDark ? 'text-white/60 hover:text-white' : 'text-black/60 hover:text-black'}`}
                       >
-                        <span className={isDark ? 'text-white/30' : 'text-black/30'}>{item.icon}</span>
+                        <span className={isDark ? 'text-white/30' : 'text-black/30'}>
+                          {item.icon}
+                        </span>
                         {item.name}
                       </Link>
                     </motion.div>
@@ -635,11 +969,16 @@ export default function Navigation() {
                   href="/contact"
                   onClick={() => setIsOpen(false)}
                   className="block w-full py-3.5 text-center text-[10px] uppercase tracking-widest font-bold rounded-full text-black"
-                  style={{ background: goldColors.metallic, boxShadow: `0 4px 20px ${goldColors.shadow}` }}
+                  style={{
+                    background: goldColors.metallic,
+                    boxShadow: `0 4px 20px ${goldColors.shadow}`,
+                  }}
                 >
                   Book Consultation
                 </Link>
-                <p className={`text-[9px] text-center ${isDark ? 'text-white/25' : 'text-black/30'}`}>
+                <p
+                  className={`text-[9px] text-center ${isDark ? 'text-white/25' : 'text-black/30'}`}
+                >
                   Wedding packages available with quote · All other services by consultation
                 </p>
               </motion.div>
@@ -651,7 +990,13 @@ export default function Navigation() {
   )
 }
 
-function DesktopDropdownTrigger({ label, isOpen, onToggle, onHover, goldColors }: {
+function DesktopDropdownTrigger({
+  label,
+  isOpen,
+  onToggle,
+  onHover,
+  goldColors,
+}: {
   label: string
   isOpen: boolean
   onToggle: () => void
@@ -668,14 +1013,28 @@ function DesktopDropdownTrigger({ label, isOpen, onToggle, onHover, goldColors }
       style={{ color: isOpen ? goldColors.light : undefined }}
     >
       {label}
-      <ChevronDown size={11} className={`transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+      <ChevronDown
+        size={11}
+        className={`transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
+      />
     </button>
   )
 }
 
-function TrophyIcon({ size = 14, className = "" }: { size?: number; className?: string }) {
+function TrophyIcon({ size = 14, className = '' }: { size?: number; className?: string }) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
       <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
       <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
       <path d="M4 22h16" />

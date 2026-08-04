@@ -50,15 +50,13 @@ export function ConfirmDialog({
           >
             <div className="flex items-start gap-3">
               {isDanger && (
-                <div className="shrink-0 w-9 h-9 rounded-full bg-red-500/10 flex items-center justify-center">
-                  <AlertTriangle size={16} className="text-red-500" />
+                <div className="shrink-0 w-9 h-9 rounded-full bg-danger/10 flex items-center justify-center">
+                  <AlertTriangle size={16} className="text-danger" />
                 </div>
               )}
               <div>
                 <h3 className="text-sm font-medium text-foreground">{title}</h3>
-                {description && (
-                  <p className="text-xs text-foreground/50 mt-1">{description}</p>
-                )}
+                {description && <p className="text-xs text-foreground/50 mt-1">{description}</p>}
               </div>
             </div>
 
@@ -77,7 +75,7 @@ export function ConfirmDialog({
                 onClick={onConfirm}
                 disabled={loading}
                 className={`flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold transition-all disabled:opacity-60 flex items-center justify-center gap-1.5 ${
-                  isDanger ? 'bg-red-500 text-white hover:bg-red-600' : 'text-black'
+                  isDanger ? 'bg-danger text-danger-foreground hover:bg-danger-hover' : 'text-black'
                 }`}
                 style={isDanger ? undefined : gold.getMetallicStyle()}
               >

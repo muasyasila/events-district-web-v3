@@ -4,9 +4,48 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Calendar, ArrowLeft, AlertTriangle, Package, Eye, Download, Phone, MessageCircle, Mail, X, Clock, RefreshCw, Copy } from 'lucide-react'
+import {
+  Calendar,
+  ArrowLeft,
+  AlertTriangle,
+  Package,
+  Eye,
+  Download,
+  Phone,
+  MessageCircle,
+  Mail,
+  X,
+  Clock,
+  RefreshCw,
+  Copy,
+} from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { ExpirationTimer } from '@/components/ui/ExpirationTimer'
+import type { CartItem, SavedQuote } from '@/types/quote'
+
+// This page reads a quote from two different sources with two different casings:
+// the `get_quote_by_token` RPC (snake_case DB row) or a localStorage fallback
+// (camelCase SavedQuote). Every field the render logic touches is optional here
+// because only one "side" is ever actually populated, depending on the source.
+interface ViewableQuote {
+  status?: string
+  token?: string
+  expires_at?: string
+  expiresAt?: string
+  total_price?: number
+  total?: number
+  customer_name?: string
+  customerName?: string
+  customer_email?: string
+  customerEmail?: string
+  customer_phone?: string
+  guest_count?: number
+  guestCount?: number
+  created_at?: string
+  createdAt?: string
+  items_snapshot?: CartItem[]
+  items?: CartItem[]
+}
 
 const gold = {
   light: 'var(--gold-light)',
@@ -16,18 +55,31 @@ const gold = {
 
 // Default images by category
 const defaultImages: Record<string, string> = {
-  'Tents & Structures': 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop',
-  'Furniture': 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop',
-  'Decor & Lighting': 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop',
-  'Florals': 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop',
-  'Balloons & Arches': 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=300&fit=crop',
-  'Backdrops & Photo Ops': 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=300&fit=crop',
-  'Picnic Gear': 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=400&h=300&fit=crop',
-  'Graduation': 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=400&h=300&fit=crop',
+  'Tents & Structures':
+    'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop',
+  Furniture: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop',
+  'Decor & Lighting':
+    'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop',
+  Florals: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop',
+  'Balloons & Arches':
+    'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=300&fit=crop',
+  'Backdrops & Photo Ops':
+    'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=300&fit=crop',
+  'Picnic Gear':
+    'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=400&h=300&fit=crop',
+  Graduation: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=400&h=300&fit=crop',
 }
 
 // Image Modal Component
-function ImageModal({ imageUrl, itemName, onClose }: { imageUrl: string; itemName: string; onClose: () => void }) {
+function ImageModal({
+  imageUrl,
+  itemName,
+  onClose,
+}: {
+  imageUrl: string
+  itemName: string
+  onClose: () => void
+}) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -42,7 +94,7 @@ function ImageModal({ imageUrl, itemName, onClose }: { imageUrl: string; itemNam
         exit={{ scale: 0.9, opacity: 0 }}
         className="max-w-2xl w-full bg-background rounded-2xl overflow-hidden border"
         style={{ borderColor: 'rgba(212,175,55,0.3)' }}
-        onClick={e => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       >
         <div className="relative">
           <img src={imageUrl} alt={itemName} className="w-full h-80 object-cover" />
@@ -81,8 +133,8 @@ function getImageForItem(itemName: string, category?: string): string {
 export default function ViewBuildQuotePage() {
   const params = useParams()
   const token = params.token as string
-  
-  const [quote, setQuote] = useState<any>(null)
+
+  const [quote, setQuote] = useState<ViewableQuote | null>(null)
   const [loading, setLoading] = useState(true)
   const [expired, setExpired] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -92,18 +144,19 @@ export default function ViewBuildQuotePage() {
     async function fetchQuote() {
       try {
         setLoading(true)
-        
+
         // First try to fetch from database — via a SECURITY DEFINER RPC so an
         // anonymous visitor can only ever look up the exact quote whose token
         // they already have, not browse/dump the quotes table directly.
         const { data, error: dbError } = await supabase
           .rpc('get_quote_by_token', { p_token: token })
           .single()
-        const dbQuote = data as any
+        const dbQuote = data as ViewableQuote
 
         if (dbQuote) {
           // ─── Check BOTH the status AND the expiry date ───
-          const isExpired = dbQuote.status === 'expired' || new Date(dbQuote.expires_at) < new Date()
+          const isExpired =
+            dbQuote.status === 'expired' || new Date(dbQuote.expires_at ?? 0) < new Date()
 
           if (isExpired) {
             setExpired(true)
@@ -116,11 +169,13 @@ export default function ViewBuildQuotePage() {
           setLoading(false)
           return
         }
-        
+
         // If not in database, try localStorage (fallback)
-        const savedQuotes = JSON.parse(localStorage.getItem('savedBuildQuotes') || '[]')
-        const localQuote = savedQuotes.find((q: any) => q.token === token)
-        
+        const savedQuotes: SavedQuote[] = JSON.parse(
+          localStorage.getItem('savedBuildQuotes') || '[]'
+        )
+        const localQuote = savedQuotes.find((q) => q.token === token)
+
         if (localQuote) {
           const expiresAt = new Date(localQuote.expiresAt)
           if (expiresAt < new Date()) {
@@ -139,7 +194,7 @@ export default function ViewBuildQuotePage() {
         setLoading(false)
       }
     }
-    
+
     if (token) {
       fetchQuote()
     }
@@ -164,7 +219,11 @@ export default function ViewBuildQuotePage() {
           <p className="text-foreground/60 mb-8">
             The quote you're looking for doesn't exist or has been removed.
           </p>
-          <Link href="/quote/wedding" className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-medium" style={{ background: gold.metallic, color: 'black' }}>
+          <Link
+            href="/quote/wedding"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-medium"
+            style={{ background: gold.metallic, color: 'black' }}
+          >
             <ArrowLeft size={14} /> Start a New Quote
           </Link>
         </div>
@@ -172,20 +231,22 @@ export default function ViewBuildQuotePage() {
     )
   }
 
-   // ─── Enhanced Expired Quote UI ───
+  // ─── Enhanced Expired Quote UI ───
   if (expired) {
-    const expiryDate = quote?.expires_at ? new Date(quote.expires_at).toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric'
-    }) : 'a previous date'
-    
+    const expiryDate = quote?.expires_at
+      ? new Date(quote.expires_at).toLocaleDateString('en-US', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : 'a previous date'
+
     const totalAmount = quote?.total_price || quote?.total || 0
     const customerName = quote?.customer_name || quote?.customerName || 'a customer'
     const customerEmail = quote?.customer_email || quote?.customerEmail || ''
     const fullToken = quote?.token || token || ''
     const shortToken = fullToken.slice(-8)
-    
+
     // Build the WhatsApp message - clean and natural
     const whatsappMessage = `Hi Events District Team,
 
@@ -198,7 +259,7 @@ Original Total: KES ${totalAmount.toLocaleString()}.
 Expired On: ${expiryDate}.
 
 Thank you!`
-    
+
     // Build the email subject and body - clean and natural
     const emailSubject = `Reactivate My Expired Quote - ${shortToken}`
     const emailBody = `Hi Events District Team,
@@ -212,7 +273,7 @@ Original Total: KES ${totalAmount.toLocaleString()}.
 Expired On: ${expiryDate}.
 
 Thank you!`
-    
+
     // Build the share via email (for sharing quote with others)
     const shareSubject = `My Event Quote - ${shortToken}`
     const shareBody = `I've received a quote for KES ${totalAmount.toLocaleString()} from Events District.
@@ -220,10 +281,10 @@ Thank you!`
 View my quote here: ${window.location.origin}/quote/build/${fullToken}
 
 Quote Token: ${fullToken}`
-    
+
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="max-w-md w-full rounded-2xl p-8 text-center border"
@@ -238,16 +299,20 @@ Quote Token: ${fullToken}`
           </p>
           {totalAmount > 0 && (
             <p className="text-foreground/50 text-sm mb-6">
-              Original total: <span className="text-foreground font-medium">KES {totalAmount.toLocaleString()}</span>
+              Original total:{' '}
+              <span className="text-foreground font-medium">
+                KES {totalAmount.toLocaleString()}
+              </span>
             </p>
           )}
-          
+
           <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-4 mb-6">
             <p className="text-sm text-foreground/80">
-              Good news! We've saved your selections. Contact us to reactivate your quote with updated pricing.
+              Good news! We've saved your selections. Contact us to reactivate your quote with
+              updated pricing.
             </p>
           </div>
-          
+
           <div className="flex flex-col gap-3">
             {/* WhatsApp - Primary Action */}
             <a
@@ -259,7 +324,7 @@ Quote Token: ${fullToken}`
             >
               <MessageCircle size={14} className="inline" /> Reactivate via WhatsApp
             </a>
-            
+
             {/* Email - Secondary Action */}
             <a
               href={`mailto:hello@eventsdistrict.co.ke?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`}
@@ -268,14 +333,14 @@ Quote Token: ${fullToken}`
             >
               <Mail size={14} className="inline" /> Reactivate via Email
             </a>
-            
+
             {/* Divider with "OR" */}
             <div className="flex items-center gap-3 my-1">
               <div className="flex-1 h-px" style={{ background: gold.border }} />
               <span className="text-[8px] uppercase tracking-widest text-foreground/30">or</span>
               <div className="flex-1 h-px" style={{ background: gold.border }} />
             </div>
-            
+
             {/* Start New Quote - Alternative */}
             <Link
               href="/quote/wedding"
@@ -285,12 +350,10 @@ Quote Token: ${fullToken}`
               Start a New Quote
             </Link>
           </div>
-          
+
           {/* Quote Reference Info */}
           <div className="mt-6 pt-4 border-t" style={{ borderColor: gold.border }}>
-            <p className="text-[8px] text-foreground/30 font-mono">
-              Quote Token: {fullToken}
-            </p>
+            <p className="text-[8px] text-foreground/30 font-mono">Quote Token: {fullToken}</p>
             <p className="text-[9px] text-foreground/30 mt-2">
               We'll respond within 24 hours. No pressure. We're here to help.
             </p>
@@ -299,6 +362,12 @@ Quote Token: ${fullToken}`
       </div>
     )
   }
+
+  // Guaranteed non-null past this point: the earlier guard already returns
+  // for (!quote && !expired), and the expired branch above always returns —
+  // so reaching here with quote still null would already have been a runtime
+  // crash on quote.items_snapshot below under the old (implicitly-any) code.
+  if (!quote) return null
 
   // Parse items from snapshot
   const items = quote.items_snapshot || quote.items || []
@@ -314,10 +383,13 @@ Quote Token: ${fullToken}`
   return (
     <div className="min-h-screen bg-background">
       <div className="h-px w-full" style={{ background: gold.metallic }} />
-      
+
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-          <Link href="/quote/wedding" className="text-xs text-foreground/40 hover:text-foreground flex items-center gap-1">
+          <Link
+            href="/quote/wedding"
+            className="text-xs text-foreground/40 hover:text-foreground flex items-center gap-1"
+          >
             <ArrowLeft size={12} /> Back to Quote Builder
           </Link>
           <div className="flex items-center gap-4">
@@ -342,14 +414,21 @@ Quote Token: ${fullToken}`
           style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.03)' }}
         >
           {/* Header */}
-          <div className="flex items-center gap-3 mb-6 pb-6 border-b" style={{ borderColor: gold.border }}>
-            <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: gold.metallic }}>
+          <div
+            className="flex items-center gap-3 mb-6 pb-6 border-b"
+            style={{ borderColor: gold.border }}
+          >
+            <div
+              className="w-12 h-12 rounded-full flex items-center justify-center"
+              style={{ background: gold.metallic }}
+            >
               <Package size={20} className="text-black" />
             </div>
             <div>
               <h1 className="text-2xl font-light text-foreground">Your Custom Quote</h1>
               <p className="text-xs text-foreground/40">
-                Created for {customerName || customerEmail} • {new Date(createdAt).toLocaleDateString()}
+                Created for {customerName || customerEmail} •{' '}
+                {new Date(createdAt || Date.now()).toLocaleDateString()}
               </p>
             </div>
           </div>
@@ -358,21 +437,21 @@ Quote Token: ${fullToken}`
           <div className="mb-6">
             <h3 className="text-sm font-medium text-foreground mb-3">Items in your quote</h3>
             <div className="space-y-3">
-              {items.map((item: any, idx: number) => {
+              {items.map((item, idx: number) => {
                 const itemImage = getImageForItem(item.name)
                 const itemTotal = item.total || item.unitPrice * item.quantity
                 return (
-                  <div 
-                    key={idx} 
+                  <div
+                    key={idx}
                     className="flex items-center justify-between py-2 border-b border-foreground/10 cursor-pointer group"
                     onClick={() => setExpandedImage({ url: itemImage, name: item.name })}
                   >
                     <div className="flex items-center gap-3 flex-1">
                       {/* Thumbnail */}
                       <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
-                        <img 
-                          src={itemImage} 
-                          alt={item.name} 
+                        <img
+                          src={itemImage}
+                          alt={item.name}
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                         />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -394,9 +473,14 @@ Quote Token: ${fullToken}`
           </div>
 
           {/* Total */}
-          <div className="flex justify-between items-center pt-4 border-t" style={{ borderColor: gold.border }}>
+          <div
+            className="flex justify-between items-center pt-4 border-t"
+            style={{ borderColor: gold.border }}
+          >
             <span className="text-lg font-medium text-foreground">Total</span>
-            <span className="text-2xl font-light" style={{ color: gold.light }}>KES {total?.toLocaleString()}</span>
+            <span className="text-2xl font-light" style={{ color: gold.light }}>
+              KES {total?.toLocaleString()}
+            </span>
           </div>
 
           {/* Guest Count */}
@@ -415,11 +499,11 @@ Quote Token: ${fullToken}`
             >
               Build Another Quote
             </Link>
-            
+
             {/* WhatsApp Inquiry with full context */}
             <a
-  href={`https://wa.me/+254768842000?text=${encodeURIComponent(
-    `Hi Events District Team,
+              href={`https://wa.me/+254768842000?text=${encodeURIComponent(
+                `Hi Events District Team,
 
 I'm interested in my quote.
 
@@ -431,7 +515,7 @@ Guests: ${guestCount || 'N/A'}.
 Please get back to me.
 
 Thank you!`
-  )}`}
+              )}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 py-3 text-center rounded-full text-[10px] uppercase tracking-widest font-bold text-black transition-all hover:scale-105"
@@ -442,7 +526,10 @@ Thank you!`
           </div>
 
           {/* Contact Options */}
-          <div className="flex items-center justify-center gap-4 mt-6 pt-4 border-t" style={{ borderColor: gold.border }}>
+          <div
+            className="flex items-center justify-center gap-4 mt-6 pt-4 border-t"
+            style={{ borderColor: gold.border }}
+          >
             {/* Share via Email - with quote link */}
             <a
               href={`mailto:?subject=My%20Event%20Quote%20${fullToken.slice(-8)}&body=I've%20received%20a%20quote%20for%20KES%20${total?.toLocaleString()}%20from%20Events%20District.%0A%0AView%20my%20quote%20here%3A%20${window.location.origin}/quote/build/${fullToken}%0A%0AQuote%20Token%3A%20${fullToken}`}
@@ -452,7 +539,7 @@ Thank you!`
               <Mail size={12} /> Share via Email
             </a>
             <span className="text-foreground/20">•</span>
-            
+
             {/* Copy Quote Link */}
             <button
               onClick={() => {
@@ -466,7 +553,7 @@ Thank you!`
               <Copy size={12} /> Copy Link
             </button>
             <span className="text-foreground/20">•</span>
-            
+
             {/* Call Us */}
             <a
               href="tel:+254768842000"
@@ -479,9 +566,7 @@ Thank you!`
 
           {/* Quote Token Reference */}
           <div className="mt-4 text-center">
-            <p className="text-[8px] text-foreground/30 font-mono">
-              Token: {fullToken}
-            </p>
+            <p className="text-[8px] text-foreground/30 font-mono">Token: {fullToken}</p>
           </div>
 
           {/* Reassurance Message */}

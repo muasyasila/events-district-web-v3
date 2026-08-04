@@ -5,15 +5,16 @@ import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
 import { getQuoteReadyEmail } from '@/lib/emailTemplates'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
+import type { QuoteRow } from '@/types/quote'
 
 export async function POST(request: Request) {
   try {
     const body = await request.json()
-    
-    const { 
-      token, 
-      customer_name, 
-      customer_email, 
+
+    const {
+      token,
+      customer_name,
+      customer_email,
       customer_phone,
       service_id,
       package_id,
@@ -21,16 +22,19 @@ export async function POST(request: Request) {
       guest_count,
       items_snapshot,
       total_price,
-      expires_at
+      expires_at,
     } = body
-    
+
     // ─── Validate required fields ──────────────────────────────────────────
     if (!token || !customer_email || !guest_count || !items_snapshot || !total_price) {
-      return NextResponse.json({ 
-        error: 'Missing required fields' 
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: 'Missing required fields',
+        },
+        { status: 400 }
+      )
     }
-    
+
     // ─── Validate email ──────────────────────────────────────────────────────
     if (!customer_email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 })
@@ -38,15 +42,18 @@ export async function POST(request: Request) {
 
     const emailValidation = validateAndFormatEmail(customer_email)
     if (!emailValidation.valid || !emailValidation.formattedEmail) {
-      return NextResponse.json({ 
-        error: emailValidation.error || 'Invalid email address',
-        field: 'email'
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: emailValidation.error || 'Invalid email address',
+          field: 'email',
+        },
+        { status: 400 }
+      )
     }
 
     // Use the formatted email - now guaranteed to be defined
     const formattedEmail = emailValidation.formattedEmail
-    
+
     // ─── 1. Insert quote into database ──────────────────────────────────────
     // Via a SECURITY DEFINER RPC — anon has no direct grant on `quotes`,
     // by design, so quote creation goes through this one narrow door.
@@ -70,34 +77,30 @@ export async function POST(request: Request) {
       .single()
 
     if (error) {
-      console.error('Supabase insert error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('[SaveQuote] Supabase insert error:', error)
+      return NextResponse.json({ error: 'Failed to save your quote' }, { status: 500 })
     }
 
-    const data = rpcData as any
+    const data = rpcData as QuoteRow
 
     // ─── 2. 🚀 SEND QUOTE READY EMAIL IMMEDIATELY ──────────────────────────
     if (data) {
       try {
         const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
         const privateLink = `${baseUrl}/quote/build/${data.token}`
-        
+
         // Generate the email content
         const emailContent = getQuoteReadyEmail({
           customerName: data.customer_name || 'there',
           quoteTotal: data.total_price || 0,
           privateLink: privateLink,
           quoteToken: data.token,
-          expiresAt: data.expires_at
+          expiresAt: data.expires_at,
         })
-        
+
         // Send immediately
-        const result = await sendEmail(
-          data.customer_email,
-          emailContent.subject,
-          emailContent.html
-        )
-        
+        const result = await sendEmail(data.customer_email, emailContent.subject, emailContent.html)
+
         if (result.success) {
           console.log(`[SaveQuote] ✅ Quote ready email sent to ${data.customer_email}`)
         } else {
@@ -115,11 +118,11 @@ export async function POST(request: Request) {
         data.expires_at
       )
     }
-    
+
     return NextResponse.json({ success: true, quote: data })
-  } catch (error: any) {
-    console.error('API error:', error)
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  } catch (error) {
+    console.error('[SaveQuote] API error:', error)
+    return NextResponse.json({ error: 'Failed to save your quote' }, { status: 500 })
   }
 }
 
@@ -133,8 +136,10 @@ async function scheduleFutureQuoteEmails(
   try {
     const now = new Date()
     const expiryDate = new Date(expiresAt)
-    const daysUntilExpiry = Math.ceil((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-    
+    const daysUntilExpiry = Math.ceil(
+      (expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
+    )
+
     // Only schedule if quote is valid for 15+ days
     if (daysUntilExpiry < 15) {
       console.log(`[SaveQuote] Quote expires in ${daysUntilExpiry} days - skipping future emails`)
@@ -147,19 +152,19 @@ async function scheduleFutureQuoteEmails(
       { type: 'nudge', days: 9 },
       { type: 'reminder', days: 12 },
       { type: 'final_warning', days: 14 },
-      { type: 'expired', days: 15 }
+      { type: 'expired', days: 15 },
     ]
 
     for (const { type, days } of emailTypes) {
       const date = new Date(now)
       date.setDate(date.getDate() + days)
-      
+
       await queueEmail({
         quote_token: quoteToken,
         customer_email: customerEmail,
         customer_name: customerName || 'there',
         email_type: type,
-        scheduled_for: date.toISOString()
+        scheduled_for: date.toISOString(),
       })
     }
 
@@ -180,22 +185,24 @@ async function queueEmail(emailData: {
   try {
     const { data, error } = await supabase
       .from('email_queue')
-      .insert([{
-        quote_token: emailData.quote_token,
-        customer_email: emailData.customer_email,
-        customer_name: emailData.customer_name || 'there',
-        email_type: emailData.email_type,
-        scheduled_for: emailData.scheduled_for,
-        status: 'pending'
-      }])
+      .insert([
+        {
+          quote_token: emailData.quote_token,
+          customer_email: emailData.customer_email,
+          customer_name: emailData.customer_name || 'there',
+          email_type: emailData.email_type,
+          scheduled_for: emailData.scheduled_for,
+          status: 'pending',
+        },
+      ])
       .select()
       .single()
-    
+
     if (error) {
       console.error('[SaveQuote] Error queueing email:', error)
       return null
     }
-    
+
     console.log(`[SaveQuote] ✅ Queued ${emailData.email_type} for ${emailData.customer_email}`)
     return data
   } catch (error) {

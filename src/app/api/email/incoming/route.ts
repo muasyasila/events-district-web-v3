@@ -5,11 +5,17 @@ import { supabase } from '@/lib/supabase'
 import { sendEmail } from '@/lib/emailSender'
 import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
 
+// Resend inbound-webhook attachment entry — only filename/size are read here.
+interface ResendAttachment {
+  filename?: string
+  size?: number
+}
+
 // ─── Helper: Fetch email content from Resend ───
 async function fetchEmailContent(emailId: string) {
   try {
     const resendApiKey = process.env.RESEND_API_KEY
-    
+
     if (!resendApiKey) {
       console.error('[Incoming Email] ❌ No Resend API key found')
       return null
@@ -23,9 +29,9 @@ async function fetchEmailContent(emailId: string) {
 
     const response = await fetch(`https://api.resend.com/emails/${emailId}`, {
       headers: {
-        'Authorization': `Bearer ${resendApiKey}`,
-        'Content-Type': 'application/json'
-      }
+        Authorization: `Bearer ${resendApiKey}`,
+        'Content-Type': 'application/json',
+      },
     })
 
     if (!response.ok) {
@@ -44,13 +50,15 @@ async function fetchEmailContent(emailId: string) {
 export async function POST(request: Request) {
   try {
     const body = await request.json()
-    
+
     console.log('[Incoming Email] 📥 Received webhook:', JSON.stringify(body, null, 2))
 
     // ─── Extract from webhook ───
     const emailData = body.data || body
     const from = emailData.from || body.from || 'unknown'
-    const to = Array.isArray(emailData.to) ? emailData.to.join(', ') : (emailData.to || body.to || 'unknown')
+    const to = Array.isArray(emailData.to)
+      ? emailData.to.join(', ')
+      : emailData.to || body.to || 'unknown'
     const subject = emailData.subject || body.subject || '(No Subject)'
     const email_id = emailData.email_id || emailData.id || body.id
     const created_at = emailData.created_at || body.created_at || new Date().toISOString()
@@ -63,7 +71,7 @@ export async function POST(request: Request) {
     if (email_id) {
       console.log('[Incoming Email] 📧 Fetching content for email_id:', email_id)
       const emailContent = await fetchEmailContent(email_id)
-      
+
       if (emailContent) {
         htmlContent = emailContent.html || emailContent.body_html || ''
         textContent = emailContent.text || emailContent.body_text || ''
@@ -76,7 +84,7 @@ export async function POST(request: Request) {
     if (!htmlContent && !textContent) {
       htmlContent = emailData.html || body.html || ''
       textContent = emailData.text || body.text || ''
-      
+
       if (!htmlContent) {
         htmlContent = emailData.body_html || emailData.content || emailData.raw_html || ''
       }
@@ -89,7 +97,7 @@ export async function POST(request: Request) {
     let attachmentHtml = ''
     if (attachments.length > 0) {
       attachmentHtml = `<p><strong>Attachments (${attachments.length}):</strong></p><ul style="color: #555;">`
-      attachments.forEach((att: any) => {
+      attachments.forEach((att: ResendAttachment) => {
         attachmentHtml += `<li>${att.filename || 'attachment'} (${Math.round((att.size || 0) / 1024)} KB)</li>`
       })
       attachmentHtml += `</ul>`
@@ -109,23 +117,28 @@ export async function POST(request: Request) {
     // ─── Save to database ───
     const { data, error } = await supabase
       .from('incoming_emails')
-      .insert([{
-        from_email: from,
-        to_email: to,
-        subject: subject || '(No Subject)',
-        html_content: fullHtml,
-        text_content: textContent || '',
-        headers: {},
-        resend_email_id: email_id,
-        received_at: created_at || new Date().toISOString(),
-        status: 'new'
-      }])
+      .insert([
+        {
+          from_email: from,
+          to_email: to,
+          subject: subject || '(No Subject)',
+          html_content: fullHtml,
+          text_content: textContent || '',
+          headers: {},
+          resend_email_id: email_id,
+          received_at: created_at || new Date().toISOString(),
+          status: 'new',
+        },
+      ])
       .select()
       .single()
 
     if (error) {
       console.error('[Incoming Email] ❌ Database error:', error)
-      return NextResponse.json({ success: false, error: error.message }, { status: 200 })
+      return NextResponse.json(
+        { success: false, error: 'Failed to save incoming email' },
+        { status: 200 }
+      )
     }
 
     console.log('[Incoming Email] ✅ Saved to database ID:', data.id)
@@ -140,7 +153,7 @@ export async function POST(request: Request) {
           <p style="margin: 5px 0;"><strong>To:</strong> ${to}</p>
           <p style="margin: 5px 0;"><strong>Subject:</strong> ${subject}</p>
           <p style="margin: 5px 0;"><strong>Received:</strong> ${new Date(created_at).toLocaleString()}</p>
-          ${attachments.length > 0 ? `<p style="margin: 5px 0;"><strong>Attachments:</strong> ${attachments.map((a: any) => a.filename).join(', ')}</p>` : ''}
+          ${attachments.length > 0 ? `<p style="margin: 5px 0;"><strong>Attachments:</strong> ${attachments.map((a: ResendAttachment) => a.filename).join(', ')}</p>` : ''}
         </div>
 
         <div style="padding: 15px 0;">
@@ -157,27 +170,25 @@ export async function POST(request: Request) {
       const forwardSubject = `New Email: ${subject}`
       const forwardHtml = wrapInEmailTemplate(forwardContent, forwardSubject)
 
-      await sendEmail(
-        'curtissila4@gmail.com',
-        forwardSubject,
-        forwardHtml
-      )
+      await sendEmail('curtissila4@gmail.com', forwardSubject, forwardHtml)
       console.log('[Incoming Email] ✅ Forwarded to Gmail')
     } catch (forwardError) {
       console.error('[Incoming Email] ⚠️ Forward error:', forwardError)
     }
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       message: 'Email processed',
-      id: data?.id 
+      id: data?.id,
     })
-
   } catch (error) {
     console.error('[Incoming Email] ❌ Error:', error)
-    return NextResponse.json({ 
-      success: false, 
-      error: error instanceof Error ? error.message : 'Unknown error' 
-    }, { status: 200 })
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to process incoming email',
+      },
+      { status: 200 }
+    )
   }
 }

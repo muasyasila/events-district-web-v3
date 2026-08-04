@@ -14,11 +14,7 @@ export async function getSetting(key: string): Promise<string | null> {
     return cache[key] as string
   }
 
-  const { data, error } = await supabase
-    .from('settings')
-    .select('value')
-    .eq('key', key)
-    .single()
+  const { data, error } = await supabase.from('settings').select('value').eq('key', key).single()
 
   if (error) {
     console.error(`[Settings] Error fetching ${key}:`, error)
@@ -60,10 +56,26 @@ export async function getGuestIncrement(): Promise<number> {
 }
 
 // Settings that quote math divides by — must never be saved as 0/negative/non-numeric.
-const POSITIVE_INTEGER_KEYS = new Set(['table_size', 'max_guests', 'quote_validity_days', 'guest_increment'])
+const POSITIVE_INTEGER_KEYS = new Set([
+  'table_size',
+  'max_guests',
+  'quote_validity_days',
+  'guest_increment',
+])
+
+function toErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error) return error.message
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    return String((error as { message: unknown }).message)
+  }
+  return fallback
+}
 
 // ─── Update a setting ──────────────────────────────────────────────────────────
-export async function updateSetting(key: string, value: string): Promise<{ success: boolean; error?: any }> {
+export async function updateSetting(
+  key: string,
+  value: string
+): Promise<{ success: boolean; error?: string }> {
   try {
     if (POSITIVE_INTEGER_KEYS.has(key)) {
       const parsed = parseInt(value, 10)
@@ -72,13 +84,11 @@ export async function updateSetting(key: string, value: string): Promise<{ succe
       }
     }
 
-    const { error } = await supabase
-      .from('settings')
-      .upsert({
-        key: key,
-        value: value,
-        updated_at: new Date().toISOString()
-      })
+    const { error } = await supabase.from('settings').upsert({
+      key: key,
+      value: value,
+      updated_at: new Date().toISOString(),
+    })
 
     if (error) throw error
 
@@ -89,13 +99,15 @@ export async function updateSetting(key: string, value: string): Promise<{ succe
     return { success: true }
   } catch (error) {
     console.error(`[Settings] Error updating ${key}:`, error)
-    return { success: false, error }
+    return { success: false, error: toErrorMessage(error, 'Failed to update setting') }
   }
 }
 
 // ─── Update multiple settings ─────────────────────────────────────────────────
-export async function updateSettings(settings: Record<string, string>): Promise<{ success: boolean; errors?: any[] }> {
-  const errors: any[] = []
+export async function updateSettings(
+  settings: Record<string, string>
+): Promise<{ success: boolean; errors?: Array<{ key: string; error: string | undefined }> }> {
+  const errors: Array<{ key: string; error: string | undefined }> = []
 
   for (const [key, value] of Object.entries(settings)) {
     const result = await updateSetting(key, value)
@@ -109,9 +121,7 @@ export async function updateSettings(settings: Record<string, string>): Promise<
 
 // ─── Get all settings ──────────────────────────────────────────────────────────
 export async function getAllSettings(): Promise<Record<string, string>> {
-  const { data, error } = await supabase
-    .from('settings')
-    .select('*')
+  const { data, error } = await supabase.from('settings').select('*')
 
   if (error) {
     console.error('[Settings] Error fetching all settings:', error)
@@ -119,7 +129,7 @@ export async function getAllSettings(): Promise<Record<string, string>> {
   }
 
   const result: Record<string, string> = {}
-  data?.forEach(item => {
+  data?.forEach((item) => {
     result[item.key] = item.value
   })
 
