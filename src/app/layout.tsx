@@ -125,7 +125,7 @@ export const metadata: Metadata = {
   // Open Graph for social media (Facebook, LinkedIn, etc.)
   openGraph: {
     title: 'Events District | Event Planning in Nairobi, Kenya',
-    description: 'Full-service event design studio in Nairobi, Kenya. Transform your vision into reality with Kenya\'s trusted event design team for weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations.',
+    description: 'Full-service event planning in Nairobi, Kenya. Transform your vision into reality with Kenya\'s trusted event design team for weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations.',
     url: 'https://www.eventsdistrict.co.ke',
     siteName: 'Events District',
     images: [
