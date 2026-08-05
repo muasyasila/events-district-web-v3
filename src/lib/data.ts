@@ -244,14 +244,12 @@ export async function saveCustomQuoteRequest(requestData: {
   budget_range?: string
   message?: string
 }) {
-  const { data, error } = await supabase
-    .from('custom_quote_requests')
-    .insert([requestData])
-    .select()
-    .single()
+  // No `.select()` after insert: the anon role's SELECT policy on this table
+  // is admin-gated, so reading the just-inserted row back would fail RLS even
+  // though the INSERT itself is allowed.
+  const { error } = await supabase.from('custom_quote_requests').insert([requestData])
 
   if (error) throw error
-  return data
 }
 
 // Get a quote by token (for private link) — via a SECURITY DEFINER RPC so an

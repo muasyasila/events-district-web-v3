@@ -182,21 +182,20 @@ async function queueEmail(emailData: {
   email_type: string
   scheduled_for: string
 }) {
+  // No `.select()` after insert: the anon role's SELECT policy on this table
+  // is admin-gated, so reading the just-inserted row back would fail RLS even
+  // though the INSERT itself is allowed, and the caller doesn't need it back.
   try {
-    const { data, error } = await supabase
-      .from('email_queue')
-      .insert([
-        {
-          quote_token: emailData.quote_token,
-          customer_email: emailData.customer_email,
-          customer_name: emailData.customer_name || 'there',
-          email_type: emailData.email_type,
-          scheduled_for: emailData.scheduled_for,
-          status: 'pending',
-        },
-      ])
-      .select()
-      .single()
+    const { error } = await supabase.from('email_queue').insert([
+      {
+        quote_token: emailData.quote_token,
+        customer_email: emailData.customer_email,
+        customer_name: emailData.customer_name || 'there',
+        email_type: emailData.email_type,
+        scheduled_for: emailData.scheduled_for,
+        status: 'pending',
+      },
+    ])
 
     if (error) {
       console.error('[SaveQuote] Error queueing email:', error)
@@ -204,7 +203,7 @@ async function queueEmail(emailData: {
     }
 
     console.log(`[SaveQuote] ✅ Queued ${emailData.email_type} for ${emailData.customer_email}`)
-    return data
+    return null
   } catch (error) {
     console.error('[SaveQuote] Error:', error)
     return null

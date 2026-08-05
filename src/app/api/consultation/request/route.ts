@@ -48,26 +48,25 @@ export async function POST(request: Request) {
     const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'hello@eventsdistrict.co.ke'
 
     // ─── 1. Save consultation request to database ──────────────────────────────
+    // No `.select()` after insert: the anon role's SELECT policy on this table
+    // is admin-gated, so reading the just-inserted row back would fail RLS even
+    // though the INSERT itself is allowed. We don't need the row back anyway.
     try {
-      const { data: consultation, error: dbError } = await supabase
-        .from('consultation_requests')
-        .insert([
-          {
-            name: name.trim(),
-            email: formattedEmail,
-            phone: phone?.trim() || null,
-            tier: resolvedTier,
-            tier_label: resolvedTierLabel,
-            total: total || 0,
-            guests: guests || 0,
-            setup: setup || '',
-            message: message?.trim() || null,
-            source: source || 'wedding_quote_engine',
-            status: 'new',
-          },
-        ])
-        .select()
-        .single()
+      const { error: dbError } = await supabase.from('consultation_requests').insert([
+        {
+          name: name.trim(),
+          email: formattedEmail,
+          phone: phone?.trim() || null,
+          tier: resolvedTier,
+          tier_label: resolvedTierLabel,
+          total: total || 0,
+          guests: guests || 0,
+          setup: setup || '',
+          message: message?.trim() || null,
+          source: source || 'wedding_quote_engine',
+          status: 'new',
+        },
+      ])
 
       if (dbError) {
         console.error('[Consultation] ❌ Database insert error:', dbError)
@@ -76,7 +75,7 @@ export async function POST(request: Request) {
           { status: 500 }
         )
       } else {
-        console.log('[Consultation] ✅ Consultation request saved to database:', consultation.id)
+        console.log('[Consultation] ✅ Consultation request saved to database')
       }
     } catch (dbError) {
       console.error('[Consultation] ❌ Database error:', dbError)

@@ -28,34 +28,33 @@ export async function POST(request: Request) {
       )
     }
 
-    // Insert custom quote request into database
-    const { data, error } = await supabase
-      .from('custom_quote_requests')
-      .insert([
-        {
-          service_id: service_id || null,
-          service_name_other: service_name_other || null,
-          customer_name,
-          customer_email,
-          customer_phone: customer_phone || null,
-          event_type: event_type || null,
-          event_date: event_date || null,
-          guest_count: guest_count || null,
-          budget_range: budget_range || null,
-          message: message || null,
-          status: 'pending',
-          created_at: new Date().toISOString(),
-        },
-      ])
-      .select()
-      .single()
+    // Insert custom quote request into database. No `.select()` after insert:
+    // the anon role's SELECT policy on this table is admin-gated, so reading
+    // the just-inserted row back would fail RLS even though the INSERT itself
+    // is allowed, and the caller doesn't need the row back.
+    const { error } = await supabase.from('custom_quote_requests').insert([
+      {
+        service_id: service_id || null,
+        service_name_other: service_name_other || null,
+        customer_name,
+        customer_email,
+        customer_phone: customer_phone || null,
+        event_type: event_type || null,
+        event_date: event_date || null,
+        guest_count: guest_count || null,
+        budget_range: budget_range || null,
+        message: message || null,
+        status: 'pending',
+        created_at: new Date().toISOString(),
+      },
+    ])
 
     if (error) {
       console.error('[SaveCustomQuote] Supabase insert error:', error)
       return NextResponse.json({ error: 'Failed to save your request' }, { status: 500 })
     }
 
-    return NextResponse.json({ success: true, request: data })
+    return NextResponse.json({ success: true })
   } catch (error) {
     console.error('[SaveCustomQuote] API error:', error)
     return NextResponse.json({ error: 'Failed to save your request' }, { status: 500 })

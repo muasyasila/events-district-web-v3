@@ -96,3 +96,31 @@ RLS itself was correctly enabled on all four tables (`relrowsecurity = true`) �
 ### Open
 
 - Whether `quotes` and any other tables reachable from public write paths have the same `auth.email()` pattern wasn't checked beyond the four above — the four were chosen because they're every table a non-admin form on the public site writes to (traced via `grep` for `.from(` across `src/app/api`). If a future public write path is added, check its RLS policy shape against this same mistake before assuming it works.
+
+---
+
+## 2026-08-05 (same day, follow-up 2) — Consultation/book-consultation still failing after the INSERT policy fix
+
+Business owner reported "Failed to save your consultation request" was still happening after the RLS INSERT-policy fix above, and that "Book Consultation" (the wedding quote engine's consult modal, which posts to the same `/api/consultation/request` route) was also not working. Newsletter subscribe was confirmed working (visible in `/admin/dashboard`).
+
+### Root cause
+
+The INSERT policy fix only covered the `WITH CHECK` clause. Several insert call sites additionally chained `.select().single()` to read the just-inserted row straight back — e.g. `supabase.from('consultation_requests').insert([...]).select().single()`. That chained `.select()` is evaluated under the same anon-role RLS context, but **SELECT on these tables is (correctly) still admin-gated via `is_admin_secure()`**. So even with the INSERT itself now allowed, the immediate read-back was blocked, PostgREST returned "0 rows" for `.single()`, and the route treated that as a DB error — reproducing the exact same user-facing failure.
+
+Affected call sites (all fixed by dropping the trailing `.select().single()`/`.select()` — none of the callers used the returned row):
+
+- `src/app/api/consultation/request/route.ts` — `consultation_requests` insert (this is what both "Quick Question" and "Book Consultation" hit)
+- `src/app/api/save-custom-quote/route.ts` — `custom_quote_requests` insert
+- `src/lib/data.ts` `saveCustomQuoteRequest()` — same table, unused/dead helper but fixed for consistency
+- `src/app/api/save-quote/route.ts` `queueEmail()` — `email_queue` insert, used to schedule the 6 future drip emails after a quote save; this one fails silently (caught, logged, returns `null`) so it was never surfaced as a customer-facing error, but the drip emails were likely never actually being queued
+
+`quote_requests` (used in `src/app/api/email/send-quote/route.ts`) did **not** have this problem — that insert never chained `.select()`.
+
+### Also fixed in the same pass
+
+- **`src/app/contact/page.tsx`** — the main `/contact` page's `ContactForm` was posting to `/api/contact/inquiry`, a route that doesn't exist anywhere in this repo (the exact same dead-endpoint bug found and fixed in `ContactAtelier.tsx` on 2026-08-05, but this file was missed in that sweep since it's a separate component). Repointed to `/api/consultation/request` with matching field names (`tier: 'general'`, `tierLabel` derived from the subject dropdown).
+
+### Open
+
+- `email_queue`'s own RLS policy shape (INSERT/SELECT) hasn't been directly verified — the `.select()` was removed defensively since the return value was unused regardless, but if scheduled drip emails still don't appear, check `email_queue`'s policies the same way the four tables above were checked.
+- Whether `/api/process-emails` and `/api/trigger-emails` (which read/update `email_queue` using the anon key, authenticated only by `CRON_SECRET` rather than a Supabase session) can actually SELECT/UPDATE rows in `email_queue` under an admin-gated SELECT policy has not been checked — cron has no Supabase Auth session, so if SELECT there requires `is_admin_secure()`, the queue processor itself could be silently unable to read pending rows. Worth verifying directly in Supabase if scheduled emails are confirmed not to be going out.
