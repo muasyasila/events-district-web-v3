@@ -78,6 +78,11 @@ Full inventory-then-phased-execution pass fixing every finding from `context/04-
 - [x] **`next/image`** — added `remotePatterns` for `images.unsplash.com` and the Supabase Storage host; converted the 3 safe, static, fixed-size cases (`TestimonialsSection.tsx`'s two avatars, `about/page.tsx`'s team photos). The other 33 `<img>` usages were deliberately left alone — see Technical Debt
 - [x] Full verification: `npm run build`, `npm run lint`, and `npm run test` all pass clean (build/test run from a non-OneDrive-synced copy — see Technical Debt)
 
+### Item Detail Modal — Square Image + Description — 2026-08-04
+
+- [x] `ItemWithImage.tsx` (package breakdown rows) and `BuildYourOwn.tsx`'s `ImageModal` (Build Your Own grid/cart) both displayed the expanded item image in a fixed-height landscape box with `object-cover`, cropping the top/bottom off admin-uploaded square images. Both now render the image in an `aspect-square` container instead
+- [x] Neither modal showed the item's `description`, and the public quote-fetch paths didn't even carry it: `items.description` wasn't selected in the packages query in `QuoteEngineClient.tsx` (`package_items.items(...)`) or mapped into `InventoryItem`/`BuildableItem`. Added `description` to the select, to `InventoryItem`, `BuildableItem`'s row-mapping, `ItemRow`, and `PackageItem.items` (`src/types/quote.ts`) — both modals now show image, description, and price together
+
 ### Bugs Found During the `any`-Cleanup Pass (Fixed, Not Just Typed Around)
 
 - [x] `admin/dashboard/page.tsx`'s status-change modal read `editingItem.customer_name || editingItem.name` — only correct for 2 of the 4 record types it could hold. Fixed with an `'customer_name' in editingItem` narrowing check

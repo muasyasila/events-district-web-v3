@@ -73,6 +73,7 @@ interface InventoryItem {
   basePrice: number
   unitType: string
   image?: string
+  description?: string
   sourceTier: string
   quantityRule: string
   maxCapacity: number
@@ -285,8 +286,14 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
 }
 
 function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientProps) {
-  // Mode switcher state
-  const [mode, setMode] = useState<'packages' | 'build'>('packages')
+  const searchParams = useSearchParams()
+
+  // Mode switcher state — initialized from the `build`/`mode` query params
+  const [mode, setMode] = useState<'packages' | 'build'>(() => {
+    const buildParam = searchParams.get('build')
+    const modeParam = searchParams.get('mode')
+    return buildParam === 'true' || modeParam === 'build' ? 'build' : 'packages'
+  })
 
   const [pax, setPax] = useState(150)
   const [setup, setSetup] = useState<SetupType>('theater')
@@ -333,8 +340,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
   const heroRef = useRef<HTMLDivElement>(null)
   const [showSticky, setShowSticky] = useState(false)
-
-  const searchParams = useSearchParams()
 
   // ─── ADDED: Fetch table size from database on mount ────────────────────────────
   useEffect(() => {
@@ -401,15 +406,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
     },
     [getItemTotalCost]
   )
-
-  useEffect(() => {
-    const buildParam = searchParams.get('build')
-    const modeParam = searchParams.get('mode')
-
-    if (buildParam === 'true' || modeParam === 'build') {
-      setMode('build')
-    }
-  }, [searchParams])
 
   useEffect(() => {
     const onScroll = () => {
@@ -499,6 +495,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
           basePrice: item.base_price,
           unitType: item.unit_type as 'each' | 'per_guest' | 'set',
           image: item.image_url,
+          description: item.description,
           popular: item.popular,
           quantityRule: item.quantity_rule,
           maxCapacity: item.max_capacity,
@@ -525,6 +522,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                 base_price,
                 unit_type,
                 image_url,
+                description,
                 source_tier,
                 quantity_rule,
                 max_capacity,
@@ -585,6 +583,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               basePrice: item.base_price,
               unitType: item.unit_type,
               image: item.image_url || undefined,
+              description: item.description || undefined,
               sourceTier: item.source_tier,
               quantityRule: item.quantity_rule || 'fixed',
               maxCapacity: item.max_capacity || 0,
@@ -893,8 +892,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               </span>
             </h1>
             <p className="text-base text-foreground/55 leading-relaxed mb-7 max-w-md">
-              No vague "starting from" numbers. No waiting 48 hours for a reply. Adjust your guest
-              count and see your exact package price change in real time.
+              No vague &ldquo;starting from&rdquo; numbers. No waiting 48 hours for a reply. Adjust
+              your guest count and see your exact package price change in real time.
             </p>
             <div className="flex flex-wrap gap-5">
               {[
@@ -1402,6 +1401,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                                                   price={itemTotal}
                                                   category={cat}
                                                   imageUrl={item.image}
+                                                  description={item.description}
                                                   basePrice={item.basePrice}
                                                   guestCount={pax}
                                                   isFixed={item.quantityRule === 'fixed'}
@@ -1542,7 +1542,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                     Request a Custom Quote
                   </p>
                   <p className="text-[10px] text-foreground/35">
-                    Tell us your vision, we'll build it for you
+                    Tell us your vision, we&apos;ll build it for you
                   </p>
                 </div>
                 <ArrowRight
@@ -1604,8 +1604,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                   </h3>
                   <p className="text-sm text-foreground/55 leading-relaxed mb-6">
                     These three tiers are starting points. Many of our couples customise elements -
-                    swapping florals, upgrading lighting, removing items they don't need. We're
-                    flexible.
+                    swapping florals, upgrading lighting, removing items they don&apos;t need.
+                    We&apos;re flexible.
                   </p>
                   <div className="space-y-2.5 mb-6">
                     {[

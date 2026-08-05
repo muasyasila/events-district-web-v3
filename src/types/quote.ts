@@ -90,6 +90,7 @@ export interface PackageItem {
     max_capacity: number
     default_auto_calculate?: boolean // ← NEW: Default behavior for auto-calculation
     image_url?: string
+    description?: string
     source_tier: string
     category_id: number
   }
@@ -138,6 +139,7 @@ export interface ItemRow {
   base_price: number
   unit_type: 'each' | 'per_guest' | 'set'
   image_url?: string
+  description?: string
   popular?: boolean
   quantity_rule?: string
   max_capacity?: number

@@ -3,25 +3,51 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 import {
-  ArrowRight, X, Send, Calendar, MessageCircle,
-  Calculator, Sparkles, ChevronRight, CheckCircle2, Heart, Star, Users, Crown, Gift, PartyPopper,
-  Briefcase, Building, GraduationCap, Globe, Music, Church, Landmark, Utensils, Wine, Coffee, Cake,
-  Package
+  ArrowRight,
+  X,
+  Send,
+  Calendar,
+  MessageCircle,
+  Calculator,
+  Sparkles,
+  ChevronRight,
+  CheckCircle2,
+  Heart,
+  Star,
+  Users,
+  Crown,
+  Gift,
+  PartyPopper,
+  Briefcase,
+  Building,
+  GraduationCap,
+  Globe,
+  Music,
+  Church,
+  Landmark,
+  Utensils,
+  Wine,
+  Coffee,
+  Cake,
+  Package,
 } from 'lucide-react'
 import Link from 'next/link'
 
-
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
-  light:    'var(--gold-light)',
+  light: 'var(--gold-light)',
   metallic: 'var(--gold-metallic)',
-  shadow:   'var(--gold-shadow)',
-  glow:     'var(--gold-glow)',
-  border:   'var(--gold-border)',
+  shadow: 'var(--gold-shadow)',
+  glow: 'var(--gold-glow)',
+  border: 'var(--gold-border)',
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-interface PricingTiers { essential: number; signature: number; luxury: number }
+interface PricingTiers {
+  essential: number
+  signature: number
+  luxury: number
+}
 interface Service {
   name: string
   shortDesc: string
@@ -52,163 +78,221 @@ const CATEGORIES: Category[] = [
     title: 'Romance & Weddings',
     short: 'Romance',
     tagline: 'Where love becomes architecture.',
-    heroImg: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&q=80&w=900&h=1200',
+    heroImg:
+      'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&q=80&w=900&h=1200',
     services: [
-      { 
-        name: 'Wedding Decor', 
-        shortDesc: 'Ceremony arches, aisle styling, reception centrepieces', 
-        fullDesc: 'From intimate ceremonies to grand receptions, we create immersive wedding environments. Our team handles everything from floral installations to lighting design, ensuring your special day reflects your unique love story perfectly.', 
-        image: '/images/services/wedding-decor.webp', 
-        trending: true, 
+      {
+        name: 'Wedding Decor',
+        shortDesc: 'Ceremony arches, aisle styling, reception centrepieces',
+        fullDesc:
+          'From intimate ceremonies to grand receptions, we create immersive wedding environments. Our team handles everything from floral installations to lighting design, ensuring your special day reflects your unique love story perfectly.',
+        image: '/images/services/wedding-decor.webp',
+        trending: true,
         hasPackages: true,
         hasBuildYourOwn: true,
         hasCustomQuote: true,
-        related: ['Rehearsal Dinners', 'Bridal Showers', 'Cakes & Confectionery'], 
-        quoteHref: '/quote/wedding', 
-        quoteCta: 'Get Instant Quote' 
+        related: ['Rehearsal Dinners', 'Bridal Showers', 'Cakes & Confectionery'],
+        quoteHref: '/quote/wedding',
+        quoteCta: 'Get Instant Quote',
       },
-      { 
-        name: 'Engagement Parties', 
-        shortDesc: 'Romantic setups, proposal backdrops', 
-        fullDesc: 'Create the perfect moment with our bespoke engagement setups. From intimate dinner styling to dramatic proposal backdrops, we ensure your question gets the "yes" it deserves.', 
-        image: 'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=700&h=500&fit=crop', 
+      {
+        name: 'Engagement Parties',
+        shortDesc: 'Romantic setups, proposal backdrops',
+        fullDesc:
+          'Create the perfect moment with our bespoke engagement setups. From intimate dinner styling to dramatic proposal backdrops, we ensure your question gets the "yes" it deserves.',
+        image: 'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=700&h=500&fit=crop',
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
-        related: ['Picnic Dates', 'Wedding Decor', 'Dining Experiences'] 
+        related: ['Picnic Dates', 'Wedding Decor', 'Dining Experiences'],
       },
-      { 
-        name: 'Bridal Showers', 
-        shortDesc: 'Feminine, elegant decor with custom backdrops', 
-        fullDesc: 'Celebrate the bride-to-be with our elegant shower designs. Custom backdrops, sweet tables, and feminine touches that make for perfect photo opportunities.', 
-        image: '/images/services/bridal-showers.webp', 
+      {
+        name: 'Bridal Showers',
+        shortDesc: 'Feminine, elegant decor with custom backdrops',
+        fullDesc:
+          'Celebrate the bride-to-be with our elegant shower designs. Custom backdrops, sweet tables, and feminine touches that make for perfect photo opportunities.',
+        image: '/images/services/bridal-showers.webp',
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
-        related: ['Baby Showers', 'Anniversary Celebrations', 'Cakes & Confectionery'] 
+        related: ['Baby Showers', 'Anniversary Celebrations', 'Cakes & Confectionery'],
       },
-      { 
-        name: 'Rehearsal Dinners', 
-        shortDesc: 'Sophisticated table settings, ambient lighting', 
-        fullDesc: 'Set the tone for your wedding weekend with sophisticated rehearsal dinner styling. Intimate lighting, personalised table settings, and warm ambiance that primes everyone for the big day.', 
-        image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=700&h=500&fit=crop', 
+      {
+        name: 'Rehearsal Dinners',
+        shortDesc: 'Sophisticated table settings, ambient lighting',
+        fullDesc:
+          'Set the tone for your wedding weekend with sophisticated rehearsal dinner styling. Intimate lighting, personalised table settings, and warm ambiance that primes everyone for the big day.',
+        image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=700&h=500&fit=crop',
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
-        related: ['Wedding Decor', 'Catering Presentation', 'Bar & Lounge'] 
+        related: ['Wedding Decor', 'Catering Presentation', 'Bar & Lounge'],
       },
-      { 
-        name: 'Anniversary Celebrations', 
-        shortDesc: 'Milestone anniversaries, vow renewals', 
-        fullDesc: 'Celebrate lasting love with nostalgic décor that honours your journey. From silver anniversaries to golden milestones, we create memories worth reliving.', 
-        image: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=700&h=500&fit=crop', 
+      {
+        name: 'Anniversary Celebrations',
+        shortDesc: 'Milestone anniversaries, vow renewals',
+        fullDesc:
+          'Celebrate lasting love with nostalgic décor that honours your journey. From silver anniversaries to golden milestones, we create memories worth reliving.',
+        image: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=700&h=500&fit=crop',
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
-        related: ['Wedding Decor', 'Picnic Dates', 'Dining Experiences'] 
+        related: ['Wedding Decor', 'Picnic Dates', 'Dining Experiences'],
       },
-      { 
-        name: 'Traditional Ceremonies', 
-        shortDesc: 'Cultural celebrations, recommitment ceremonies', 
-        fullDesc: 'Reaffirm your love with intimate ceremonies designed for recommitment. Elegant styling that honours your years together while creating new memories.', 
-        image: '/images/services/traditional-ceremonies.webp', 
+      {
+        name: 'Traditional Ceremonies',
+        shortDesc: 'Cultural celebrations, recommitment ceremonies',
+        fullDesc:
+          'Reaffirm your love with intimate ceremonies designed for recommitment. Elegant styling that honours your years together while creating new memories.',
+        image: '/images/services/traditional-ceremonies.webp',
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
-        related: ['Wedding Decor', 'Anniversary Celebrations', 'Engagement Parties'] 
+        related: ['Wedding Decor', 'Anniversary Celebrations', 'Engagement Parties'],
       },
-    ]
+    ],
   },
   {
     id: 'social',
     title: 'Social & Celebrations',
     short: 'Celebrations',
     tagline: 'Every milestone deserves a monument.',
-    heroImg: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&q=80&w=900&h=1200',
+    heroImg:
+      'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&q=80&w=900&h=1200',
     services: [
-      { 
-        name: 'Birthday Decor', 
-        shortDesc: 'Milestone birthdays, themed parties', 
-        fullDesc: 'From first birthdays to centenarian celebrations, we design age-appropriate themes that wow guests. Balloon installations, photo backdrops, and custom signage personalised for the guest of honour.', 
-        image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=700&h=500&fit=crop', 
-        trending: true, 
+      {
+        name: 'Birthday Decor',
+        shortDesc: 'Milestone birthdays, themed parties',
+        fullDesc:
+          'From first birthdays to centenarian celebrations, we design age-appropriate themes that wow guests. Balloon installations, photo backdrops, and custom signage personalised for the guest of honour.',
+        image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=700&h=500&fit=crop',
+        trending: true,
         hasPackages: false,
         hasBuildYourOwn: true,
         hasCustomQuote: true,
-        related: ['Surprise Parties', 'Cakes & Confectionery', 'Bar & Lounge'], 
-        quoteHref: '/quote/birthday', 
-        quoteCta: 'Build Your Quote' 
+        related: ['Surprise Parties', 'Cakes & Confectionery', 'Bar & Lounge'],
+        quoteHref: '/quote/birthday',
+        quoteCta: 'Build Your Quote',
       },
-      { 
-        name: 'Graduation Parties', 
-        shortDesc: 'Achievement backdrops, celebration setups', 
-        fullDesc: 'Celebrate academic achievements with style. Custom backdrops for photos, themed décor for school colours, and setups that honour the graduate in unforgettable fashion.', 
-        image: '/images/services/graduation-parties.webp', 
+      {
+        name: 'Graduation Parties',
+        shortDesc: 'Achievement backdrops, celebration setups',
+        fullDesc:
+          'Celebrate academic achievements with style. Custom backdrops for photos, themed décor for school colours, and setups that honour the graduate in unforgettable fashion.',
+        image: '/images/services/graduation-parties.webp',
         hasPackages: false,
         hasBuildYourOwn: true,
         hasCustomQuote: true,
-        related: ['Graduation Ceremonies', 'Birthday Decor', 'Catering Presentation'], 
-        quoteHref: '/quote/graduation', 
-        quoteCta: 'Build Your Quote' 
+        related: ['Graduation Ceremonies', 'Birthday Decor', 'Catering Presentation'],
+        quoteHref: '/quote/graduation',
+        quoteCta: 'Build Your Quote',
       },
-      { 
-        name: 'Baby Showers', 
-        shortDesc: 'Gender reveals, whimsical themes', 
-        fullDesc: 'Welcome new life with our whimsical baby shower designs. Gender reveal setups, dessert tables, and themes that range from classic to contemporary.', 
-        image: '/images/services/baby-showers.webp', 
+      {
+        name: 'Baby Showers',
+        shortDesc: 'Gender reveals, whimsical themes',
+        fullDesc:
+          'Welcome new life with our whimsical baby shower designs. Gender reveal setups, dessert tables, and themes that range from classic to contemporary.',
+        image: '/images/services/baby-showers.webp',
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
-        related: ['Bridal Showers', 'Cakes & Confectionery', 'Picnic Dates'] 
+        related: ['Bridal Showers', 'Cakes & Confectionery', 'Picnic Dates'],
       },
-      { 
-        name: 'Picnic Dates', 
-        shortDesc: 'Luxury picnic setups, florals, grazing platters', 
-        fullDesc: 'Romantic outdoor experiences complete with low tables, luxury cushions, grazing platters, and fresh florals. Perfect for proposals or anniversaries.', 
-        image: '/images/services/picnic-dates.webp', 
+      {
+        name: 'Picnic Dates',
+        shortDesc: 'Luxury picnic setups, florals, grazing platters',
+        fullDesc:
+          'Romantic outdoor experiences complete with low tables, luxury cushions, grazing platters, and fresh florals. Perfect for proposals or anniversaries.',
+        image: '/images/services/picnic-dates.webp',
         hasPackages: false,
         hasBuildYourOwn: true,
         hasCustomQuote: true,
-        related: ['Engagement Parties', 'Anniversary Celebrations', 'Catering Presentation'], 
-        quoteHref: '/quote/picnic', 
-        quoteCta: 'Build Your Quote' 
+        related: ['Engagement Parties', 'Anniversary Celebrations', 'Catering Presentation'],
+        quoteHref: '/quote/picnic',
+        quoteCta: 'Build Your Quote',
       },
-      { 
-        name: 'Surprise Parties', 
-        shortDesc: 'Reveal setups, dramatic entrances', 
-        fullDesc: 'The art of the surprise. We coordinate reveal moments, dramatic entrances, and custom signage that makes the guest of honour feel truly special.', 
-        image: '/images/services/surprise-parties.webp', 
+      {
+        name: 'Surprise Parties',
+        shortDesc: 'Reveal setups, dramatic entrances',
+        fullDesc:
+          'The art of the surprise. We coordinate reveal moments, dramatic entrances, and custom signage that makes the guest of honour feel truly special.',
+        image: '/images/services/surprise-parties.webp',
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
-        related: ['Birthday Decor', 'Corporate Events', 'Bar & Lounge'] 
+        related: ['Birthday Decor', 'Corporate Events', 'Bar & Lounge'],
       },
-      { 
-        name: 'Memorial Services', 
-        shortDesc: 'Celebrations of life, tribute events', 
-        fullDesc: 'Honour loved ones with dignity and grace. We create serene environments for celebrations of life, with thoughtful touches that reflect their legacy.', 
-        image: '/images/services/memorial-services.webp', 
+      {
+        name: 'Memorial Services',
+        shortDesc: 'Celebrations of life, tribute events',
+        fullDesc:
+          'Honour loved ones with dignity and grace. We create serene environments for celebrations of life, with thoughtful touches that reflect their legacy.',
+        image: '/images/services/memorial-services.webp',
         hasPackages: false,
         hasBuildYourOwn: false,
         hasCustomQuote: true,
-        related: ['Wedding Decor', 'Anniversary Celebrations', 'Dining Experiences'] 
+        related: ['Wedding Decor', 'Anniversary Celebrations', 'Dining Experiences'],
       },
-    ]
+    ],
   },
   {
     id: 'corporate',
     title: 'Corporate & Professional',
     short: 'Corporate',
     tagline: 'Your brand, made physical.',
-    heroImg: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&q=80&w=900&h=1200',
+    heroImg:
+      'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&q=80&w=900&h=1200',
     services: [
-      { name: 'Corporate Events', shortDesc: 'Branded environments, stage design', fullDesc: 'Professional events that reflect your brand identity. Networking lounges, branded stages, and environments designed for business and pleasure.', image: '/images/services/corporate-events.webp', related: ['Conferences', 'Product Launches', 'Gala Dinners'] },
-      { name: 'Product Launches', shortDesc: 'Immersive brand activations', fullDesc: 'Make your product unforgettable with immersive activations. Interactive displays, press-ready backdrops, and experiences that generate buzz.', image: '/images/services/product-launches.webp', trending: true, related: ['Trade Shows', 'Corporate Events', 'Conferences'] },
-      { name: 'Gala Dinners', shortDesc: 'Luxurious table settings, red carpet', fullDesc: 'Black-tie affairs executed with precision. Red carpet experiences, luxurious table settings, and dramatic lighting for unforgettable evenings.', image: '/images/services/gala-dinners.webp', related: ['Award Ceremonies', 'Charity Galas', 'Corporate Events'] },
-      { name: 'Award Ceremonies', shortDesc: 'Stage grandeur, trophy displays, VIP lounges', fullDesc: 'Celebrate excellence with grandeur. Trophy displays, VIP lounges, and stage designs that honour achievement in style.', image: '/images/services/award-ceremonies.webp', related: ['Gala Dinners', 'Conferences', 'Corporate Events'] },
-      { name: 'Conferences', shortDesc: 'Speaker stages, registration branding', fullDesc: 'Professional conferences that inspire. Speaker stages, branded registration areas, and breakout rooms designed for learning and connection.', image: '/images/services/conferences.webp', related: ['Corporate Events', 'Trade Shows', 'Product Launches'] },
-      { name: 'Trade Shows', shortDesc: 'Booth design, branded activations', fullDesc: 'Stand out on the exhibition floor with custom booth designs and branded activations that draw crowds and drive engagement.', image: '/images/services/trade-shows.webp', related: ['Product Launches', 'Conferences', 'Corporate Events'] },
-    ]
+      {
+        name: 'Corporate Events',
+        shortDesc: 'Branded environments, stage design',
+        fullDesc:
+          'Professional events that reflect your brand identity. Networking lounges, branded stages, and environments designed for business and pleasure.',
+        image: '/images/services/corporate-events.webp',
+        related: ['Conferences', 'Product Launches', 'Gala Dinners'],
+      },
+      {
+        name: 'Product Launches',
+        shortDesc: 'Immersive brand activations',
+        fullDesc:
+          'Make your product unforgettable with immersive activations. Interactive displays, press-ready backdrops, and experiences that generate buzz.',
+        image: '/images/services/product-launches.webp',
+        trending: true,
+        related: ['Trade Shows', 'Corporate Events', 'Conferences'],
+      },
+      {
+        name: 'Gala Dinners',
+        shortDesc: 'Luxurious table settings, red carpet',
+        fullDesc:
+          'Black-tie affairs executed with precision. Red carpet experiences, luxurious table settings, and dramatic lighting for unforgettable evenings.',
+        image: '/images/services/gala-dinners.webp',
+        related: ['Award Ceremonies', 'Charity Galas', 'Corporate Events'],
+      },
+      {
+        name: 'Award Ceremonies',
+        shortDesc: 'Stage grandeur, trophy displays, VIP lounges',
+        fullDesc:
+          'Celebrate excellence with grandeur. Trophy displays, VIP lounges, and stage designs that honour achievement in style.',
+        image: '/images/services/award-ceremonies.webp',
+        related: ['Gala Dinners', 'Conferences', 'Corporate Events'],
+      },
+      {
+        name: 'Conferences',
+        shortDesc: 'Speaker stages, registration branding',
+        fullDesc:
+          'Professional conferences that inspire. Speaker stages, branded registration areas, and breakout rooms designed for learning and connection.',
+        image: '/images/services/conferences.webp',
+        related: ['Corporate Events', 'Trade Shows', 'Product Launches'],
+      },
+      {
+        name: 'Trade Shows',
+        shortDesc: 'Booth design, branded activations',
+        fullDesc:
+          'Stand out on the exhibition floor with custom booth designs and branded activations that draw crowds and drive engagement.',
+        image: '/images/services/trade-shows.webp',
+        related: ['Product Launches', 'Conferences', 'Corporate Events'],
+      },
+    ],
   },
   {
     id: 'institutional',
@@ -217,32 +301,131 @@ const CATEGORIES: Category[] = [
     tagline: 'Large scale. No detail missed.',
     heroImg: '/images/services/institutional-scale.webp',
     services: [
-      { name: 'Graduation Ceremonies', shortDesc: 'Full school/university décor', fullDesc: 'Large-scale commencement ceremonies for entire institutions. Stage design, photo opportunities, directional signage, and branded backdrops for thousands of guests.', image: '/images/services/graduation-ceremonies.webp', related: ['University Events', 'Community Festivals', 'Conferences'] },
-      { name: 'University Events', shortDesc: "Freshers' balls, alumni galas", fullDesc: "Campus celebrations that become traditions. Freshers balls, alumni reunions, and faculty recognition nights designed for academic communities.", image: '/images/services/university-events.webp', related: ['Graduation Ceremonies', 'Gala Dinners', 'Corporate Events'] },
-      { name: 'Charity Galas', shortDesc: 'Elegant décor, mission-driven', fullDesc: 'Fundraising events that inspire generosity. Elegant décor aligned with your mission, creating atmospheres where donors feel connected to your cause.', image: '/images/services/charity-galas.webp', related: ['Gala Dinners', 'Community Festivals', 'Award Ceremonies'] },
-      { name: 'Community Festivals', shortDesc: 'Large-scale installations, multiple stages', fullDesc: 'Bring communities together with large-scale installations, multiple stages, and experiential zones that celebrate culture and connection.', image: '/images/services/community-festivals.webp', related: ['Graduation Ceremonies', 'Charity Galas', 'Trade Shows'] },
-      { name: 'Political Events', shortDesc: 'Rallies, inaugurations, diplomatic functions', fullDesc: 'Professional staging for political and diplomatic occasions. Podium design, backdrop branding, and secure environment styling.', image: '/images/services/political-events.webp', related: ['Corporate Events', 'Conferences', 'Community Festivals'] },
-      { name: 'Religious Ceremonies', shortDesc: 'Weddings, baptisms, cultural celebrations', fullDesc: 'Respectful and beautiful décor for religious and cultural ceremonies. We honour traditions while bringing visual excellence to sacred spaces.', image: '/images/services/religious-ceremonies.webp', related: ['Wedding Decor', 'Community Festivals', 'Anniversary Celebrations'] },
-    ]
+      {
+        name: 'Graduation Ceremonies',
+        shortDesc: 'Full school/university décor',
+        fullDesc:
+          'Large-scale commencement ceremonies for entire institutions. Stage design, photo opportunities, directional signage, and branded backdrops for thousands of guests.',
+        image: '/images/services/graduation-ceremonies.webp',
+        related: ['University Events', 'Community Festivals', 'Conferences'],
+      },
+      {
+        name: 'University Events',
+        shortDesc: "Freshers' balls, alumni galas",
+        fullDesc:
+          'Campus celebrations that become traditions. Freshers balls, alumni reunions, and faculty recognition nights designed for academic communities.',
+        image: '/images/services/university-events.webp',
+        related: ['Graduation Ceremonies', 'Gala Dinners', 'Corporate Events'],
+      },
+      {
+        name: 'Charity Galas',
+        shortDesc: 'Elegant décor, mission-driven',
+        fullDesc:
+          'Fundraising events that inspire generosity. Elegant décor aligned with your mission, creating atmospheres where donors feel connected to your cause.',
+        image: '/images/services/charity-galas.webp',
+        related: ['Gala Dinners', 'Community Festivals', 'Award Ceremonies'],
+      },
+      {
+        name: 'Community Festivals',
+        shortDesc: 'Large-scale installations, multiple stages',
+        fullDesc:
+          'Bring communities together with large-scale installations, multiple stages, and experiential zones that celebrate culture and connection.',
+        image: '/images/services/community-festivals.webp',
+        related: ['Graduation Ceremonies', 'Charity Galas', 'Trade Shows'],
+      },
+      {
+        name: 'Political Events',
+        shortDesc: 'Rallies, inaugurations, diplomatic functions',
+        fullDesc:
+          'Professional staging for political and diplomatic occasions. Podium design, backdrop branding, and secure environment styling.',
+        image: '/images/services/political-events.webp',
+        related: ['Corporate Events', 'Conferences', 'Community Festivals'],
+      },
+      {
+        name: 'Religious Ceremonies',
+        shortDesc: 'Weddings, baptisms, cultural celebrations',
+        fullDesc:
+          'Respectful and beautiful décor for religious and cultural ceremonies. We honour traditions while bringing visual excellence to sacred spaces.',
+        image: '/images/services/religious-ceremonies.webp',
+        related: ['Wedding Decor', 'Community Festivals', 'Anniversary Celebrations'],
+      },
+    ],
   },
   {
     id: 'culinary',
     title: 'Culinary & Dining',
     short: 'Culinary',
     tagline: 'Food is art. So is its presentation.',
-    heroImg: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&q=80&w=900&h=1200',
+    heroImg:
+      'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&q=80&w=900&h=1200',
     services: [
-      { name: 'Catering Presentation', shortDesc: 'Food stations, buffet styling', fullDesc: 'Elevate your culinary offerings with artful presentation. Food stations, buffet styling, and chef table setups that make dining an experience in itself.', image: '/images/services/catering-presentation.webp', related: ['Dining Experiences', 'Bar & Lounge', 'Wedding Decor'] },
-      { name: 'Bar & Lounge', shortDesc: 'Champagne walls, signature cocktail stations', fullDesc: 'Sophisticated drinking experiences. Champagne walls, signature cocktail stations, and lounge vignettes that encourage conversation and look stunning on camera.', image: 'https://images.unsplash.com/photo-1470337458703-46ad1756a187?w=700&h=500&fit=crop', trending: true, related: ['Catering Presentation', 'Dining Experiences', 'Corporate Events'] },
-      { name: 'Cakes & Confectionery', shortDesc: 'Custom cake displays, dessert tables', fullDesc: 'Showcase sweet creations with custom displays. Tiered cake stands, dessert tablescapes, and pastry installations that look as good as they taste.', image: 'https://images.unsplash.com/photo-1535141192574-5d4897c12636?w=700&h=500&fit=crop', related: ['Baby Showers', 'Bridal Showers', 'Wedding Decor'] },
-      { name: 'Dining Experiences', shortDesc: 'Tablescaping, thematic dining rooms', fullDesc: 'Immersive dining environments. Thematic tablescaping, room transformations, and sensory details that turn meals into lasting memories.', image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=700&h=500&fit=crop', related: ['Catering Presentation', 'Gala Dinners', 'Anniversary Celebrations'] },
-      { name: 'Food Festivals', shortDesc: 'Outdoor culinary events, tasting stations', fullDesc: 'Large-scale culinary celebrations. Multiple vendor styling, tasting stations, and outdoor dining environments that bring food communities together.', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=700&h=500&fit=crop', related: ['Community Festivals', 'Catering Presentation', 'Trade Shows'] },
-      { name: 'Private Chef Experiences', shortDesc: 'Intimate dining, chef table styling', fullDesc: 'Exclusive dining experiences in private settings. Chef table styling, intimate lighting, and personalised touches for truly memorable meals.', image: '/images/services/private-chef-experiences.webp', related: ['Dining Experiences', 'Catering Presentation', 'Anniversary Celebrations'] },
-    ]
+      {
+        name: 'Catering Presentation',
+        shortDesc: 'Food stations, buffet styling',
+        fullDesc:
+          'Elevate your culinary offerings with artful presentation. Food stations, buffet styling, and chef table setups that make dining an experience in itself.',
+        image: '/images/services/catering-presentation.webp',
+        related: ['Dining Experiences', 'Bar & Lounge', 'Wedding Decor'],
+      },
+      {
+        name: 'Bar & Lounge',
+        shortDesc: 'Champagne walls, signature cocktail stations',
+        fullDesc:
+          'Sophisticated drinking experiences. Champagne walls, signature cocktail stations, and lounge vignettes that encourage conversation and look stunning on camera.',
+        image: 'https://images.unsplash.com/photo-1470337458703-46ad1756a187?w=700&h=500&fit=crop',
+        trending: true,
+        related: ['Catering Presentation', 'Dining Experiences', 'Corporate Events'],
+      },
+      {
+        name: 'Cakes & Confectionery',
+        shortDesc: 'Custom cake displays, dessert tables',
+        fullDesc:
+          'Showcase sweet creations with custom displays. Tiered cake stands, dessert tablescapes, and pastry installations that look as good as they taste.',
+        image: 'https://images.unsplash.com/photo-1535141192574-5d4897c12636?w=700&h=500&fit=crop',
+        related: ['Baby Showers', 'Bridal Showers', 'Wedding Decor'],
+      },
+      {
+        name: 'Dining Experiences',
+        shortDesc: 'Tablescaping, thematic dining rooms',
+        fullDesc:
+          'Immersive dining environments. Thematic tablescaping, room transformations, and sensory details that turn meals into lasting memories.',
+        image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=700&h=500&fit=crop',
+        related: ['Catering Presentation', 'Gala Dinners', 'Anniversary Celebrations'],
+      },
+      {
+        name: 'Food Festivals',
+        shortDesc: 'Outdoor culinary events, tasting stations',
+        fullDesc:
+          'Large-scale culinary celebrations. Multiple vendor styling, tasting stations, and outdoor dining environments that bring food communities together.',
+        image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=700&h=500&fit=crop',
+        related: ['Community Festivals', 'Catering Presentation', 'Trade Shows'],
+      },
+      {
+        name: 'Private Chef Experiences',
+        shortDesc: 'Intimate dining, chef table styling',
+        fullDesc:
+          'Exclusive dining experiences in private settings. Chef table styling, intimate lighting, and personalised touches for truly memorable meals.',
+        image: '/images/services/private-chef-experiences.webp',
+        related: ['Dining Experiences', 'Catering Presentation', 'Anniversary Celebrations'],
+      },
+    ],
   },
 ]
 
-const TIME_SLOTS = ['8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','7:00 PM']
+const TIME_SLOTS = [
+  '8:00 AM',
+  '9:00 AM',
+  '10:00 AM',
+  '11:00 AM',
+  '12:00 PM',
+  '1:00 PM',
+  '2:00 PM',
+  '3:00 PM',
+  '4:00 PM',
+  '5:00 PM',
+  '6:00 PM',
+  '7:00 PM',
+]
 
 // ─── Mock pricing (placeholder) ───────────────────────────────────────────────
 const MOCK_PRICING: Record<string, PricingTiers> = {
@@ -261,7 +444,9 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3">
       <GoldRule className="w-8" />
-      <span className="text-[9px] uppercase tracking-[0.35em]" style={{ color: gold.light }}>{children}</span>
+      <span className="text-[9px] uppercase tracking-[0.35em]" style={{ color: gold.light }}>
+        {children}
+      </span>
     </div>
   )
 }
@@ -311,7 +496,11 @@ function TierCards({
     return (
       <div className="grid grid-cols-3 gap-1.5 mb-2">
         {['essential', 'signature', 'luxury'].map((t) => (
-          <div key={t} className="h-16 rounded-xl animate-pulse" style={{ background: 'rgba(255,255,255,0.04)' }} />
+          <div
+            key={t}
+            className="h-16 rounded-xl animate-pulse"
+            style={{ background: 'rgba(255,255,255,0.04)' }}
+          />
         ))}
       </div>
     )
@@ -319,10 +508,13 @@ function TierCards({
 
   return (
     <div className="mb-2">
-      <p className="text-[9px] uppercase tracking-[0.3em] mb-1.5 text-left" style={{ color: gold.light }}>
+      <p
+        className="text-[9px] uppercase tracking-[0.3em] mb-1.5 text-left"
+        style={{ color: gold.light }}
+      >
         Choose your package
       </p>
-      
+
       <div className="grid grid-cols-3 gap-1.5 items-stretch">
         {(['essential', 'signature', 'luxury'] as const).map((tier) => {
           const cfg = TIER_CONFIG[tier]
@@ -340,31 +532,52 @@ function TierCards({
                 boxShadow: `0 2px 12px ${cfg.glow}`,
               }}
             >
-              <div className="absolute inset-0" style={{ background: cfg.bg, opacity: isLuxury ? 1 : 0.9 }} />
+              <div
+                className="absolute inset-0"
+                style={{ background: cfg.bg, opacity: isLuxury ? 1 : 0.9 }}
+              />
               {isLuxury && (
                 <div
                   className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                  style={{ background: 'linear-gradient(135deg, transparent 30%, rgba(255,255,255,0.15) 50%, transparent 70%)', backgroundSize: '200% 200%' }}
+                  style={{
+                    background:
+                      'linear-gradient(135deg, transparent 30%, rgba(255,255,255,0.15) 50%, transparent 70%)',
+                    backgroundSize: '200% 200%',
+                  }}
                 />
               )}
-              
+
               <div className="relative z-10 flex flex-col h-full p-1.5 lg:p-2">
-                <div className="text-[6px] lg:text-[7px] uppercase tracking-wider font-medium opacity-80 leading-[1.1]" style={{ color: cfg.subText }}>
+                <div
+                  className="text-[6px] lg:text-[7px] uppercase tracking-wider font-medium opacity-80 leading-[1.1]"
+                  style={{ color: cfg.subText }}
+                >
                   {cfg.badge}
                 </div>
                 <div className="flex-grow flex items-center py-1">
-                  <p className="text-[10px] lg:text-[12px] font-bold uppercase tracking-wide leading-tight" style={{ color: cfg.text }}>
+                  <p
+                    className="text-[10px] lg:text-[12px] font-bold uppercase tracking-wide leading-tight"
+                    style={{ color: cfg.text }}
+                  >
                     {cfg.label}
                   </p>
                 </div>
                 <div className="flex flex-col gap-0">
-                  <p className="text-xs lg:text-base font-light leading-none" style={{ color: cfg.text }}>
+                  <p
+                    className="text-xs lg:text-base font-light leading-none"
+                    style={{ color: cfg.text }}
+                  >
                     {(price / 1000).toFixed(0)}
                     <span className="text-[7px] lg:text-[9px] ml-0.5 font-normal">K</span>
                   </p>
                   <div className="flex items-center gap-0.5" style={{ color: cfg.subText }}>
-                    <span className="text-[7px] lg:text-[8px] uppercase tracking-wider font-semibold">Select</span>
-                    <ArrowRight size={7} className="group-hover:translate-x-0.5 transition-transform" />
+                    <span className="text-[7px] lg:text-[8px] uppercase tracking-wider font-semibold">
+                      Select
+                    </span>
+                    <ArrowRight
+                      size={7}
+                      className="group-hover:translate-x-0.5 transition-transform"
+                    />
                   </div>
                 </div>
               </div>
@@ -380,10 +593,10 @@ function TierCards({
 const smoothScrollToElement = (element: HTMLElement, offset: number = 120) => {
   const elementPosition = element.getBoundingClientRect().top + window.scrollY
   const offsetPosition = elementPosition - offset
-  
+
   window.scrollTo({
     top: offsetPosition,
-    behavior: 'smooth'
+    behavior: 'smooth',
   })
 }
 
@@ -397,17 +610,28 @@ interface DrawerProps {
   onRelatedClick: (name: string) => void
 }
 
-function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClose, onRelatedClick }: DrawerProps) {
+function ServiceDrawer({
+  service,
+  categoryTitle,
+  pricing,
+  pricingLoading,
+  onClose,
+  onRelatedClick,
+}: DrawerProps) {
   const [formMode, setFormMode] = useState<'idle' | 'consult' | 'chat'>('idle')
-  const [formData, setFormData] = useState({ name: '', email: '', phone: '', date: '', time: '', message: '', question: '' })
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    date: '',
+    time: '',
+    message: '',
+    question: '',
+  })
   const drawerRef = useRef<HTMLDivElement>(null)
-  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1)
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
   const minDate = tomorrow.toISOString().split('T')[0]
-
-  useEffect(() => {
-    setFormMode('idle')
-    setFormData({ name: '', email: '', phone: '', date: '', time: '', message: '', question: '' })
-  }, [service?.name])
 
   // Smooth scroll to drawer when opened
   useEffect(() => {
@@ -419,10 +643,10 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
           const elementRect = element.getBoundingClientRect()
           const absoluteElementTop = elementRect.top + window.scrollY
           const scrollToPosition = absoluteElementTop - navbarHeight - 20
-          
+
           window.scrollTo({
             top: scrollToPosition,
-            behavior: 'smooth'
+            behavior: 'smooth',
           })
         }
       }, 150)
@@ -457,28 +681,28 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
     >
       {/* ─── FIXED: Content Grid - Full height with proper flex ─── */}
       <div className="flex flex-col md:grid md:grid-cols-2">
-        
         {/* ─── LEFT: Image Column - Fills entire height ─── */}
         <div className="relative w-full aspect-[4/3] md:aspect-auto md:h-full min-h-[200px] md:min-h-[280px] overflow-hidden">
-          <img 
-            src={service.image} 
-            alt={service.name} 
-            className="w-full h-full object-cover"
-          />
+          <img src={service.image} alt={service.name} className="w-full h-full object-cover" />
           {/* Dark overlay gradient */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-          
+
           {/* Trending badge */}
           {service.trending && (
-            <div className="absolute top-3 right-3 text-[7px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider z-10" style={{ background: gold.metallic, color: 'black' }}>
+            <div
+              className="absolute top-3 right-3 text-[7px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider z-10"
+              style={{ background: gold.metallic, color: 'black' }}
+            >
               Trending
             </div>
           )}
-          
+
           {/* ─── FIXED: Price overlay - Pinned to bottom-left ─── */}
           {hasTiers && !pricingLoading && (
             <div className="absolute bottom-4 left-4 z-10">
-              <p className="text-[8px] uppercase tracking-[0.25em] text-white/70 mb-0.5">Packages from</p>
+              <p className="text-[8px] uppercase tracking-[0.25em] text-white/70 mb-0.5">
+                Packages from
+              </p>
               <p className="text-xl md:text-2xl font-light text-white drop-shadow-lg">
                 KES {tiers.essential.toLocaleString()}
               </p>
@@ -486,15 +710,22 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
           )}
         </div>
 
-        {/* ─── RIGHT: Content Column - Scrollable, no overflow ─── */}
-        <div className="flex flex-col h-full max-h-[400px] md:max-h-[400px] overflow-hidden">
-          {/* Scrollable content area */}
-          <div className="flex-1 overflow-y-auto px-4 md:px-5 py-3 space-y-2.5">
+        {/* ─── RIGHT: Content Column - full-height for package tiers, scrollable otherwise ─── */}
+        <div
+          className={`flex flex-col h-full overflow-hidden ${hasTiers ? '' : 'max-h-[400px] md:max-h-[400px]'}`}
+        >
+          {/* Content area - grows to fit package tiers with no inner scroll; scrolls for longer custom-quote content */}
+          <div
+            className={`px-4 md:px-5 py-3 space-y-2.5 ${hasTiers ? '' : 'flex-1 overflow-y-auto'}`}
+          >
             {/* Header */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
                 <GoldRule className="w-4 flex-shrink-0" />
-                <span className="text-[7px] md:text-[8px] uppercase tracking-[0.3em] flex-shrink-0" style={{ color: gold.light }}>
+                <span
+                  className="text-[7px] md:text-[8px] uppercase tracking-[0.3em] flex-shrink-0"
+                  style={{ color: gold.light }}
+                >
                   {categoryTitle}
                 </span>
                 <ChevronRight size={8} className="text-foreground/25 flex-shrink-0" />
@@ -502,9 +733,9 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                   {service.name}
                 </span>
               </div>
-              <button 
-                onClick={onClose} 
-                className="w-6 h-6 rounded-full flex items-center justify-center border transition-colors hover:bg-foreground/5 flex-shrink-0 ml-2" 
+              <button
+                onClick={onClose}
+                className="w-6 h-6 rounded-full flex items-center justify-center border transition-colors hover:bg-foreground/5 flex-shrink-0 ml-2"
                 style={{ borderColor: gold.border }}
               >
                 <X size={11} className="text-foreground/50" />
@@ -512,19 +743,31 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
             </div>
 
             {/* Title & Description */}
-            <h3 className="text-base md:text-lg font-light text-foreground leading-tight">{service.name}</h3>
-            <p className="text-[11px] md:text-xs text-foreground/58 leading-relaxed">{service.fullDesc}</p>
+            <h3 className="text-base md:text-lg font-light text-foreground leading-tight">
+              {service.name}
+            </h3>
+            <p className="text-[11px] md:text-xs text-foreground/58 leading-relaxed">
+              {service.fullDesc}
+            </p>
 
             {/* Tier Cards */}
             {hasTiers && service.quoteHref && (
-              <TierCards tiers={tiers} quoteHref={service.quoteHref} pricingLoading={pricingLoading} />
+              <TierCards
+                tiers={tiers}
+                quoteHref={service.quoteHref}
+                pricingLoading={pricingLoading}
+              />
             )}
 
             {/* Custom Quote notice */}
             {!service.hasPackages && (
-              <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg" style={{ background: gold.glow, border: `1px solid ${gold.border}` }}>
+              <div
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg"
+                style={{ background: gold.glow, border: `1px solid ${gold.border}` }}
+              >
                 <p className="text-[9px] md:text-[10px] text-foreground/60 leading-snug">
-                  Custom-quoted based on your event size, venue, and vision. Book a free consultation.
+                  Custom-quoted based on your event size, venue, and vision. Book a free
+                  consultation.
                 </p>
               </div>
             )}
@@ -532,15 +775,18 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
             {/* Related tags */}
             {formMode === 'idle' && (
               <div>
-                <p className="text-[7px] md:text-[8px] uppercase tracking-[0.3em] mb-1.5" style={{ color: gold.light }}>
+                <p
+                  className="text-[7px] md:text-[8px] uppercase tracking-[0.3em] mb-1.5"
+                  style={{ color: gold.light }}
+                >
                   Pairs well with
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {service.related.map(r => (
-                    <button 
-                      key={r} 
-                      onClick={() => onRelatedClick(r)} 
-                      className="text-[8px] md:text-[9px] px-2 py-0.5 rounded-full border transition-all duration-200 hover:bg-foreground hover:text-background text-foreground/55" 
+                  {service.related.map((r) => (
+                    <button
+                      key={r}
+                      onClick={() => onRelatedClick(r)}
+                      className="text-[8px] md:text-[9px] px-2 py-0.5 rounded-full border transition-all duration-200 hover:bg-foreground hover:text-background text-foreground/55"
                       style={{ borderColor: gold.border }}
                     >
                       {r}
@@ -552,10 +798,19 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
           </div>
 
           {/* ─── Fixed Footer Actions ─── */}
-          <div className="flex-shrink-0 px-4 md:px-5 py-2.5 border-t" style={{ borderColor: gold.border }}>
+          <div
+            className="flex-shrink-0 px-4 md:px-5 py-2.5 border-t"
+            style={{ borderColor: gold.border }}
+          >
             <AnimatePresence mode="wait">
               {formMode === 'idle' && (
-                <motion.div key="ctas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-1.5">
+                <motion.div
+                  key="ctas"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="space-y-1.5"
+                >
                   {service.hasPackages && service.quoteHref && (
                     <Link
                       href={service.quoteHref}
@@ -566,7 +821,7 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                       View Packages
                     </Link>
                   )}
-                  
+
                   {service.hasBuildYourOwn && service.quoteHref && (
                     <Link
                       href={`${service.quoteHref}?build=true`}
@@ -576,7 +831,7 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                       Build Your Own Quote
                     </Link>
                   )}
-                  
+
                   {service.hasCustomQuote !== false && (
                     <button
                       onClick={() => setFormMode('consult')}
@@ -585,64 +840,178 @@ function ServiceDrawer({ service, categoryTitle, pricing, pricingLoading, onClos
                       Request Custom Quote
                     </button>
                   )}
-                  
+
                   <button
                     onClick={() => setFormMode('chat')}
                     className="w-full flex items-center justify-center gap-1.5 py-1 text-[8px] md:text-[9px] text-foreground/40 hover:text-foreground transition-colors"
                   >
                     <MessageCircle size={10} />
                     <span className="underline underline-offset-4">Just a quick question?</span>
-                    <span className="text-foreground/22 ml-0.5 hidden sm:inline">· Reply in 10 min</span>
+                    <span className="text-foreground/22 ml-0.5 hidden sm:inline">
+                      · Reply in 10 min
+                    </span>
                   </button>
                 </motion.div>
               )}
 
               {formMode === 'consult' && (
-                <motion.form key="consult-form" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} onSubmit={handleConsultSubmit} className="space-y-1.5">
+                <motion.form
+                  key="consult-form"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  onSubmit={handleConsultSubmit}
+                  className="space-y-1.5"
+                >
                   <div className="flex items-center justify-between mb-0.5">
-                    <p className="text-[8px] md:text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">Book Consultation</p>
-                    <button type="button" onClick={() => setFormMode('idle')} className="text-foreground/35 hover:text-foreground transition-colors"><X size={12} /></button>
+                    <p className="text-[8px] md:text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">
+                      Book Consultation
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setFormMode('idle')}
+                      className="text-foreground/35 hover:text-foreground transition-colors"
+                    >
+                      <X size={12} />
+                    </button>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
-                    <input type="text" placeholder="Your Name" required value={formData.name} onChange={e => setFormData(d => ({ ...d, name: e.target.value }))} className="bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1" />
-                    <input type="email" placeholder="Email" required value={formData.email} onChange={e => setFormData(d => ({ ...d, email: e.target.value }))} className="bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1" />
+                    <input
+                      type="text"
+                      placeholder="Your Name"
+                      required
+                      value={formData.name}
+                      onChange={(e) => setFormData((d) => ({ ...d, name: e.target.value }))}
+                      className="bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1"
+                    />
+                    <input
+                      type="email"
+                      placeholder="Email"
+                      required
+                      value={formData.email}
+                      onChange={(e) => setFormData((d) => ({ ...d, email: e.target.value }))}
+                      className="bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground col-span-2 md:col-span-1"
+                    />
                   </div>
-                  <input type="tel" placeholder="Phone (optional)" value={formData.phone} onChange={e => setFormData(d => ({ ...d, phone: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
+                  <input
+                    type="tel"
+                    placeholder="Phone (optional)"
+                    value={formData.phone}
+                    onChange={(e) => setFormData((d) => ({ ...d, phone: e.target.value }))}
+                    className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground"
+                  />
                   <div className="grid grid-cols-2 gap-1.5">
-                    <input type="date" min={minDate} value={formData.date} onChange={e => setFormData(d => ({ ...d, date: e.target.value }))} className={`bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors ${formData.date ? 'text-foreground' : 'text-foreground/35'}`} />
-                    <select value={formData.time} onChange={e => setFormData(d => ({ ...d, time: e.target.value }))} className={`bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors appearance-none ${formData.time ? 'text-foreground' : 'text-foreground/35'}`}>
+                    <input
+                      type="date"
+                      min={minDate}
+                      value={formData.date}
+                      onChange={(e) => setFormData((d) => ({ ...d, date: e.target.value }))}
+                      className={`bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors ${formData.date ? 'text-foreground' : 'text-foreground/35'}`}
+                    />
+                    <select
+                      value={formData.time}
+                      onChange={(e) => setFormData((d) => ({ ...d, time: e.target.value }))}
+                      className={`bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors appearance-none ${formData.time ? 'text-foreground' : 'text-foreground/35'}`}
+                    >
                       <option value="">Time</option>
-                      {TIME_SLOTS.map(t => <option key={t} value={t} className="bg-background">{t}</option>)}
+                      {TIME_SLOTS.map((t) => (
+                        <option key={t} value={t} className="bg-background">
+                          {t}
+                        </option>
+                      ))}
                     </select>
                   </div>
-                  <textarea placeholder="Tell us about your event..." required value={formData.message} onChange={e => setFormData(d => ({ ...d, message: e.target.value }))} rows={1} className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none" />
-                  <button type="submit" className="w-full py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic }}>Confirm Consultation</button>
-                  <button type="button" onClick={() => setFormMode('chat')} className="w-full text-[8px] md:text-[9px] text-foreground/40 hover:text-foreground transition-colors flex items-center justify-center gap-1">
+                  <textarea
+                    placeholder="Tell us about your event..."
+                    required
+                    value={formData.message}
+                    onChange={(e) => setFormData((d) => ({ ...d, message: e.target.value }))}
+                    rows={1}
+                    className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none"
+                  />
+                  <button
+                    type="submit"
+                    className="w-full py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black"
+                    style={{ background: gold.metallic }}
+                  >
+                    Confirm Consultation
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormMode('chat')}
+                    className="w-full text-[8px] md:text-[9px] text-foreground/40 hover:text-foreground transition-colors flex items-center justify-center gap-1"
+                  >
                     <MessageCircle size={9} /> Quick question instead?
                   </button>
                 </motion.form>
               )}
 
               {formMode === 'chat' && (
-                <motion.form key="chat-form" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} onSubmit={handleChatSubmit} className="space-y-1.5">
+                <motion.form
+                  key="chat-form"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  onSubmit={handleChatSubmit}
+                  className="space-y-1.5"
+                >
                   <div className="flex items-center justify-between mb-0.5">
                     <div>
-                      <p className="text-[8px] md:text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">Quick Question</p>
+                      <p className="text-[8px] md:text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">
+                        Quick Question
+                      </p>
                       <p className="text-[7px] md:text-[8px] text-foreground/40">Reply in 10 min</p>
                     </div>
-                    <button type="button" onClick={() => setFormMode('idle')} className="text-foreground/35 hover:text-foreground transition-colors"><X size={12} /></button>
+                    <button
+                      type="button"
+                      onClick={() => setFormMode('idle')}
+                      className="text-foreground/35 hover:text-foreground transition-colors"
+                    >
+                      <X size={12} />
+                    </button>
                   </div>
-                  <input type="text" placeholder="Your Name" required value={formData.name} onChange={e => setFormData(d => ({ ...d, name: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
-                  <input type="email" placeholder="Email for reply" required value={formData.email} onChange={e => setFormData(d => ({ ...d, email: e.target.value }))} className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground" />
-                  <textarea placeholder="What's your question?" required value={formData.question} onChange={e => setFormData(d => ({ ...d, question: e.target.value }))} rows={1} className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none" />
-                  <button type="submit" className="w-full flex items-center justify-center gap-2 py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black" style={{ background: gold.metallic }}>
+                  <input
+                    type="text"
+                    placeholder="Your Name"
+                    required
+                    value={formData.name}
+                    onChange={(e) => setFormData((d) => ({ ...d, name: e.target.value }))}
+                    className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground"
+                  />
+                  <input
+                    type="email"
+                    placeholder="Email for reply"
+                    required
+                    value={formData.email}
+                    onChange={(e) => setFormData((d) => ({ ...d, email: e.target.value }))}
+                    className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground"
+                  />
+                  <textarea
+                    placeholder="What's your question?"
+                    required
+                    value={formData.question}
+                    onChange={(e) => setFormData((d) => ({ ...d, question: e.target.value }))}
+                    rows={1}
+                    className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground resize-none"
+                  />
+                  <button
+                    type="submit"
+                    className="w-full flex items-center justify-center gap-2 py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black"
+                    style={{ background: gold.metallic }}
+                  >
                     <Send size={10} /> Send Question
                   </button>
                   <div className="flex items-center justify-between">
-                    <button type="button" onClick={() => setFormMode('consult')} className="text-[8px] md:text-[9px] text-foreground/40 hover:text-foreground transition-colors flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setFormMode('consult')}
+                      className="text-[8px] md:text-[9px] text-foreground/40 hover:text-foreground transition-colors flex items-center gap-1"
+                    >
                       <Calendar size={9} /> Book consultation
                     </button>
-                    <p className="text-[7px] md:text-[8px] text-foreground/30">WhatsApp: +254 700 000 000</p>
+                    <p className="text-[7px] md:text-[8px] text-foreground/30">
+                      WhatsApp: +254 700 000 000
+                    </p>
                   </div>
                 </motion.form>
               )}
@@ -671,12 +1040,12 @@ export function ServicesCodex() {
   const activeCat = CATEGORIES[activeCatIdx]
 
   const handleServiceClick = useCallback((service: Service) => {
-    setActiveService(prev => prev?.name === service.name ? null : service)
+    setActiveService((prev) => (prev?.name === service.name ? null : service))
   }, [])
 
   const handleRelatedClick = useCallback((name: string) => {
     for (const cat of CATEGORIES) {
-      const svc = cat.services.find(s => s.name === name)
+      const svc = cat.services.find((s) => s.name === name)
       if (svc) {
         const catIdx = CATEGORIES.indexOf(cat)
         setActiveCatIdx(catIdx)
@@ -692,7 +1061,7 @@ export function ServicesCodex() {
             const scrollToPosition = absoluteElementTop - navbarHeight - 20
             window.scrollTo({
               top: scrollToPosition,
-              behavior: 'smooth'
+              behavior: 'smooth',
             })
           }
         }, 100)
@@ -702,12 +1071,17 @@ export function ServicesCodex() {
   }, [])
 
   return (
-    <section ref={sectionRef} className="relative w-full bg-background overflow-hidden border-t" style={{ borderColor: gold.border }}>
-      <div className="absolute top-0 right-0 w-[40rem] h-[40rem] rounded-full pointer-events-none opacity-40"
-        style={{ background: `radial-gradient(circle, ${gold.glow} 0%, transparent 70%)` }} />
+    <section
+      ref={sectionRef}
+      className="relative w-full bg-background overflow-hidden border-t"
+      style={{ borderColor: gold.border }}
+    >
+      <div
+        className="absolute top-0 right-0 w-[40rem] h-[40rem] rounded-full pointer-events-none opacity-40"
+        style={{ background: `radial-gradient(circle, ${gold.glow} 0%, transparent 70%)` }}
+      />
 
       <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-16 md:py-24">
-
         <div ref={headerRef} className="mb-12 md:mb-16">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -718,20 +1092,32 @@ export function ServicesCodex() {
             <div className="mt-5 grid md:grid-cols-2 gap-6 items-end">
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-light leading-[1.1] text-foreground mt-3">
                 Every event type.{' '}
-                <span className="italic bg-clip-text text-transparent" style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}>
+                <span
+                  className="italic bg-clip-text text-transparent"
+                  style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}
+                >
                   One standard.
                 </span>
               </h2>
               <div className="space-y-3">
                 <p className="text-foreground/55 text-sm leading-relaxed">
-                  30+ specialisations across five distinct event categories.
-                  Select a category to explore, then click any service to see
-                  full details, live pricing, and a direct path to booking.
+                  30+ specialisations across five distinct event categories. Select a category to
+                  explore, then click any service to see full details, live pricing, and a direct
+                  path to booking.
                 </p>
-                <Link href="/quote" className="inline-flex items-center gap-2 text-xs font-medium group/hq" style={{ color: gold.light }}>
+                <Link
+                  href="/quote"
+                  className="inline-flex items-center gap-2 text-xs font-medium group/hq"
+                  style={{ color: gold.light }}
+                >
                   <Calculator size={12} />
-                  <span className="underline underline-offset-4 group-hover/hq:no-underline transition-all">Calculate your event cost instantly</span>
-                  <ArrowRight size={11} className="group-hover/hq:translate-x-0.5 transition-transform" />
+                  <span className="underline underline-offset-4 group-hover/hq:no-underline transition-all">
+                    Calculate your event cost instantly
+                  </span>
+                  <ArrowRight
+                    size={11}
+                    className="group-hover/hq:translate-x-0.5 transition-transform"
+                  />
                 </Link>
               </div>
             </div>
@@ -746,11 +1132,16 @@ export function ServicesCodex() {
               return (
                 <motion.button
                   key={cat.id}
-                  onClick={() => { setActiveCatIdx(idx); setActiveService(null) }}
+                  onClick={() => {
+                    setActiveCatIdx(idx)
+                    setActiveService(null)
+                  }}
                   whileHover={{ x: 2 }}
                   className={`w-full text-left rounded-xl overflow-hidden transition-all duration-300 group relative ${isActive ? 'ring-1 ring-amber-500/30' : ''}`}
                 >
-                  <div className={`relative flex items-center gap-3 px-4 py-3.5 transition-all duration-300 ${isActive ? '' : 'hover:bg-foreground/4'}`}>
+                  <div
+                    className={`relative flex items-center gap-3 px-4 py-3.5 transition-all duration-300 ${isActive ? '' : 'hover:bg-foreground/4'}`}
+                  >
                     {isActive && (
                       <motion.div
                         layoutId="cat-bg"
@@ -761,18 +1152,31 @@ export function ServicesCodex() {
                     )}
                     <div className="relative z-10 flex items-center gap-3 w-full">
                       <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0">
-                        <img src={cat.heroImg} alt={cat.title} className="w-full h-full object-cover" />
+                        <img
+                          src={cat.heroImg}
+                          alt={cat.title}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className={`text-xs font-medium truncate transition-colors ${isActive ? 'text-foreground' : 'text-foreground/50 group-hover:text-foreground/80'}`}>
+                        <p
+                          className={`text-xs font-medium truncate transition-colors ${isActive ? 'text-foreground' : 'text-foreground/50 group-hover:text-foreground/80'}`}
+                        >
                           {cat.title}
                         </p>
-                        <p className={`text-[9px] truncate transition-colors ${isActive ? 'text-foreground/50' : 'text-foreground/30'}`} style={{ color: isActive ? gold.light : undefined }}>
+                        <p
+                          className={`text-[9px] truncate transition-colors ${isActive ? 'text-foreground/50' : 'text-foreground/30'}`}
+                          style={{ color: isActive ? gold.light : undefined }}
+                        >
                           {cat.services.length} services
                         </p>
                       </div>
                       {isActive && (
-                        <motion.div layoutId="cat-dot" className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: gold.light }} />
+                        <motion.div
+                          layoutId="cat-dot"
+                          className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                          style={{ background: gold.light }}
+                        />
                       )}
                     </div>
                   </div>
@@ -782,10 +1186,24 @@ export function ServicesCodex() {
 
             <div className="pt-5 px-2">
               <GoldRule className="mb-5" />
-              <div className="rounded-xl p-4" style={{ background: gold.glow, border: `1px solid ${gold.border}` }}>
-                <p className="text-[9px] uppercase tracking-[0.25em] mb-1" style={{ color: gold.light }}>Instant Quote</p>
-                <p className="text-sm font-light text-foreground mb-2 leading-snug">Wedding décor with live pricing</p>
-                <Link href="/quote/wedding?tier=signature" className="block py-2 text-center text-[10px] uppercase tracking-widest font-bold rounded-full text-black" style={{ background: gold.metallic }}>
+              <div
+                className="rounded-xl p-4"
+                style={{ background: gold.glow, border: `1px solid ${gold.border}` }}
+              >
+                <p
+                  className="text-[9px] uppercase tracking-[0.25em] mb-1"
+                  style={{ color: gold.light }}
+                >
+                  Instant Quote
+                </p>
+                <p className="text-sm font-light text-foreground mb-2 leading-snug">
+                  Wedding décor with live pricing
+                </p>
+                <Link
+                  href="/quote/wedding?tier=signature"
+                  className="block py-2 text-center text-[10px] uppercase tracking-widest font-bold rounded-full text-black"
+                  style={{ background: gold.metallic }}
+                >
                   Get Quote
                 </Link>
               </div>
@@ -804,11 +1222,18 @@ export function ServicesCodex() {
               >
                 <div className="flex items-end gap-4 mb-5">
                   <div className="relative w-16 h-16 rounded-xl overflow-hidden flex-shrink-0">
-                    <img src={activeCat.heroImg} alt={activeCat.title} className="w-full h-full object-cover" />
+                    <img
+                      src={activeCat.heroImg}
+                      alt={activeCat.title}
+                      className="w-full h-full object-cover"
+                    />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                   </div>
                   <div>
-                    <p className="text-[9px] uppercase tracking-[0.3em] mb-1" style={{ color: gold.light }}>
+                    <p
+                      className="text-[9px] uppercase tracking-[0.3em] mb-1"
+                      style={{ color: gold.light }}
+                    >
                       {activeCat.services.length} services
                     </p>
                     <h3 className="text-2xl font-light text-foreground">{activeCat.title}</h3>
@@ -846,49 +1271,92 @@ export function ServicesCodex() {
                         className={`w-full text-left group border-b transition-all duration-200 ${isActive ? 'border-transparent' : 'last:border-b-0'}`}
                         style={{ borderColor: isActive ? 'transparent' : gold.border }}
                       >
-                        <div className={`flex items-center gap-4 py-4 px-3 rounded-xl transition-colors duration-200 ${isActive ? 'bg-foreground/4' : 'hover:bg-foreground/3'}`}>
-                          <div className="relative rounded-lg overflow-hidden flex-shrink-0 transition-all duration-300" style={{ width: isActive || isHovered ? 48 : 40, height: isActive || isHovered ? 48 : 40, border: isActive ? `1.5px solid ${gold.light}` : '1.5px solid transparent' }}>
-                            <img src={service.image} alt={service.name} className="w-full h-full object-cover" />
+                        <div
+                          className={`flex items-center gap-4 py-4 px-3 rounded-xl transition-colors duration-200 ${isActive ? 'bg-foreground/4' : 'hover:bg-foreground/3'}`}
+                        >
+                          <div
+                            className="relative rounded-lg overflow-hidden flex-shrink-0 transition-all duration-300"
+                            style={{
+                              width: isActive || isHovered ? 48 : 40,
+                              height: isActive || isHovered ? 48 : 40,
+                              border: isActive
+                                ? `1.5px solid ${gold.light}`
+                                : '1.5px solid transparent',
+                            }}
+                          >
+                            <img
+                              src={service.image}
+                              alt={service.name}
+                              className="w-full h-full object-cover"
+                            />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className={`text-sm font-medium transition-colors ${isActive ? 'text-foreground' : 'text-foreground/70 group-hover:text-foreground'}`}>
+                              <span
+                                className={`text-sm font-medium transition-colors ${isActive ? 'text-foreground' : 'text-foreground/70 group-hover:text-foreground'}`}
+                              >
                                 {service.name}
                               </span>
                               {service.trending && (
-                                <span className="text-[8px] px-2 py-0.5 rounded-full font-medium" style={{ background: gold.light + '20', color: gold.light }}>
+                                <span
+                                  className="text-[8px] px-2 py-0.5 rounded-full font-medium"
+                                  style={{ background: gold.light + '20', color: gold.light }}
+                                >
                                   Trending
                                 </span>
                               )}
                               {service.hasPackages && (
-                                <span className="text-[8px] px-2 py-0.5 rounded-full font-medium border" style={{ borderColor: gold.border, color: gold.light }}>
+                                <span
+                                  className="text-[8px] px-2 py-0.5 rounded-full font-medium border"
+                                  style={{ borderColor: gold.border, color: gold.light }}
+                                >
                                   Packages
                                 </span>
                               )}
                               {service.hasBuildYourOwn && (
-                                <span className="text-[8px] px-2 py-0.5 rounded-full font-medium border" style={{ borderColor: gold.border, color: gold.light }}>
+                                <span
+                                  className="text-[8px] px-2 py-0.5 rounded-full font-medium border"
+                                  style={{ borderColor: gold.border, color: gold.light }}
+                                >
                                   Build Your Own
                                 </span>
                               )}
                               {!service.hasPackages && !service.hasBuildYourOwn && (
-                                <span className="text-[8px] px-2 py-0.5 rounded-full font-medium border" style={{ borderColor: gold.border, color: gold.light }}>
+                                <span
+                                  className="text-[8px] px-2 py-0.5 rounded-full font-medium border"
+                                  style={{ borderColor: gold.border, color: gold.light }}
+                                >
                                   Custom Quote
                                 </span>
                               )}
                             </div>
-                            <p className={`text-xs mt-0.5 truncate transition-colors ${isActive ? 'text-foreground/55' : 'text-foreground/35 group-hover:text-foreground/50'}`}>
+                            <p
+                              className={`text-xs mt-0.5 truncate transition-colors ${isActive ? 'text-foreground/55' : 'text-foreground/35 group-hover:text-foreground/50'}`}
+                            >
                               {service.shortDesc}
                             </p>
                           </div>
                           <div className="flex items-center gap-3 flex-shrink-0">
                             {hasPricing && !pricingLoading && (
-                              <span className="text-xs font-medium hidden lg:block" style={{ color: gold.light }}>
+                              <span
+                                className="text-xs font-medium hidden lg:block"
+                                style={{ color: gold.light }}
+                              >
                                 from {(pricing[service.name].essential / 1000).toFixed(0)}K
                               </span>
                             )}
-                            <div className="w-6 h-6 rounded-full flex items-center justify-center transition-all duration-200" style={{ background: isActive ? gold.metallic : 'transparent' }}>
-                              <motion.div animate={{ rotate: isActive ? 90 : 0 }} transition={{ duration: 0.2 }}>
-                                <ChevronRight size={12} className={isActive ? 'text-black' : 'text-foreground/30'} />
+                            <div
+                              className="w-6 h-6 rounded-full flex items-center justify-center transition-all duration-200"
+                              style={{ background: isActive ? gold.metallic : 'transparent' }}
+                            >
+                              <motion.div
+                                animate={{ rotate: isActive ? 90 : 0 }}
+                                transition={{ duration: 0.2 }}
+                              >
+                                <ChevronRight
+                                  size={12}
+                                  className={isActive ? 'text-black' : 'text-foreground/30'}
+                                />
                               </motion.div>
                             </div>
                           </div>
@@ -906,6 +1374,7 @@ export function ServicesCodex() {
                           >
                             <div className="pb-3">
                               <ServiceDrawer
+                                key={activeService?.name}
                                 service={activeService}
                                 categoryTitle={activeCat.title}
                                 pricing={pricing}
@@ -930,7 +1399,11 @@ export function ServicesCodex() {
           {CATEGORIES.map((cat, catIdx) => {
             const isExpanded = mobileExpandedCat === catIdx
             return (
-              <div key={cat.id} className="rounded-2xl overflow-hidden border transition-all duration-300" style={{ borderColor: isExpanded ? gold.border : 'rgba(255,255,255,0.06)' }}>
+              <div
+                key={cat.id}
+                className="rounded-2xl overflow-hidden border transition-all duration-300"
+                style={{ borderColor: isExpanded ? gold.border : 'rgba(255,255,255,0.06)' }}
+              >
                 <button
                   onClick={() => {
                     setMobileExpandedCat(isExpanded ? null : catIdx)
@@ -944,11 +1417,23 @@ export function ServicesCodex() {
                     <img src={cat.heroImg} alt={cat.title} className="w-full h-full object-cover" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium truncate ${isExpanded ? 'text-foreground' : 'text-foreground/60'}`}>{cat.title}</p>
-                    <p className="text-[10px] mt-0.5" style={{ color: gold.light }}>{cat.services.length} services · {cat.tagline}</p>
+                    <p
+                      className={`text-sm font-medium truncate ${isExpanded ? 'text-foreground' : 'text-foreground/60'}`}
+                    >
+                      {cat.title}
+                    </p>
+                    <p className="text-[10px] mt-0.5" style={{ color: gold.light }}>
+                      {cat.services.length} services · {cat.tagline}
+                    </p>
                   </div>
-                  <motion.div animate={{ rotate: isExpanded ? 90 : 0 }} transition={{ duration: 0.2 }}>
-                    <ChevronRight size={14} className={isExpanded ? 'text-foreground' : 'text-foreground/30'} />
+                  <motion.div
+                    animate={{ rotate: isExpanded ? 90 : 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <ChevronRight
+                      size={14}
+                      className={isExpanded ? 'text-foreground' : 'text-foreground/30'}
+                    />
                   </motion.div>
                 </button>
 
@@ -961,7 +1446,10 @@ export function ServicesCodex() {
                       transition={{ duration: 0.35, ease: [0.19, 1, 0.22, 1] }}
                       className="overflow-hidden"
                     >
-                      <div className="border-t px-4 pb-4 pt-2 space-y-1" style={{ borderColor: gold.border }}>
+                      <div
+                        className="border-t px-4 pb-4 pt-2 space-y-1"
+                        style={{ borderColor: gold.border }}
+                      >
                         {cat.services.map((service) => {
                           const isActive = activeService?.name === service.name
                           const serviceId = `mobile-service-${service.name.replace(/\s+/g, '-')}`
@@ -970,21 +1458,52 @@ export function ServicesCodex() {
                               <button
                                 onClick={() => handleServiceClick(service)}
                                 className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all duration-200 ${isActive ? 'bg-foreground/5' : 'hover:bg-foreground/3'}`}
-                                style={{ border: isActive ? `1px solid ${gold.border}` : '1px solid transparent' }}
+                                style={{
+                                  border: isActive
+                                    ? `1px solid ${gold.border}`
+                                    : '1px solid transparent',
+                                }}
                               >
                                 <div className="w-9 h-9 rounded-lg overflow-hidden flex-shrink-0">
-                                  <img src={service.image} alt={service.name} className="w-full h-full object-cover" />
+                                  <img
+                                    src={service.image}
+                                    alt={service.name}
+                                    className="w-full h-full object-cover"
+                                  />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <span className={`text-sm font-medium ${isActive ? 'text-foreground' : 'text-foreground/70'}`}>{service.name}</span>
-                                    {service.trending && <span className="text-[8px] px-1.5 py-0.5 rounded-full" style={{ background: gold.light + '20', color: gold.light }}>Trending</span>}
-                                    {service.hasPackages && <span className="text-[8px] px-1.5 py-0.5 rounded-full border" style={{ borderColor: gold.border, color: gold.light }}>Quote</span>}
+                                    <span
+                                      className={`text-sm font-medium ${isActive ? 'text-foreground' : 'text-foreground/70'}`}
+                                    >
+                                      {service.name}
+                                    </span>
+                                    {service.trending && (
+                                      <span
+                                        className="text-[8px] px-1.5 py-0.5 rounded-full"
+                                        style={{ background: gold.light + '20', color: gold.light }}
+                                      >
+                                        Trending
+                                      </span>
+                                    )}
+                                    {service.hasPackages && (
+                                      <span
+                                        className="text-[8px] px-1.5 py-0.5 rounded-full border"
+                                        style={{ borderColor: gold.border, color: gold.light }}
+                                      >
+                                        Quote
+                                      </span>
+                                    )}
                                   </div>
-                                  <p className="text-xs text-foreground/40 mt-0.5 truncate">{service.shortDesc}</p>
+                                  <p className="text-xs text-foreground/40 mt-0.5 truncate">
+                                    {service.shortDesc}
+                                  </p>
                                 </div>
                                 <motion.div animate={{ rotate: isActive ? 90 : 0 }}>
-                                  <ChevronRight size={12} className="text-foreground/30 flex-shrink-0" />
+                                  <ChevronRight
+                                    size={12}
+                                    className="text-foreground/30 flex-shrink-0"
+                                  />
                                 </motion.div>
                               </button>
 
@@ -999,6 +1518,7 @@ export function ServicesCodex() {
                                   >
                                     <div data-drawer>
                                       <ServiceDrawer
+                                        key={activeService?.name}
                                         service={activeService}
                                         categoryTitle={cat.title}
                                         pricing={pricing}
@@ -1037,15 +1557,28 @@ export function ServicesCodex() {
               </span>
             </div>
             <p className="text-xs text-foreground/45">
-              Can't find what you're looking for? We love custom projects.{' '}
-              <Link href="/contact" className="underline underline-offset-4 hover:text-foreground transition-colors">Tell us your vision.</Link>
+              Can&apos;t find what you&apos;re looking for? We love custom projects.{' '}
+              <Link
+                href="/contact"
+                className="underline underline-offset-4 hover:text-foreground transition-colors"
+              >
+                Tell us your vision.
+              </Link>
             </p>
           </div>
           <div className="flex items-center gap-3 flex-shrink-0">
-            <Link href="/contact" className="px-5 py-2.5 rounded-full text-xs font-medium uppercase tracking-widest text-foreground border transition-all hover:border-amber-500/40" style={{ borderColor: gold.border }}>
+            <Link
+              href="/contact"
+              className="px-5 py-2.5 rounded-full text-xs font-medium uppercase tracking-widest text-foreground border transition-all hover:border-amber-500/40"
+              style={{ borderColor: gold.border }}
+            >
               Custom Project
             </Link>
-            <Link href="/quote" className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest text-black" style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}>
+            <Link
+              href="/quote"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest text-black"
+              style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}
+            >
               <Calculator size={11} /> Wedding Quote
             </Link>
           </div>

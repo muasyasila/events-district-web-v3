@@ -252,10 +252,14 @@ function WarningModal({
 function ImageModal({
   imageUrl,
   itemName,
+  description,
+  price,
   onClose,
 }: {
   imageUrl: string
   itemName: string
+  description?: string
+  price?: number
   onClose: () => void
 }) {
   return (
@@ -270,12 +274,12 @@ function ImageModal({
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
-        className="max-w-2xl w-full bg-background rounded-2xl overflow-hidden border"
+        className="max-w-md w-full bg-background rounded-2xl overflow-hidden border"
         style={{ borderColor: 'rgba(212,175,55,0.3)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative">
-          <img src={imageUrl} alt={itemName} className="w-full h-80 object-cover" />
+        <div className="relative w-full aspect-square overflow-hidden">
+          <img src={imageUrl} alt={itemName} className="w-full h-full object-cover" />
           <button
             onClick={onClose}
             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors"
@@ -285,6 +289,14 @@ function ImageModal({
         </div>
         <div className="p-6">
           <h3 className="text-xl font-light mb-2">{itemName}</h3>
+          {description && (
+            <p className="text-sm text-foreground/60 leading-relaxed mb-3">{description}</p>
+          )}
+          {typeof price === 'number' && (
+            <p className="text-lg font-medium" style={{ color: 'var(--gold-light)' }}>
+              KES {price.toLocaleString()}
+            </p>
+          )}
           <button
             onClick={onClose}
             className="mt-4 w-full py-2 rounded-full text-sm border border-foreground/20 text-foreground/60 hover:text-foreground transition-colors"
@@ -341,7 +353,12 @@ export function BuildYourOwn({
   const [sending, setSending] = useState(false)
   const [showSuccess, setShowSuccess] = useState(false)
   const [savedQuoteLink, setSavedQuoteLink] = useState('')
-  const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
+  const [expandedImage, setExpandedImage] = useState<{
+    url: string
+    name: string
+    description?: string
+    price?: number
+  } | null>(null)
   // Add this state
   const [activeViewers, setActiveViewers] = useState(0)
 
@@ -610,30 +627,30 @@ export function BuildYourOwn({
     [cart, guestCount, removeFromCart, serviceItems]
   )
 
-  // When guest count changes, update all auto-calculated items in cart
-  useEffect(() => {
-    let updatedCart = [...cart]
-    let hasChanges = false
+  // When guest count changes, update all auto-calculated items in cart.
+  // Adjusted during render (React's documented pattern for syncing state to a
+  // changed prop) rather than in an effect, since cart holds the derived
+  // quantity/total and can't just be recomputed at read time.
+  const [prevGuestCount, setPrevGuestCount] = useState(guestCount)
+  if (guestCount !== prevGuestCount) {
+    setPrevGuestCount(guestCount)
 
-    updatedCart = updatedCart.map((cartItem) => {
+    const updatedCart = cart.map((cartItem) => {
       const originalItem = serviceItems.find((i) => i.id === cartItem.itemId)
-      if (originalItem && isAutoCalculatedItem(originalItem)) {
-        // Only update if not manually overridden
-        if (!cartItem.isManual) {
-          const newQuantity = getItemQuantity(originalItem, guestCount)
-          if (cartItem.quantity !== newQuantity) {
-            hasChanges = true
-            return {
-              ...cartItem,
-              quantity: newQuantity,
-              manualQuantity: newQuantity, // ← NEW: Update manualQuantity
-              total: cartItem.unitPrice * newQuantity,
-            }
+      if (originalItem && isAutoCalculatedItem(originalItem) && !cartItem.isManual) {
+        const newQuantity = getItemQuantity(originalItem, guestCount)
+        if (cartItem.quantity !== newQuantity) {
+          return {
+            ...cartItem,
+            quantity: newQuantity,
+            manualQuantity: newQuantity,
+            total: cartItem.unitPrice * newQuantity,
           }
         }
       }
       return cartItem
     })
+    const hasChanges = updatedCart.some((item, i) => item !== cart[i])
 
     if (hasChanges) {
       setCart(updatedCart)
@@ -661,7 +678,7 @@ export function BuildYourOwn({
       })
       setShowWarningModal(true)
     }
-  }, [guestCount, cart, serviceItems])
+  }
 
   // Calculate total
   const cartTotal = useMemo(() => {
@@ -1044,7 +1061,14 @@ export function BuildYourOwn({
                       {/* Thumbnail */}
                       <div
                         className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 cursor-pointer group"
-                        onClick={() => setExpandedImage({ url: imageUrl, name: item.name })}
+                        onClick={() =>
+                          setExpandedImage({
+                            url: imageUrl,
+                            name: item.name,
+                            description: item.description,
+                            price: totalPrice,
+                          })
+                        }
                       >
                         <img
                           src={imageUrl}
@@ -1169,7 +1193,7 @@ export function BuildYourOwn({
                 <Package size={32} className="mx-auto text-foreground/20 mb-2" />
                 <p className="text-xs text-foreground/40">No items added yet</p>
                 <p className="text-[10px] text-foreground/30">
-                  Click "Add to Build" on items you want
+                  Click &ldquo;Add to Build&rdquo; on items you want
                 </p>
               </div>
             ) : (
@@ -1212,7 +1236,14 @@ export function BuildYourOwn({
                         <div className="flex items-start gap-2 w-full min-w-0">
                           <div
                             className="relative w-10 h-10 rounded-md overflow-hidden flex-shrink-0 cursor-pointer group"
-                            onClick={() => setExpandedImage({ url: itemImage, name: item.name })}
+                            onClick={() =>
+                              setExpandedImage({
+                                url: itemImage,
+                                name: item.name,
+                                description: originalItem?.description,
+                                price: item.total,
+                              })
+                            }
                           >
                             <img
                               src={itemImage}
@@ -1379,6 +1410,8 @@ export function BuildYourOwn({
           <ImageModal
             imageUrl={expandedImage.url}
             itemName={expandedImage.name}
+            description={expandedImage.description}
+            price={expandedImage.price}
             onClose={() => setExpandedImage(null)}
           />
         )}
@@ -1475,7 +1508,7 @@ export function BuildYourOwn({
                 </form>
 
                 <p className="text-[9px] text-foreground/30 text-center mt-4">
-                  We'll email you a private link to view, edit, or share your quote.
+                  We&apos;ll email you a private link to view, edit, or share your quote.
                 </p>
               </div>
             </motion.div>
@@ -1509,7 +1542,7 @@ export function BuildYourOwn({
                 </div>
                 <h3 className="text-xl font-light text-foreground mb-2">Quote Saved!</h3>
                 <p className="text-sm text-foreground/60 mb-4">
-                  We've sent your private quote link to{' '}
+                  We&apos;ve sent your private quote link to{' '}
                   <span className="text-foreground">{email}</span>
                 </p>
                 <div className="bg-foreground/5 rounded-xl p-3 mb-4">
