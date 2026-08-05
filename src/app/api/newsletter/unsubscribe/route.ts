@@ -17,32 +17,32 @@ p{max-width:420px;line-height:1.5}</style></head>
 }
 
 async function unsubscribe(email: string) {
-  const { data: existing, error: checkError } = await supabase
-    .from('newsletter_subscribers')
-    .select('id, status')
-    .eq('email', email)
-    .single()
-
-  if (checkError || !existing) {
-    return { ok: false, status: 404 as const, message: 'Email not found in subscribers list' }
-  }
-
-  if (existing.status === 'unsubscribed') {
-    return { ok: true, status: 200 as const, message: 'Already unsubscribed' }
-  }
-
-  const { error } = await supabase
-    .from('newsletter_subscribers')
-    .update({ status: 'unsubscribed', unsubscribed_at: new Date().toISOString() })
-    .eq('id', existing.id)
+  // Direct anon SELECT/UPDATE on newsletter_subscribers isn't granted by RLS
+  // (same reasoning as subscribe — opening it up would let anyone enumerate
+  // the list), so the lookup-then-write runs inside a SECURITY DEFINER RPC.
+  // The caller has already verified a signed unsubscribe token before this
+  // function is ever reached — this just performs the privileged write.
+  const { data: rpcResult, error } = await supabase.rpc('unsubscribe_from_newsletter', {
+    p_email: email,
+  })
 
   if (error) {
-    console.error('[NewsletterUnsubscribe] Update error:', error)
+    console.error('[NewsletterUnsubscribe] RPC error:', error)
     return {
       ok: false,
       status: 500 as const,
       message: 'Failed to unsubscribe. Please try again or contact us.',
     }
+  }
+
+  const result = rpcResult as { status: 'not_found' | 'already_unsubscribed' | 'unsubscribed' }
+
+  if (result.status === 'not_found') {
+    return { ok: false, status: 404 as const, message: 'Email not found in subscribers list' }
+  }
+
+  if (result.status === 'already_unsubscribed') {
+    return { ok: true, status: 200 as const, message: 'Already unsubscribed' }
   }
 
   return { ok: true, status: 200 as const, message: 'Unsubscribed successfully' }

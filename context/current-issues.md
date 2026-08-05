@@ -60,3 +60,39 @@ Reported by the business owner: a "Just a quick question?" submission from the S
 
 - Auto-forwarding a Quick Question to a business WhatsApp number needs a real WhatsApp Business Platform integration (Meta Cloud API or a reseller), not a code tweak — business verification and a registered sender number are prerequisites. See `context/06-progress-tracker.md` Open Questions.
 - Not audited beyond these five: there may be other forms in the codebase with the same "looks wired up, isn't" pattern. Worth a dedicated sweep if this class of bug is a concern.
+
+---
+
+## 2026-08-05 (same day, follow-up) — RLS bug: every anonymous write to 4 tables was silently rejected
+
+While testing the fix above, the business owner hit "Failed to save your consultation request" in production. Investigation (business owner ran the SQL, pasted results back) found the real root cause, and it's much bigger than the forms fixed earlier today.
+
+### Root cause
+
+`consultation_requests`, `custom_quote_requests`, `quote_requests`, and `newsletter_subscribers` all had an INSERT policy shaped like `WITH CHECK (email = auth.email())` (or `customer_email = auth.email()`). This pattern only works if the visitor is logged in via Supabase Auth with their email in the session — but **this site has no customer login system**, only admin login. Every public-site submission is genuinely anonymous, so `auth.email()` is always `NULL` and the check can never pass. Confirmed via:
+
+```sql
+SELECT tablename, policyname, cmd, qual, with_check FROM pg_policies
+WHERE tablename IN ('consultation_requests','custom_quote_requests','quote_requests','newsletter_subscribers');
+```
+
+RLS itself was correctly enabled on all four tables (`relrowsecurity = true`) — this was purely a bad policy definition, not RLS being off or a CHECK constraint (confirmed no CHECK constraints exist via `pg_constraint`, and no enum types on `tier`/`source` via `information_schema.columns` — both plain `text`).
+
+### Real-world impact (this predates today's session — not something introduced by the earlier fix)
+
+- **Newsletter subscribe**: every signup has been failing at the DB insert step. Nobody has successfully joined the mailing list through the site.
+- **Newsletter unsubscribe**: the "does this email exist" lookup is also blocked by the equivalent SELECT policy, so every unsubscribe link click returns "Email not found" regardless of actual status — unsubscribe requests have not been honored. Compliance-relevant, not just a UX bug.
+- **Consultation requests / quick questions / custom inquiries**: confirmed broken (this is what surfaced the whole investigation).
+- **Custom quote requests** (Build Your Own): same bug, never saved.
+- **Quote request logging**: fails silently (doesn't block the email send, so customers never saw an error, but these never appeared in `/admin`).
+- **Not affected**: the main "save my quote" flow, because it goes through the `create_quote` SECURITY DEFINER RPC rather than a direct table insert — RLS policies on `quotes` aren't in the request path the same way.
+
+### Fix
+
+- **INSERT policies** on all four tables changed from `WITH CHECK (email = auth.email())` to `WITH CHECK (true)` (anon + authenticated) — matches the actual trust model (public lead-capture forms, no login required). SELECT/UPDATE policies were left untouched (still admin-gated via `is_admin_secure()`).
+- **Newsletter subscribe/unsubscribe specifically** needed more than the INSERT fix, because both flows also do a check-existing SELECT and a status UPDATE, which hit the same `auth.email()` wall. Rather than widen SELECT/UPDATE to `true` (which would let anyone enumerate the full subscriber list by guessing emails — a real PII leak), added two `SECURITY DEFINER` functions, `subscribe_to_newsletter()` and `unsubscribe_from_newsletter()`, following the exact pattern this codebase already uses for anonymous quote creation (`create_quote`). `src/app/api/newsletter/subscribe/route.ts` and `.../unsubscribe/route.ts` now call these RPCs instead of querying `newsletter_subscribers` directly. Same external behavior/response shapes, verified via `npm run build`.
+- All SQL for the business owner to run in Supabase's SQL Editor (I have no service-role key / DB write access in this environment — every `createClient()` call in this repo uses the anon key, by design, per Invariant #8).
+
+### Open
+
+- Whether `quotes` and any other tables reachable from public write paths have the same `auth.email()` pattern wasn't checked beyond the four above — the four were chosen because they're every table a non-admin form on the public site writes to (traced via `grep` for `.from(` across `src/app/api`). If a future public write path is added, check its RLS policy shape against this same mistake before assuming it works.

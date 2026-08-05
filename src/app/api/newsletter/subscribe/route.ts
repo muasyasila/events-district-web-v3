@@ -30,55 +30,43 @@ export async function POST(request: Request) {
 
     const formattedEmail = emailValidation.formattedEmail
 
-    // ─── 2. Check if already subscribed ─────────────────────────────────────
-    const { data: existing, error: checkError } = await supabase
-      .from('newsletter_subscribers')
-      .select('id, status')
-      .eq('email', formattedEmail)
-      .single()
+    // ─── 2. Look up / reactivate / insert — one privileged RPC call ─────────
+    // Direct anon SELECT/INSERT/UPDATE on newsletter_subscribers isn't granted
+    // by RLS (and opening SELECT to anon would let anyone enumerate the
+    // subscriber list), so this whole check-then-write sequence runs inside a
+    // SECURITY DEFINER function instead — same pattern as `create_quote`.
+    const { data: rpcResult, error: rpcError } = await supabase.rpc('subscribe_to_newsletter', {
+      p_email: formattedEmail,
+      p_name: name || null,
+      p_source: source || 'website',
+    })
 
-    if (existing) {
-      if (existing.status === 'active') {
-        return NextResponse.json({
-          success: true,
-          message: 'Already subscribed',
-          alreadySubscribed: true,
-        })
-      } else {
-        // Reactivate
-        await supabase
-          .from('newsletter_subscribers')
-          .update({
-            status: 'active',
-            subscribed_at: new Date().toISOString(),
-          })
-          .eq('id', existing.id)
-
-        return NextResponse.json({
-          success: true,
-          message: 'Re-subscribed successfully',
-        })
-      }
-    }
-
-    // ─── 3. Insert new subscriber ──────────────────────────────────────────
-    const { data, error } = await supabase
-      .from('newsletter_subscribers')
-      .insert([
-        {
-          email: formattedEmail,
-          name: name || null,
-          source: source || 'website',
-          status: 'active',
-        },
-      ])
-      .select()
-      .single()
-
-    if (error) {
-      console.error('[NewsletterSubscribe] Subscribe insert error:', error)
+    if (rpcError) {
+      console.error('[NewsletterSubscribe] Subscribe RPC error:', rpcError)
       return NextResponse.json({ error: 'Failed to subscribe' }, { status: 500 })
     }
+
+    const result = rpcResult as {
+      status: 'already_subscribed' | 'resubscribed' | 'subscribed'
+      id: number
+    }
+
+    if (result.status === 'already_subscribed') {
+      return NextResponse.json({
+        success: true,
+        message: 'Already subscribed',
+        alreadySubscribed: true,
+      })
+    }
+
+    if (result.status === 'resubscribed') {
+      return NextResponse.json({
+        success: true,
+        message: 'Re-subscribed successfully',
+      })
+    }
+
+    const data = result
 
     // ─── 4. Send welcome email ─────────────────────────────────────────────
     try {
