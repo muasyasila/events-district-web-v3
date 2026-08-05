@@ -146,6 +146,18 @@ Once submissions were confirmed working, the business owner flagged the data its
 - [ ] Not yet confirmed live by the business owner since this fix deployed.
 - [ ] Open: rows saved before this fix (old "Request Custom Quote" submissions using `tier: 'general'` + a service-name `tierLabel`) will still display as "📩 General Message" — the distinction didn't exist in the data yet at the time they were saved. Only matters if historical reporting on request kind is ever needed.
 
+### WhatsApp Bubble + Client Feedback Bubble — 2026-08-05
+
+Business owner request: a way for site visitors to reach him directly outside business hours, plus a lightweight channel to collect post-launch pain-point feedback, reviewed later rather than reacted to in real time.
+
+- [x] `src/components/layout/WhatsAppBubble.tsx` — floating bottom-right button, `wa.me/254768842000` click-to-chat with a prefilled generic greeting (same number already hardcoded across `ServicesCodex.tsx`, `services/page.tsx`, the quote flows). Hidden on `/admin` routes (matches `Navigation.tsx`/`Footer.tsx`'s existing `usePathname().startsWith('/admin')` pattern).
+- [x] `src/components/layout/FeedbackBubble.tsx` + `FeedbackModal.tsx` — floating bottom-left button opening a modal: 6 preset category chips (bug / confusing / slow / missing feature / pricing / other) plus a required free-text field and optional name/email. Posts to `/api/feedback`. Also hidden on `/admin`.
+- [x] `src/app/api/feedback/route.ts` — validates `category` (must be one of the 6 preset values), `message` (3–2000 chars trimmed), optional `email` (via `validateAndFormatEmail`, same as `consultation/request`), optional `name`/`pageUrl`. Calls a `submit_feedback` Postgres RPC. No Resend email is sent — deliberately DB-only, per the business owner's choice to review feedback in batches on the new admin page rather than get a notification per submission.
+- [x] `src/app/admin/feedback/page.tsx` + `src/lib/adminNav.ts` nav entry — new admin CRUD screen, direct-to-Supabase like every other admin page (RLS is the security boundary, no `requireAdmin()`). Category/status filters, text search, inline status change (New/Reviewed/Resolved), delete with `useConfirm()`.
+- [x] `npm run build` and `npm run lint` clean (same pre-existing `react-hooks/set-state-in-effect` fetch-on-mount pattern already present in `admin/items/page.tsx` and 10 other admin pages — not a new issue).
+- [ ] **Manual step required before this works end-to-end**: the `feedback_submissions` table and `submit_feedback()` `SECURITY DEFINER` RPC don't exist yet — there are no migration files in this repo, so the business owner needs to run the provided SQL directly in the Supabase SQL editor. Anonymous inserts go through the RPC only (no direct anon INSERT policy on the table), matching the `create_quote`/newsletter-subscribe RPC precedent rather than the `consultation_requests` direct-insert pattern.
+- [ ] Not yet confirmed live by the business owner (both the SQL step and an end-to-end browser check are still pending).
+
 ### Bugs Found During the `any`-Cleanup Pass (Fixed, Not Just Typed Around)
 
 - [x] `admin/dashboard/page.tsx`'s status-change modal read `editingItem.customer_name || editingItem.name` — only correct for 2 of the 4 record types it could hold. Fixed with an `'customer_name' in editingItem` narrowing check
@@ -160,7 +172,7 @@ Once submissions were confirmed working, the business owner flagged the data its
 
 ## Blocked
 
-- None currently.
+- **Feedback bubble / admin Feedback page** — code is complete and builds clean, but the `feedback_submissions` table and `submit_feedback()` RPC don't exist in Supabase yet. Business owner needs to run the SQL provided 2026-08-05 (see WhatsApp Bubble + Client Feedback Bubble entry above) in the Supabase SQL editor before the feature works end-to-end.
 
 ---
 
@@ -209,6 +221,8 @@ Carried over from `context/01-project-overview.md`:
 | Automated test coverage                                 | 🟡 Started                                | 63 unit tests on pure logic (`quoteCalculations`, `emailValidation`, `unsubscribeToken`); no integration or E2E tests                                                                                                                                                                                                    |
 | Context documentation (`context/00`–`06`)               | ✅ Complete                               | All 7 files written and verified against the actual codebase                                                                                                                                                                                                                                                             |
 | `specs/` feature specifications                         | ⏳ Not started                            | Directory doesn't exist yet — no feature has a written spec                                                                                                                                                                                                                                                              |
+| WhatsApp click-to-chat bubble                           | ✅ Live                                   | Built 2026-08-05; no DB dependency, works as soon as it is deployed                                                                                                                                                                                                                                                      |
+| Client feedback bubble + admin Feedback page            | 🟡 Code complete, pending SQL step        | Built 2026-08-05; blocked on the business owner running the `feedback_submissions`/`submit_feedback()` SQL in Supabase — see Blocked                                                                                                                                                                                     |
 
 ---
 

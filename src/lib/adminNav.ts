@@ -1,6 +1,16 @@
 import {
-  LayoutDashboard, Package, ShoppingBag, Tag, Layers, CalendarClock,
-  Mail, Users, UserCog, SettingsIcon, LucideIcon,
+  LayoutDashboard,
+  Package,
+  ShoppingBag,
+  Tag,
+  Layers,
+  CalendarClock,
+  Mail,
+  Users,
+  UserCog,
+  SettingsIcon,
+  MessageSquare,
+  LucideIcon,
 } from 'lucide-react'
 
 export type AdminNavItem = {
@@ -19,6 +29,7 @@ export const adminNavItems: AdminNavItem[] = [
   { href: '/admin/users', label: 'Users', icon: UserCog },
   { href: '/admin/email-templates', label: 'Email Management', icon: Mail },
   { href: '/admin/newsletter', label: 'Newsletter', icon: Users },
+  { href: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
   { href: '/admin/settings', label: 'Settings', icon: SettingsIcon },
 ]
 
@@ -33,6 +44,7 @@ const ROUTE_LABELS: Record<string, string> = {
   users: 'Users',
   'email-templates': 'Email Management',
   newsletter: 'Newsletter',
+  feedback: 'Feedback',
   settings: 'Settings',
   login: 'Login',
 }

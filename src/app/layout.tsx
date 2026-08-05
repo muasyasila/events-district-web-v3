@@ -5,6 +5,8 @@ import { ThemeProvider } from 'next-themes'
 import { MotionConfig } from 'framer-motion'
 import Navigation from '@/components/layout/Navigation'
 import LuxuryFooter from '@/components/layout/Footer'
+import WhatsAppBubble from '@/components/layout/WhatsAppBubble'
+import FeedbackBubble from '@/components/layout/FeedbackBubble'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import Script from 'next/script'
@@ -625,6 +627,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Navigation />
             <main className="pt-16 lg:pt-20">{children}</main>
             <LuxuryFooter />
+            <WhatsAppBubble />
+            <FeedbackBubble />
           </MotionConfig>
         </ThemeProvider>
 
