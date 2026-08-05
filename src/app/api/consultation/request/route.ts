@@ -12,14 +12,23 @@ export async function POST(request: Request) {
       await request.json()
 
     // ─── Validate required fields ──────────────────────────────────────────────
-    if (!name || !email || !tier) {
+    if (!name || !email) {
       return NextResponse.json(
         {
-          error: 'Missing required fields: name, email, and tier are required',
+          error: 'Missing required fields: name and email are required',
         },
         { status: 400 }
       )
     }
+
+    // `tier`/`tierLabel` are only meaningful for the wedding-quote-engine
+    // consultation flow (essential/signature/luxury). Callers with no package
+    // tier to report — a Services Codex "Request Custom Quote" or "Just a quick
+    // question?" — fall back to these two sentinel values instead.
+    const resolvedTier = tier || 'general'
+    const resolvedTierLabel = tierLabel || 'General Inquiry'
+    const isQuickQuestion = resolvedTier === 'question'
+    const hasTierDetails = resolvedTier !== 'general' && resolvedTier !== 'question'
 
     // ─── Validate email ──────────────────────────────────────────────────────────
     const emailValidation = validateAndFormatEmail(email)
@@ -47,11 +56,11 @@ export async function POST(request: Request) {
             name: name.trim(),
             email: formattedEmail,
             phone: phone?.trim() || null,
-            tier: tier,
-            tier_label: tierLabel,
+            tier: resolvedTier,
+            tier_label: resolvedTierLabel,
             total: total || 0,
             guests: guests || 0,
-            setup: setup || 'theater',
+            setup: setup || '',
             message: message?.trim() || null,
             source: source || 'wedding_quote_engine',
             status: 'new',
@@ -76,18 +85,26 @@ export async function POST(request: Request) {
 
     // ─── 2. Send confirmation email to client ──────────────────────────────────
     try {
-      const clientContent = `
-        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name},</h2>
-        <p>Thank you for requesting a consultation with <strong>Events District</strong>!</p>
-        <p>We've received your request and will contact you within <strong>24 hours</strong> to schedule your consultation.</p>
+      const clientIntro = isQuickQuestion
+        ? `<p>Thanks for reaching out to <strong>Events District</strong>! We've received your question and typically reply within <strong>10 minutes</strong>.</p>`
+        : `<p>Thank you for requesting a consultation with <strong>Events District</strong>!</p>
+        <p>We've received your request and will contact you within <strong>24 hours</strong> to schedule your consultation.</p>`
 
-        <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
-          <p style="margin: 0; color: #888; font-size: 14px;">Your Request Details</p>
-          <p style="margin: 8px 0;"><strong>Package:</strong> ${tierLabel}</p>
+      const clientDetails = hasTierDetails
+        ? `<p style="margin: 8px 0;"><strong>Package:</strong> ${resolvedTierLabel}</p>
           <p style="margin: 8px 0;"><strong>Total:</strong> <span style="color: ${brand.gold}; font-size: 24px; font-weight: 700;">${formatCurrency(total || 0)}</span></p>
           <p style="margin: 8px 0;"><strong>Guests:</strong> ${guests}</p>
           <p style="margin: 8px 0;"><strong>Setup:</strong> ${setup}</p>
-          ${message ? `<p style="margin: 8px 0;"><strong>Message:</strong> ${message}</p>` : ''}
+          ${message ? `<p style="margin: 8px 0;"><strong>Message:</strong> ${message}</p>` : ''}`
+        : `${resolvedTierLabel !== 'General Inquiry' ? `<p style="margin: 8px 0;"><strong>Regarding:</strong> ${resolvedTierLabel}</p>` : ''}
+          ${message ? `<p style="margin: 8px 0;"><strong>${isQuickQuestion ? 'Your question' : 'Your message'}:</strong> ${message}</p>` : ''}`
+
+      const clientContent = `
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name},</h2>
+        ${clientIntro}
+
+        <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
+          ${clientDetails}
         </div>
 
         <div style="text-align: center; margin: 25px 0;">
@@ -97,7 +114,11 @@ export async function POST(request: Request) {
         <p style="font-size: 14px; color: #666;">In the meantime, feel free to browse our portfolio for inspiration.</p>
       `
 
-      const clientSubject = `Consultation Request Received - ${tierLabel} Package`
+      const clientSubject = isQuickQuestion
+        ? `We got your question — Events District`
+        : hasTierDetails
+          ? `Consultation Request Received - ${resolvedTierLabel} Package`
+          : `Consultation Request Received - Events District`
       const clientHtml = wrapInEmailTemplate(clientContent, clientSubject)
 
       await sendEmail(formattedEmail, clientSubject, clientHtml)
@@ -109,8 +130,25 @@ export async function POST(request: Request) {
 
     // ─── 3. Send admin notification ────────────────────────────────────────────
     try {
+      const requestKindLabel = isQuickQuestion ? 'Quick Question' : 'Consultation Request'
+
+      const adminDetails = hasTierDetails
+        ? `<h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Package Details</h3>
+        <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; border-left: 4px solid ${brand.gold};">
+          <p><strong>Package:</strong> ${resolvedTierLabel}</p>
+          <p><strong>Total:</strong> ${formatCurrency(total || 0)}</p>
+          <p><strong>Guests:</strong> ${guests}</p>
+          <p><strong>Setup:</strong> ${setup}</p>
+          ${message ? `<p><strong>Message:</strong> ${message}</p>` : ''}
+        </div>`
+        : `<h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">${isQuickQuestion ? 'Question' : 'Details'}</h3>
+        <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; border-left: 4px solid ${brand.gold};">
+          ${resolvedTierLabel !== 'General Inquiry' ? `<p><strong>Regarding:</strong> ${resolvedTierLabel}</p>` : ''}
+          ${message ? `<p><strong>${isQuickQuestion ? 'Question' : 'Message'}:</strong> ${message}</p>` : '<p><em>No message provided.</em></p>'}
+        </div>`
+
       const adminContent = `
-        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Consultation Request</h2>
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New ${requestKindLabel}</h2>
 
         <h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Client Information</h3>
         <div style="background: #fff8e1; border-radius: 8px; padding: 15px; border-left: 4px solid ${brand.gold};">
@@ -119,14 +157,7 @@ export async function POST(request: Request) {
           <p><strong>Phone:</strong> ${phone || 'Not provided'}</p>
         </div>
 
-        <h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Package Details</h3>
-        <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; border-left: 4px solid ${brand.gold};">
-          <p><strong>Package:</strong> ${tierLabel}</p>
-          <p><strong>Total:</strong> ${formatCurrency(total || 0)}</p>
-          <p><strong>Guests:</strong> ${guests}</p>
-          <p><strong>Setup:</strong> ${setup}</p>
-          ${message ? `<p><strong>Message:</strong> ${message}</p>` : ''}
-        </div>
+        ${adminDetails}
 
         <div style="text-align: center; margin: 25px 0;">
           <a href="${baseUrl}/admin/dashboard" class="button">View in Admin Dashboard</a>
@@ -135,7 +166,9 @@ export async function POST(request: Request) {
         <p style="font-size: 12px; color: #888; text-align: center;">Request received at ${new Date().toLocaleString()}</p>
       `
 
-      const adminSubject = `New Consultation Request: ${tierLabel} Package - ${name}`
+      const adminSubject = hasTierDetails
+        ? `New ${requestKindLabel}: ${resolvedTierLabel} Package - ${name}`
+        : `New ${requestKindLabel}: ${resolvedTierLabel} - ${name}`
       const adminHtml = wrapInEmailTemplate(adminContent, adminSubject)
 
       await sendEmail(adminEmail, adminSubject, adminHtml)

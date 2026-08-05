@@ -195,6 +195,18 @@ const formatCurrency = (amount: number) => {
   return `KES ${amount.toLocaleString()}`
 }
 
+// ─── Helper: Consultation Source Label ──────────────────────────────────────
+// Which page/feature a consultation_requests row came from — lets an admin see
+// which lead-capture surface is actually driving inquiries.
+const SOURCE_LABELS: Record<string, string> = {
+  wedding_quote_engine: 'Wedding Quote Tool',
+  services_codex: 'Home / Quote Page',
+  services_page: 'Services Page',
+  services_no_results: 'Services Search (No Results)',
+  contact_form: 'Homepage Contact Form',
+}
+const getSourceLabel = (source: string) => SOURCE_LABELS[source] || source
+
 export default function AdminDashboard() {
   const router = useRouter()
 
@@ -228,6 +240,7 @@ export default function AdminDashboard() {
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [dateFilter, setDateFilter] = useState<string>('all')
   const [tierFilter, setTierFilter] = useState<string>('all')
+  const [sourceFilter, setSourceFilter] = useState<string>('all')
 
   // ─── Stats ──────────────────────────────────────────────────────────────────
   const [stats, setStats] = useState({
@@ -553,7 +566,23 @@ export default function AdminDashboard() {
       filtered = filtered.filter((r) => r.tier === tierFilter)
     }
 
+    if (sourceFilter !== 'all') {
+      filtered = filtered.filter((r) => r.source === sourceFilter)
+    }
+
     return filtered
+  }
+
+  // Counts per source across ALL consultation requests (ignores the active
+  // filters) so the breakdown always reflects the full picture, not just
+  // whatever's currently filtered.
+  const getConsultationSourceBreakdown = () => {
+    const counts: Record<string, number> = {}
+    consultationRequests.forEach((r) => {
+      const key = r.source || 'unknown'
+      counts[key] = (counts[key] || 0) + 1
+    })
+    return Object.entries(counts).sort((a, b) => b[1] - a[1])
   }
 
   const getFilteredQuoteRequests = () => {
@@ -840,24 +869,47 @@ export default function AdminDashboard() {
           </select>
 
           {activeTab === 'consultations' && (
-            <select
-              value={tierFilter}
-              onChange={(e) => setTierFilter(e.target.value)}
-              className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
-            >
-              <option value="all" className="bg-background">
-                All Tiers
-              </option>
-              <option value="essential" className="bg-background">
-                Essential
-              </option>
-              <option value="signature" className="bg-background">
-                Signature
-              </option>
-              <option value="luxury" className="bg-background">
-                Luxury
-              </option>
-            </select>
+            <>
+              <select
+                value={tierFilter}
+                onChange={(e) => setTierFilter(e.target.value)}
+                className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+              >
+                <option value="all" className="bg-background">
+                  All Types
+                </option>
+                <option value="essential" className="bg-background">
+                  Essential
+                </option>
+                <option value="signature" className="bg-background">
+                  Signature
+                </option>
+                <option value="luxury" className="bg-background">
+                  Luxury
+                </option>
+                <option value="general" className="bg-background">
+                  📋 Custom Inquiry
+                </option>
+                <option value="question" className="bg-background">
+                  💬 Quick Question
+                </option>
+              </select>
+
+              <select
+                value={sourceFilter}
+                onChange={(e) => setSourceFilter(e.target.value)}
+                className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+              >
+                <option value="all" className="bg-background">
+                  All Sources
+                </option>
+                {Object.keys(SOURCE_LABELS).map((key) => (
+                  <option key={key} value={key} className="bg-background">
+                    {getSourceLabel(key)}
+                  </option>
+                ))}
+              </select>
+            </>
           )}
 
           <button
@@ -866,6 +918,7 @@ export default function AdminDashboard() {
               setStatusFilter('all')
               setDateFilter('all')
               setTierFilter('all')
+              setSourceFilter('all')
             }}
             className="px-3 py-2 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
             style={{ borderColor: gold.border }}
@@ -1265,119 +1318,163 @@ export default function AdminDashboard() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="overflow-x-auto"
             >
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b" style={{ borderColor: gold.border }}>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
-                      Date
-                    </th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
-                      Customer
-                    </th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
-                      Package
-                    </th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
-                      Total
-                    </th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
-                      Status
-                    </th>
-                    <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {getFilteredConsultations().map((request) => (
-                    <tr
-                      key={request.id}
-                      className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors"
+              {/* Which feature is driving the most inquiries, at a glance */}
+              {consultationRequests.length > 0 && (
+                <div
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3 mb-3 rounded-lg border text-[10px]"
+                  style={{ borderColor: gold.border, background: gold.glow }}
+                >
+                  <span className="uppercase tracking-wider text-foreground/40 font-medium">
+                    By source:
+                  </span>
+                  {getConsultationSourceBreakdown().map(([source, count]) => (
+                    <button
+                      key={source}
+                      onClick={() => setSourceFilter((prev) => (prev === source ? 'all' : source))}
+                      className={`px-2 py-0.5 rounded-full transition-colors ${
+                        sourceFilter === source
+                          ? 'text-black'
+                          : 'text-foreground/60 hover:text-foreground'
+                      }`}
+                      style={sourceFilter === source ? { background: gold.metallic } : {}}
                     >
-                      <td className="py-3 px-4 text-xs text-foreground/60">
-                        {formatDate(request.created_at)}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div>
-                          <p
-                            className="text-sm text-foreground cursor-pointer hover:text-amber-400"
-                            onClick={() => setSelectedConsultation(request)}
-                          >
-                            {request.name}
-                          </p>
-                          <p className="text-[10px] text-foreground/40">{request.email}</p>
-                          {request.phone && (
-                            <p className="text-[9px] text-foreground/30">{request.phone}</p>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className="text-[9px] px-2 py-0.5 rounded-full"
-                          style={{ background: gold.glow, color: gold.light }}
-                        >
-                          {request.tier_label}
-                        </span>
-                        <div className="text-[8px] text-foreground/30 mt-0.5">
-                          {request.guests} guests
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="text-sm font-medium" style={{ color: gold.light }}>
-                          {formatCurrency(request.total)}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(request.status)}`}
-                        >
-                          {request.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex gap-1 flex-wrap">
-                          <button
-                            onClick={() => setSelectedConsultation(request)}
-                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
-                            title="View Details"
-                          >
-                            <Eye size={14} className="text-foreground/40" />
-                          </button>
-                          <a
-                            href={`mailto:${request.email}`}
-                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
-                            title="Email"
-                          >
-                            <Mail size={14} className="text-foreground/40" />
-                          </a>
-                          <button
-                            onClick={() => quickMarkContacted(request.id, 'consultation')}
-                            className="p-1 rounded hover:bg-blue-500/10 transition-colors"
-                            title="Mark Contacted"
-                          >
-                            <Phone size={14} className="text-blue-400/50 hover:text-blue-400" />
-                          </button>
-                          <button
-                            onClick={() => openEditModal(request, 'consultation')}
-                            className="p-1 rounded hover:bg-foreground/10 transition-colors"
-                            title="Edit Status"
-                          >
-                            <Edit2 size={14} className="text-foreground/40" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                      {getSourceLabel(source)} <span className="opacity-70">({count})</span>
+                    </button>
                   ))}
-                </tbody>
-              </table>
-              {getFilteredConsultations().length === 0 && (
-                <div className="text-center py-12">
-                  <Calendar size={32} className="mx-auto text-foreground/20 mb-3" />
-                  <p className="text-sm text-foreground/40">No consultations found</p>
                 </div>
               )}
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b" style={{ borderColor: gold.border }}>
+                      <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
+                        Date
+                      </th>
+                      <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
+                        Customer
+                      </th>
+                      <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
+                        Package
+                      </th>
+                      <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
+                        Source
+                      </th>
+                      <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
+                        Total
+                      </th>
+                      <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
+                        Status
+                      </th>
+                      <th className="text-left py-3 px-4 text-[10px] uppercase tracking-wider text-foreground/40 font-medium">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {getFilteredConsultations().map((request) => (
+                      <tr
+                        key={request.id}
+                        className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors"
+                      >
+                        <td className="py-3 px-4 text-xs text-foreground/60">
+                          {formatDate(request.created_at)}
+                        </td>
+                        <td className="py-3 px-4">
+                          <div>
+                            <p
+                              className="text-sm text-foreground cursor-pointer hover:text-amber-400"
+                              onClick={() => setSelectedConsultation(request)}
+                            >
+                              {request.name}
+                            </p>
+                            <p className="text-[10px] text-foreground/40">{request.email}</p>
+                            {request.phone && (
+                              <p className="text-[9px] text-foreground/30">{request.phone}</p>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          {request.tier === 'question' ? (
+                            <span className="text-[9px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400">
+                              💬 Quick Question
+                            </span>
+                          ) : request.tier === 'general' ? (
+                            <span className="text-[9px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400">
+                              📋 Custom Inquiry
+                            </span>
+                          ) : (
+                            <span
+                              className="text-[9px] px-2 py-0.5 rounded-full"
+                              style={{ background: gold.glow, color: gold.light }}
+                            >
+                              {request.tier_label}
+                            </span>
+                          )}
+                          <div className="text-[8px] text-foreground/30 mt-0.5">
+                            {request.tier === 'question' || request.tier === 'general'
+                              ? request.tier_label
+                              : `${request.guests} guests`}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-[10px] text-foreground/50">
+                          {getSourceLabel(request.source)}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="text-sm font-medium" style={{ color: gold.light }}>
+                            {request.total > 0 ? formatCurrency(request.total) : '—'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(request.status)}`}
+                          >
+                            {request.status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex gap-1 flex-wrap">
+                            <button
+                              onClick={() => setSelectedConsultation(request)}
+                              className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                              title="View Details"
+                            >
+                              <Eye size={14} className="text-foreground/40" />
+                            </button>
+                            <a
+                              href={`mailto:${request.email}`}
+                              className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                              title="Email"
+                            >
+                              <Mail size={14} className="text-foreground/40" />
+                            </a>
+                            <button
+                              onClick={() => quickMarkContacted(request.id, 'consultation')}
+                              className="p-1 rounded hover:bg-blue-500/10 transition-colors"
+                              title="Mark Contacted"
+                            >
+                              <Phone size={14} className="text-blue-400/50 hover:text-blue-400" />
+                            </button>
+                            <button
+                              onClick={() => openEditModal(request, 'consultation')}
+                              className="p-1 rounded hover:bg-foreground/10 transition-colors"
+                              title="Edit Status"
+                            >
+                              <Edit2 size={14} className="text-foreground/40" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {getFilteredConsultations().length === 0 && (
+                  <div className="text-center py-12">
+                    <Calendar size={32} className="mx-auto text-foreground/20 mb-3" />
+                    <p className="text-sm text-foreground/40">No consultations found</p>
+                  </div>
+                )}
+              </div>
             </motion.div>
           )}
 
@@ -2163,7 +2260,13 @@ Thank you!`
                   >
                     <Calendar size={14} className="text-black" />
                   </div>
-                  <h2 className="text-lg font-light text-foreground">Consultation Request</h2>
+                  <h2 className="text-lg font-light text-foreground">
+                    {selectedConsultation.tier === 'question'
+                      ? 'Quick Question'
+                      : selectedConsultation.tier === 'general'
+                        ? 'Custom Inquiry'
+                        : 'Consultation Request'}
+                  </h2>
                   <span
                     className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(selectedConsultation.status)}`}
                   >
@@ -2213,18 +2316,31 @@ Thank you!`
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">
-                      Package
+                      {selectedConsultation.tier === 'question' ||
+                      selectedConsultation.tier === 'general'
+                        ? 'Regarding'
+                        : 'Package'}
                     </p>
                     <p className="text-sm text-foreground">{selectedConsultation.tier_label}</p>
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">
-                      Total
+                      Source
                     </p>
-                    <p className="text-sm" style={{ color: gold.light }}>
-                      {formatCurrency(selectedConsultation.total)}
+                    <p className="text-sm text-foreground">
+                      {getSourceLabel(selectedConsultation.source)}
                     </p>
                   </div>
+                  {selectedConsultation.total > 0 && (
+                    <div>
+                      <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">
+                        Total
+                      </p>
+                      <p className="text-sm" style={{ color: gold.light }}>
+                        {formatCurrency(selectedConsultation.total)}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -2246,16 +2362,21 @@ Thank you!`
                         <span className="text-foreground">{selectedConsultation.phone}</span>
                       </p>
                     )}
-                    <p>
-                      <span className="text-foreground/40 text-sm">Guests:</span>{' '}
-                      <span className="text-foreground">{selectedConsultation.guests}</span>
-                    </p>
-                    <p>
-                      <span className="text-foreground/40 text-sm">Setup:</span>{' '}
-                      <span className="text-foreground capitalize">
-                        {selectedConsultation.setup}
-                      </span>
-                    </p>
+                    {selectedConsultation.tier !== 'question' &&
+                      selectedConsultation.tier !== 'general' && (
+                        <>
+                          <p>
+                            <span className="text-foreground/40 text-sm">Guests:</span>{' '}
+                            <span className="text-foreground">{selectedConsultation.guests}</span>
+                          </p>
+                          <p>
+                            <span className="text-foreground/40 text-sm">Setup:</span>{' '}
+                            <span className="text-foreground capitalize">
+                              {selectedConsultation.setup}
+                            </span>
+                          </p>
+                        </>
+                      )}
                   </div>
                 </div>
 

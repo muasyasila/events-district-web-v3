@@ -2,7 +2,16 @@
 
 import React, { useState, useRef } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
-import { ArrowRight, MapPin, Mail, Calendar, Phone, ChevronDown, Check, Sparkles } from 'lucide-react'
+import {
+  ArrowRight,
+  MapPin,
+  Mail,
+  Calendar,
+  Phone,
+  ChevronDown,
+  Check,
+  Sparkles,
+} from 'lucide-react'
 import Link from 'next/link'
 
 // Gold colors now use CSS variables - NO hardcoded values
@@ -21,14 +30,24 @@ const EVENT_TYPES = [
 ]
 
 function GoldRule({ className = '' }: { className?: string }) {
-  return <div className={`h-px flex-shrink-0 ${className}`} style={{ background: 'var(--gold-metallic)' }} />
+  return (
+    <div
+      className={`h-px flex-shrink-0 ${className}`}
+      style={{ background: 'var(--gold-metallic)' }}
+    />
+  )
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3">
       <GoldRule className="w-8" />
-      <span className="text-[9px] uppercase tracking-[0.35em]" style={{ color: 'var(--gold-light)' }}>{children}</span>
+      <span
+        className="text-[9px] uppercase tracking-[0.35em]"
+        style={{ color: 'var(--gold-light)' }}
+      >
+        {children}
+      </span>
     </div>
   )
 }
@@ -36,7 +55,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 function StepDots({ step }: { step: 1 | 2 | 'done' }) {
   return (
     <div className="flex items-center gap-3 mb-7">
-      {[1, 2].map(n => {
+      {[1, 2].map((n) => {
         const isActive = step === n
         const isDone = (step === 2 && n === 1) || step === 'done'
         return (
@@ -44,7 +63,11 @@ function StepDots({ step }: { step: 1 | 2 | 'done' }) {
             <div
               className="flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-bold transition-all duration-300"
               style={{
-                background: isActive ? 'var(--gold-metallic)' : isDone ? 'var(--gold-metallic)' : 'transparent',
+                background: isActive
+                  ? 'var(--gold-metallic)'
+                  : isDone
+                    ? 'var(--gold-metallic)'
+                    : 'transparent',
                 border: `1px solid ${isActive || isDone ? 'var(--gold-light)' : 'var(--gold-border)'}`,
                 color: isActive || isDone ? 'black' : undefined,
               }}
@@ -52,7 +75,10 @@ function StepDots({ step }: { step: 1 | 2 | 'done' }) {
               {isDone ? <Check size={11} /> : n}
             </div>
             {n < 2 && (
-              <div className="flex-1 h-px transition-all duration-500" style={{ background: isDone ? 'var(--gold-metallic)' : 'var(--gold-border)' }} />
+              <div
+                className="flex-1 h-px transition-all duration-500"
+                style={{ background: isDone ? 'var(--gold-metallic)' : 'var(--gold-border)' }}
+              />
             )}
           </React.Fragment>
         )
@@ -82,7 +108,8 @@ export function ContactAtelier() {
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
-  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1)
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
   const minDate = tomorrow.toISOString().split('T')[0]
 
   const handleStep1 = (e: React.FormEvent) => {
@@ -109,7 +136,7 @@ export function ContactAtelier() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     // Validate Step 2
     if (!form.name.trim()) {
       setErrorMessage('Please enter your name')
@@ -121,24 +148,40 @@ export function ContactAtelier() {
       setTimeout(() => setErrorMessage(''), 3000)
       return
     }
-    
+
     setSubmitting(true)
     setErrorMessage('')
 
     try {
-      const response = await fetch('/api/contact/inquiry', {
+      const eventType = form.eventType === 'Other' ? form.customEvent : form.eventType
+      const eventDateLabel = form.eventDate
+        ? new Date(form.eventDate).toLocaleDateString('en-GB', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          })
+        : 'Not specified'
+      const combinedMessage = [
+        `Event date: ${eventDateLabel}`,
+        `Guest count: ${form.guestCount || 'Not specified'}`,
+        form.message.trim() ? `Vision: ${form.message.trim()}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n')
+
+      const response = await fetch('/api/consultation/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: form.name.trim(),
           email: form.email.trim(),
           phone: form.phone.trim() || '',
-          eventType: form.eventType === 'Other' ? form.customEvent : form.eventType,
-          eventDate: form.eventDate,
-          guestCount: form.guestCount,
-          message: form.message.trim() || '',
-          source: 'contact_form'
-        })
+          tier: 'general',
+          tierLabel: eventType || 'General Inquiry',
+          guests: Number(form.guestCount) || 0,
+          message: combinedMessage,
+          source: 'contact_form',
+        }),
       })
 
       const data = await response.json()
@@ -153,12 +196,14 @@ export function ContactAtelier() {
       setErrorMessage('Network error. Please try again.')
       setTimeout(() => setErrorMessage(''), 3000)
     }
-    
+
     setSubmitting(false)
   }
 
-  const update = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-    setForm(prev => ({ ...prev, [k]: e.target.value }))
+  const update =
+    (k: keyof typeof form) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+      setForm((prev) => ({ ...prev, [k]: e.target.value }))
 
   return (
     <section
@@ -167,7 +212,10 @@ export function ContactAtelier() {
       className="relative w-full bg-background overflow-hidden border-t"
       style={{ borderColor: 'var(--gold-border)' }}
     >
-      <div className="absolute top-8 left-8 pointer-events-none hidden lg:block select-none" style={{ opacity: 0.025 }}>
+      <div
+        className="absolute top-8 left-8 pointer-events-none hidden lg:block select-none"
+        style={{ opacity: 0.025 }}
+      >
         <h2 className="text-[14vw] font-light leading-none text-foreground">Inquiry</h2>
       </div>
 
@@ -177,7 +225,6 @@ export function ContactAtelier() {
       />
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-16 md:py-24">
-
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={inView ? { opacity: 1, y: 0 } : {}}
@@ -196,8 +243,8 @@ export function ContactAtelier() {
               </span>
             </h2>
             <p className="text-sm text-foreground/50 leading-relaxed max-w-sm">
-              From the heart of Nairobi to the most exclusive destinations - we translate
-              your vision into an experience your guests never forget.
+              From the heart of Nairobi to the most exclusive destinations - we translate your
+              vision into an experience your guests never forget.
             </p>
           </div>
         </motion.div>
@@ -217,7 +264,6 @@ export function ContactAtelier() {
         </AnimatePresence>
 
         <div className="grid lg:grid-cols-[380px_1fr] gap-10 lg:gap-16 items-start">
-
           <motion.div
             initial={{ opacity: 0, x: -16 }}
             animate={inView ? { opacity: 1, x: 0 } : {}}
@@ -229,13 +275,26 @@ export function ContactAtelier() {
               style={{ borderColor: 'var(--gold-border)', background: 'var(--gold-glow)' }}
             >
               <div>
-                <p className="text-[9px] uppercase tracking-[0.3em] mb-4" style={{ color: 'var(--gold-light)' }}>
+                <p
+                  className="text-[9px] uppercase tracking-[0.3em] mb-4"
+                  style={{ color: 'var(--gold-light)' }}
+                >
                   Reach us directly
                 </p>
                 {[
                   { icon: <MapPin size={14} />, label: 'Our Studio', value: 'Nairobi, Kenya' },
-                  { icon: <Mail size={14} />, label: 'Direct Email', value: 'hello@eventsdistrict.co.ke', href: 'mailto:hello@eventsdistrict.co.ke' },
-                  { icon: <Phone size={14} />, label: "Let's Talk", value: '+254 768 842 000', href: 'tel:+254768842000' },
+                  {
+                    icon: <Mail size={14} />,
+                    label: 'Direct Email',
+                    value: 'hello@eventsdistrict.co.ke',
+                    href: 'mailto:hello@eventsdistrict.co.ke',
+                  },
+                  {
+                    icon: <Phone size={14} />,
+                    label: "Let's Talk",
+                    value: '+254 768 842 000',
+                    href: 'tel:+254768842000',
+                  },
                 ].map((item, i) => (
                   <div key={i} className="flex items-start gap-3 group">
                     <div
@@ -245,9 +304,14 @@ export function ContactAtelier() {
                       <span style={{ color: '#1a1400' }}>{item.icon}</span>
                     </div>
                     <div>
-                      <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-0.5">{item.label}</p>
+                      <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-0.5">
+                        {item.label}
+                      </p>
                       {item.href ? (
-                        <a href={item.href} className="text-sm text-foreground/70 hover:text-foreground transition-colors">
+                        <a
+                          href={item.href}
+                          className="text-sm text-foreground/70 hover:text-foreground transition-colors"
+                        >
                           {item.value}
                         </a>
                       ) : (
@@ -271,13 +335,16 @@ export function ContactAtelier() {
               </div>
               <h4 className="text-base font-light text-foreground mb-2">Book a Consultation</h4>
               <p className="text-xs text-foreground/50 leading-relaxed mb-4">
-                Schedule a private session with our lead designers.
-                30 minutes, no obligation, completely free.
+                Schedule a private session with our lead designers. 30 minutes, no obligation,
+                completely free.
               </p>
               <Link
                 href="/contact?type=consultation"
                 className="block w-full py-3 text-center text-[10px] uppercase tracking-widest font-bold rounded-full text-black"
-                style={{ background: 'var(--gold-metallic)', boxShadow: `0 4px 16px var(--gold-shadow)` }}
+                style={{
+                  background: 'var(--gold-metallic)',
+                  boxShadow: `0 4px 16px var(--gold-shadow)`,
+                }}
               >
                 Reserve a Slot
               </Link>
@@ -288,8 +355,10 @@ export function ContactAtelier() {
                 '✦ Response within 24 hours, guaranteed',
                 '✦ No commitment required',
                 '✦ Transparent, itemised pricing',
-              ].map(line => (
-                <p key={line} className="text-[10px] text-foreground/35 uppercase tracking-wider">{line}</p>
+              ].map((line) => (
+                <p key={line} className="text-[10px] text-foreground/35 uppercase tracking-wider">
+                  {line}
+                </p>
               ))}
             </div>
           </motion.div>
@@ -307,7 +376,6 @@ export function ContactAtelier() {
 
               <div className="p-6 md:p-10">
                 <AnimatePresence mode="wait">
-
                   {step === 1 && (
                     <motion.form
                       key="step1"
@@ -318,9 +386,11 @@ export function ContactAtelier() {
                       onSubmit={handleStep1}
                     >
                       <StepDots step={1} />
-                      <h3 className="text-xl font-light text-foreground mb-1">Tell us about your event</h3>
+                      <h3 className="text-xl font-light text-foreground mb-1">
+                        Tell us about your event
+                      </h3>
                       <p className="text-sm text-foreground/45 mb-8 leading-relaxed">
-                        Just two quick details, we'll handle the rest.
+                        Just two quick details, we&apos;ll handle the rest.
                       </p>
 
                       <div className="mb-7">
@@ -328,15 +398,19 @@ export function ContactAtelier() {
                           What type of event? <span className="text-red-500">*</span>
                         </label>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                          {EVENT_TYPES.filter(t => t !== 'Other').map(type => (
+                          {EVENT_TYPES.filter((t) => t !== 'Other').map((type) => (
                             <button
                               key={type}
                               type="button"
-                              onClick={() => setForm(f => ({ ...f, eventType: type }))}
+                              onClick={() => setForm((f) => ({ ...f, eventType: type }))}
                               className="py-2.5 px-3 rounded-xl text-xs border text-left transition-all duration-200"
                               style={{
-                                borderColor: form.eventType === type ? 'var(--gold-light)' : 'var(--gold-border)',
-                                background: form.eventType === type ? 'var(--gold-metallic)' : 'transparent',
+                                borderColor:
+                                  form.eventType === type
+                                    ? 'var(--gold-light)'
+                                    : 'var(--gold-border)',
+                                background:
+                                  form.eventType === type ? 'var(--gold-metallic)' : 'transparent',
                                 color: form.eventType === type ? 'black' : undefined,
                               }}
                             >
@@ -345,11 +419,15 @@ export function ContactAtelier() {
                           ))}
                           <button
                             type="button"
-                            onClick={() => setForm(f => ({ ...f, eventType: 'Other' }))}
+                            onClick={() => setForm((f) => ({ ...f, eventType: 'Other' }))}
                             className="py-2.5 px-3 rounded-xl text-xs border text-left transition-all duration-200"
                             style={{
-                              borderColor: form.eventType === 'Other' ? 'var(--gold-light)' : 'var(--gold-border)',
-                              background: form.eventType === 'Other' ? 'var(--gold-metallic)' : 'transparent',
+                              borderColor:
+                                form.eventType === 'Other'
+                                  ? 'var(--gold-light)'
+                                  : 'var(--gold-border)',
+                              background:
+                                form.eventType === 'Other' ? 'var(--gold-metallic)' : 'transparent',
                               color: form.eventType === 'Other' ? 'black' : undefined,
                             }}
                           >
@@ -410,7 +488,10 @@ export function ContactAtelier() {
                       <button
                         type="submit"
                         className="w-full flex items-center justify-center gap-2 py-4 rounded-full text-[10px] uppercase tracking-widest font-bold text-black transition-all"
-                        style={{ background: 'var(--gold-metallic)', boxShadow: `0 4px 20px var(--gold-shadow)` }}
+                        style={{
+                          background: 'var(--gold-metallic)',
+                          boxShadow: `0 4px 20px var(--gold-shadow)`,
+                        }}
                       >
                         Continue
                         <ArrowRight size={12} />
@@ -436,12 +517,16 @@ export function ContactAtelier() {
                         <Sparkles size={11} />
                         {form.eventType === 'Other' ? form.customEvent || 'Other' : form.eventType}
                         {form.guestCount ? ` · ${form.guestCount} guests` : ''}
-                        {form.eventDate ? ` · ${new Date(form.eventDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
+                        {form.eventDate
+                          ? ` · ${new Date(form.eventDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                          : ''}
                       </div>
 
-                      <h3 className="text-xl font-light text-foreground mb-1">How do we reach you?</h3>
+                      <h3 className="text-xl font-light text-foreground mb-1">
+                        How do we reach you?
+                      </h3>
                       <p className="text-sm text-foreground/45 mb-8 leading-relaxed">
-                        We'll reply within 24 hours with a tailored concept and pricing.
+                        We&apos;ll reply within 24 hours with a tailored concept and pricing.
                       </p>
 
                       <div className="space-y-6 mb-8">
@@ -476,7 +561,8 @@ export function ContactAtelier() {
 
                         <div>
                           <label className="block text-[9px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
-                            Phone Number <span className="text-foreground/30 text-[8px]">(optional)</span>
+                            Phone Number{' '}
+                            <span className="text-foreground/30 text-[8px]">(optional)</span>
                           </label>
                           <input
                             type="tel"
@@ -489,7 +575,8 @@ export function ContactAtelier() {
 
                         <div>
                           <label className="block text-[9px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
-                            Your Vision <span className="text-foreground/30 text-[8px]">(optional)</span>
+                            Your Vision{' '}
+                            <span className="text-foreground/30 text-[8px]">(optional)</span>
                           </label>
                           <textarea
                             rows={3}
@@ -514,11 +601,18 @@ export function ContactAtelier() {
                           type="submit"
                           disabled={submitting}
                           className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-60"
-                          style={{ background: 'var(--gold-metallic)', boxShadow: `0 4px 20px var(--gold-shadow)` }}
+                          style={{
+                            background: 'var(--gold-metallic)',
+                            boxShadow: `0 4px 20px var(--gold-shadow)`,
+                          }}
                         >
                           {submitting ? (
                             <>
-                              <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} className="w-3.5 h-3.5 border-2 border-black/20 border-t-black rounded-full" />
+                              <motion.div
+                                animate={{ rotate: 360 }}
+                                transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }}
+                                className="w-3.5 h-3.5 border-2 border-black/20 border-t-black rounded-full"
+                              />
                               Sending…
                             </>
                           ) : (
@@ -552,10 +646,16 @@ export function ContactAtelier() {
                       >
                         <Check size={20} style={{ color: '#1a1400' }} />
                       </motion.div>
-                      <h3 className="text-2xl font-light text-foreground mb-3">Inquiry received.</h3>
+                      <h3 className="text-2xl font-light text-foreground mb-3">
+                        Inquiry received.
+                      </h3>
                       <p className="text-sm text-foreground/50 leading-relaxed mb-6 max-w-sm mx-auto">
-                        Thank you, {form.name.split(' ')[0] || 'there'}. We'll review your{' '}
-                        <strong className="text-foreground/70">{form.eventType === 'Other' ? form.customEvent || 'event' : form.eventType.toLowerCase()}</strong>{' '}
+                        Thank you, {form.name.split(' ')[0] || 'there'}. We&apos;ll review your{' '}
+                        <strong className="text-foreground/70">
+                          {form.eventType === 'Other'
+                            ? form.customEvent || 'event'
+                            : form.eventType.toLowerCase()}
+                        </strong>{' '}
                         inquiry and respond within 24 hours with a tailored concept.
                       </p>
                       <div className="flex flex-col gap-2 max-w-xs mx-auto">
@@ -567,7 +667,19 @@ export function ContactAtelier() {
                           While you wait - get a quote
                         </Link>
                         <button
-                          onClick={() => { setStep(1); setForm({ eventType:'', eventDate:'', guestCount:'', name:'', email:'', phone:'', message:'', customEvent:'' }) }}
+                          onClick={() => {
+                            setStep(1)
+                            setForm({
+                              eventType: '',
+                              eventDate: '',
+                              guestCount: '',
+                              name: '',
+                              email: '',
+                              phone: '',
+                              message: '',
+                              customEvent: '',
+                            })
+                          }}
                           className="py-3 rounded-full text-[10px] uppercase tracking-widest font-medium text-foreground border transition-all"
                           style={{ borderColor: 'var(--gold-border)' }}
                         >

@@ -32,6 +32,7 @@ import {
   Package,
 } from 'lucide-react'
 import Link from 'next/link'
+import { toast, Toaster } from 'sonner'
 import { formatPriceShort } from '@/lib/quoteCalculations'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
@@ -628,6 +629,7 @@ function ServiceDrawer({
     message: '',
     question: '',
   })
+  const [submitting, setSubmitting] = useState(false)
   const drawerRef = useRef<HTMLDivElement>(null)
   const tomorrow = new Date()
   tomorrow.setDate(tomorrow.getDate() + 1)
@@ -658,15 +660,51 @@ function ServiceDrawer({
   const tiers = pricing[service.name] || MOCK_PRICING['Wedding Decor']
   const hasTiers = service.hasPackages && tiers && tiers.essential > 0
 
+  const submitInquiry = async (payload: {
+    tier: 'general' | 'question'
+    message: string
+    phone?: string
+  }) => {
+    setSubmitting(true)
+    try {
+      const response = await fetch('/api/consultation/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          phone: payload.phone || '',
+          tier: payload.tier,
+          tierLabel: service.name,
+          message: payload.message,
+          source: 'services_codex',
+        }),
+      })
+      const result = await response.json()
+      if (result.success) {
+        toast.success(
+          payload.tier === 'question'
+            ? 'Question sent! We typically reply within 10 minutes.'
+            : "Request sent! We'll confirm within 24 hours."
+        )
+        onClose()
+      } else {
+        toast.error(result.error || 'Something went wrong. Please try again.')
+      }
+    } catch {
+      toast.error('Network error. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   const handleConsultSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    alert(`Consultation booked! We'll confirm within 24 hours.`)
-    onClose()
+    submitInquiry({ tier: 'general', message: formData.message, phone: formData.phone })
   }
   const handleChatSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    alert(`Question sent! We typically reply within 10 minutes.`)
-    onClose()
+    submitInquiry({ tier: 'question', message: formData.question })
   }
 
   return (
@@ -931,10 +969,11 @@ function ServiceDrawer({
                   />
                   <button
                     type="submit"
-                    className="w-full py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black"
+                    disabled={submitting}
+                    className="w-full py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black disabled:opacity-60"
                     style={{ background: gold.metallic }}
                   >
-                    Confirm Consultation
+                    {submitting ? 'Sending…' : 'Confirm Consultation'}
                   </button>
                   <button
                     type="button"
@@ -996,10 +1035,11 @@ function ServiceDrawer({
                   />
                   <button
                     type="submit"
-                    className="w-full flex items-center justify-center gap-2 py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black"
+                    disabled={submitting}
+                    className="w-full flex items-center justify-center gap-2 py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black disabled:opacity-60"
                     style={{ background: gold.metallic }}
                   >
-                    <Send size={10} /> Send Question
+                    <Send size={10} /> {submitting ? 'Sending…' : 'Send Question'}
                   </button>
                   <div className="flex items-center justify-between">
                     <button
@@ -1009,9 +1049,14 @@ function ServiceDrawer({
                     >
                       <Calendar size={9} /> Book consultation
                     </button>
-                    <p className="text-[7px] md:text-[8px] text-foreground/30">
-                      WhatsApp: +254 700 000 000
-                    </p>
+                    <a
+                      href="https://wa.me/254768842000"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[7px] md:text-[8px] text-foreground/30 hover:text-foreground/60 transition-colors"
+                    >
+                      WhatsApp: +254 768 842 000
+                    </a>
                   </div>
                 </motion.form>
               )}
@@ -1594,6 +1639,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
           </div>
         </motion.div>
       </div>
+      <Toaster position="top-center" richColors />
     </section>
   )
 }

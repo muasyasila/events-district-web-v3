@@ -36,6 +36,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import Link from 'next/link'
+import { toast, Toaster } from 'sonner'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -379,6 +380,7 @@ function ServiceModal({
     message: '',
     question: '',
   })
+  const [submitting, setSubmitting] = useState(false)
   const tomorrow = new Date()
   tomorrow.setDate(tomorrow.getDate() + 1)
   const minDate = tomorrow.toISOString().split('T')[0]
@@ -391,16 +393,48 @@ function ServiceModal({
     return () => window.removeEventListener('keydown', handleEsc)
   }, [onClose])
 
+  const submitInquiry = async (payload: { tier: 'general' | 'question'; message: string }) => {
+    setSubmitting(true)
+    try {
+      const response = await fetch('/api/consultation/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          tier: payload.tier,
+          tierLabel: service.name,
+          message: payload.message,
+          source: 'services_page',
+        }),
+      })
+      const result = await response.json()
+      if (result.success) {
+        toast.success(
+          payload.tier === 'question'
+            ? `Question sent about ${service.name}! We'll reply within 10 minutes.`
+            : `Request sent for ${service.name}! We'll confirm within 24 hours.`
+        )
+        onClose()
+      } else {
+        toast.error(result.error || 'Something went wrong. Please try again.')
+      }
+    } catch {
+      toast.error('Network error. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   const handleConsultSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    alert(`Consultation booked for ${service.name}! We'll confirm within 24 hours.`)
-    onClose()
+    submitInquiry({ tier: 'general', message: formData.message })
   }
 
   const handleChatSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    alert(`Question sent about ${service.name}! We'll reply within 10 minutes.`)
-    onClose()
+    submitInquiry({ tier: 'question', message: formData.question })
   }
 
   return (
@@ -574,10 +608,11 @@ function ServiceModal({
                 />
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black"
+                  disabled={submitting}
+                  className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-60"
                   style={{ background: gold.metallic }}
                 >
-                  Submit Request
+                  {submitting ? 'Sending…' : 'Submit Request'}
                 </button>
                 <button
                   type="button"
@@ -628,10 +663,11 @@ function ServiceModal({
                 />
                 <button
                   type="submit"
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black"
+                  disabled={submitting}
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-60"
                   style={{ background: gold.metallic }}
                 >
-                  <Send size={11} /> Send Question
+                  <Send size={11} /> {submitting ? 'Sending…' : 'Send Question'}
                 </button>
                 <button
                   type="button"
@@ -733,6 +769,8 @@ export default function ServicesPage() {
   const [selectedCategory, setSelectedCategory] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [inquirySubmitted, setInquirySubmitted] = useState(false)
+  const [noResultsForm, setNoResultsForm] = useState({ name: '', email: '', message: '' })
+  const [noResultsSubmitting, setNoResultsSubmitting] = useState(false)
 
   const handleServiceClick = (service: ServiceEntry, category: string) => {
     setSelectedService(service)
@@ -757,11 +795,36 @@ export default function ServicesPage() {
 
   const currentCategory = CATEGORY_DATA[activeCategory as keyof typeof CATEGORY_DATA]
 
-  const handleNoResultInquiry = (e: React.FormEvent) => {
+  const handleNoResultInquiry = async (e: React.FormEvent) => {
     e.preventDefault()
-    setInquirySubmitted(true)
-    setTimeout(() => setInquirySubmitted(false), 3000)
-    setSearchTerm('')
+    setNoResultsSubmitting(true)
+    try {
+      const response = await fetch('/api/consultation/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: noResultsForm.name,
+          email: noResultsForm.email,
+          tier: 'general',
+          tierLabel: `Custom search: "${searchTerm}"`,
+          message: noResultsForm.message,
+          source: 'services_no_results',
+        }),
+      })
+      const result = await response.json()
+      if (result.success) {
+        setInquirySubmitted(true)
+        setTimeout(() => setInquirySubmitted(false), 3000)
+        setSearchTerm('')
+        setNoResultsForm({ name: '', email: '', message: '' })
+      } else {
+        toast.error(result.error || 'Something went wrong. Please try again.')
+      }
+    } catch {
+      toast.error('Network error. Please try again.')
+    } finally {
+      setNoResultsSubmitting(false)
+    }
   }
 
   return (
@@ -790,7 +853,8 @@ export default function ServicesPage() {
           <div className="mb-6">
             <p className="text-sm text-foreground/60">
               Found <span style={{ color: gold.light }}>{searchResults.length}</span>{' '}
-              {searchResults.length === 1 ? 'service' : 'services'} matching "{searchTerm}"
+              {searchResults.length === 1 ? 'service' : 'services'} matching &quot;{searchTerm}
+              &quot;
             </p>
             <div className="w-12 h-px mt-2" style={{ background: gold.metallic }} />
           </div>
@@ -819,10 +883,11 @@ export default function ServicesPage() {
               <Search size={28} className="text-foreground/40" />
             </div>
             <h2 className="text-xl md:text-2xl font-light text-foreground mb-2">
-              We didn't find "{searchTerm}"
+              We didn&apos;t find &quot;{searchTerm}&quot;
             </h2>
             <p className="text-foreground/50 text-sm mb-6 max-w-md mx-auto">
-              But don't worry - we design ALL types of events, even if they're not listed here.
+              But don&apos;t worry - we design ALL types of events, even if they&apos;re not listed
+              here.
             </p>
 
             <div
@@ -839,8 +904,8 @@ export default function ServicesPage() {
                 </span>
               </div>
               <p className="text-sm text-foreground/60 mb-5">
-                Share what you're looking for, and we'll get back to you with a custom solution
-                within 24 hours.
+                Share what you&apos;re looking for, and we&apos;ll get back to you with a custom
+                solution within 24 hours.
               </p>
               <form onSubmit={handleNoResultInquiry} className="space-y-4">
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -848,6 +913,8 @@ export default function ServicesPage() {
                     type="text"
                     placeholder="Your name"
                     required
+                    value={noResultsForm.name}
+                    onChange={(e) => setNoResultsForm((f) => ({ ...f, name: e.target.value }))}
                     className="bg-transparent border-b border-foreground/20 py-2.5 text-sm focus:outline-none focus:border-foreground transition-colors"
                     style={{ borderColor: gold.border }}
                   />
@@ -855,6 +922,8 @@ export default function ServicesPage() {
                     type="email"
                     placeholder="Your email"
                     required
+                    value={noResultsForm.email}
+                    onChange={(e) => setNoResultsForm((f) => ({ ...f, email: e.target.value }))}
                     className="bg-transparent border-b border-foreground/20 py-2.5 text-sm focus:outline-none focus:border-foreground transition-colors"
                     style={{ borderColor: gold.border }}
                   />
@@ -863,16 +932,23 @@ export default function ServicesPage() {
                   rows={3}
                   placeholder={`Describe the event you're planning... (e.g., "${searchTerm} themed party for 50 people")`}
                   required
+                  value={noResultsForm.message}
+                  onChange={(e) => setNoResultsForm((f) => ({ ...f, message: e.target.value }))}
                   className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm focus:outline-none focus:border-foreground transition-colors resize-none"
                   style={{ borderColor: gold.border }}
                 />
                 <div className="flex gap-3">
                   <button
                     type="submit"
-                    className="flex-1 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black"
+                    disabled={noResultsSubmitting}
+                    className="flex-1 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-60"
                     style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}
                   >
-                    {inquirySubmitted ? '✓ Request Sent!' : 'Send Custom Request'}
+                    {inquirySubmitted
+                      ? '✓ Request Sent!'
+                      : noResultsSubmitting
+                        ? 'Sending…'
+                        : 'Send Custom Request'}
                   </button>
                   <button
                     type="button"
@@ -892,7 +968,7 @@ export default function ServicesPage() {
             {/* Alternative Contact Options */}
             <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
               <a
-                href="https://wa.me/254768842000?text=Hi%2C%20I%27m%20looking%20for%20%22${encodeURIComponent(searchTerm)}%22%20event%20decor.%20Can%20you%20help%3F"
+                href={`https://wa.me/254768842000?text=Hi%2C%20I%27m%20looking%20for%20%22${encodeURIComponent(searchTerm)}%22%20event%20decor.%20Can%20you%20help%3F`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-[10px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
@@ -1052,7 +1128,7 @@ export default function ServicesPage() {
               Need something custom?
             </h2>
             <p className="text-foreground/50 text-sm mb-6">
-              Tell us your vision and we'll create something extraordinary just for you.
+              Tell us your vision and we&apos;ll create something extraordinary just for you.
             </p>
             <Link
               href="/contact"
@@ -1075,6 +1151,7 @@ export default function ServicesPage() {
           />
         )}
       </AnimatePresence>
+      <Toaster position="top-center" richColors />
     </main>
   )
 }
