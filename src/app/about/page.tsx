@@ -200,8 +200,8 @@ export default function AboutPage() {
       <div className="h-px w-full" style={{ background: gold.metallic }} />
 
       {/* Hero Section */}
-      <section className="relative pt-20 pb-16 md:pt-28 md:pb-20">
-        <div className="absolute inset-0 pointer-events-none">
+      <section className="relative overflow-hidden pt-20 pb-16 md:pt-28 md:pb-20">
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
           <div
             className="absolute top-0 right-0 w-[40rem] h-[40rem] rounded-full opacity-30"
             style={{ background: `radial-gradient(circle, ${gold.glow} 0%, transparent 70%)` }}
@@ -229,7 +229,7 @@ export default function AboutPage() {
               </span>
             </h1>
             <p className="text-foreground/60 text-base md:text-lg max-w-2xl mx-auto px-4">
-              From a home kitchen in 2015 to Kenya's premier event design studio. A journey of
+              From a home kitchen in 2015 to Kenya&apos;s premier event design studio. A journey of
               passion, cake, and creativity.
             </p>
           </motion.div>
@@ -309,7 +309,7 @@ export default function AboutPage() {
                 the vision, bringing expertise in marketing, set design, and IT. Together, they
                 launched <span className="font-medium text-foreground">Events District</span> as a
                 dedicated event design brand under Shakeys Cakes & Events, bringing fresh energy and
-                modern design to Kenya's event scene.
+                modern design to Kenya&apos;s event scene.
               </p>
               <p>
                 Today, Shakeys Cakes & Events continues to serve clients with cakes and events,
@@ -331,28 +331,23 @@ export default function AboutPage() {
               className="relative rounded-2xl overflow-hidden border"
               style={{ borderColor: gold.border }}
             >
-              <div className="aspect-[4/3] relative bg-gradient-to-br from-amber-900/20 to-amber-700/10 flex items-center justify-center">
-                <div className="text-center p-8">
-                  <Cake
-                    size={48}
-                    style={{ color: gold.light }}
-                    className="mx-auto mb-4 opacity-50"
-                  />
-                  <p className="text-foreground/40 text-sm">2015</p>
-                  <p className="text-foreground/60 text-xs mt-2">
-                    The beginning of something beautiful
-                  </p>
-                </div>
+              <div className="aspect-square relative bg-gradient-to-br from-amber-900/20 to-amber-700/10">
+                <Image
+                  src="/images/team/shakeys-cakes-events-logo.webp"
+                  alt="Shakeys Cakes & Events logo"
+                  fill
+                  className="object-contain"
+                />
               </div>
-              <div className="absolute bottom-4 left-4 right-4 p-4 rounded-xl bg-black/60 backdrop-blur-sm border border-white/10">
-                <p className="text-white text-xs leading-relaxed">
-                  <span className="font-medium" style={{ color: gold.light }}>
-                    2015 → Now
-                  </span>
-                  <br />
-                  Over a decade of sweet traditions, now with a fresh new chapter.
-                </p>
-              </div>
+            </div>
+            <div className="mt-4 text-center">
+              <p className="text-xs leading-relaxed text-foreground/60">
+                <span className="font-medium" style={{ color: gold.light }}>
+                  2015 → Now
+                </span>
+                <br />
+                Over a decade of sweet traditions, now with a fresh new chapter.
+              </p>
             </div>
           </motion.div>
         </div>
@@ -564,7 +559,8 @@ export default function AboutPage() {
               </span>
             </h2>
             <p className="text-foreground/50 text-xs md:text-sm mb-6 md:mb-8 max-w-md mx-auto px-4">
-              Whether it's a wedding, corporate event, or intimate celebration, we're here to help.
+              Whether it&apos;s a wedding, corporate event, or intimate celebration, we&apos;re here
+              to help.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center px-4">
               <Link

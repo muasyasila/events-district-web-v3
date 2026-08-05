@@ -2,7 +2,19 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { Shield, Eye, Mail, Phone, MapPin, Lock, FileText, Database, Globe, ArrowRight, CheckCircle } from 'lucide-react'
+import {
+  Shield,
+  Eye,
+  Mail,
+  Phone,
+  MapPin,
+  Lock,
+  FileText,
+  Database,
+  Globe,
+  ArrowRight,
+  CheckCircle,
+} from 'lucide-react'
 import Link from 'next/link'
 
 const gold = {
@@ -48,10 +60,10 @@ const SECTIONS = [
           'Budget information and service preferences',
           'Photos and inspiration images you share with us',
           'Payment information when booking our services',
-          'Communications with our team via email, phone, or WhatsApp'
-        ]
-      }
-    ]
+          'Communications with our team via email, phone, or WhatsApp',
+        ],
+      },
+    ],
   },
   {
     id: 'usage',
@@ -66,8 +78,8 @@ const SECTIONS = [
           'To communicate with you about your event',
           'To send quotes, invoices, and event updates',
           'To improve our website and services',
-          'To respond to your inquiries and requests'
-        ]
+          'To respond to your inquiries and requests',
+        ],
       },
       {
         subtitle: 'Marketing Communications',
@@ -75,10 +87,10 @@ const SECTIONS = [
           'To send you inspiration, tips, and exclusive offers (with your consent)',
           'To share our portfolio and recent work',
           'To notify you about new services and promotions',
-          'You can opt out of marketing emails at any time'
-        ]
-      }
-    ]
+          'You can opt out of marketing emails at any time',
+        ],
+      },
+    ],
   },
   {
     id: 'sharing',
@@ -91,24 +103,22 @@ const SECTIONS = [
           'Payment processors to handle transactions securely',
           'Email service providers for communications',
           'Analytics providers to improve our website',
-          'Cloud storage providers to store your data securely'
-        ]
+          'Cloud storage providers to store your data securely',
+        ],
       },
       {
         subtitle: 'Legal Requirements',
         items: [
           'To comply with applicable laws and regulations',
           'To respond to lawful requests from public authorities',
-          'To protect our rights, privacy, safety, or property'
-        ]
+          'To protect our rights, privacy, safety, or property',
+        ],
       },
       {
         subtitle: 'Business Transfers',
-        items: [
-          'In connection with a merger, acquisition, or sale of assets'
-        ]
-      }
-    ]
+        items: ['In connection with a merger, acquisition, or sale of assets'],
+      },
+    ],
   },
   {
     id: 'security',
@@ -122,18 +132,18 @@ const SECTIONS = [
           'Secure servers with firewall protection',
           'Regular security audits and updates',
           'Limited access to personal information by authorized personnel only',
-          'Secure payment processing through trusted partners'
-        ]
+          'Secure payment processing through trusted partners',
+        ],
       },
       {
         subtitle: 'Data Retention',
         items: [
           'We retain your information for as long as needed to provide services',
           'Client records are kept for 7 years as required by Kenyan law',
-          'You may request deletion of your data at any time'
-        ]
-      }
-    ]
+          'You may request deletion of your data at any time',
+        ],
+      },
+    ],
   },
   {
     id: 'rights',
@@ -149,10 +159,10 @@ const SECTIONS = [
           'Right to restrict processing – Limit how we use your data',
           'Right to data portability – Receive your data in a structured format',
           'Right to object – Object to certain types of processing',
-          'Right to withdraw consent – Withdraw consent at any time'
-        ]
-      }
-    ]
+          'Right to withdraw consent – Withdraw consent at any time',
+        ],
+      },
+    ],
   },
   {
     id: 'cookies',
@@ -163,21 +173,21 @@ const SECTIONS = [
         subtitle: 'Types of Cookies We Use',
         items: [
           'Essential cookies – Required for website functionality',
-          'Preference cookies – Remember your settings and preferences'
-        ]
+          'Preference cookies – Remember your settings and preferences',
+        ],
       },
       {
         subtitle: 'Managing Cookies',
         items: [
           'You can disable cookies through your browser settings',
-          'Disabling cookies may affect website functionality'
-        ]
-      }
-    ]
+          'Disabling cookies may affect website functionality',
+        ],
+      },
+    ],
   },
   {
     id: 'children',
-    title: 'Children\'s Privacy',
+    title: "Children's Privacy",
     icon: Shield,
     content: [
       {
@@ -185,10 +195,10 @@ const SECTIONS = [
         items: [
           'Our services are not directed to individuals under 18',
           'We do not knowingly collect information from children',
-          'If we learn of such collection, we will delete the information promptly'
-        ]
-      }
-    ]
+          'If we learn of such collection, we will delete the information promptly',
+        ],
+      },
+    ],
   },
   {
     id: 'international',
@@ -200,10 +210,10 @@ const SECTIONS = [
         items: [
           'Your information may be transferred to and processed in countries other than Kenya',
           'We use services like payment processors that may store data internationally',
-          'We ensure adequate safeguards are in place for such transfers'
-        ]
-      }
-    ]
+          'We ensure adequate safeguards are in place for such transfers',
+        ],
+      },
+    ],
   },
   {
     id: 'changes',
@@ -216,15 +226,20 @@ const SECTIONS = [
           'We may update this policy from time to time',
           'Significant changes will be notified via email or website notice',
           'The "Last Updated" date at the top will reflect the latest version',
-          'Continued use of our services constitutes acceptance of changes'
-        ]
-      }
-    ]
-  }
+          'Continued use of our services constitutes acceptance of changes',
+        ],
+      },
+    ],
+  },
 ]
 
 const CONTACT_INFO = [
-  { icon: Mail, label: 'Email', value: 'hello@eventsdistrict.co.ke', href: 'mailto:hello@eventsdistrict.co.ke' },
+  {
+    icon: Mail,
+    label: 'Email',
+    value: 'hello@eventsdistrict.co.ke',
+    href: 'mailto:hello@eventsdistrict.co.ke',
+  },
   { icon: Phone, label: 'Phone', value: '+254 768 842 000', href: 'tel:+254768842000' },
   { icon: MapPin, label: 'Address', value: 'Nairobi, Kenya', href: 'https://maps.google.com' },
 ]
@@ -236,13 +251,13 @@ export default function PrivacyPolicyPage() {
   useEffect(() => {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 120
-      
+
       for (const section of SECTIONS) {
         const element = sectionRefs.current[section.id]
         if (element) {
           const offsetTop = element.offsetTop
           const offsetBottom = offsetTop + element.offsetHeight
-          
+
           if (scrollPosition >= offsetTop && scrollPosition < offsetBottom) {
             if (activeSection !== section.id) {
               setActiveSection(section.id)
@@ -252,10 +267,10 @@ export default function PrivacyPolicyPage() {
         }
       }
     }
-    
+
     window.addEventListener('scroll', handleScroll)
     handleScroll()
-    
+
     return () => window.removeEventListener('scroll', handleScroll)
   }, [activeSection])
 
@@ -273,10 +288,12 @@ export default function PrivacyPolicyPage() {
       <div className="h-px w-full" style={{ background: gold.metallic }} />
 
       {/* Hero Section */}
-      <section className="relative pt-20 pb-10 md:pt-24 md:pb-12">
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-0 right-0 w-[30rem] h-[30rem] md:w-[40rem] md:h-[40rem] rounded-full opacity-30"
-            style={{ background: `radial-gradient(circle, ${gold.glow} 0%, transparent 70%)` }} />
+      <section className="relative overflow-hidden pt-20 pb-10 md:pt-24 md:pb-12">
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <div
+            className="absolute top-0 right-0 w-[30rem] h-[30rem] md:w-[40rem] md:h-[40rem] rounded-full opacity-30"
+            style={{ background: `radial-gradient(circle, ${gold.glow} 0%, transparent 70%)` }}
+          />
         </div>
 
         <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8">
@@ -291,16 +308,18 @@ export default function PrivacyPolicyPage() {
             </div>
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-light text-foreground mb-3">
               Privacy{' '}
-              <span className="italic bg-clip-text text-transparent" style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}>
+              <span
+                className="italic bg-clip-text text-transparent"
+                style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}
+              >
                 Policy
               </span>
             </h1>
             <p className="text-foreground/60 text-sm md:text-base max-w-2xl mx-auto px-4">
-              Your privacy is important to us. This policy explains how we collect, use, and protect your personal information.
+              Your privacy is important to us. This policy explains how we collect, use, and protect
+              your personal information.
             </p>
-            <p className="text-foreground/40 text-[10px] mt-3">
-              Last Updated: 2026
-            </p>
+            <p className="text-foreground/40 text-[10px] mt-3">Last Updated: 2026</p>
           </motion.div>
         </div>
       </section>
@@ -311,7 +330,9 @@ export default function PrivacyPolicyPage() {
           {/* Sidebar Navigation - Sticky on desktop */}
           <div className="lg:col-span-1">
             <div className="sticky top-24">
-              <p className="text-[9px] uppercase tracking-[0.35em] mb-4 text-foreground/40">On this page</p>
+              <p className="text-[9px] uppercase tracking-[0.35em] mb-4 text-foreground/40">
+                On this page
+              </p>
               <div className="space-y-1.5">
                 {SECTIONS.map((section) => {
                   const Icon = section.icon
@@ -321,9 +342,7 @@ export default function PrivacyPolicyPage() {
                       key={section.id}
                       onClick={() => scrollToSection(section.id)}
                       className={`w-full text-left px-3 py-2.5 rounded-lg transition-all duration-200 flex items-center gap-2.5 text-xs ${
-                        isActive 
-                          ? 'text-foreground' 
-                          : 'text-foreground/40 hover:text-foreground/60'
+                        isActive ? 'text-foreground' : 'text-foreground/40 hover:text-foreground/60'
                       }`}
                       style={isActive ? { background: gold.glow } : {}}
                     >
@@ -345,27 +364,43 @@ export default function PrivacyPolicyPage() {
                   <motion.div
                     key={section.id}
                     id={section.id}
-                    ref={(el) => { sectionRefs.current[section.id] = el }}
+                    ref={(el) => {
+                      sectionRefs.current[section.id] = el
+                    }}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5 }}
                     className="scroll-mt-24"
                   >
                     <div className="flex items-center gap-3 mb-6">
-                      <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: gold.metallic }}>
+                      <div
+                        className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
+                        style={{ background: gold.metallic }}
+                      >
                         <Icon size={15} className="text-black" />
                       </div>
-                      <h2 className="text-xl md:text-2xl font-light text-foreground">{section.title}</h2>
+                      <h2 className="text-xl md:text-2xl font-light text-foreground">
+                        {section.title}
+                      </h2>
                     </div>
-                    
+
                     <div className="space-y-8 pl-0 md:pl-12">
                       {section.content.map((subsection, idx) => (
                         <div key={idx}>
-                          <h3 className="text-sm font-medium text-foreground mb-4">{subsection.subtitle}</h3>
+                          <h3 className="text-sm font-medium text-foreground mb-4">
+                            {subsection.subtitle}
+                          </h3>
                           <ul className="space-y-3">
                             {subsection.items.map((item, itemIdx) => (
-                              <li key={itemIdx} className="flex items-start gap-3 text-sm text-foreground/60 leading-relaxed">
-                                <CheckCircle size={12} className="mt-0.5 flex-shrink-0" style={{ color: gold.light }} />
+                              <li
+                                key={itemIdx}
+                                className="flex items-start gap-3 text-sm text-foreground/60 leading-relaxed"
+                              >
+                                <CheckCircle
+                                  size={12}
+                                  className="mt-0.5 flex-shrink-0"
+                                  style={{ color: gold.light }}
+                                />
                                 <span>{item}</span>
                               </li>
                             ))}
@@ -383,16 +418,20 @@ export default function PrivacyPolicyPage() {
 
       {/* Contact Section */}
       <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-8 pb-16">
-        <div className="rounded-2xl border p-6 md:p-8 lg:p-10" style={{ borderColor: gold.border, background: gold.glow }}>
+        <div
+          className="rounded-2xl border p-6 md:p-8 lg:p-10"
+          style={{ borderColor: gold.border, background: gold.glow }}
+        >
           <div className="max-w-3xl mx-auto text-center">
             <SectionLabel>Contact Us</SectionLabel>
             <h2 className="text-xl md:text-2xl font-light text-foreground mt-2 mb-3">
               Questions About Your Privacy?
             </h2>
             <p className="text-foreground/60 text-sm mb-6 md:mb-8">
-              If you have any questions about this Privacy Policy or how we handle your data, please contact our Data Protection Officer.
+              If you have any questions about this Privacy Policy or how we handle your data, please
+              contact our Data Protection Officer.
             </p>
-            
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-8">
               {CONTACT_INFO.map((item, idx) => {
                 const Icon = item.icon
@@ -405,25 +444,36 @@ export default function PrivacyPolicyPage() {
                     className="group flex flex-col items-center gap-2 p-4 rounded-xl transition-all hover:-translate-y-1"
                     style={{ background: gold.glow }}
                   >
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center transition-all group-hover:scale-110" style={{ background: gold.metallic }}>
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center transition-all group-hover:scale-110"
+                      style={{ background: gold.metallic }}
+                    >
                       <Icon size={16} className="text-black" />
                     </div>
-                    <span className="text-[9px] uppercase tracking-wider text-foreground/40">{item.label}</span>
-                    <span className="text-xs md:text-sm text-foreground/70 group-hover:text-foreground transition-colors break-all text-center">{item.value}</span>
+                    <span className="text-[9px] uppercase tracking-wider text-foreground/40">
+                      {item.label}
+                    </span>
+                    <span className="text-xs md:text-sm text-foreground/70 group-hover:text-foreground transition-colors break-all text-center">
+                      {item.value}
+                    </span>
                   </a>
                 )
               })}
             </div>
 
             <p className="text-[9px] md:text-[10px] text-foreground/30">
-              You also have the right to lodge a complaint with the Office of the Data Protection Commissioner (ODPC) in Kenya.
+              You also have the right to lodge a complaint with the Office of the Data Protection
+              Commissioner (ODPC) in Kenya.
             </p>
           </div>
         </div>
       </div>
 
       {/* CTA Section */}
-      <section className="relative overflow-hidden py-12 md:py-16 border-t" style={{ borderColor: gold.border }}>
+      <section
+        className="relative overflow-hidden py-12 md:py-16 border-t"
+        style={{ borderColor: gold.border }}
+      >
         <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -432,10 +482,12 @@ export default function PrivacyPolicyPage() {
           >
             <h2 className="text-xl md:text-2xl lg:text-3xl font-light text-foreground mb-3">
               Ready to plan your{' '}
-              <span className="italic" style={{ color: gold.light }}>event?</span>
+              <span className="italic" style={{ color: gold.light }}>
+                event?
+              </span>
             </h2>
             <p className="text-foreground/50 text-xs md:text-sm mb-6 max-w-md mx-auto px-4">
-              We'd love to hear about your vision and help bring it to life.
+              We&apos;d love to hear about your vision and help bring it to life.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center px-4">
               <Link
