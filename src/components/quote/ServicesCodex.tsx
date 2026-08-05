@@ -660,11 +660,7 @@ function ServiceDrawer({
   const tiers = pricing[service.name] || MOCK_PRICING['Wedding Decor']
   const hasTiers = service.hasPackages && tiers && tiers.essential > 0
 
-  const submitInquiry = async (payload: {
-    tier: 'general' | 'question'
-    message: string
-    phone?: string
-  }) => {
+  const submitInquiry = async (payload: { tier: 'custom_quote' | 'question'; message: string }) => {
     setSubmitting(true)
     try {
       const response = await fetch('/api/consultation/request', {
@@ -673,9 +669,12 @@ function ServiceDrawer({
         body: JSON.stringify({
           name: formData.name,
           email: formData.email,
-          phone: payload.phone || '',
+          phone: formData.phone,
           tier: payload.tier,
-          tierLabel: service.name,
+          // Quick questions deliberately carry no tierLabel — the visitor
+          // hasn't selected this service, they just have this drawer open.
+          // Tagging it with the service name made it look like a selection.
+          tierLabel: payload.tier === 'custom_quote' ? service.name : undefined,
           message: payload.message,
           source: 'services_codex',
         }),
@@ -684,7 +683,7 @@ function ServiceDrawer({
       if (result.success) {
         toast.success(
           payload.tier === 'question'
-            ? 'Question sent! We typically reply within 10 minutes.'
+            ? "Question sent! We'll get back to you soon."
             : "Request sent! We'll confirm within 24 hours."
         )
         onClose()
@@ -700,7 +699,7 @@ function ServiceDrawer({
 
   const handleConsultSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    submitInquiry({ tier: 'general', message: formData.message, phone: formData.phone })
+    submitInquiry({ tier: 'custom_quote', message: formData.message })
   }
   const handleChatSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -885,9 +884,6 @@ function ServiceDrawer({
                   >
                     <MessageCircle size={10} />
                     <span className="underline underline-offset-4">Just a quick question?</span>
-                    <span className="text-foreground/22 ml-0.5 hidden sm:inline">
-                      · Reply in 10 min
-                    </span>
                   </button>
                 </motion.div>
               )}
@@ -903,7 +899,7 @@ function ServiceDrawer({
                 >
                   <div className="flex items-center justify-between mb-0.5">
                     <p className="text-[8px] md:text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">
-                      Book Consultation
+                      Request Custom Quote
                     </p>
                     <button
                       type="button"
@@ -933,7 +929,8 @@ function ServiceDrawer({
                   </div>
                   <input
                     type="tel"
-                    placeholder="Phone (optional)"
+                    placeholder="Phone"
+                    required
                     value={formData.phone}
                     onChange={(e) => setFormData((d) => ({ ...d, phone: e.target.value }))}
                     className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground"
@@ -973,7 +970,7 @@ function ServiceDrawer({
                     className="w-full py-2 rounded-full text-[8px] md:text-[9px] uppercase tracking-widest font-bold text-black disabled:opacity-60"
                     style={{ background: gold.metallic }}
                   >
-                    {submitting ? 'Sending…' : 'Confirm Consultation'}
+                    {submitting ? 'Sending…' : 'Send Request'}
                   </button>
                   <button
                     type="button"
@@ -999,7 +996,6 @@ function ServiceDrawer({
                       <p className="text-[8px] md:text-[9px] uppercase tracking-[0.2em] font-bold text-foreground">
                         Quick Question
                       </p>
-                      <p className="text-[7px] md:text-[8px] text-foreground/40">Reply in 10 min</p>
                     </div>
                     <button
                       type="button"
@@ -1025,6 +1021,14 @@ function ServiceDrawer({
                     onChange={(e) => setFormData((d) => ({ ...d, email: e.target.value }))}
                     className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground"
                   />
+                  <input
+                    type="tel"
+                    placeholder="Phone"
+                    required
+                    value={formData.phone}
+                    onChange={(e) => setFormData((d) => ({ ...d, phone: e.target.value }))}
+                    className="w-full bg-transparent border-b border-foreground/20 py-1 text-[11px] md:text-xs focus:outline-none focus:border-foreground transition-colors placeholder:text-foreground/35 text-foreground"
+                  />
                   <textarea
                     placeholder="What's your question?"
                     required
@@ -1047,7 +1051,7 @@ function ServiceDrawer({
                       onClick={() => setFormMode('consult')}
                       className="text-[8px] md:text-[9px] text-foreground/40 hover:text-foreground transition-colors flex items-center gap-1"
                     >
-                      <Calendar size={9} /> Book consultation
+                      <Calendar size={9} /> Request custom quote
                     </button>
                     <a
                       href="https://wa.me/254768842000"

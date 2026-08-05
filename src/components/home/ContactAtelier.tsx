@@ -148,6 +148,11 @@ export function ContactAtelier() {
       setTimeout(() => setErrorMessage(''), 3000)
       return
     }
+    if (!form.phone.trim()) {
+      setErrorMessage('Please enter your phone number')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
 
     setSubmitting(true)
     setErrorMessage('')
@@ -175,7 +180,7 @@ export function ContactAtelier() {
         body: JSON.stringify({
           name: form.name.trim(),
           email: form.email.trim(),
-          phone: form.phone.trim() || '',
+          phone: form.phone.trim(),
           tier: 'general',
           tierLabel: eventType || 'General Inquiry',
           guests: Number(form.guestCount) || 0,
@@ -561,11 +566,11 @@ export function ContactAtelier() {
 
                         <div>
                           <label className="block text-[9px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
-                            Phone Number{' '}
-                            <span className="text-foreground/30 text-[8px]">(optional)</span>
+                            Phone Number <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="tel"
+                            required
                             placeholder="+254 768 842 000"
                             value={form.phone}
                             onChange={update('phone')}

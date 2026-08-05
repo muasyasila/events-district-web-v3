@@ -12,10 +12,10 @@ export async function POST(request: Request) {
       await request.json()
 
     // ─── Validate required fields ──────────────────────────────────────────────
-    if (!name || !email) {
+    if (!name || !email || !phone) {
       return NextResponse.json(
         {
-          error: 'Missing required fields: name and email are required',
+          error: 'Missing required fields: name, email, and phone are required',
         },
         { status: 400 }
       )
@@ -23,12 +23,17 @@ export async function POST(request: Request) {
 
     // `tier`/`tierLabel` are only meaningful for the wedding-quote-engine
     // consultation flow (essential/signature/luxury). Callers with no package
-    // tier to report — a Services Codex "Request Custom Quote" or "Just a quick
-    // question?" — fall back to these two sentinel values instead.
+    // tier to report fall back to one of three sentinels: 'question' (Just a
+    // quick question — deliberately carries no tierLabel, since the visitor
+    // didn't select any service/package), 'custom_quote' (Request Custom Quote,
+    // tierLabel names the specific service asked about), or 'general' (a plain
+    // contact-form message, tierLabel names the event type if one was picked).
     const resolvedTier = tier || 'general'
     const resolvedTierLabel = tierLabel || 'General Inquiry'
     const isQuickQuestion = resolvedTier === 'question'
-    const hasTierDetails = resolvedTier !== 'general' && resolvedTier !== 'question'
+    const isCustomQuote = resolvedTier === 'custom_quote'
+    const hasTierDetails =
+      resolvedTier !== 'general' && resolvedTier !== 'question' && resolvedTier !== 'custom_quote'
 
     // ─── Validate email ──────────────────────────────────────────────────────────
     const emailValidation = validateAndFormatEmail(email)
@@ -85,7 +90,7 @@ export async function POST(request: Request) {
     // ─── 2. Send confirmation email to client ──────────────────────────────────
     try {
       const clientIntro = isQuickQuestion
-        ? `<p>Thanks for reaching out to <strong>Events District</strong>! We've received your question and typically reply within <strong>10 minutes</strong>.</p>`
+        ? `<p>Thanks for reaching out to <strong>Events District</strong>! We've received your question and will get back to you as soon as possible.</p>`
         : `<p>Thank you for requesting a consultation with <strong>Events District</strong>!</p>
         <p>We've received your request and will contact you within <strong>24 hours</strong> to schedule your consultation.</p>`
 
@@ -117,7 +122,9 @@ export async function POST(request: Request) {
         ? `We got your question — Events District`
         : hasTierDetails
           ? `Consultation Request Received - ${resolvedTierLabel} Package`
-          : `Consultation Request Received - Events District`
+          : isCustomQuote
+            ? `Custom Quote Request Received - Events District`
+            : `Consultation Request Received - Events District`
       const clientHtml = wrapInEmailTemplate(clientContent, clientSubject)
 
       await sendEmail(formattedEmail, clientSubject, clientHtml)
@@ -129,7 +136,11 @@ export async function POST(request: Request) {
 
     // ─── 3. Send admin notification ────────────────────────────────────────────
     try {
-      const requestKindLabel = isQuickQuestion ? 'Quick Question' : 'Consultation Request'
+      const requestKindLabel = isQuickQuestion
+        ? 'Quick Question'
+        : isCustomQuote
+          ? 'Custom Quote Request'
+          : 'Consultation Request'
 
       const adminDetails = hasTierDetails
         ? `<h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Package Details</h3>

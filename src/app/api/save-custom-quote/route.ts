@@ -19,10 +19,10 @@ export async function POST(request: Request) {
     } = body
 
     // Validate required fields
-    if (!customer_name || !customer_email) {
+    if (!customer_name || !customer_email || !customer_phone) {
       return NextResponse.json(
         {
-          error: 'Name and email are required',
+          error: 'Name, email, and phone are required',
         },
         { status: 400 }
       )
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
         service_name_other: service_name_other || null,
         customer_name,
         customer_email,
-        customer_phone: customer_phone || null,
+        customer_phone,
         event_type: event_type || null,
         event_date: event_date || null,
         guest_count: guest_count || null,

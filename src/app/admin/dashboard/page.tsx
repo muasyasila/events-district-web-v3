@@ -207,6 +207,19 @@ const SOURCE_LABELS: Record<string, string> = {
 }
 const getSourceLabel = (source: string) => SOURCE_LABELS[source] || source
 
+// ─── Helper: Request Kind (what the visitor was actually asking for) ───────
+// Distinct from Source (which page they were on) — this is what kind of
+// request it is, so it doesn't get confused with a real wedding-tier package.
+const REQUEST_KIND_LABELS: Record<string, { emoji: string; label: string; className: string }> = {
+  question: { emoji: '💬', label: 'Quick Question', className: 'bg-blue-500/15 text-blue-400' },
+  custom_quote: {
+    emoji: '🎁',
+    label: 'Custom Quote Request',
+    className: 'bg-amber-500/15 text-amber-400',
+  },
+  general: { emoji: '📩', label: 'General Message', className: 'bg-purple-500/15 text-purple-400' },
+}
+
 export default function AdminDashboard() {
   const router = useRouter()
 
@@ -887,11 +900,14 @@ export default function AdminDashboard() {
                 <option value="luxury" className="bg-background">
                   Luxury
                 </option>
-                <option value="general" className="bg-background">
-                  📋 Custom Inquiry
+                <option value="custom_quote" className="bg-background">
+                  🎁 Custom Quote Request
                 </option>
                 <option value="question" className="bg-background">
                   💬 Quick Question
+                </option>
+                <option value="general" className="bg-background">
+                  📩 General Message
                 </option>
               </select>
 
@@ -1395,13 +1411,12 @@ export default function AdminDashboard() {
                           </div>
                         </td>
                         <td className="py-3 px-4">
-                          {request.tier === 'question' ? (
-                            <span className="text-[9px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400">
-                              💬 Quick Question
-                            </span>
-                          ) : request.tier === 'general' ? (
-                            <span className="text-[9px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400">
-                              📋 Custom Inquiry
+                          {REQUEST_KIND_LABELS[request.tier] ? (
+                            <span
+                              className={`text-[9px] px-2 py-0.5 rounded-full ${REQUEST_KIND_LABELS[request.tier].className}`}
+                            >
+                              {REQUEST_KIND_LABELS[request.tier].emoji}{' '}
+                              {REQUEST_KIND_LABELS[request.tier].label}
                             </span>
                           ) : (
                             <span
@@ -1412,8 +1427,10 @@ export default function AdminDashboard() {
                             </span>
                           )}
                           <div className="text-[8px] text-foreground/30 mt-0.5">
-                            {request.tier === 'question' || request.tier === 'general'
-                              ? request.tier_label
+                            {REQUEST_KIND_LABELS[request.tier]
+                              ? request.tier_label !== 'General Inquiry'
+                                ? request.tier_label
+                                : ''
                               : `${request.guests} guests`}
                           </div>
                         </td>
@@ -2261,11 +2278,8 @@ Thank you!`
                     <Calendar size={14} className="text-black" />
                   </div>
                   <h2 className="text-lg font-light text-foreground">
-                    {selectedConsultation.tier === 'question'
-                      ? 'Quick Question'
-                      : selectedConsultation.tier === 'general'
-                        ? 'Custom Inquiry'
-                        : 'Consultation Request'}
+                    {REQUEST_KIND_LABELS[selectedConsultation.tier]?.label ??
+                      'Consultation Request'}
                   </h2>
                   <span
                     className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(selectedConsultation.status)}`}
@@ -2316,12 +2330,14 @@ Thank you!`
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">
-                      {selectedConsultation.tier === 'question' ||
-                      selectedConsultation.tier === 'general'
-                        ? 'Regarding'
-                        : 'Package'}
+                      {REQUEST_KIND_LABELS[selectedConsultation.tier] ? 'Regarding' : 'Package'}
                     </p>
-                    <p className="text-sm text-foreground">{selectedConsultation.tier_label}</p>
+                    <p className="text-sm text-foreground">
+                      {REQUEST_KIND_LABELS[selectedConsultation.tier] &&
+                      selectedConsultation.tier_label === 'General Inquiry'
+                        ? 'Not specified'
+                        : selectedConsultation.tier_label}
+                    </p>
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">

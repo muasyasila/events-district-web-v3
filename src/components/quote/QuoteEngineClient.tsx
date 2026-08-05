@@ -699,8 +699,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
       toast.error('Please select a package first')
       return
     }
-    if (!consultName || !consultEmail) {
-      toast.error('Please fill in your name and email')
+    if (!consultName || !consultEmail || !consultPhone) {
+      toast.error('Please fill in your name, email, and phone number')
       return
     }
 
@@ -725,7 +725,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
         body: JSON.stringify({
           name: consultName,
           email: formattedEmail, // ← Using formatted email
-          phone: consultPhone || '',
+          phone: consultPhone,
           tier: selectedTier,
           tierLabel: tierConfig.label,
           total: total,
@@ -759,8 +759,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   // Updated handleCustomQuoteSubmit - Now saves to database via API
   const handleCustomQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!customQuoteData.name || !customQuoteData.email) {
-      toast.error('Please fill in your name and email')
+    if (!customQuoteData.name || !customQuoteData.email || !customQuoteData.phone) {
+      toast.error('Please fill in your name, email, and phone number')
       return
     }
 
@@ -782,7 +782,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
         body: JSON.stringify({
           customer_name: customQuoteData.name,
           customer_email: formattedEmail, // ← Using formatted email
-          customer_phone: customQuoteData.phone || null,
+          customer_phone: customQuoteData.phone,
           event_type: customQuoteData.eventType,
           event_date: customQuoteData.eventDate || null,
           guest_count: customQuoteData.guests,
@@ -1960,10 +1960,11 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                 {/* ─── PHONE INPUT ─── */}
                 <div className="mb-3">
                   <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">
-                    Phone Number <span className="text-foreground/30 text-[8px]">(optional)</span>
+                    Phone Number *
                   </p>
                   <input
                     type="tel"
+                    required
                     placeholder="+254 768 842 000"
                     value={consultPhone}
                     onChange={(e) => setConsultPhone(e.target.value)}
@@ -2067,7 +2068,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                   />
                   <input
                     type="tel"
-                    placeholder="Phone (optional)"
+                    placeholder="Phone *"
+                    required
                     value={customQuoteData.phone}
                     onChange={(e) => setCustomQuoteData((d) => ({ ...d, phone: e.target.value }))}
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"

@@ -131,6 +131,20 @@ After the INSERT-policy fix above was confirmed live, the business owner reporte
 - [x] `npm run build` and `npm run lint` both clean on all changed files.
 - [ ] **Not yet confirmed live:** the business owner hasn't yet re-tested consultation/book-consultation submission since this fix deployed.
 - [ ] Open: `email_queue`'s own RLS policy shape hasn't been directly verified (the `.select()` was removed defensively regardless, since it was unused) — and separately, `/api/process-emails`/`/api/trigger-emails` authenticate via `CRON_SECRET` rather than a Supabase Auth session, so if `email_queue`'s SELECT policy is admin-gated the same way, the queue processor itself may be unable to read pending rows. Worth checking directly in Supabase if scheduled drip emails are confirmed not to be sending.
+- [x] **Business owner confirmed live**: consultation/book-consultation now save correctly and show up in `/admin`; newsletter subscribe confirmed working too.
+
+### Consultation Data Quality & Form UX — 2026-08-05
+
+Once submissions were confirmed working, the business owner flagged the data itself was confusing/incomplete:
+
+- [x] Quick Question no longer auto-tags a `tierLabel` with whatever service drawer happened to be open (`ServicesCodex.tsx`, `services/page.tsx`) — it made every quick question look like it was about a specific selected package, when the visitor hadn't picked anything. `tierLabel` is now only set for the genuine "Request Custom Quote" flow.
+- [x] Introduced a third request-kind sentinel, `tier: 'custom_quote'`, distinct from `'general'` — previously both a real "Request Custom Quote" click and a plain "send us a message" contact form landed on `tier: 'general'` and were indistinguishable in `/admin/dashboard` beyond opening each row. Now three distinct badges: 💬 Quick Question, 🎁 Custom Quote Request, 📩 General Message (`REQUEST_KIND_LABELS` map in `admin/dashboard/page.tsx`, used in the table, filter dropdown, and detail modal).
+- [x] Phone made a required field (client `required` attribute + client-side check + server-side 400 validation) across every form that reaches `/api/consultation/request` or `/api/save-custom-quote` — previously optional or entirely absent (both Quick Question chat forms had no phone input at all; the no-results lead-capture form had none either).
+- [x] Removed "We typically reply within 10 minutes" / "Reply in 10 min" wording everywhere it appeared (Quick Question forms + confirmation email) — replaced with non-time-committal wording, since the business owner isn't always available to reply that fast.
+- [x] Renamed a few internally-inconsistent labels found while in this code: `ServicesCodex.tsx`'s custom-quote form header ("Book Consultation" → "Request Custom Quote"), its submit button ("Confirm Consultation" → "Send Request"), and a footer toggle link ("Book consultation" → "Request custom quote", since it just switches to the same form).
+- [x] `npm run build` and `npm run lint` clean (pre-existing warnings only, no new errors).
+- [ ] Not yet confirmed live by the business owner since this fix deployed.
+- [ ] Open: rows saved before this fix (old "Request Custom Quote" submissions using `tier: 'general'` + a service-name `tierLabel`) will still display as "📩 General Message" — the distinction didn't exist in the data yet at the time they were saved. Only matters if historical reporting on request kind is ever needed.
 
 ### Bugs Found During the `any`-Cleanup Pass (Fixed, Not Just Typed Around)
 

@@ -123,6 +123,11 @@ function ContactForm() {
       setTimeout(() => setErrorMessage(''), 3000)
       return
     }
+    if (!formData.phone.trim()) {
+      setErrorMessage('Please enter your phone number')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
     if (!formData.subject) {
       setErrorMessage('Please select a subject')
       setTimeout(() => setErrorMessage(''), 3000)
@@ -153,7 +158,7 @@ function ContactForm() {
         body: JSON.stringify({
           name: formData.name.trim(),
           email: formData.email.trim().toLowerCase(),
-          phone: formData.phone.trim() || '',
+          phone: formData.phone.trim(),
           tier: 'general',
           tierLabel: subjectLabels[formData.subject] || 'General Inquiry',
           message: formData.message.trim(),
@@ -229,10 +234,11 @@ function ContactForm() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
           <label className="block text-[10px] uppercase tracking-[0.3em] text-foreground/40 mb-2">
-            Phone Number <span className="text-foreground/30 text-[8px]">(optional)</span>
+            Phone Number <span className="text-red-500">*</span>
           </label>
           <input
             type="tel"
+            required
             value={formData.phone}
             onChange={update('phone')}
             className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"

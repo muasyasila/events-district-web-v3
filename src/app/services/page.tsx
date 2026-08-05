@@ -393,7 +393,7 @@ function ServiceModal({
     return () => window.removeEventListener('keydown', handleEsc)
   }, [onClose])
 
-  const submitInquiry = async (payload: { tier: 'general' | 'question'; message: string }) => {
+  const submitInquiry = async (payload: { tier: 'custom_quote' | 'question'; message: string }) => {
     setSubmitting(true)
     try {
       const response = await fetch('/api/consultation/request', {
@@ -404,7 +404,10 @@ function ServiceModal({
           email: formData.email,
           phone: formData.phone,
           tier: payload.tier,
-          tierLabel: service.name,
+          // Quick questions deliberately carry no tierLabel — the visitor
+          // hasn't selected this service, they just have this modal open.
+          // Tagging it with the service name made it look like a selection.
+          tierLabel: payload.tier === 'custom_quote' ? service.name : undefined,
           message: payload.message,
           source: 'services_page',
         }),
@@ -413,7 +416,7 @@ function ServiceModal({
       if (result.success) {
         toast.success(
           payload.tier === 'question'
-            ? `Question sent about ${service.name}! We'll reply within 10 minutes.`
+            ? `Question sent about ${service.name}! We'll get back to you soon.`
             : `Request sent for ${service.name}! We'll confirm within 24 hours.`
         )
         onClose()
@@ -429,7 +432,7 @@ function ServiceModal({
 
   const handleConsultSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    submitInquiry({ tier: 'general', message: formData.message })
+    submitInquiry({ tier: 'custom_quote', message: formData.message })
   }
 
   const handleChatSubmit = (e: React.FormEvent) => {
@@ -565,7 +568,7 @@ function ServiceModal({
                 style={{ borderColor: gold.border }}
               >
                 <p className="text-sm font-light text-foreground">
-                  Book a consultation for {service.name}
+                  Request a custom quote for {service.name}
                 </p>
                 <div className="grid grid-cols-2 gap-4">
                   <input
@@ -587,7 +590,8 @@ function ServiceModal({
                 </div>
                 <input
                   type="tel"
-                  placeholder="Phone (optional)"
+                  placeholder="Phone"
+                  required
                   value={formData.phone}
                   onChange={(e) => setFormData((d) => ({ ...d, phone: e.target.value }))}
                   className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
@@ -651,6 +655,14 @@ function ServiceModal({
                   required
                   value={formData.email}
                   onChange={(e) => setFormData((d) => ({ ...d, email: e.target.value }))}
+                  className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
+                />
+                <input
+                  type="tel"
+                  placeholder="Phone"
+                  required
+                  value={formData.phone}
+                  onChange={(e) => setFormData((d) => ({ ...d, phone: e.target.value }))}
                   className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
                 />
                 <textarea
@@ -769,7 +781,12 @@ export default function ServicesPage() {
   const [selectedCategory, setSelectedCategory] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [inquirySubmitted, setInquirySubmitted] = useState(false)
-  const [noResultsForm, setNoResultsForm] = useState({ name: '', email: '', message: '' })
+  const [noResultsForm, setNoResultsForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    message: '',
+  })
   const [noResultsSubmitting, setNoResultsSubmitting] = useState(false)
 
   const handleServiceClick = (service: ServiceEntry, category: string) => {
@@ -805,7 +822,8 @@ export default function ServicesPage() {
         body: JSON.stringify({
           name: noResultsForm.name,
           email: noResultsForm.email,
-          tier: 'general',
+          phone: noResultsForm.phone,
+          tier: 'custom_quote',
           tierLabel: `Custom search: "${searchTerm}"`,
           message: noResultsForm.message,
           source: 'services_no_results',
@@ -816,7 +834,7 @@ export default function ServicesPage() {
         setInquirySubmitted(true)
         setTimeout(() => setInquirySubmitted(false), 3000)
         setSearchTerm('')
-        setNoResultsForm({ name: '', email: '', message: '' })
+        setNoResultsForm({ name: '', email: '', phone: '', message: '' })
       } else {
         toast.error(result.error || 'Something went wrong. Please try again.')
       }
@@ -928,6 +946,15 @@ export default function ServicesPage() {
                     style={{ borderColor: gold.border }}
                   />
                 </div>
+                <input
+                  type="tel"
+                  placeholder="Phone"
+                  required
+                  value={noResultsForm.phone}
+                  onChange={(e) => setNoResultsForm((f) => ({ ...f, phone: e.target.value }))}
+                  className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm focus:outline-none focus:border-foreground transition-colors"
+                  style={{ borderColor: gold.border }}
+                />
                 <textarea
                   rows={3}
                   placeholder={`Describe the event you're planning... (e.g., "${searchTerm} themed party for 50 people")`}
@@ -1109,9 +1136,7 @@ export default function ServicesPage() {
           <MessageCircle size={24} style={{ color: '#25D366' }} />
           <div className="text-left">
             <p className="text-sm font-medium text-foreground">Chat with us on WhatsApp</p>
-            <p className="text-[10px] text-foreground/40">
-              Get quick answers - typically within 10 minutes
-            </p>
+            <p className="text-[10px] text-foreground/40">Get quick answers from our team</p>
           </div>
           <ArrowRight size={16} className="ml-auto text-foreground/40" />
         </a>
