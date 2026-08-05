@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTheme } from 'next-themes'
-import Image from 'next/image'
+import { getImageProps } from 'next/image'
 
 // Premium Gold Color Palette - Now uses CSS variables
 const goldColors = {
@@ -21,7 +21,8 @@ const SLIDE_DATA = [
     id: 1,
     title: 'Extraordinary',
     subtitle: 'Celebrations',
-    description: 'We design immersive environments that transform your vision into unforgettable experiences.',
+    description:
+      'We design immersive environments that transform your vision into unforgettable experiences.',
     ctaText: 'Explore Collections',
     ctaLink: '/quote',
     // Desktop image (1920×1080)
@@ -36,7 +37,8 @@ const SLIDE_DATA = [
     id: 2,
     title: 'Luxury',
     subtitle: 'Redefined',
-    description: 'From intimate gatherings to grand galas, every detail is curated with precision and artistry.',
+    description:
+      'From intimate gatherings to grand galas, every detail is curated with precision and artistry.',
     ctaText: 'View Portfolio',
     ctaLink: '/portfolio',
     desktopImage: '/images/hero/desktop/dslide2.webp',
@@ -48,7 +50,8 @@ const SLIDE_DATA = [
     id: 3,
     title: 'Timeless',
     subtitle: 'Elegance',
-    description: 'Creating spaces that feel as beautiful as they look, with a standard of excellence you can trust.',
+    description:
+      'Creating spaces that feel as beautiful as they look, with a standard of excellence you can trust.',
     ctaText: 'Get Quote',
     ctaLink: '/quote',
     desktopImage: '/images/hero/desktop/dslide3.webp',
@@ -60,47 +63,101 @@ const SLIDE_DATA = [
 
 // Hardcoded testimonials for hero - All local images
 const TESTIMONIALS = [
-  { name: 'Janet Muthoka', role: 'Wedding', avatar: '/images/testimonials/avatar1.webp', rating: 5 },
-  { name: 'Benjamin Otieno', role: 'Corporate Gala', avatar: '/images/testimonials/avatar2.webp', rating: 5 },
+  {
+    name: 'Janet Muthoka',
+    role: 'Wedding',
+    avatar: '/images/testimonials/avatar1.webp',
+    rating: 5,
+  },
+  {
+    name: 'Benjamin Otieno',
+    role: 'Corporate Gala',
+    avatar: '/images/testimonials/avatar2.webp',
+    rating: 5,
+  },
   { name: 'Ann Wanjau', role: 'Birthday', avatar: '/images/testimonials/avatar3.webp', rating: 5 },
 ]
 
 // Optimized Responsive Image Component with smooth transitions
-function ResponsiveHeroImage({ slide, isActive, className, priority = false }: { slide: typeof SLIDE_DATA[0]; isActive: boolean; className?: string; priority?: boolean }) {
-  const [imgSrc, setImgSrc] = useState(slide.desktopImage)
+//
+// Mobile vs. desktop source selection happens via a native <picture>/<source
+// media> element, resolved by the browser before any request is made -
+// there is no client-side viewport check and no post-mount `src` swap, so
+// mobile visitors only ever fetch the mobile image (never the desktop one).
+//
+// `next/image`'s `getImageProps()` is used (rather than rendering `<Image>`
+// directly) because `<picture>` requires a plain `<img>` as its final
+// fallback element - `next/image`'s `<Image>` component can't act as that
+// fallback. `getImageProps()` still runs both variants through Next's image
+// optimization pipeline (AVIF/WebP negotiation, responsive srcset), so we
+// keep the optimization benefit while satisfying `<picture>`'s markup
+// requirements.
+function ResponsiveHeroImage({
+  slide,
+  isActive,
+  className,
+  priority = false,
+}: {
+  slide: (typeof SLIDE_DATA)[0]
+  isActive: boolean
+  className?: string
+  priority?: boolean
+}) {
+  // Both call sites render this component inside an `AnimatePresence`
+  // child that's keyed on the slide index, so a slide change fully
+  // unmounts/remounts `ResponsiveHeroImage` rather than just changing its
+  // props - `imageLoaded` naturally starts `false` again for every slide,
+  // with no effect needed to reset it.
   const [imageLoaded, setImageLoaded] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
 
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth <= 768)
-    }
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
-  }, [])
+  const {
+    props: { srcSet: mobileSrcSet },
+  } = getImageProps({
+    alt: slide.title,
+    src: slide.mobileImage,
+    width: 800,
+    height: 1200,
+    sizes: '100vw',
+  })
 
-  // Choose image based on screen size
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const newSrc = window.innerWidth <= 768 ? slide.mobileImage : slide.desktopImage
-      setImgSrc(newSrc)
-      setImageLoaded(false)
-    }
-  }, [slide, isMobile])
+  // `imgProps` (src/srcSet/sizes/etc.) becomes the `<picture>` fallback -
+  // it's what desktop viewports and any browser without <picture> support
+  // will render.
+  const {
+    props: { ...imgProps },
+  } = getImageProps({
+    alt: slide.title,
+    src: slide.desktopImage,
+    width: 1920,
+    height: 1080,
+    sizes: '50vw',
+  })
 
   return (
     <div className={`relative ${className}`}>
-      <img
-        src={imgSrc}
-        alt={slide.title}
-        className="w-full h-full object-cover transition-opacity duration-500"
-        style={{ opacity: imageLoaded ? 1 : 0 }}
-        onLoad={() => setImageLoaded(true)}
-        loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : 'auto'}
-        decoding="async"
-      />
+      <picture>
+        {/* Matches the `md` (768px) breakpoint used elsewhere in this file
+            to switch between the mobile and desktop layouts. Resolved by the
+            browser from this markup alone - no JS, no double fetch. */}
+        <source media="(max-width: 768px)" srcSet={mobileSrcSet} />
+        <img
+          {...imgProps}
+          alt={slide.title}
+          className="w-full h-full object-cover transition-opacity duration-500"
+          style={{ opacity: imageLoaded ? 1 : 0 }}
+          // A cached/instant load can complete before React attaches
+          // `onLoad`, in which case that event never fires - the ref
+          // callback catches that case by checking `complete` as soon as
+          // the node mounts, so the fade-in doesn't get stuck at opacity 0.
+          ref={(node) => {
+            if (node?.complete) setImageLoaded(true)
+          }}
+          onLoad={() => setImageLoaded(true)}
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          decoding="async"
+        />
+      </picture>
     </div>
   )
 }
@@ -111,20 +168,30 @@ export default function Hero() {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [isAutoPlaying, setIsAutoPlaying] = useState(true)
   const [mounted, setMounted] = useState(false)
-  const [particles, setParticles] = useState<Array<{ left: string; top: string; delay: number; duration: number }>>([])
+  const [particles, setParticles] = useState<
+    Array<{ left: string; top: string; delay: number; duration: number }>
+  >([])
   const autoPlayRef = useRef<NodeJS.Timeout | undefined>(undefined)
   const touchStartX = useRef<number>(0)
   const touchEndX = useRef<number>(0)
 
-  // Generate particles only on client side to prevent hydration mismatch
+  // Generate particles only on client side to prevent hydration mismatch.
+  // This has to run in an effect, not during render (even via a useState
+  // lazy initializer) - render runs during SSR too, so computing
+  // Math.random() there would still embed server-generated values in the
+  // initial HTML that a client-side render would immediately overwrite,
+  // which is the exact hydration mismatch this code exists to avoid.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- see comment above the effect
     setMounted(true)
-    const newParticles = Array(50).fill(null).map(() => ({
-      left: `${Math.random() * 100}%`,
-      top: `${Math.random() * 100}%`,
-      delay: Math.random() * 5,
-      duration: 3 + Math.random() * 4,
-    }))
+    const newParticles = Array(50)
+      .fill(null)
+      .map(() => ({
+        left: `${Math.random() * 100}%`,
+        top: `${Math.random() * 100}%`,
+        delay: Math.random() * 5,
+        duration: 3 + Math.random() * 4,
+      }))
     setParticles(newParticles)
   }, [])
 
@@ -173,7 +240,7 @@ export default function Hero() {
   const handleTouchEnd = (e: React.TouchEvent) => {
     touchEndX.current = e.changedTouches[0].clientX
     const swipeDistance = touchStartX.current - touchEndX.current
-    
+
     if (Math.abs(swipeDistance) > 50) {
       if (swipeDistance > 0) {
         // Swipe left - next slide
@@ -194,46 +261,54 @@ export default function Hero() {
   const currentSlide = SLIDE_DATA[selectedIndex]
 
   return (
-    <section 
-      className="relative w-full overflow-hidden" 
+    <section
+      className="relative w-full overflow-hidden"
       style={{ minHeight: heroHeight, height: heroHeight }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-
       {/* ─── Background ─── */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className={`absolute inset-0 transition-colors duration-700 ${
-          isDark ? 'bg-gradient-to-br from-black via-zinc-900 to-black' : 'bg-gradient-to-br from-white via-zinc-50 to-white'
-        }`} />
+        <div
+          className={`absolute inset-0 transition-colors duration-700 ${
+            isDark
+              ? 'bg-gradient-to-br from-black via-zinc-900 to-black'
+              : 'bg-gradient-to-br from-white via-zinc-50 to-white'
+          }`}
+        />
 
         <motion.div
           animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.5, 0.3] }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute top-1/4 -left-1/4 w-[50rem] h-[50rem] rounded-full"
-          style={{ background: `radial-gradient(circle, ${goldColors.shadow} 0%, transparent 70%)` }}
+          style={{
+            background: `radial-gradient(circle, ${goldColors.shadow} 0%, transparent 70%)`,
+          }}
         />
         <motion.div
           animate={{ scale: [1.2, 1, 1.2], opacity: [0.2, 0.4, 0.2] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute bottom-1/4 -right-1/4 w-[50rem] h-[50rem] rounded-full"
-          style={{ background: `radial-gradient(circle, ${goldColors.shadow} 0%, transparent 70%)` }}
+          style={{
+            background: `radial-gradient(circle, ${goldColors.shadow} 0%, transparent 70%)`,
+          }}
         />
 
         {/* Particles - only render on client side */}
-        {mounted && particles.map((particle, i) => (
-          <motion.div
-            key={i}
-            className="absolute w-1 h-1 rounded-full"
-            style={{
-              background: goldColors.metallic,
-              left: particle.left,
-              top: particle.top,
-            }}
-            animate={{ y: [0, -30, 0], opacity: [0, 1, 0] }}
-            transition={{ duration: particle.duration, repeat: Infinity, delay: particle.delay }}
-          />
-        ))}
+        {mounted &&
+          particles.map((particle, i) => (
+            <motion.div
+              key={i}
+              className="absolute w-1 h-1 rounded-full"
+              style={{
+                background: goldColors.metallic,
+                left: particle.left,
+                top: particle.top,
+              }}
+              animate={{ y: [0, -30, 0], opacity: [0, 1, 0] }}
+              transition={{ duration: particle.duration, repeat: Infinity, delay: particle.delay }}
+            />
+          ))}
       </div>
 
       {/* ─── MOBILE LAYOUT (< md) - CONTENT AT BOTTOM WITH DISCOVER MORE AT VERY BOTTOM ─── */}
@@ -244,11 +319,11 @@ export default function Hero() {
             initial={{ opacity: 0, scale: 1.05 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.8, ease: "easeInOut" }}
+            transition={{ duration: 0.8, ease: 'easeInOut' }}
             className="absolute inset-0"
           >
-            <ResponsiveHeroImage 
-              slide={currentSlide} 
+            <ResponsiveHeroImage
+              slide={currentSlide}
               isActive={true}
               priority={selectedIndex === 0}
               className="w-full h-full object-cover"
@@ -268,7 +343,10 @@ export default function Hero() {
                 className="flex items-center gap-3"
               >
                 <div className="w-8 h-px" style={{ background: goldColors.metallic }} />
-                <span className="text-[10px] tracking-[0.25em] uppercase" style={{ color: goldColors.light }}>
+                <span
+                  className="text-[10px] tracking-[0.25em] uppercase"
+                  style={{ color: goldColors.light }}
+                >
                   {currentSlide.category}
                 </span>
               </motion.div>
@@ -310,7 +388,10 @@ export default function Hero() {
                   href={currentSlide.ctaLink}
                   whileTap={{ scale: 0.97 }}
                   className="px-4 py-2 rounded-full text-[11px] font-medium text-black"
-                  style={{ background: goldColors.metallic, boxShadow: `0 0 16px ${goldColors.shadow}` }}
+                  style={{
+                    background: goldColors.metallic,
+                    boxShadow: `0 0 16px ${goldColors.shadow}`,
+                  }}
                 >
                   {currentSlide.ctaText}
                 </motion.a>
@@ -338,7 +419,8 @@ export default function Hero() {
                       <motion.div
                         animate={{
                           width: selectedIndex === idx ? 16 : 4,
-                          backgroundColor: selectedIndex === idx ? goldColors.light : 'rgba(255,255,255,0.4)',
+                          backgroundColor:
+                            selectedIndex === idx ? goldColors.light : 'rgba(255,255,255,0.4)',
                         }}
                         className="h-1 rounded-full transition-all duration-300"
                       />
@@ -349,15 +431,27 @@ export default function Hero() {
                 <div className="flex items-center gap-1.5">
                   <div className="flex -space-x-1.5">
                     {TESTIMONIALS.slice(0, 3).map((t, i) => (
-                      <img key={i} src={t.avatar} alt={t.name} className="w-5 h-5 rounded-full border border-white/60 object-cover" />
+                      <img
+                        key={i}
+                        src={t.avatar}
+                        alt={t.name}
+                        className="w-5 h-5 rounded-full border border-white/60 object-cover"
+                      />
                     ))}
                   </div>
                   <div className="flex items-center gap-0.5">
-                    <span className="text-[10px] font-bold" style={{ color: goldColors.light }}>4.9</span>
+                    <span className="text-[10px] font-bold" style={{ color: goldColors.light }}>
+                      4.9
+                    </span>
                     <div className="flex gap-0.5">
                       {[...Array(5)].map((_, i) => (
-                        <svg key={i} className="w-2 h-2 fill-current" style={{ color: goldColors.light }} viewBox="0 0 20 20">
-                          <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/>
+                        <svg
+                          key={i}
+                          className="w-2 h-2 fill-current"
+                          style={{ color: goldColors.light }}
+                          viewBox="0 0 20 20"
+                        >
+                          <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
                         </svg>
                       ))}
                     </div>
@@ -369,12 +463,14 @@ export default function Hero() {
               <div className="flex items-center justify-between pt-1">
                 <div className="flex gap-3">
                   {[
-                    { value: "10+", label: "Years" },
-                    { value: "150+", label: "Events" },
-                    { value: "98%", label: "Satisfaction" }
+                    { value: '10+', label: 'Years' },
+                    { value: '150+', label: 'Events' },
+                    { value: '98%', label: 'Satisfaction' },
                   ].map((stat, i) => (
                     <div key={i} className="text-center">
-                      <div className="text-xs font-bold" style={{ color: goldColors.light }}>{stat.value}</div>
+                      <div className="text-xs font-bold" style={{ color: goldColors.light }}>
+                        {stat.value}
+                      </div>
                       <div className="text-[8px] text-white/40">{stat.label}</div>
                     </div>
                   ))}
@@ -399,8 +495,9 @@ export default function Hero() {
                 </span>
                 <motion.div
                   animate={{ y: [0, 5, 0] }}
-                  transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                  className="w-[1px] h-2" style={{ background: goldColors.metallic }}
+                  transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+                  className="w-[1px] h-2"
+                  style={{ background: goldColors.metallic }}
                 />
               </motion.div>
             </div>
@@ -415,18 +512,22 @@ export default function Hero() {
         onMouseLeave={handleMouseLeave}
       >
         <div className="flex-1 container mx-auto px-6 lg:px-8 grid md:grid-cols-2 lg:grid-cols-2 gap-6 lg:gap-10 items-center h-full py-6 lg:py-8">
-
           {/* LEFT: Content */}
           <div className="flex flex-col justify-center space-y-3 lg:space-y-4">
-
             <motion.div
               initial={{ opacity: 0, x: -50 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6 }}
               className="flex items-center gap-4"
             >
-              <div className="w-10 h-px flex-shrink-0" style={{ background: goldColors.metallic }} />
-              <span className="text-xs tracking-[0.3em] uppercase truncate" style={{ color: goldColors.light }}>
+              <div
+                className="w-10 h-px flex-shrink-0"
+                style={{ background: goldColors.metallic }}
+              />
+              <span
+                className="text-xs tracking-[0.3em] uppercase truncate"
+                style={{ color: goldColors.light }}
+              >
                 {currentSlide.category}
               </span>
             </motion.div>
@@ -478,12 +579,15 @@ export default function Hero() {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.98 }}
                 className="group relative px-5 py-2.5 rounded-full overflow-hidden text-sm font-medium text-black"
-                style={{ background: goldColors.metallic, boxShadow: `0 0 20px ${goldColors.shadow}` }}
+                style={{
+                  background: goldColors.metallic,
+                  boxShadow: `0 0 20px ${goldColors.shadow}`,
+                }}
               >
                 <span className="relative z-10">{currentSlide.ctaText}</span>
                 <motion.div
                   className="absolute inset-0 bg-white"
-                  initial={{ x: "100%" }}
+                  initial={{ x: '100%' }}
                   whileHover={{ x: 0 }}
                   transition={{ duration: 0.3 }}
                 />
@@ -526,7 +630,7 @@ export default function Hero() {
                         className="w-8 h-8 rounded-full object-cover"
                         style={{
                           boxShadow: `0 0 0 2px ${goldColors.light}`,
-                          border: `2px solid ${isDark ? 'black' : 'white'}`
+                          border: `2px solid ${isDark ? 'black' : 'white'}`,
                         }}
                       />
                     </motion.div>
@@ -535,23 +639,34 @@ export default function Hero() {
 
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-base font-bold" style={{ color: goldColors.light }}>4.9</span>
+                    <span className="text-base font-bold" style={{ color: goldColors.light }}>
+                      4.9
+                    </span>
                     <div className="flex gap-0.5">
                       {[...Array(5)].map((_, i) => (
-                        <svg key={i} className="w-3 h-3 fill-current" style={{ color: goldColors.light }} viewBox="0 0 20 20">
-                          <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/>
+                        <svg
+                          key={i}
+                          className="w-3 h-3 fill-current"
+                          style={{ color: goldColors.light }}
+                          viewBox="0 0 20 20"
+                        >
+                          <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
                         </svg>
                       ))}
                     </div>
                   </div>
-                  <p className={`text-xs ${isDark ? 'text-white/40' : 'text-black/40'}`}>From 150+ events</p>
+                  <p className={`text-xs ${isDark ? 'text-white/40' : 'text-black/40'}`}>
+                    From 150+ events
+                  </p>
                 </div>
 
-                <div className={`hidden lg:flex gap-4 ml-2 pl-4 border-l ${isDark ? 'border-white/10' : 'border-black/10'}`}>
+                <div
+                  className={`hidden lg:flex gap-4 ml-2 pl-4 border-l ${isDark ? 'border-white/10' : 'border-black/10'}`}
+                >
                   {[
-                    { value: "10+", label: "Years" },
-                    { value: "150+", label: "Events" },
-                    { value: "98%", label: "Satisfaction" }
+                    { value: '10+', label: 'Years' },
+                    { value: '150+', label: 'Events' },
+                    { value: '98%', label: 'Satisfaction' },
                   ].map((stat, i) => (
                     <motion.div
                       key={i}
@@ -560,8 +675,12 @@ export default function Hero() {
                       transition={{ delay: 0.6 + i * 0.1 }}
                       className="text-center"
                     >
-                      <div className="text-base font-bold" style={{ color: goldColors.light }}>{stat.value}</div>
-                      <div className={`text-xs ${isDark ? 'text-white/40' : 'text-black/40'}`}>{stat.label}</div>
+                      <div className="text-base font-bold" style={{ color: goldColors.light }}>
+                        {stat.value}
+                      </div>
+                      <div className={`text-xs ${isDark ? 'text-white/40' : 'text-black/40'}`}>
+                        {stat.label}
+                      </div>
                     </motion.div>
                   ))}
                 </div>
@@ -590,11 +709,11 @@ export default function Hero() {
                       initial={{ opacity: 0, scale: 1.05 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
-                      transition={{ duration: 0.8, ease: "easeInOut" }}
+                      transition={{ duration: 0.8, ease: 'easeInOut' }}
                       className="absolute inset-0"
                     >
-                      <ResponsiveHeroImage 
-                        slide={currentSlide} 
+                      <ResponsiveHeroImage
+                        slide={currentSlide}
                         isActive={true}
                         priority={selectedIndex === 0}
                         className="w-full h-full object-cover"
@@ -605,10 +724,19 @@ export default function Hero() {
                   </AnimatePresence>
 
                   <div className="absolute inset-0 flex flex-col justify-end p-4">
-                    <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }}>
+                    <motion.div
+                      initial={{ y: 20, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={{ delay: 0.3 }}
+                    >
                       <div className="flex items-center gap-2 mb-1">
                         <div className="w-5 h-px" style={{ background: goldColors.metallic }} />
-                        <span className="text-xs tracking-wider uppercase" style={{ color: goldColors.light }}>Featured</span>
+                        <span
+                          className="text-xs tracking-wider uppercase"
+                          style={{ color: goldColors.light }}
+                        >
+                          Featured
+                        </span>
                       </div>
                       <h3 className="text-base font-light text-white">
                         {currentSlide.title} {currentSlide.subtitle}
@@ -632,7 +760,8 @@ export default function Hero() {
                           animate={{
                             width: selectedIndex === idx ? 24 : 6,
                             height: selectedIndex === idx ? 6 : 6,
-                            backgroundColor: selectedIndex === idx ? goldColors.light : 'rgba(255,255,255,0.4)',
+                            backgroundColor:
+                              selectedIndex === idx ? goldColors.light : 'rgba(255,255,255,0.4)',
                           }}
                           className="rounded-full transition-all duration-300 cursor-pointer"
                         />
@@ -660,17 +789,27 @@ export default function Hero() {
                         height: selectedIndex === idx ? 44 : 36,
                       }}
                       className="relative rounded-lg overflow-hidden transition-all duration-300"
-                      style={{ 
-                        border: selectedIndex === idx ? `2px solid ${goldColors.light}` : '2px solid transparent',
-                        boxShadow: selectedIndex === idx ? `0 0 12px ${goldColors.light}` : 'none'
+                      style={{
+                        border:
+                          selectedIndex === idx
+                            ? `2px solid ${goldColors.light}`
+                            : '2px solid transparent',
+                        boxShadow: selectedIndex === idx ? `0 0 12px ${goldColors.light}` : 'none',
                       }}
                     >
-                      <img src={slide.desktopImage} alt={slide.title} className="w-full h-full object-cover" loading="lazy" />
+                      <img
+                        src={slide.desktopImage}
+                        alt={slide.title}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
                       {selectedIndex === idx && (
                         <motion.div
                           layoutId="activeThumb"
                           className="absolute inset-0"
-                          style={{ background: `linear-gradient(45deg, ${goldColors.light}15, transparent)` }}
+                          style={{
+                            background: `linear-gradient(45deg, ${goldColors.light}15, transparent)`,
+                          }}
                         />
                       )}
                     </motion.div>
@@ -690,12 +829,15 @@ export default function Hero() {
             className="flex flex-col items-center gap-2 cursor-pointer"
             onClick={() => window.scrollTo({ top: window.innerHeight, behavior: 'smooth' })}
           >
-            <span className="text-[8px] tracking-[0.2em] uppercase" style={{ color: goldColors.light }}>
+            <span
+              className="text-[8px] tracking-[0.2em] uppercase"
+              style={{ color: goldColors.light }}
+            >
               Discover More
             </span>
             <motion.div
               animate={{ y: [0, 6, 0] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
               className="flex flex-col items-center gap-1"
             >
               <div className="w-[1px] h-3" style={{ background: goldColors.metallic }} />
