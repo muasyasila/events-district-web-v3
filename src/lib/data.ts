@@ -1,5 +1,7 @@
 import { supabase } from './supabase'
 import type { CartItem, ItemRow } from '@/types/quote'
+import { getTableSize } from './settings'
+import { calculatePackageTierTotal, type PackageTierItem } from './quoteCalculations'
 
 // Raw `items` row joined with its parent category name, as returned by
 // getItemsForService()'s select() below.
@@ -86,6 +88,110 @@ export async function getPackagesForWedding() {
 
   if (error) throw error
   return data
+}
+
+// Raw row shapes returned by getWeddingPackageTierPricing()'s nested select().
+interface TierPricingItemRow {
+  id: number
+  base_price: number
+  unit_type: string
+  quantity_rule: string | null
+  max_capacity: number | null
+}
+interface TierPricingPackageItemRow {
+  quantity_included: number | null
+  setup_type: string
+  is_manual_override: boolean | null
+  manual_quantity: number | null
+  items: TierPricingItemRow | null
+}
+interface TierPricingPackageRow {
+  id: number
+  name: string
+  base_price: number
+  package_items: TierPricingPackageItemRow[] | null
+}
+
+export interface WeddingTierPricing {
+  essential: number
+  signature: number
+  luxury: number
+}
+
+// Compute the live per-tier Wedding package totals the same way
+// QuoteEngineClient.tsx does on /quote/wedding (guest count x per-item
+// quantity rules), so marketing surfaces like ServicesCodex show numbers
+// that match the real quote builder instead of stale hardcoded prices.
+export async function getWeddingPackageTierPricing(
+  pax = 150,
+  setup: 'theater' | 'restaurant' = 'theater'
+): Promise<WeddingTierPricing> {
+  const { data: serviceData, error: serviceError } = await supabase
+    .from('services')
+    .select('id')
+    .eq('slug', 'wedding')
+    .single()
+
+  if (serviceError) throw serviceError
+
+  const tableSize = await getTableSize()
+
+  const { data: packagesData, error: packagesError } = await supabase
+    .from('packages')
+    .select(
+      `
+      id,
+      name,
+      base_price,
+      package_items (
+        quantity_included,
+        setup_type,
+        is_manual_override,
+        manual_quantity,
+        items (
+          id,
+          base_price,
+          unit_type,
+          quantity_rule,
+          max_capacity
+        )
+      )
+    `
+    )
+    .eq('service_id', serviceData.id)
+    .eq('is_active', true)
+
+  if (packagesError) throw packagesError
+
+  const packages = (packagesData || []) as unknown as TierPricingPackageRow[]
+
+  const tierNameMap: Record<keyof WeddingTierPricing, string> = {
+    essential: 'Essential',
+    signature: 'Signature',
+    luxury: 'Luxury',
+  }
+
+  const result: WeddingTierPricing = { essential: 0, signature: 0, luxury: 0 }
+
+  for (const tier of Object.keys(tierNameMap) as Array<keyof WeddingTierPricing>) {
+    const pkg = packages.find((p) => p.name === tierNameMap[tier])
+    if (!pkg || !pkg.package_items) continue
+
+    const items: PackageTierItem[] = pkg.package_items
+      .filter((pi) => pi.setup_type === setup && pi.items)
+      .map((pi) => ({
+        basePrice: pi.items!.base_price,
+        quantityRule: pi.items!.quantity_rule || 'fixed',
+        maxCapacity: pi.items!.max_capacity || 0,
+        isManualOverride: pi.is_manual_override || false,
+        manualQuantity: pi.manual_quantity || pi.quantity_included || 1,
+        quantityIncluded: pi.quantity_included || 1,
+      }))
+
+    result[tier] = calculatePackageTierTotal(items, pax, tableSize)
+  }
+
+  return result
 }
 
 // Save a quote to database

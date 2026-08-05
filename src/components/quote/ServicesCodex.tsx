@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 import {
   ArrowRight,
@@ -32,6 +32,7 @@ import {
   Package,
 } from 'lucide-react'
 import Link from 'next/link'
+import { formatPriceShort } from '@/lib/quoteCalculations'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -567,8 +568,7 @@ function TierCards({
                     className="text-xs lg:text-base font-light leading-none"
                     style={{ color: cfg.text }}
                   >
-                    {(price / 1000).toFixed(0)}
-                    <span className="text-[7px] lg:text-[9px] ml-0.5 font-normal">K</span>
+                    {formatPriceShort(price)}
                   </p>
                   <div className="flex items-center gap-0.5" style={{ color: cfg.subText }}>
                     <span className="text-[7px] lg:text-[8px] uppercase tracking-wider font-semibold">
@@ -1024,7 +1024,7 @@ function ServiceDrawer({
 }
 
 // ─── Main ServicesCodex Component ────────────────────────────────────────────
-export function ServicesCodex() {
+export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTiers } = {}) {
   const sectionRef = useRef<HTMLElement>(null)
   const isInView = useInView(sectionRef, { amount: 0.1, once: false })
   const headerRef = useRef<HTMLDivElement>(null)
@@ -1032,7 +1032,17 @@ export function ServicesCodex() {
 
   const [activeCatIdx, setActiveCatIdx] = useState(0)
   const [activeService, setActiveService] = useState<Service | null>(null)
-  const [pricing] = useState<Record<string, PricingTiers>>(MOCK_PRICING)
+  // Birthday/Graduation/Picnic have no live packages (see AGENTS-provided
+  // context) so they keep using MOCK_PRICING; Wedding is overridden with the
+  // real, server-fetched tier totals when available, falling back to the
+  // mock numbers if the live fetch ever failed upstream.
+  const pricing = useMemo<Record<string, PricingTiers>>(
+    () => ({
+      ...MOCK_PRICING,
+      ...(weddingPricing ? { 'Wedding Decor': weddingPricing } : {}),
+    }),
+    [weddingPricing]
+  )
   const [pricingLoading] = useState(false)
   const [hoveredService, setHoveredService] = useState<string | null>(null)
   const [mobileExpandedCat, setMobileExpandedCat] = useState<number | null>(0)
@@ -1342,7 +1352,7 @@ export function ServicesCodex() {
                                 className="text-xs font-medium hidden lg:block"
                                 style={{ color: gold.light }}
                               >
-                                from {(pricing[service.name].essential / 1000).toFixed(0)}K
+                                from {formatPriceShort(pricing[service.name].essential)}
                               </span>
                             )}
                             <div

@@ -32,13 +32,7 @@ export interface CalculationContext {
  * Priority: Manual Override > Auto-Calculate > Default
  */
 export async function calculateItemQuantity(context: CalculationContext): Promise<number> {
-  const { 
-    guestCount, 
-    tableCount, 
-    item, 
-    manualQuantity, 
-    isManualOverride 
-  } = context
+  const { guestCount, tableCount, item, manualQuantity, isManualOverride } = context
 
   // ─── 1. MANUAL OVERRIDE (Highest Priority) ──────────────────────────────
   if (isManualOverride && manualQuantity !== undefined && manualQuantity > 0) {
@@ -48,7 +42,7 @@ export async function calculateItemQuantity(context: CalculationContext): Promis
   // ─── 2. AUTO-CALCULATE ──────────────────────────────────────────────────
   // Check if the item has a quantity rule or default_auto_calculate flag
   const shouldAutoCalculate = item.default_auto_calculate !== false
-  
+
   if (shouldAutoCalculate) {
     const rule = item.quantity_rule || 'fixed'
     const maxCapacity = item.max_capacity || 0
@@ -93,9 +87,9 @@ export function getDisplayQuantity(
 /**
  * Check if an item is auto-calculated
  */
-export function isAutoCalculated(item: { 
+export function isAutoCalculated(item: {
   quantity_rule: string
-  default_auto_calculate?: boolean 
+  default_auto_calculate?: boolean
 }): boolean {
   if (item.default_auto_calculate === false) {
     return false
@@ -122,7 +116,7 @@ export function getQuantityExplanation(
   }
 
   const rule = item.quantity_rule || 'fixed'
-  
+
   switch (rule) {
     case 'per_guest':
       return `1 per guest (${quantity} guests)`
@@ -193,4 +187,76 @@ export function calculateTablesNeeded(guestCount: number): number {
  */
 export function formatPrice(price: number): string {
   return `KES ${price.toLocaleString()}`
+}
+
+// ─── NEW: Format price as a rounded/capped short string (e.g. "90K") ────────
+/**
+ * Format a price as a floored thousands-abbreviated string.
+ * Floors (never rounds up) so a "from" price never overstates — e.g. 90,670 -> "90K".
+ */
+export function formatPriceShort(price: number): string {
+  return `${Math.floor(price / 1000)}K`
+}
+
+// ─── NEW: Package-tier item cost calculator ──────────────────────────────────
+/**
+ * Shape of a package/tier item as needed to compute its total cost, matching
+ * the fields QuoteEngineClient.tsx's getItemsForTier() builds for each
+ * package_items row.
+ */
+export interface PackageTierItem {
+  basePrice: number
+  quantityRule: string
+  maxCapacity: number
+  quantityIncluded: number
+  isManualOverride: boolean
+  manualQuantity: number
+}
+
+/**
+ * Calculate the total cost for a single package/tier item, mirroring
+ * QuoteEngineClient.tsx's getItemTotalCost() exactly:
+ * manual override > per_guest > per_table > per_capacity > fixed.
+ */
+export function calculatePackageItemCost(
+  item: PackageTierItem,
+  pax: number,
+  tableSize: number
+): number {
+  if (item.isManualOverride && item.manualQuantity !== undefined && item.manualQuantity > 0) {
+    return item.basePrice * item.manualQuantity
+  }
+
+  const rule = item.quantityRule || 'fixed'
+  const maxCapacity = item.maxCapacity || 0
+  let quantity = 1
+
+  switch (rule) {
+    case 'per_guest':
+      quantity = Math.ceil(pax)
+      break
+    case 'per_table':
+      quantity = Math.ceil(pax / (tableSize > 0 ? tableSize : 9))
+      break
+    case 'per_capacity':
+      quantity = maxCapacity > 0 ? Math.ceil(pax / maxCapacity) : item.quantityIncluded || 1
+      break
+    case 'fixed':
+    default:
+      quantity = item.quantityIncluded || 1
+      break
+  }
+
+  return item.basePrice * quantity
+}
+
+/**
+ * Sum calculatePackageItemCost() across all items in a tier/package.
+ */
+export function calculatePackageTierTotal(
+  items: PackageTierItem[],
+  pax: number,
+  tableSize: number
+): number {
+  return items.reduce((sum, item) => sum + calculatePackageItemCost(item, pax, tableSize), 0)
 }

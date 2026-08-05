@@ -36,6 +36,8 @@ import { getActiveQuoteBuilders } from '@/lib/urgency'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 // ─── Add this import for table size setting ───
 import { getTableSize } from '@/lib/settings'
+// ─── Add this import for the no-photo item fallback ───
+import { ItemThumbnail } from './ItemThumbnail'
 // ─── Add this import for quote calculations ───
 import {
   calculateItemQuantity,
@@ -142,14 +144,6 @@ const TIER_CONFIG_BY_SOURCE = {
   standalone: { label: 'Add-on', color: '#8B5CF6', bg: 'rgba(139,92,246,0.15)', icon: Sparkles },
 }
 
-// ─── Default images by category for fallback ─────────────────────────────────
-const defaultImages: Record<string, string> = {
-  tents: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop',
-  furniture: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop',
-  decor: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop',
-  florals: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop',
-}
-
 // ─── Helper functions with per_capacity support ────────────────────────────────
 // NOTE: getItemQuantity is defined inside the component to access tableSize
 // The function is moved inside BuildYourOwn component
@@ -251,12 +245,14 @@ function WarningModal({
 // ─── Image Modal Component ───────────────────────────────────────────────────
 function ImageModal({
   imageUrl,
+  category,
   itemName,
   description,
   price,
   onClose,
 }: {
-  imageUrl: string
+  imageUrl?: string
+  category?: string
   itemName: string
   description?: string
   price?: number
@@ -279,7 +275,12 @@ function ImageModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="relative w-full aspect-square overflow-hidden">
-          <img src={imageUrl} alt={itemName} className="w-full h-full object-cover" />
+          <ItemThumbnail
+            src={imageUrl}
+            category={category}
+            alt={itemName}
+            iconClassName="w-1/4 h-1/4"
+          />
           <button
             onClick={onClose}
             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors"
@@ -354,7 +355,8 @@ export function BuildYourOwn({
   const [showSuccess, setShowSuccess] = useState(false)
   const [savedQuoteLink, setSavedQuoteLink] = useState('')
   const [expandedImage, setExpandedImage] = useState<{
-    url: string
+    url?: string
+    category?: string
     name: string
     description?: string
     price?: number
@@ -814,12 +816,9 @@ export function BuildYourOwn({
     onGuestCountChange(Math.max(20, guestCount - 50))
   }
 
-  // Get image URL for an item
-  const getImageForItem = (itemName: string, category?: string): string => {
-    const foundItem = serviceItems.find((i) => i.name === itemName)
-    if (foundItem?.image) return foundItem.image
-    if (category && defaultImages[category]) return defaultImages[category]
-    return defaultImages['decor']
+  // Get image URL for an item, if it has one
+  const getImageForItem = (itemName: string): string | undefined => {
+    return serviceItems.find((i) => i.name === itemName)?.image
   }
 
   return (
@@ -1043,8 +1042,6 @@ export function BuildYourOwn({
                 const isInCart = cart.some((c) => c.itemId === item.id)
                 const quantity = getItemQuantity(item, guestCount)
                 const totalPrice = item.basePrice * quantity
-                const imageUrl =
-                  item.image || defaultImages[item.category] || defaultImages['decor']
 
                 return (
                   <motion.div
@@ -1063,17 +1060,20 @@ export function BuildYourOwn({
                         className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 cursor-pointer group"
                         onClick={() =>
                           setExpandedImage({
-                            url: imageUrl,
+                            url: item.image,
+                            category: item.category,
                             name: item.name,
                             description: item.description,
                             price: totalPrice,
                           })
                         }
                       >
-                        <img
-                          src={imageUrl}
+                        <ItemThumbnail
+                          src={item.image}
+                          category={item.category}
                           alt={item.name}
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                          iconClassName="w-1/2 h-1/2"
                         />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                           <Eye size={14} className="text-white" />
@@ -1239,16 +1239,19 @@ export function BuildYourOwn({
                             onClick={() =>
                               setExpandedImage({
                                 url: itemImage,
+                                category: originalItem?.category,
                                 name: item.name,
                                 description: originalItem?.description,
                                 price: item.total,
                               })
                             }
                           >
-                            <img
+                            <ItemThumbnail
                               src={itemImage}
+                              category={originalItem?.category}
                               alt={item.name}
                               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                              iconClassName="w-1/2 h-1/2"
                             />
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                               <Eye size={10} className="text-white" />
@@ -1409,6 +1412,7 @@ export function BuildYourOwn({
         {expandedImage && (
           <ImageModal
             imageUrl={expandedImage.url}
+            category={expandedImage.category}
             itemName={expandedImage.name}
             description={expandedImage.description}
             price={expandedImage.price}

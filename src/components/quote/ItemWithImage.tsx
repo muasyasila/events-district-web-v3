@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Eye, X, Info } from 'lucide-react'
+import { ItemThumbnail } from './ItemThumbnail'
 
 interface ItemWithImageProps {
   name: string
@@ -14,30 +15,6 @@ interface ItemWithImageProps {
   basePrice?: number
   guestCount?: number
   isFixed?: boolean
-}
-
-// Default images by category for fallback
-const defaultImages: Record<string, string> = {
-  'Tents & Structures':
-    'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop',
-  Furniture: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop',
-  'Decor & Lighting':
-    'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop',
-  Florals: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop',
-  tents: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop',
-  furniture: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop',
-  decor: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop',
-  florals: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop',
-  balloons: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=300&fit=crop',
-  backdrops: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=300&fit=crop',
-  dessert: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=300&fit=crop',
-  tableware: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=300&fit=crop',
-  gear: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=400&h=300&fit=crop',
-  comfort: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=400&h=300&fit=crop',
-  dining: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=400&h=300&fit=crop',
-  signage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=400&h=300&fit=crop',
-  entertainment:
-    'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=400&h=300&fit=crop',
 }
 
 export function ItemWithImage({
@@ -59,7 +36,6 @@ export function ItemWithImage({
   const [arrowStyle, setArrowStyle] = useState<React.CSSProperties>({})
   const iconRef = useRef<HTMLDivElement>(null)
 
-  const imgSrc = imageUrl || defaultImages[category] || defaultImages['decor']
   const displayBasePrice = basePrice || (quantity > 0 ? price / quantity : 0)
 
   // ─── Determine tooltip text ────────────────────────────────────────────────
@@ -194,11 +170,13 @@ export function ItemWithImage({
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
           >
-            <img
-              src={imgSrc}
+            <ItemThumbnail
+              src={imageUrl}
               alt={name}
+              category={category}
               className="w-full h-full object-cover transition-transform duration-300"
               style={{ transform: isHovered ? 'scale(1.1)' : 'scale(1)' }}
+              iconClassName="w-1/2 h-1/2"
             />
             <div
               className="absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity duration-300"
@@ -293,7 +271,12 @@ export function ItemWithImage({
               {/* ─── Image - Square, matches admin-uploaded aspect ratio ─── */}
               <div className="relative w-full flex-shrink-0 overflow-hidden rounded-t-2xl">
                 <div className="w-full aspect-square overflow-hidden">
-                  <img src={imgSrc} alt={name} className="w-full h-full object-cover" />
+                  <ItemThumbnail
+                    src={imageUrl}
+                    alt={name}
+                    category={category}
+                    iconClassName="w-1/4 h-1/4"
+                  />
                 </div>
 
                 {/* ─── Close Button ─── */}
