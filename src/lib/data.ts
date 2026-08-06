@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import type { CartItem, ItemRow } from '@/types/quote'
+import type { PortfolioCategory, PortfolioProjectWithDetails } from '@/types/portfolio'
 import { getTableSize } from './settings'
 import { calculatePackageTierTotal, type PackageTierItem } from './quoteCalculations'
 
@@ -260,4 +261,74 @@ export async function getQuoteByToken(token: string) {
 
   if (error) throw error
   return data
+}
+
+// Fetch active portfolio categories, for the public portfolio page's filter tabs.
+export async function getPortfolioCategories(): Promise<PortfolioCategory[]> {
+  const { data, error } = await supabase
+    .from('portfolio_categories')
+    .select('*')
+    .eq('is_active', true)
+    .order('display_order', { ascending: true })
+
+  if (error) throw error
+  return data
+}
+
+// Raw row shape returned by getPortfolioProjects()'s nested select() below.
+interface PortfolioProjectRow {
+  id: number
+  category_id: number | null
+  title: string
+  location: string | null
+  guest_count: number | null
+  event_date_label: string | null
+  description: string | null
+  highlights: string[]
+  hero_image_url: string | null
+  display_order: number
+  is_published: boolean
+  created_at: string
+  updated_at: string
+  portfolio_categories: { id: number; name: string; icon: string } | null
+  portfolio_images: { image_url: string; display_order: number }[] | null
+}
+
+// Fetch published portfolio projects with their category and ordered
+// gallery images, for the public portfolio page.
+export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetails[]> {
+  const { data, error } = await supabase
+    .from('portfolio_projects')
+    .select(
+      `
+      *,
+      portfolio_categories ( id, name, icon ),
+      portfolio_images ( image_url, display_order )
+    `
+    )
+    .eq('is_published', true)
+    .order('display_order', { ascending: true })
+
+  if (error) throw error
+
+  return (data as unknown as PortfolioProjectRow[]).map((row) => ({
+    id: row.id,
+    category_id: row.category_id,
+    title: row.title,
+    location: row.location,
+    guest_count: row.guest_count,
+    event_date_label: row.event_date_label,
+    description: row.description,
+    highlights: row.highlights || [],
+    hero_image_url: row.hero_image_url,
+    display_order: row.display_order,
+    is_published: row.is_published,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    category: row.portfolio_categories,
+    images: (row.portfolio_images || [])
+      .slice()
+      .sort((a, b) => a.display_order - b.display_order)
+      .map((img) => img.image_url),
+  }))
 }
