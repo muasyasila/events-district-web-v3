@@ -90,6 +90,8 @@ const TIER_CONFIG = {
     label: 'Essential',
     badge: 'Beautifully curated',
     tagline: "Everything you need, nothing you don't.",
+    valueNote:
+      'A complete, camera-ready ceremony setup — priced for exactly what your day needs, not a scaled-down version of a bigger package.',
     bg: 'linear-gradient(135deg, #4B5563 0%, #9CA3AF 50%, #4B5563 100%)',
     border: 'rgba(156, 163, 175, 0.30)',
     text: '#F9FAFB',
@@ -106,6 +108,8 @@ const TIER_CONFIG = {
     label: 'Signature',
     badge: 'Most chosen',
     tagline: 'The package 60% of our couples choose.',
+    valueNote:
+      "The reception backdrop and floral ceiling installation carry your ceremony's design into the reception, so the whole day reads as one composed event instead of two separate setups.",
     bg: 'linear-gradient(135deg, #1E3A5F 0%, #2563EB 50%, #1E3A5F 100%)',
     border: 'rgba(59, 130, 246, 0.45)',
     text: '#DBEAFE',
@@ -123,6 +127,8 @@ const TIER_CONFIG = {
     label: 'Luxury',
     badge: 'The full experience',
     tagline: 'The event people talk about for years.',
+    valueNote:
+      "A dedicated day-of coordinator means you're never the one solving problems on the day — plus the full venue transformation that makes the event unmistakably yours.",
     bg: 'var(--gold-metallic)',
     border: 'var(--gold-border)',
     text: '#1a1400',
@@ -1270,6 +1276,9 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                         className="px-6 py-4 border-b"
                         style={{ borderColor: cfg.border, background: `${cfg.glow}` }}
                       >
+                        <p className="text-[11px] leading-relaxed text-foreground/60 mb-4">
+                          {cfg.valueNote}
+                        </p>
                         <p className="text-[9px] uppercase tracking-[0.3em] mb-3 text-foreground/40">
                           Includes
                         </p>

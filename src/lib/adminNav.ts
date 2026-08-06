@@ -11,6 +11,7 @@ import {
   SettingsIcon,
   MessageSquare,
   Image as ImageIcon,
+  Newspaper,
   LucideIcon,
 } from 'lucide-react'
 
@@ -28,6 +29,7 @@ export const adminNavItems: AdminNavItem[] = [
   { href: '/admin/items', label: 'Items', icon: Package },
   { href: '/admin/packages', label: 'Packages', icon: ShoppingBag },
   { href: '/admin/portfolio', label: 'Portfolio', icon: ImageIcon },
+  { href: '/admin/blog', label: 'Blog', icon: Newspaper },
   { href: '/admin/users', label: 'Users', icon: UserCog },
   { href: '/admin/email-templates', label: 'Email Management', icon: Mail },
   { href: '/admin/newsletter', label: 'Newsletter', icon: Users },
@@ -44,6 +46,7 @@ const ROUTE_LABELS: Record<string, string> = {
   items: 'Items',
   packages: 'Packages',
   portfolio: 'Portfolio',
+  blog: 'Blog',
   new: 'New Project',
   users: 'Users',
   'email-templates': 'Email Management',

@@ -2,7 +2,6 @@ import Hero from '@/components/home/Hero'
 import BrandStatement from '@/components/home/BrandStatement'
 import EventShowcase from '@/components/home/EventShowcase'
 import ProcessStrip from '@/components/home/ProcessStrip'
-import TestimonialsSection from '@/components/home/TestimonialsSection'
 import { ServicesCodex } from '@/components/quote/ServicesCodex'
 import { ContactAtelier } from '@/components/home/ContactAtelier'
 import { getWeddingPackageTierPricing, type WeddingTierPricing } from '@/lib/data'
@@ -22,7 +21,6 @@ export default async function Home() {
       <ServicesCodex weddingPricing={weddingPricing} />
       <EventShowcase />
       <ProcessStrip />
-      <TestimonialsSection />
       <ContactAtelier />
     </main>
   )

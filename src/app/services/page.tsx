@@ -36,6 +36,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { toast, Toaster } from 'sonner'
 
 const gold = {
@@ -468,7 +469,13 @@ function ServiceModal({
         <div className="p-6 md:p-8 pt-0">
           <div className="grid md:grid-cols-2 gap-8">
             <div className="relative rounded-xl overflow-hidden aspect-[4/3]">
-              <img src={service.image} alt={service.name} className="w-full h-full object-cover" />
+              <Image
+                src={service.image}
+                alt={service.name}
+                fill
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="object-cover"
+              />
               {service.trending && (
                 <div
                   className="absolute top-4 right-4 text-[8px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider"
@@ -722,10 +729,12 @@ function ServiceCard({
         style={{ borderColor: gold.border, background: gold.glow }}
       >
         <div className="relative h-44 overflow-hidden">
-          <img
+          <Image
             src={service.image}
             alt={service.name}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
 

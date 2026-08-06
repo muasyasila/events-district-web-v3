@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import sharp from 'sharp'
 import { requireAdmin } from '@/lib/adminAuth'
 
 export async function POST(request: Request) {
@@ -38,24 +39,28 @@ export async function POST(request: Request) {
       },
     })
 
-    const fileExt = file.name.split('.').pop()
-    const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 15)}.${fileExt}`
+    const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 15)}.webp`
     const filePath = `${folder}/${fileName}`
     const bucketName = 'item-images'
 
-    // Convert File to Buffer
+    // Convert File to Buffer, then resize (never upscale) and re-encode to
+    // webp so every admin-uploaded image ships optimized, regardless of what
+    // format/size it was uploaded as.
     const bytes = await file.arrayBuffer()
-    const buffer = Buffer.from(bytes)
+    const optimizedBuffer = await sharp(Buffer.from(bytes))
+      .resize({ width: 2000, withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer()
 
     console.log('📤 Uploading to:', { bucket: bucketName, path: filePath })
 
     // Upload to Supabase Storage
     const { data, error: uploadError } = await supabase.storage
       .from(bucketName)
-      .upload(filePath, buffer, {
+      .upload(filePath, optimizedBuffer, {
         cacheControl: '3600',
         upsert: false,
-        contentType: file.type,
+        contentType: 'image/webp',
       })
 
     if (uploadError) {

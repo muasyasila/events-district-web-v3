@@ -16,25 +16,36 @@ const gold = {
 }
 
 // SVG Icons for social media (works without lucide-react exports)
-const InstagramIcon = ({ size = 14, className = "" }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+const InstagramIcon = ({ size = 14, className = '' }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
     <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
     <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
     <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
   </svg>
 )
 
-const TikTokIcon = ({ size = 14, className = "" }) => (
-  <svg 
-    xmlns="http://www.w3.org/2000/svg" 
-    width={size} 
-    height={size} 
-    viewBox="0 0 24 24" 
-    fill="none" 
-    stroke="currentColor" 
-    strokeWidth="2" 
-    strokeLinecap="round" 
-    strokeLinejoin="round" 
+const TikTokIcon = ({ size = 14, className = '' }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
     className={className}
   >
     {/* TikTok logo - simplified elegant design */}
@@ -43,9 +54,38 @@ const TikTokIcon = ({ size = 14, className = "" }) => (
   </svg>
 )
 
-const FacebookIcon = ({ size = 14, className = "" }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+const FacebookIcon = ({ size = 14, className = '' }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
     <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+  </svg>
+)
+
+const YouTubeIcon = ({ size = 14, className = '' }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <rect x="2" y="6" width="20" height="12" rx="4" ry="4"></rect>
+    <polygon points="10 9.5 15 12 10 14.5 10 9.5"></polygon>
   </svg>
 )
 
@@ -73,29 +113,35 @@ const QUICK_LINKS = [
 ]
 
 const SOCIALS = [
-  { 
-    name: 'Instagram', 
-    icon: InstagramIcon, 
-    href: 'https://www.instagram.com/events_district254?igsh=bHhmcDBxMjFybzcz', 
-    hoverColor: '#E1306C' 
+  {
+    name: 'Instagram',
+    icon: InstagramIcon,
+    href: 'https://www.instagram.com/events_district254?igsh=bHhmcDBxMjFybzcz',
+    hoverColor: '#E1306C',
   },
-{ 
-    name: 'TikTok', 
+  {
+    name: 'TikTok',
     icon: TikTokIcon,
-    href: 'https://www.tiktok.com/@muasya_sila', 
-    hoverColor: '#1DA1F2' 
+    href: 'https://www.tiktok.com/@events_district',
+    hoverColor: '#1DA1F2',
   },
-  { 
-    name: 'Facebook', 
-    icon: FacebookIcon, 
-    href: 'https://www.facebook.com/share/1D1qkbB4fo/', 
-    hoverColor: '#4267B2' 
+  {
+    name: 'Facebook',
+    icon: FacebookIcon,
+    href: 'https://www.facebook.com/events_district',
+    hoverColor: '#4267B2',
   },
-  { 
-    name: 'Email', 
-    icon: Mail, 
-    href: 'mailto:hello@eventsdistrict.co.ke', 
-    hoverColor: gold.light 
+  {
+    name: 'YouTube',
+    icon: YouTubeIcon,
+    href: 'https://www.youtube.com/@eventsdistrict',
+    hoverColor: '#FF0000',
+  },
+  {
+    name: 'Email',
+    icon: Mail,
+    href: 'mailto:hello@eventsdistrict.co.ke',
+    hoverColor: gold.light,
   },
 ]
 
@@ -105,7 +151,7 @@ function GoldRule({ className = '' }: { className?: string }) {
 
 export default function LuxuryFooter() {
   const pathname = usePathname()
-  const [name, setName] = useState('')        // ← NEW: Name state
+  const [name, setName] = useState('') // ← NEW: Name state
   const [email, setEmail] = useState('')
   const [subState, setSubState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState('')
@@ -116,7 +162,7 @@ export default function LuxuryFooter() {
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     // Validate name
     if (!name.trim()) {
       setSubState('error')
@@ -124,7 +170,7 @@ export default function LuxuryFooter() {
       setTimeout(() => setSubState('idle'), 3000)
       return
     }
-    
+
     // Validate email
     if (!email) {
       setSubState('error')
@@ -140,11 +186,11 @@ export default function LuxuryFooter() {
       const response = await fetch('/api/newsletter/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          email: email.trim(), 
-          name: name.trim(),          // ← Sending name!
-          source: 'footer'
-        })
+        body: JSON.stringify({
+          email: email.trim(),
+          name: name.trim(), // ← Sending name!
+          source: 'footer',
+        }),
       })
 
       const data = await response.json()
@@ -152,7 +198,7 @@ export default function LuxuryFooter() {
       if (response.ok && data.success) {
         setSubState('success')
         setEmail('')
-        setName('')                   // ← Reset name
+        setName('') // ← Reset name
         setTimeout(() => setSubState('idle'), 5000)
       } else {
         setSubState('error')
@@ -169,21 +215,30 @@ export default function LuxuryFooter() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="relative bg-background overflow-hidden border-t" style={{ borderColor: gold.border }}>
+    <footer
+      className="relative bg-background overflow-hidden border-t"
+      style={{ borderColor: gold.border }}
+    >
       <GoldRule />
 
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full" style={{ background: `radial-gradient(circle, ${gold.glow} 0%, transparent 70%)` }} />
-        <div className="absolute top-0 right-0 w-72 h-72 rounded-full" style={{ background: `radial-gradient(circle, ${gold.glow} 0%, transparent 70%)` }} />
+        <div
+          className="absolute bottom-0 left-0 w-80 h-80 rounded-full"
+          style={{ background: `radial-gradient(circle, ${gold.glow} 0%, transparent 70%)` }}
+        />
+        <div
+          className="absolute top-0 right-0 w-72 h-72 rounded-full"
+          style={{ background: `radial-gradient(circle, ${gold.glow} 0%, transparent 70%)` }}
+        />
       </div>
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-14 md:py-20">
-
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12 mb-12 md:mb-16">
-
           <div className="space-y-5">
             <Link href="/" className="group inline-flex items-baseline gap-0.5">
-              <span className="text-lg font-light tracking-[0.15em] uppercase text-foreground">Events</span>
+              <span className="text-lg font-light tracking-[0.15em] uppercase text-foreground">
+                Events
+              </span>
               <span
                 className="text-lg font-bold tracking-[0.15em] uppercase bg-clip-text text-transparent"
                 style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}
@@ -193,13 +248,12 @@ export default function LuxuryFooter() {
             </Link>
 
             <p className="text-sm text-foreground/50 font-light leading-relaxed">
-              Creating extraordinary moments through exceptional design. 
-              We transform your vision into unforgettable experiences, 
-              across Kenya and beyond.
+              Creating extraordinary moments through exceptional design. We transform your vision
+              into unforgettable experiences, across Kenya and beyond.
             </p>
 
             <div className="flex gap-2.5 pt-1">
-              {SOCIALS.map(s => (
+              {SOCIALS.map((s) => (
                 <a
                   key={s.name}
                   href={s.href}
@@ -209,14 +263,21 @@ export default function LuxuryFooter() {
                   className="group/social w-8 h-8 rounded-full border flex items-center justify-center transition-all duration-200 hover:scale-105"
                   style={{ borderColor: gold.border }}
                 >
-                  <s.icon size={14} className="text-foreground/45 transition-colors group-hover/social:text-foreground" />
+                  <s.icon
+                    size={14}
+                    className="text-foreground/45 transition-colors group-hover/social:text-foreground"
+                  />
                 </a>
               ))}
             </div>
 
             <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: gold.border }}>
               {[
-                { icon: <Mail size={12} />, text: 'hello@eventsdistrict.co.ke', href: 'mailto:hello@eventsdistrict.co.ke' },
+                {
+                  icon: <Mail size={12} />,
+                  text: 'hello@eventsdistrict.co.ke',
+                  href: 'mailto:hello@eventsdistrict.co.ke',
+                },
                 { icon: <Phone size={12} />, text: '+254 768 842 000', href: 'tel:+254768842000' },
                 { icon: <Phone size={12} />, text: '+254 722 967 379', href: 'tel:+254722967379' },
                 { icon: <Phone size={12} />, text: '+254 707 057 070', href: 'tel:+254707057070' },
@@ -225,7 +286,12 @@ export default function LuxuryFooter() {
                 <div key={i} className="flex items-center gap-2.5">
                   <span style={{ color: gold.light }}>{item.icon}</span>
                   {item.href ? (
-                    <a href={item.href} className="text-xs text-foreground/50 hover:text-foreground transition-colors">{item.text}</a>
+                    <a
+                      href={item.href}
+                      className="text-xs text-foreground/50 hover:text-foreground transition-colors"
+                    >
+                      {item.text}
+                    </a>
                   ) : (
                     <span className="text-xs text-foreground/50">{item.text}</span>
                   )}
@@ -235,9 +301,14 @@ export default function LuxuryFooter() {
           </div>
 
           <div>
-            <h5 className="text-[9px] uppercase tracking-[0.35em] mb-5" style={{ color: gold.light }}>Services</h5>
+            <h5
+              className="text-[9px] uppercase tracking-[0.35em] mb-5"
+              style={{ color: gold.light }}
+            >
+              Services
+            </h5>
             <ul className="space-y-2.5">
-              {SERVICE_LINKS.map(link => (
+              {SERVICE_LINKS.map((link) => (
                 <li key={link.name}>
                   <Link
                     href={link.href}
@@ -251,11 +322,19 @@ export default function LuxuryFooter() {
           </div>
 
           <div>
-            <h5 className="text-[9px] uppercase tracking-[0.35em] mb-5" style={{ color: gold.light }}>Quick Links</h5>
+            <h5
+              className="text-[9px] uppercase tracking-[0.35em] mb-5"
+              style={{ color: gold.light }}
+            >
+              Quick Links
+            </h5>
             <ul className="space-y-2.5">
-              {QUICK_LINKS.map(link => (
+              {QUICK_LINKS.map((link) => (
                 <li key={link.name}>
-                  <Link href={link.href} className="text-sm text-foreground/55 hover:text-foreground transition-colors">
+                  <Link
+                    href={link.href}
+                    className="text-sm text-foreground/55 hover:text-foreground transition-colors"
+                  >
                     {link.name}
                   </Link>
                 </li>
@@ -265,7 +344,12 @@ export default function LuxuryFooter() {
 
           <div className="space-y-6">
             <div>
-              <h5 className="text-[9px] uppercase tracking-[0.35em] mb-2" style={{ color: gold.light }}>Newsletter</h5>
+              <h5
+                className="text-[9px] uppercase tracking-[0.35em] mb-2"
+                style={{ color: gold.light }}
+              >
+                Newsletter
+              </h5>
               <p className="text-sm text-foreground/50 font-light mb-4 leading-relaxed">
                 Monthly inspiration, planning tips, and exclusive offers. No spam.
               </p>
@@ -296,7 +380,9 @@ export default function LuxuryFooter() {
                 ) : (
                   <motion.form
                     key="form"
-                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
                     onSubmit={handleSubscribe}
                     className="flex flex-col gap-2"
                   >
@@ -307,12 +393,12 @@ export default function LuxuryFooter() {
                         type="text"
                         required
                         value={name}
-                        onChange={e => setName(e.target.value)}
+                        onChange={(e) => setName(e.target.value)}
                         placeholder="Your name"
                         className="flex-1 bg-transparent py-2 text-sm text-foreground placeholder:text-foreground/35 focus:outline-none min-w-0"
                       />
                     </div>
-                    
+
                     {/* ─── EMAIL INPUT ─── */}
                     <div className="flex items-center gap-2 border-b border-foreground/20 focus-within:border-foreground transition-colors">
                       <Mail size={14} className="text-foreground/30 flex-shrink-0" />
@@ -320,12 +406,12 @@ export default function LuxuryFooter() {
                         type="email"
                         required
                         value={email}
-                        onChange={e => setEmail(e.target.value)}
+                        onChange={(e) => setEmail(e.target.value)}
                         placeholder="your@email.com"
                         className="flex-1 bg-transparent py-2 text-sm text-foreground placeholder:text-foreground/35 focus:outline-none min-w-0"
                       />
                     </div>
-                    
+
                     {/* ─── SUBMIT BUTTON ─── */}
                     <button
                       type="submit"
@@ -334,7 +420,11 @@ export default function LuxuryFooter() {
                       style={{ background: gold.metallic }}
                     >
                       {subState === 'loading' ? (
-                        <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full" />
+                        <motion.div
+                          animate={{ rotate: 360 }}
+                          transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }}
+                          className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full"
+                        />
                       ) : (
                         <>
                           <Send size={12} style={{ color: '#1a1400' }} />
@@ -366,22 +456,24 @@ export default function LuxuryFooter() {
           </div>
         </div>
 
-        <div
-          className="pt-7 border-t"
-          style={{ borderColor: gold.border }}
-        >
+        <div className="pt-7 border-t" style={{ borderColor: gold.border }}>
           <div className="flex flex-col md:flex-row items-center justify-between gap-3">
             <p className="text-xs text-foreground/35 order-2 md:order-1">
               © {year} Events District. All rights reserved.
             </p>
 
             <div className="flex flex-wrap justify-center gap-5 text-xs text-foreground/35 order-1 md:order-2">
-              {['About Us', 'Portfolio', 'Privacy Policy', 'Terms of Service'].map(item => {
-                const href = item === 'Privacy Policy' ? '/privacy' : 
-                            item === 'Terms of Service' ? '/terms' :
-                            item === 'About Us' ? '/about' :
-                            item === 'Portfolio' ? '/portfolio' : 
-                            `/${item.toLowerCase().replace(/ /g, '-')}`
+              {['About Us', 'Portfolio', 'Privacy Policy', 'Terms of Service'].map((item) => {
+                const href =
+                  item === 'Privacy Policy'
+                    ? '/privacy'
+                    : item === 'Terms of Service'
+                      ? '/terms'
+                      : item === 'About Us'
+                        ? '/about'
+                        : item === 'Portfolio'
+                          ? '/portfolio'
+                          : `/${item.toLowerCase().replace(/ /g, '-')}`
                 return (
                   <Link key={item} href={href} className="hover:text-foreground transition-colors">
                     {item}
@@ -392,8 +484,8 @@ export default function LuxuryFooter() {
 
             <p className="text-[10px] text-foreground/28 order-3">
               Made by{' '}
-              <a 
-                href="https://curtissila.vercel.app/" 
+              <a
+                href="https://curtissila.vercel.app/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-foreground/40 hover:text-foreground transition-colors cursor-pointer"

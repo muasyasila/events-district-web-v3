@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 import type { CartItem, ItemRow } from '@/types/quote'
 import type { PortfolioCategory, PortfolioProjectWithDetails } from '@/types/portfolio'
+import type { BlogPost } from '@/types/blog'
 import { getTableSize } from './settings'
 import { calculatePackageTierTotal, type PackageTierItem } from './quoteCalculations'
 
@@ -331,4 +332,48 @@ export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetail
       .sort((a, b) => a.display_order - b.display_order)
       .map((img) => img.image_url),
   }))
+}
+
+// Fetch published blog posts for the public /blog listing, most recent first.
+// A post can be `status: 'published'` with a future `published_at` (scheduled) —
+// excluded here via the `lte` filter until its date actually arrives, with no
+// separate cron: the same query just stops excluding it once `now()` passes it.
+export async function getBlogPosts(tag?: string): Promise<BlogPost[]> {
+  let query = supabase
+    .from('blog_posts')
+    .select('*')
+    .eq('status', 'published')
+    .lte('published_at', new Date().toISOString())
+    .order('published_at', { ascending: false })
+
+  if (tag) {
+    query = query.contains('tags', [tag])
+  }
+
+  const { data, error } = await query
+  if (error) throw error
+  return data
+}
+
+// Fetch a single published post by slug, for /blog/[slug]. Returns null
+// (not a thrown error) when the slug doesn't match a published post, so the
+// page can render a real 404 rather than an error boundary.
+export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+  const { data, error } = await supabase
+    .from('blog_posts')
+    .select('*')
+    .eq('slug', slug)
+    .eq('status', 'published')
+    .lte('published_at', new Date().toISOString())
+    .maybeSingle()
+
+  if (error) throw error
+  return data
+}
+
+// Fire-and-forget view counter, called from the post page. Never thrown to
+// the caller — a failed view increment shouldn't break the page render.
+export async function incrementBlogPostView(slug: string): Promise<void> {
+  const { error } = await supabase.rpc('increment_blog_post_view', { p_slug: slug })
+  if (error) console.error('[Blog] Failed to increment view count:', error)
 }

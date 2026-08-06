@@ -386,7 +386,7 @@ Never trust client-side data, including any "is admin" flag sent from the browse
 ## 🖼️ Image & Media Rules
 
 - Uploads go through `src/app/api/upload/route.ts` and Supabase Storage — don't add a second upload path. This route requires `requireAdmin()`; call it via `adminFetch()` from the client (see `src/components/admin/ImageUpload.tsx`), not plain `fetch()`.
-- `sharp` is a dependency but is **not** used in the live upload path — it's only used in one-off local scripts (`convert-images.js`, `convert-services-images.js`, `rename-and-convert.js`) that you run manually against files on disk, not as part of any request. Don't assume uploaded images get server-side optimized automatically.
+- `sharp` is a dependency but is **not** used in the live upload path — it's only used in one-off local scripts (`convert-images.js`, `rename-and-convert.js`, `optimize-hero-images.js`) that you run manually against files on disk, not as part of any request. Don't assume uploaded images get server-side optimized automatically.
 - Respect the existing image-protection components (`WatermarkImage.tsx`, `ProtectImages.tsx`) on customer-facing portfolio/gallery content.
 
 ---

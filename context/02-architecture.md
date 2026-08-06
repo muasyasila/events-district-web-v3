@@ -506,7 +506,17 @@ Route Handlers under `src/app/api/**`, one action per route. Response shape is c
 
 **Provider:** Supabase Storage, via `/api/upload` only (`requireAdmin()`-gated, called through `adminFetch()` from `ImageUpload.tsx`). Don't add a second upload path.
 
-`sharp` is a dependency but is **not** part of the live upload path — it's used only in one-off local scripts (`convert-images.js`, `convert-services-images.js`, `rename-and-convert.js`) run manually against files on disk. Uploaded images are not server-side optimized automatically.
+`sharp` is a dependency but is **not** part of the live upload path — it's used only in one-off local scripts (`convert-images.js`, `rename-and-convert.js`, `optimize-hero-images.js`) run manually against files on disk. Uploaded images are not server-side optimized automatically.
+
+---
+
+# SEO & Analytics
+
+`src/app/layout.tsx` carries real, working SEO: per-page `Metadata` exports (via `src/lib/seo.ts` helpers), Open Graph/Twitter Card tags, and `LocalBusiness`/`Organization`/`WebSite`/`BreadcrumbList`/`FAQPage` JSON-LD. `public/robots.txt` and `public/sitemap.xml` are hand-maintained static files, not generated — a new page or a newly-published portfolio project won't appear in the sitemap unless someone edits it.
+
+**No analytics/ad-tracking is currently live.** `@vercel/analytics` and `@vercel/speed-insights` are real and wired up. Google Analytics, Meta Pixel, Microsoft Clarity, and every search-console verification code (Google/Yandex/Bing/Facebook/Pinterest) were placeholder IDs shipping to every visitor and were **removed** (2026-08-06, see `context/06-progress-tracker.md`) rather than left in as dead code with fake IDs. If a future task needs real tracking, it needs real account IDs from the business owner first — don't reintroduce a placeholder ID "for now."
+
+The `Organization`/`LocalBusiness` schema's `sameAs` list, founder, founding date, and employee count must match reality (`about/page.tsx`, `context/00-product-vision.md`) — this was found out of sync once already (wrong founding year, fabricated awards, an unsourced `aggregateRating`) and fixed; don't let a future edit drift it again without checking against those two sources first.
 
 ---
 

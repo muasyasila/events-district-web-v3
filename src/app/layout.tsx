@@ -217,17 +217,6 @@ export const metadata: Metadata = {
 
   manifest: '/site.webmanifest',
 
-  // Verification for search consoles
-  verification: {
-    google: 'your-google-verification-code', // Replace after Google Search Console setup
-    yandex: 'your-yandex-verification-code', // Optional: For Yandex search
-    other: {
-      'msvalidate.01': 'your-bing-verification-code', // Bing Webmaster Tools
-      'facebook-domain-verification': 'your-facebook-verification-code', // Facebook Business
-      'p:domain_verify': 'your-pinterest-verification-code', // Pinterest
-    },
-  },
-
   // Categorization for better search understanding
   category: 'event-design',
   classification:
@@ -327,12 +316,10 @@ const localBusinessSchemaString = JSON.stringify({
     },
   ],
   sameAs: [
-    'https://instagram.com/eventsdistrict',
-    'https://facebook.com/eventsdistrict',
-    'https://twitter.com/eventsdistrict',
-    'https://linkedin.com/company/eventsdistrict',
-    'https://pinterest.com/eventsdistrict',
-    'https://tiktok.com/@eventsdistrict',
+    'https://instagram.com/events_district254',
+    'https://facebook.com/events_district',
+    'https://tiktok.com/@events_district',
+    'https://youtube.com/@eventsdistrict',
   ],
   serviceArea: {
     '@type': 'Country',
@@ -427,14 +414,6 @@ const localBusinessSchemaString = JSON.stringify({
       },
     ],
   },
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    ratingCount: '150',
-    bestRating: '5',
-    worstRating: '1',
-    reviewCount: '150',
-  },
   potentialAction: {
     '@type': 'ReserveAction',
     target: {
@@ -480,15 +459,14 @@ const organizationSchemaString = JSON.stringify({
   ],
   founder: {
     '@type': 'Person',
-    name: 'Events District Team',
+    name: 'Rodah Sila',
   },
-  foundingDate: '2014',
+  foundingDate: '2015',
   foundingLocation: 'Nairobi, Kenya',
   numberOfEmployees: {
     '@type': 'QuantitativeValue',
-    value: '15',
+    value: '3',
   },
-  award: ['Best Event Design Studio - Kenya 2023', 'Wedding Planner of the Year 2023'],
   brand: {
     '@type': 'Brand',
     name: 'Events District',
@@ -605,8 +583,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="shortcut icon" href="/favicon.ico" />
 
+        {/* Blog RSS feed (src/app/feed.xml/route.ts) */}
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Events District Journal"
+          href="/feed.xml"
+        />
+
         {/* Additional SEO meta tags that Google looks for */}
-        <meta name="google-site-verification" content="your-google-verification-code" />
         <meta
           name="bingbot"
           content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
@@ -667,47 +652,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{ __html: faqSchemaString }}
         />
-
-        {/* Google Analytics (replace with your measurement ID) */}
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX`}
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-XXXXXXXXXX');
-          `}
-        </Script>
-
-        {/* Facebook Pixel (replace with your pixel ID) */}
-        <Script id="facebook-pixel" strategy="afterInteractive">
-          {`
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', 'YOUR-PIXEL-ID');
-            fbq('track', 'PageView');
-          `}
-        </Script>
-
-        {/* Microsoft Clarity (optional - for heatmaps) */}
-        <Script id="microsoft-clarity" strategy="lazyOnload">
-          {`
-            (function(c,l,a,r,i,t,y){
-              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-              t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-            })(window, document, "clarity", "script", "YOUR-CLARITY-ID");
-          `}
-        </Script>
       </body>
     </html>
   )
