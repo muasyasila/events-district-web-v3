@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { useAdminNotifications } from '@/hooks/useAdminNotifications'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Users,
@@ -233,6 +234,30 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<
     'quotes' | 'custom' | 'consultations' | 'quote_requests' | 'expired'
   >('quotes')
+
+  // ─── Notifications: deep-link from the bell + per-tab unread dots ─────────
+  const [adminId, setAdminId] = useState<string | null>(null)
+  const { unreadByType } = useAdminNotifications(adminId)
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      setAdminId(data.user?.id ?? null)
+    })
+  }, [])
+
+  useEffect(() => {
+    const tabParam = new URLSearchParams(window.location.search).get('tab')
+    if (
+      tabParam === 'quotes' ||
+      tabParam === 'custom' ||
+      tabParam === 'consultations' ||
+      tabParam === 'quote_requests' ||
+      tabParam === 'expired'
+    ) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the deep-link query param on mount
+      setActiveTab(tabParam)
+    }
+  }, [])
 
   // ─── Selected Items for Modals ─────────────────────────────────────────────
   const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null)
@@ -974,6 +999,9 @@ export default function AdminDashboard() {
             }`}
           >
             📋 Quotes ({quotes.length})
+            {(unreadByType.quote || 0) > 0 && (
+              <span className="absolute top-1 -right-1.5 w-1.5 h-1.5 rounded-full bg-danger" />
+            )}
             {activeTab === 'quotes' && (
               <motion.div
                 layoutId="tab-indicator"
@@ -989,6 +1017,9 @@ export default function AdminDashboard() {
             }`}
           >
             📝 Custom ({customRequests.length})
+            {(unreadByType.custom_quote || 0) > 0 && (
+              <span className="absolute top-1 -right-1.5 w-1.5 h-1.5 rounded-full bg-danger" />
+            )}
             {activeTab === 'custom' && (
               <motion.div
                 layoutId="tab-indicator"
@@ -1004,6 +1035,9 @@ export default function AdminDashboard() {
             }`}
           >
             📅 Consultations ({consultationRequests.length})
+            {(unreadByType.consultation || 0) > 0 && (
+              <span className="absolute top-1 -right-1.5 w-1.5 h-1.5 rounded-full bg-danger" />
+            )}
             {activeTab === 'consultations' && (
               <motion.div
                 layoutId="tab-indicator"
@@ -1019,6 +1053,9 @@ export default function AdminDashboard() {
             }`}
           >
             📧 Quote Emails ({quoteRequests.length})
+            {(unreadByType.quote_request || 0) > 0 && (
+              <span className="absolute top-1 -right-1.5 w-1.5 h-1.5 rounded-full bg-danger" />
+            )}
             {activeTab === 'quote_requests' && (
               <motion.div
                 layoutId="tab-indicator"
