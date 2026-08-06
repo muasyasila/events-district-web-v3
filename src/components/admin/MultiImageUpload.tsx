@@ -1,10 +1,19 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, X } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  GripVertical,
+  Image as ImageIcon,
+  Loader2,
+  X,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { adminFetch } from '@/lib/adminFetch'
 import { useGold } from '@/hooks/useGold'
+import { useConfirm } from '@/hooks/useConfirm'
+import { reorderArray } from '@/lib/reorderArray'
 
 interface MultiImageUploadProps {
   images: string[]
@@ -18,9 +27,11 @@ export function MultiImageUpload({
   folder = 'portfolio',
 }: MultiImageUploadProps) {
   const gold = useGold()
+  const { confirm, dialog } = useConfirm()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState({ done: 0, total: 0 })
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
 
   async function uploadFiles(files: File[]) {
     const validFiles = files.filter((file) => {
@@ -78,16 +89,30 @@ export function MultiImageUpload({
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
-  function removeAt(index: number) {
+  async function removeAt(index: number) {
+    const confirmed = await confirm({
+      title: 'Remove this photo?',
+      description: 'It will be removed from the gallery once you save this project.',
+      variant: 'danger',
+      confirmLabel: 'Remove',
+    })
+    if (!confirmed) return
     onChange(images.filter((_, i) => i !== index))
   }
 
   function moveTo(index: number, direction: -1 | 1) {
     const target = index + direction
     if (target < 0 || target >= images.length) return
-    const next = images.slice()
-    ;[next[index], next[target]] = [next[target], next[index]]
-    onChange(next)
+    onChange(reorderArray(images, index, target))
+  }
+
+  function handleDrop(targetIndex: number) {
+    if (dragIndex === null || dragIndex === targetIndex) {
+      setDragIndex(null)
+      return
+    }
+    onChange(reorderArray(images, dragIndex, targetIndex))
+    setDragIndex(null)
   }
 
   return (
@@ -123,7 +148,14 @@ export function MultiImageUpload({
           {images.map((url, idx) => (
             <div
               key={`${url}-${idx}`}
-              className="relative aspect-square rounded-lg overflow-hidden border group"
+              draggable
+              onDragStart={() => setDragIndex(idx)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => handleDrop(idx)}
+              onDragEnd={() => setDragIndex(null)}
+              className={`relative aspect-square rounded-lg overflow-hidden border group cursor-grab active:cursor-grabbing transition-opacity ${
+                dragIndex === idx ? 'opacity-40' : 'opacity-100'
+              }`}
               style={{ borderColor: gold.colors.border }}
             >
               <img
@@ -132,7 +164,10 @@ export function MultiImageUpload({
                 className="w-full h-full object-cover"
                 draggable="false"
               />
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-colors flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100">
+              <div className="absolute top-1 right-1 p-1 rounded-full bg-black/60 pointer-events-none">
+                <GripVertical size={12} className="text-white/80" />
+              </div>
+              <div className="absolute inset-0 bg-black/40 sm:bg-black/0 sm:group-hover:bg-black/50 transition-colors flex items-center justify-center gap-1 opacity-100 pointer-events-auto sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto">
                 <button
                   type="button"
                   onClick={() => moveTo(idx, -1)}
@@ -171,6 +206,8 @@ export function MultiImageUpload({
       {images.length === 0 && !uploading && (
         <p className="text-[10px] text-foreground/30 text-center">No gallery photos yet.</p>
       )}
+
+      {dialog}
     </div>
   )
 }

@@ -2,7 +2,18 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Edit2, Trash2, X, Check, Eye, EyeOff } from 'lucide-react'
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  X,
+  Check,
+  Eye,
+  EyeOff,
+  GripVertical,
+  ChevronsUp,
+  ChevronsDown,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { useGold } from '@/hooks/useGold'
@@ -11,6 +22,7 @@ import { IconPicker } from '@/components/admin/IconPicker'
 import { EmptyState } from '@/components/admin/EmptyState'
 import { Layers } from 'lucide-react'
 import { getPortfolioIcon } from '@/lib/portfolioIcons'
+import { reorderArray } from '@/lib/reorderArray'
 import type { PortfolioCategory } from '@/types/portfolio'
 
 interface CategoriesManagerProps {
@@ -39,6 +51,47 @@ export function CategoriesManager({ categories, onChanged }: CategoriesManagerPr
   const [editing, setEditing] = useState<PortfolioCategory | null>(null)
   const [formData, setFormData] = useState<CategoryFormData>(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
+  const [order, setOrder] = useState<PortfolioCategory[]>(() =>
+    categories.slice().sort((a, b) => a.display_order - b.display_order)
+  )
+  const [prevCategories, setPrevCategories] = useState(categories)
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+
+  if (categories !== prevCategories) {
+    setPrevCategories(categories)
+    setOrder(categories.slice().sort((a, b) => a.display_order - b.display_order))
+  }
+
+  async function persistOrder(next: PortfolioCategory[]) {
+    setOrder(next)
+    const results = await Promise.all(
+      next.map((category, index) =>
+        supabase.from('portfolio_categories').update({ display_order: index }).eq('id', category.id)
+      )
+    )
+    const failed = results.find((r) => r.error)
+    if (failed?.error) {
+      toast.error(`Error saving order: ${failed.error.message}`)
+    }
+    onChanged()
+  }
+
+  function handleDrop(targetIndex: number) {
+    if (dragIndex === null || dragIndex === targetIndex) {
+      setDragIndex(null)
+      return
+    }
+    persistOrder(reorderArray(order, dragIndex, targetIndex))
+    setDragIndex(null)
+  }
+
+  function moveToTop(index: number) {
+    persistOrder(reorderArray(order, index, 0))
+  }
+
+  function moveToBottom(index: number) {
+    persistOrder(reorderArray(order, index, order.length - 1))
+  }
 
   function openCreate() {
     setEditing(null)
@@ -132,67 +185,93 @@ export function CategoriesManager({ categories, onChanged }: CategoriesManagerPr
         />
       ) : (
         <div className="grid gap-3">
-          {categories
-            .slice()
-            .sort((a, b) => a.display_order - b.display_order)
-            .map((category) => {
-              const Icon = getPortfolioIcon(category.icon)
-              return (
-                <div
-                  key={category.id}
-                  className="rounded-xl border p-4 flex items-center justify-between"
-                  style={{ borderColor: gold.colors.border, background: gold.colors.glow }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-                      style={gold.getMetallicStyle()}
-                    >
-                      <Icon size={16} className="text-black" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-medium text-foreground">{category.name}</h3>
-                      <span
-                        className={`text-[9px] px-2 py-0.5 rounded-full ${
-                          category.is_active
-                            ? 'bg-green-500/20 text-green-500'
-                            : 'bg-danger/20 text-danger'
-                        }`}
-                      >
-                        {category.is_active ? 'Active' : 'Inactive'}
-                      </span>
-                    </div>
+          {order.map((category, index) => {
+            const Icon = getPortfolioIcon(category.icon)
+            return (
+              <div
+                key={category.id}
+                draggable
+                onDragStart={() => setDragIndex(index)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => handleDrop(index)}
+                onDragEnd={() => setDragIndex(null)}
+                className={`rounded-xl border p-4 flex items-center justify-between transition-opacity ${
+                  dragIndex === index ? 'opacity-40' : 'opacity-100'
+                }`}
+                style={{ borderColor: gold.colors.border, background: gold.colors.glow }}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className="cursor-grab active:cursor-grabbing text-foreground/30 shrink-0"
+                    aria-label="Drag to reorder"
+                  >
+                    <GripVertical size={16} />
+                  </span>
+                  <div
+                    className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                    style={gold.getMetallicStyle()}
+                  >
+                    <Icon size={16} className="text-black" />
                   </div>
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => toggleActive(category)}
-                      className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
-                      aria-label={category.is_active ? 'Deactivate' : 'Activate'}
+                  <div>
+                    <h3 className="text-sm font-medium text-foreground">{category.name}</h3>
+                    <span
+                      className={`text-[9px] px-2 py-0.5 rounded-full ${
+                        category.is_active
+                          ? 'bg-green-500/20 text-green-500'
+                          : 'bg-danger/20 text-danger'
+                      }`}
                     >
-                      {category.is_active ? (
-                        <EyeOff size={16} className="text-foreground/40" />
-                      ) : (
-                        <Eye size={16} className="text-foreground/40" />
-                      )}
-                    </button>
-                    <button
-                      onClick={() => openEdit(category)}
-                      className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
-                      aria-label="Edit"
-                    >
-                      <Edit2 size={16} className="text-foreground/40" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(category)}
-                      className="p-2 rounded-full hover:bg-danger/10 transition-colors"
-                      aria-label="Delete"
-                    >
-                      <Trash2 size={16} className="text-danger/70" />
-                    </button>
+                      {category.is_active ? 'Active' : 'Inactive'}
+                    </span>
                   </div>
                 </div>
-              )
-            })}
+                <div className="flex gap-1">
+                  <button
+                    onClick={() => moveToTop(index)}
+                    disabled={index === 0}
+                    className="p-2 rounded-full hover:bg-foreground/10 disabled:opacity-30 transition-colors"
+                    aria-label="Move to top"
+                  >
+                    <ChevronsUp size={16} className="text-foreground/40" />
+                  </button>
+                  <button
+                    onClick={() => moveToBottom(index)}
+                    disabled={index === order.length - 1}
+                    className="p-2 rounded-full hover:bg-foreground/10 disabled:opacity-30 transition-colors"
+                    aria-label="Move to bottom"
+                  >
+                    <ChevronsDown size={16} className="text-foreground/40" />
+                  </button>
+                  <button
+                    onClick={() => toggleActive(category)}
+                    className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
+                    aria-label={category.is_active ? 'Deactivate' : 'Activate'}
+                  >
+                    {category.is_active ? (
+                      <EyeOff size={16} className="text-foreground/40" />
+                    ) : (
+                      <Eye size={16} className="text-foreground/40" />
+                    )}
+                  </button>
+                  <button
+                    onClick={() => openEdit(category)}
+                    className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
+                    aria-label="Edit"
+                  >
+                    <Edit2 size={16} className="text-foreground/40" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(category)}
+                    className="p-2 rounded-full hover:bg-danger/10 transition-colors"
+                    aria-label="Delete"
+                  >
+                    <Trash2 size={16} className="text-danger/70" />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
         </div>
       )}
 
