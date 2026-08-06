@@ -1747,7 +1747,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
             onClick={() => setShowEmailModal(false)}
           >
             <motion.div
@@ -1756,11 +1756,11 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               exit={{ y: 40, scale: 0.97 }}
               transition={{ duration: 0.3 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl overflow-hidden bg-background border"
+              className="w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl overflow-hidden bg-background border"
               style={{ borderColor: gold.border }}
             >
-              <div className="h-px w-full" style={{ background: gold.metallic }} />
-              <div className="p-6 md:p-8">
+              <div className="h-px w-full flex-shrink-0" style={{ background: gold.metallic }} />
+              <div className="p-6 md:p-8 flex-1 min-h-0 overflow-y-auto">
                 <div className="flex items-center justify-between mb-6">
                   <div>
                     <p
@@ -1876,7 +1876,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
             onClick={() => setShowConsultModal(false)}
           >
             <motion.div
@@ -1885,11 +1885,11 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               exit={{ y: 40, scale: 0.97 }}
               transition={{ duration: 0.3 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl overflow-hidden bg-background border"
+              className="w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl overflow-hidden bg-background border"
               style={{ borderColor: gold.border }}
             >
-              <div className="h-px w-full" style={{ background: gold.metallic }} />
-              <div className="p-6 md:p-8">
+              <div className="h-px w-full flex-shrink-0" style={{ background: gold.metallic }} />
+              <div className="p-6 md:p-8 flex-1 min-h-0 overflow-y-auto">
                 <div className="flex items-center justify-between mb-6">
                   <div>
                     <p
@@ -2017,7 +2017,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
             onClick={() => setShowCustomQuoteForm(false)}
           >
             <motion.div
@@ -2026,11 +2026,11 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               exit={{ y: 20, scale: 0.95 }}
               transition={{ duration: 0.25 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-xl overflow-hidden bg-background border shadow-xl"
+              className="w-full max-w-sm max-h-[85vh] flex flex-col rounded-xl overflow-hidden bg-background border shadow-xl"
               style={{ borderColor: gold.border }}
             >
-              <div className="h-0.5 w-full" style={{ background: gold.metallic }} />
-              <div className="p-5">
+              <div className="h-0.5 w-full flex-shrink-0" style={{ background: gold.metallic }} />
+              <div className="p-5 flex-1 min-h-0 overflow-y-auto">
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <p

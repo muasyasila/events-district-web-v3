@@ -27,6 +27,7 @@ import {
   Info,
   AlertCircle,
   Search,
+  Copy,
 } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
@@ -1549,9 +1550,21 @@ export function BuildYourOwn({
                   We&apos;ve sent your private quote link to{' '}
                   <span className="text-foreground">{email}</span>
                 </p>
-                <div className="bg-foreground/5 rounded-xl p-3 mb-4">
-                  <p className="text-[10px] text-foreground/40 mb-1">Your Private Link</p>
-                  <p className="text-xs text-foreground/60 break-all">{savedQuoteLink}</p>
+                <div className="bg-foreground/5 rounded-xl p-3 mb-4 flex items-center gap-2">
+                  <p className="flex-1 text-xs text-foreground/60 truncate text-left">
+                    {savedQuoteLink}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(savedQuoteLink)
+                      toast.success('Link copied to clipboard!')
+                    }}
+                    className="flex-shrink-0 p-2 rounded-lg hover:bg-foreground/10 transition-colors"
+                    aria-label="Copy quote link"
+                  >
+                    <Copy size={14} style={{ color: gold.light }} />
+                  </button>
                 </div>
                 <button
                   onClick={resetAndClose}

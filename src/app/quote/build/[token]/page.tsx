@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
   Calendar,
   ArrowLeft,
@@ -14,13 +14,13 @@ import {
   Phone,
   MessageCircle,
   Mail,
-  X,
   Clock,
   RefreshCw,
   Copy,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { ExpirationTimer } from '@/components/ui/ExpirationTimer'
+import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
 import type { CartItem, SavedQuote } from '@/types/quote'
 
 // This page reads a quote from two different sources with two different casings:
@@ -53,83 +53,6 @@ const gold = {
   border: 'var(--gold-border)',
 }
 
-// Default images by category
-const defaultImages: Record<string, string> = {
-  'Tents & Structures':
-    'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=400&h=300&fit=crop',
-  Furniture: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=300&fit=crop',
-  'Decor & Lighting':
-    'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&h=300&fit=crop',
-  Florals: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=400&h=300&fit=crop',
-  'Balloons & Arches':
-    'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=300&fit=crop',
-  'Backdrops & Photo Ops':
-    'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400&h=300&fit=crop',
-  'Picnic Gear':
-    'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=400&h=300&fit=crop',
-  Graduation: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=400&h=300&fit=crop',
-}
-
-// Image Modal Component
-function ImageModal({
-  imageUrl,
-  itemName,
-  onClose,
-}: {
-  imageUrl: string
-  itemName: string
-  onClose: () => void
-}) {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <motion.div
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.9, opacity: 0 }}
-        className="max-w-2xl w-full bg-background rounded-2xl overflow-hidden border"
-        style={{ borderColor: 'rgba(212,175,55,0.3)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="relative">
-          <img src={imageUrl} alt={itemName} className="w-full h-80 object-cover" />
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors"
-          >
-            <X size={16} className="text-white" />
-          </button>
-        </div>
-        <div className="p-6">
-          <h3 className="text-xl font-light mb-2">{itemName}</h3>
-          <button
-            onClick={onClose}
-            className="mt-4 w-full py-2 rounded-full text-sm border border-foreground/20 text-foreground/60 hover:text-foreground transition-colors"
-          >
-            Close
-          </button>
-        </div>
-      </motion.div>
-    </motion.div>
-  )
-}
-
-// Helper to get image for an item
-function getImageForItem(itemName: string, category?: string): string {
-  if (category && defaultImages[category]) return defaultImages[category]
-  for (const [key, value] of Object.entries(defaultImages)) {
-    if (itemName.toLowerCase().includes(key.toLowerCase())) {
-      return value
-    }
-  }
-  return defaultImages['Decor & Lighting']
-}
-
 export default function ViewBuildQuotePage() {
   const params = useParams()
   const token = params.token as string
@@ -138,7 +61,6 @@ export default function ViewBuildQuotePage() {
   const [loading, setLoading] = useState(true)
   const [expired, setExpired] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
 
   useEffect(() => {
     async function fetchQuote() {
@@ -217,7 +139,7 @@ export default function ViewBuildQuotePage() {
           </div>
           <h1 className="text-3xl font-light text-foreground mb-3">Quote Not Found</h1>
           <p className="text-foreground/60 mb-8">
-            The quote you're looking for doesn't exist or has been removed.
+            The quote you&apos;re looking for doesn&apos;t exist or has been removed.
           </p>
           <Link
             href="/quote/wedding"
@@ -308,7 +230,7 @@ Quote Token: ${fullToken}`
 
           <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-4 mb-6">
             <p className="text-sm text-foreground/80">
-              Good news! We've saved your selections. Contact us to reactivate your quote with
+              Good news! We&apos;ve saved your selections. Contact us to reactivate your quote with
               updated pricing.
             </p>
           </div>
@@ -355,7 +277,7 @@ Quote Token: ${fullToken}`
           <div className="mt-6 pt-4 border-t" style={{ borderColor: gold.border }}>
             <p className="text-[8px] text-foreground/30 font-mono">Quote Token: {fullToken}</p>
             <p className="text-[9px] text-foreground/30 mt-2">
-              We'll respond within 24 hours. No pressure. We're here to help.
+              We&apos;ll respond within 24 hours. No pressure. We&apos;re here to help.
             </p>
           </div>
         </motion.div>
@@ -427,36 +349,27 @@ Quote Token: ${fullToken}`
             <div>
               <h1 className="text-2xl font-light text-foreground">Your Custom Quote</h1>
               <p className="text-xs text-foreground/40">
-                Created for {customerName || customerEmail} •{' '}
-                {new Date(createdAt || Date.now()).toLocaleDateString()}
+                Created for {customerName || customerEmail}
+                {createdAt && <> • {new Date(createdAt).toLocaleDateString()}</>}
               </p>
             </div>
           </div>
 
-          {/* Items List with Images */}
+          {/* Items List */}
           <div className="mb-6">
             <h3 className="text-sm font-medium text-foreground mb-3">Items in your quote</h3>
             <div className="space-y-3">
               {items.map((item, idx: number) => {
-                const itemImage = getImageForItem(item.name)
                 const itemTotal = item.total || item.unitPrice * item.quantity
                 return (
                   <div
                     key={idx}
-                    className="flex items-center justify-between py-2 border-b border-foreground/10 cursor-pointer group"
-                    onClick={() => setExpandedImage({ url: itemImage, name: item.name })}
+                    className="flex items-center justify-between py-2 border-b border-foreground/10"
                   >
                     <div className="flex items-center gap-3 flex-1">
                       {/* Thumbnail */}
                       <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
-                        <img
-                          src={itemImage}
-                          alt={item.name}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                        />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <Eye size={12} className="text-white" />
-                        </div>
+                        <ItemThumbnail alt={item.name} iconClassName="w-1/2 h-1/2" />
                       </div>
                       <div>
                         <span className="text-sm text-foreground">{item.name}</span>
@@ -572,22 +485,11 @@ Thank you!`
           {/* Reassurance Message */}
           <div className="mt-4 text-center">
             <p className="text-[9px] text-foreground/30">
-              ✦ We'll follow up within 24 hours ✦ No hidden fees ✦ Customization available
+              ✦ We&apos;ll follow up within 24 hours ✦ No hidden fees ✦ Customization available
             </p>
           </div>
         </motion.div>
       </div>
-
-      {/* Image Expand Modal */}
-      <AnimatePresence>
-        {expandedImage && (
-          <ImageModal
-            imageUrl={expandedImage.url}
-            itemName={expandedImage.name}
-            onClose={() => setExpandedImage(null)}
-          />
-        )}
-      </AnimatePresence>
     </div>
   )
 }
