@@ -33,14 +33,14 @@ export function UnderConstructionNotification() {
   // ─── HANDLE DISMISS ──────────────────────────────────────────────
   const handleDismiss = () => {
     hideNotification()
-    setDismissCount(prev => prev + 1)
-    
+    setDismissCount((prev) => prev + 1)
+
     // Clear any existing reminder timer
     if (reminderTimerRef.current) {
       clearTimeout(reminderTimerRef.current)
       reminderTimerRef.current = null
     }
-    
+
     // Set a reminder to show again after 60 seconds
     reminderTimerRef.current = setTimeout(() => {
       showNotification()
@@ -86,14 +86,14 @@ export function UnderConstructionNotification() {
         clearTimeout(reminderTimerRef.current)
         reminderTimerRef.current = null
       }
-      
+
       setTimeout(() => {
         showNotification()
       }, 300)
     }
 
     window.addEventListener('popstate', handlePopState)
-    
+
     return () => {
       window.removeEventListener('popstate', handlePopState)
       if (reminderTimerRef.current) {
@@ -117,125 +117,123 @@ export function UnderConstructionNotification() {
     <AnimatePresence mode="wait">
       {isVisible && (
         <>
-          {/* ─── BACKDROP OVERLAY - SOLID DARK ─── */}
+          {/* ─── BACKDROP OVERLAY ─── */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-50"
-            style={{ backgroundColor: 'rgba(0,0,0,0.8)' }}
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
             onClick={handleDismiss}
           />
-          
-          {/* ─── MODAL - SOLID BACKGROUND ─── */}
+
+          {/* ─── MODAL ─── */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.85, y: 30 }}
+            initial={{ opacity: 0, scale: 0.92, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.85, y: 30 }}
-            transition={{ 
-              duration: 0.4, 
+            exit={{ opacity: 0, scale: 0.92, y: 20 }}
+            transition={{
+              duration: 0.35,
               ease: [0.19, 1, 0.22, 1],
-              delay: 0.1
+              delay: 0.1,
             }}
             className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
           >
-            <div 
-              className="pointer-events-auto relative w-full max-w-md rounded-2xl border p-6 shadow-2xl"
-              style={{ 
-                borderColor: gold.border,
-                backgroundColor: '#1a1a1a', // Solid dark background
-                boxShadow: `0 24px 80px rgba(0,0,0,0.8), 0 0 40px ${gold.glow}`
-              }}
+            <div
+              className="pointer-events-auto relative w-full max-w-sm max-h-[85vh] overflow-y-auto rounded-2xl border bg-background p-5 sm:p-6 shadow-2xl"
+              style={{ borderColor: gold.border }}
             >
-              {/* ─── SOLID BACKGROUND COVER ─── */}
-              <div 
-                className="absolute inset-0 rounded-2xl -z-10" 
-                style={{ 
-                  backgroundColor: '#1a1a1a',
-                  border: `1px solid ${gold.border}`
-                }} 
-              />
-              
               {/* ─── CLOSE BUTTON ─── */}
               <button
                 onClick={handleDismiss}
-                className="absolute top-3 right-3 p-1.5 rounded-full hover:bg-white/10 transition-colors z-10"
+                aria-label="Dismiss"
+                className="absolute top-3 right-3 p-1.5 rounded-full hover:bg-foreground/5 transition-colors z-10"
               >
-                <X size={18} className="text-white/40 hover:text-white transition-colors" />
+                <X
+                  size={16}
+                  className="text-foreground/40 hover:text-foreground transition-colors"
+                />
               </button>
 
               {/* ─── ICON ─── */}
-              <div className="flex justify-center mb-4">
-                <div 
-                  className="w-16 h-16 rounded-full flex items-center justify-center"
-                  style={{ 
-                    background: `${gold.glow}`,
-                    border: `2px solid ${gold.border}`
+              <div className="flex justify-center mb-3 sm:mb-4">
+                <div
+                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center"
+                  style={{
+                    background: gold.glow,
+                    border: `1px solid ${gold.border}`,
                   }}
                 >
-                  <Construction size={32} className="text-amber-400" />
+                  <Construction size={24} className="text-amber-500" />
                 </div>
               </div>
 
               {/* ─── CONTENT ─── */}
               <div className="text-center">
-                <h3 className="text-xl font-medium text-white mb-2">
+                <h3 className="text-base sm:text-lg font-medium text-foreground mb-2">
                   Packages Under Construction
                 </h3>
-                
+
                 <div className="flex items-center justify-center gap-2 mb-3">
-                  <div className="w-12 h-px" style={{ background: gold.metallic }} />
-                  <span className="text-[9px] uppercase tracking-[0.3em]" style={{ color: gold.light }}>
+                  <div className="w-10 h-px" style={{ background: gold.metallic }} />
+                  <span
+                    className="text-[9px] uppercase tracking-[0.3em]"
+                    style={{ color: gold.light }}
+                  >
                     Coming Soon
                   </span>
-                  <div className="w-12 h-px" style={{ background: gold.metallic }} />
+                  <div className="w-10 h-px" style={{ background: gold.metallic }} />
                 </div>
-                
-                <p className="text-sm text-white/60 leading-relaxed mb-6">
-                  We're finalizing our wedding packages to give you the best options. 
-                  In the meantime, our team is ready to create a personalised quote just for you.
+
+                <p className="text-xs sm:text-sm text-foreground/60 leading-relaxed mb-4 sm:mb-5">
+                  We&apos;re finalizing our wedding packages to give you the best options. In the
+                  meantime, our team is ready to create a personalised quote just for you.
                 </p>
 
                 {/* ─── REMINDER BADGE ─── */}
-                <div className="flex items-center justify-center gap-1.5 mb-4">
-                  <Clock size={12} className="text-white/30" />
-                  <span className="text-[8px] text-white/30 uppercase tracking-wider">
-                    {dismissCount > 0 ? 'Reminder: We\'ll show this again in 60 seconds' : 'We\'ll remind you in 60 seconds if you dismiss'}
+                <div className="flex items-center justify-center gap-1.5 mb-3 sm:mb-4">
+                  <Clock size={11} className="text-foreground/30" />
+                  <span className="text-[8px] text-foreground/30 uppercase tracking-wider">
+                    {dismissCount > 0
+                      ? "Reminder: we'll show this again in 60 seconds"
+                      : "We'll remind you in 60 seconds if you dismiss"}
                   </span>
                 </div>
 
                 {/* ─── ACTION BUTTONS ─── */}
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <Link
                     href="https://www.eventsdistrict.co.ke/contact"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider text-black transition-all hover:scale-[1.02]"
-                    style={{ 
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-3 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider text-black transition-all hover:scale-[1.02]"
+                    style={{
                       background: gold.metallic,
-                      boxShadow: `0 4px 20px ${gold.shadow}`
+                      boxShadow: `0 4px 20px ${gold.shadow}`,
                     }}
                     onClick={handleDismiss}
                   >
-                    <Calendar size={16} />
+                    <Calendar size={14} />
                     Book a Free Consultation
-                    <ArrowRight size={16} />
+                    <ArrowRight size={14} />
                   </Link>
-                  
+
                   <button
                     onClick={handleDismiss}
-                    className="w-full py-2.5 rounded-full text-xs font-medium text-white/40 hover:text-white/70 transition-colors border"
-                    style={{ borderColor: 'rgba(212,175,55,0.2)' }}
+                    className="w-full py-2 sm:py-2.5 rounded-full text-[11px] sm:text-xs font-medium text-foreground/50 hover:text-foreground/80 transition-colors border"
+                    style={{ borderColor: gold.border }}
                   >
                     Continue to Page
                   </button>
                 </div>
 
                 {/* ─── FOOTER NOTE ─── */}
-                <div className="mt-4 pt-3 border-t flex items-center justify-center gap-2" style={{ borderColor: 'rgba(212,175,55,0.15)' }}>
+                <div
+                  className="mt-3 sm:mt-4 pt-3 border-t flex items-center justify-center gap-2"
+                  style={{ borderColor: gold.border }}
+                >
                   <AlertTriangle size={10} className="text-amber-500/60" />
-                  <p className="text-[9px] text-white/30">
+                  <p className="text-[9px] text-foreground/30">
                     You can still browse packages and see live pricing
                   </p>
                 </div>

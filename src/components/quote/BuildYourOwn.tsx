@@ -27,7 +27,7 @@ import {
   Info,
   AlertCircle,
   Search,
-  Copy,
+  MessageCircle,
 } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
@@ -354,7 +354,6 @@ export function BuildYourOwn({
   const [name, setName] = useState('')
   const [sending, setSending] = useState(false)
   const [showSuccess, setShowSuccess] = useState(false)
-  const [savedQuoteLink, setSavedQuoteLink] = useState('')
   const [expandedImage, setExpandedImage] = useState<{
     url?: string
     category?: string
@@ -764,8 +763,6 @@ export function BuildYourOwn({
         throw new Error('Failed to save quote')
       }
 
-      const result = await response.json()
-
       // Also save to localStorage as backup
       const quoteData: SavedQuote = {
         id: token,
@@ -785,11 +782,8 @@ export function BuildYourOwn({
       savedQuotes.push(quoteData)
       localStorage.setItem('savedBuildQuotes', JSON.stringify(savedQuotes))
 
-      const privateLink = `${window.location.origin}/quote/build/${token}`
-      setSavedQuoteLink(privateLink)
-
       setShowSuccess(true)
-      toast.success(`Quote saved! Check your email for the private link.`)
+      toast.success(`Quote saved! Check your email for the details.`)
     } catch (error) {
       console.error('Error saving quote:', error)
       toast.error('Failed to save quote. Please try again.')
@@ -1538,7 +1532,15 @@ export function BuildYourOwn({
               style={{ borderColor: gold.border }}
             >
               <div className="h-px w-full" style={{ background: gold.metallic }} />
-              <div className="p-6">
+              <div className="p-6 relative">
+                <button
+                  onClick={resetAndClose}
+                  aria-label="Close"
+                  className="absolute top-4 right-4 w-8 h-8 rounded-full border flex items-center justify-center hover:bg-foreground/5 transition-colors"
+                  style={{ borderColor: gold.border }}
+                >
+                  <X size={13} className="text-foreground/50" />
+                </button>
                 <div
                   className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
                   style={{ background: gold.glow }}
@@ -1546,26 +1548,23 @@ export function BuildYourOwn({
                   <CheckCircle2 size={32} style={{ color: gold.light }} />
                 </div>
                 <h3 className="text-xl font-light text-foreground mb-2">Quote Saved!</h3>
-                <p className="text-sm text-foreground/60 mb-4">
-                  We&apos;ve sent your private quote link to{' '}
-                  <span className="text-foreground">{email}</span>
+                <p className="text-sm text-foreground/60 mb-1">
+                  We&apos;ve sent your quote to <span className="text-foreground">{email}</span>
                 </p>
-                <div className="bg-foreground/5 rounded-xl p-3 mb-4 flex items-center gap-2">
-                  <p className="flex-1 text-xs text-foreground/60 truncate text-left">
-                    {savedQuoteLink}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(savedQuoteLink)
-                      toast.success('Link copied to clipboard!')
-                    }}
-                    className="flex-shrink-0 p-2 rounded-lg hover:bg-foreground/10 transition-colors"
-                    aria-label="Copy quote link"
-                  >
-                    <Copy size={14} style={{ color: gold.light }} />
-                  </button>
-                </div>
+                <p className="text-xs text-foreground/40 mb-5">
+                  Check your inbox to view, edit, or share it — valid for 15 days.
+                </p>
+                <a
+                  href={`https://wa.me/254768842000?text=${encodeURIComponent(
+                    `Hi Events District! I just saved a Build Your Own quote worth KES ${cartTotal.toLocaleString()} and would like to talk through the details.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-white mb-3"
+                  style={{ background: '#25D366' }}
+                >
+                  <MessageCircle size={14} /> Chat With Us on WhatsApp
+                </a>
                 <button
                   onClick={resetAndClose}
                   className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black"

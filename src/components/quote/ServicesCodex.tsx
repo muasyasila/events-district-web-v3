@@ -630,30 +630,9 @@ function ServiceDrawer({
     question: '',
   })
   const [submitting, setSubmitting] = useState(false)
-  const drawerRef = useRef<HTMLDivElement>(null)
   const tomorrow = new Date()
   tomorrow.setDate(tomorrow.getDate() + 1)
   const minDate = tomorrow.toISOString().split('T')[0]
-
-  // Smooth scroll to drawer when opened
-  useEffect(() => {
-    if (service && drawerRef.current) {
-      setTimeout(() => {
-        const element = drawerRef.current
-        if (element) {
-          const navbarHeight = 80
-          const elementRect = element.getBoundingClientRect()
-          const absoluteElementTop = elementRect.top + window.scrollY
-          const scrollToPosition = absoluteElementTop - navbarHeight - 20
-
-          window.scrollTo({
-            top: scrollToPosition,
-            behavior: 'smooth',
-          })
-        }
-      }, 150)
-    }
-  }, [service])
 
   if (!service) return null
 
@@ -708,7 +687,6 @@ function ServiceDrawer({
 
   return (
     <motion.div
-      ref={drawerRef}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
@@ -1096,12 +1074,28 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
   const [hoveredService, setHoveredService] = useState<string | null>(null)
   const [mobileExpandedCat, setMobileExpandedCat] = useState<number | null>(0)
 
+  // Always-current mirror of `activeService`, read from inside accordion
+  // onAnimationComplete callbacks. Those callbacks can fire from a stale
+  // closure captured on the render where the accordion last opened (e.g.
+  // framer-motion replays the same props while animating an item's exit),
+  // so checking the `activeService` state variable directly there can read
+  // an outdated value. Reading a ref instead always reflects the latest
+  // active service at the moment the animation actually completes.
+  const activeServiceRef = useRef<Service | null>(null)
+  useEffect(() => {
+    activeServiceRef.current = activeService
+  }, [activeService])
+
   const activeCat = CATEGORIES[activeCatIdx]
 
   const handleServiceClick = useCallback((service: Service) => {
     setActiveService((prev) => (prev?.name === service.name ? null : service))
   }, [])
 
+  // Scrolling into view is handled by the accordion's own onAnimationComplete
+  // (see the desktop/mobile drawer wrappers below) once its open animation
+  // actually finishes — this only needs to move the target service into the
+  // active state (which opens its accordion) and switch category/tab.
   const handleRelatedClick = useCallback((name: string) => {
     for (const cat of CATEGORIES) {
       const svc = cat.services.find((s) => s.name === name)
@@ -1110,20 +1104,6 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
         setActiveCatIdx(catIdx)
         setMobileExpandedCat(catIdx)
         setActiveService(svc)
-        setTimeout(() => {
-          const elementId = `service-${svc.name.replace(/\s+/g, '-')}`
-          const element = document.getElementById(elementId)
-          if (element) {
-            const navbarHeight = 80
-            const elementRect = element.getBoundingClientRect()
-            const absoluteElementTop = elementRect.top + window.scrollY
-            const scrollToPosition = absoluteElementTop - navbarHeight - 20
-            window.scrollTo({
-              top: scrollToPosition,
-              behavior: 'smooth',
-            })
-          }
-        }, 100)
         return
       }
     }
@@ -1430,6 +1410,15 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
                             exit={{ opacity: 0, height: 0 }}
                             transition={{ duration: 0.38, ease: [0.19, 1, 0.22, 1] }}
                             className="overflow-hidden"
+                            onAnimationComplete={() => {
+                              // Only relevant for the opening animation — this
+                              // fires on exit too, but by then the ref will no
+                              // longer point at this service.
+                              if (activeServiceRef.current?.name === service.name) {
+                                const element = document.getElementById(serviceId)
+                                if (element) smoothScrollToElement(element)
+                              }
+                            }}
                           >
                             <div className="pb-3">
                               <ServiceDrawer
@@ -1574,6 +1563,15 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
                                     exit={{ height: 0, opacity: 0 }}
                                     transition={{ duration: 0.35, ease: [0.19, 1, 0.22, 1] }}
                                     className="overflow-hidden mt-1"
+                                    onAnimationComplete={() => {
+                                      // Only relevant for the opening animation — this
+                                      // fires on exit too, but by then the ref will no
+                                      // longer point at this service.
+                                      if (activeServiceRef.current?.name === service.name) {
+                                        const element = document.getElementById(serviceId)
+                                        if (element) smoothScrollToElement(element)
+                                      }
+                                    }}
                                   >
                                     <div data-drawer>
                                       <ServiceDrawer

@@ -1885,12 +1885,12 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               exit={{ y: 40, scale: 0.97 }}
               transition={{ duration: 0.3 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl overflow-hidden bg-background border"
+              className="w-full max-w-md max-h-[95vh] flex flex-col rounded-2xl overflow-hidden bg-background border"
               style={{ borderColor: gold.border }}
             >
               <div className="h-px w-full flex-shrink-0" style={{ background: gold.metallic }} />
-              <div className="p-6 md:p-8 flex-1 min-h-0 overflow-y-auto">
-                <div className="flex items-center justify-between mb-6">
+              <div className="p-5 md:p-6 flex-1 min-h-0 overflow-y-auto">
+                <div className="flex items-center justify-between mb-4">
                   <div>
                     <p
                       className="text-[9px] uppercase tracking-[0.3em] mb-1"
@@ -1910,38 +1910,50 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                 </div>
 
                 {/* ─── SHOW SELECTED PACKAGE ─── */}
-                <div className="mb-4">
-                  <p className="text-[9px] uppercase tracking-[0.3em] mb-3 text-foreground/40">
-                    Selected Package
-                  </p>
-                  <div className="bg-foreground/5 rounded-xl p-3 text-center">
-                    <p className="font-medium text-foreground">
+                <div className="mb-3">
+                  <div className="bg-foreground/5 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                    <p className="font-medium text-foreground text-sm">
                       {selectedTier ? TIER_CONFIG[selectedTier].label : 'None'}
                     </p>
-                    <p className="text-xs text-foreground/40">
+                    <p className="text-xs text-foreground/40 whitespace-nowrap">
                       KES {activeTotal.toLocaleString()} · {pax} guests · {setup} setup
                     </p>
                   </div>
                 </div>
 
-                {/* ─── NAME INPUT ─── */}
-                <div className="mb-3">
-                  <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">
-                    Your Name *
-                  </p>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Your full name"
-                    value={consultName}
-                    onChange={(e) => setConsultName(e.target.value)}
-                    className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
-                  />
+                {/* ─── NAME + PHONE INPUTS ─── */}
+                <div className="grid grid-cols-2 gap-3 mb-2.5">
+                  <div>
+                    <p className="text-[9px] uppercase tracking-[0.3em] mb-1.5 text-foreground/40">
+                      Your Name *
+                    </p>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Full name"
+                      value={consultName}
+                      onChange={(e) => setConsultName(e.target.value)}
+                      className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-[9px] uppercase tracking-[0.3em] mb-1.5 text-foreground/40">
+                      Phone *
+                    </p>
+                    <input
+                      type="tel"
+                      required
+                      placeholder="+254 768 842 000"
+                      value={consultPhone}
+                      onChange={(e) => setConsultPhone(e.target.value)}
+                      className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                    />
+                  </div>
                 </div>
 
                 {/* ─── EMAIL INPUT WITH VALIDATION ─── */}
-                <div className="mb-3">
-                  <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">
+                <div className="mb-2.5">
+                  <p className="text-[9px] uppercase tracking-[0.3em] mb-1.5 text-foreground/40">
                     Your Email *
                   </p>
                   <input
@@ -1953,43 +1965,28 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                       const value = e.target.value
                       setConsultEmail(value)
                     }}
-                    className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
-                  />
-                </div>
-
-                {/* ─── PHONE INPUT ─── */}
-                <div className="mb-3">
-                  <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">
-                    Phone Number *
-                  </p>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="+254 768 842 000"
-                    value={consultPhone}
-                    onChange={(e) => setConsultPhone(e.target.value)}
-                    className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
                   />
                 </div>
 
                 {/* ─── MESSAGE INPUT ─── */}
-                <div className="mb-5">
-                  <p className="text-[9px] uppercase tracking-[0.3em] mb-2 text-foreground/40">
+                <div className="mb-4">
+                  <p className="text-[9px] uppercase tracking-[0.3em] mb-1.5 text-foreground/40">
                     Message <span className="text-foreground/30 text-[8px]">(optional)</span>
                   </p>
                   <textarea
-                    rows={3}
+                    rows={2}
                     placeholder="Any specific questions or requirements?"
                     value={consultMessage}
                     onChange={(e) => setConsultMessage(e.target.value)}
-                    className="w-full bg-transparent border-b border-foreground/20 py-2.5 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors resize-none"
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors resize-none"
                   />
                 </div>
 
                 <button
                   onClick={sendConsultationRequest}
                   disabled={!selectedTier || !consultName || !consultEmail || sending}
-                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-40"
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-40"
                   style={{ background: gold.metallic, boxShadow: `0 4px 16px ${gold.shadow}` }}
                 >
                   {sending ? (
