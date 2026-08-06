@@ -5,19 +5,24 @@ import { NextResponse } from 'next/server'
 
 export async function GET() {
   try {
-    // ─── 1. Total subscribers ──────────────────────────────────────────────
+    // ─── 1. Subscriber counts ───────────────────────────────────────────────
+    // Plain SELECTs against newsletter_subscribers run as anon here and get
+    // silently filtered to zero rows by RLS (no error) — get_newsletter_subscriber_stats
+    // is a SECURITY DEFINER RPC for that reason.
     let totalSubscribers = 0
+    let newSubscribers = 0
     try {
-      const { count } = await supabase
-        .from('newsletter_subscribers')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'active')
-      totalSubscribers = count || 0
+      const { data, error } = await supabase.rpc('get_newsletter_subscriber_stats').single()
+      if (!error && data) {
+        const counts = data as { total: number; new_last_7_days: number }
+        totalSubscribers = counts.total
+        newSubscribers = counts.new_last_7_days
+      }
     } catch (err) {
-      console.error('Error fetching subscriber count:', err)
+      console.error('Error fetching subscriber stats:', err)
     }
 
-    // ─── 2. Total campaigns ─────────────────────────────────────────────────
+    // ─── 2. Total campaigns sent ─────────────────────────────────────────────
     let totalCampaigns = 0
     try {
       const { count } = await supabase
@@ -29,44 +34,26 @@ export async function GET() {
       console.error('Error fetching campaign count:', err)
     }
 
-    // ─── 3. New subscribers (last 7 days) ──────────────────────────────────
-    let newSubscribers = 0
-    try {
-      const sevenDaysAgo = new Date()
-      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-
-      const { count } = await supabase
-        .from('newsletter_subscribers')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'active')
-        .gte('subscribed_at', sevenDaysAgo.toISOString())
-      newSubscribers = count || 0
-    } catch (err) {
-      console.error('Error fetching new subscribers:', err)
-    }
-
-    // ─── 4. Average open rate ──────────────────────────────────────────────
+    // ─── 3. Average open rate ──────────────────────────────────────────────
+    // Same RLS wall as above — campaign_recipients reads are also blocked
+    // from this anon context.
     let totalSent = 0
     let totalOpened = 0
     let openRate = 0
 
     try {
-      const { data: sentRecipients, error } = await supabase
-        .from('campaign_recipients')
-        .select('status')
-
-      if (!error && sentRecipients) {
-        totalSent = sentRecipients.filter(
-          (r) => r.status === 'sent' || r.status === 'opened'
-        ).length
-        totalOpened = sentRecipients.filter((r) => r.status === 'opened').length
+      const { data, error } = await supabase.rpc('get_campaign_recipient_totals').single()
+      if (!error && data) {
+        const totals = data as { total_sent: number; total_opened: number }
+        totalSent = totals.total_sent
+        totalOpened = totals.total_opened
         openRate = totalSent > 0 ? Math.round((totalOpened / totalSent) * 100) : 0
       }
     } catch (err) {
       console.error('Error fetching open rate:', err)
     }
 
-    // ─── 5. Return response ─────────────────────────────────────────────────
+    // ─── 4. Return response ─────────────────────────────────────────────────
     return NextResponse.json({
       totalSubscribers,
       totalCampaigns,

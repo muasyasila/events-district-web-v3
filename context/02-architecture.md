@@ -63,8 +63,8 @@ Prospective Client                          Admin Staff
 │                                                                             │
 │  Public, input-validated:              Privileged (requireAdmin() first): │
 │  - /api/quote-calculate                - /api/newsletter/send             │
-│  - /api/save-quote                     - /api/newsletter/create-campaign  │
-│  - /api/save-custom-quote              - /api/newsletter/export           │
+│  - /api/save-quote                     - /api/newsletter/export           │
+│  - /api/save-custom-quote                                                 │
 │  - /api/consultation/request           - /api/email/send-direct           │
 │  - /api/newsletter/subscribe           - /api/upload                     │
 │  - /api/newsletter/unsubscribe                                            │
@@ -88,7 +88,14 @@ Prospective Client                          Admin Staff
 │                     Supabase (Postgres) — anon key only                  │
 │                                                                             │
 │  Row-Level Security on every table, gated on is_admin_secure()           │
-│  SECURITY DEFINER RPCs for anon writes: create_quote, is_admin_secure    │
+│  SECURITY DEFINER RPCs for anon reads/writes: create_quote,              │
+│  is_admin_secure, subscribe_to_newsletter, unsubscribe_from_newsletter,   │
+│  claim_campaign_for_sending, admin_update_campaign,                       │
+│  record_campaign_recipient, mark_campaign_email_opened,                   │
+│  get_active_subscribers_for_sending, queue_newsletter_emails,             │
+│  get_due_pending_emails, update_email_queue_status,                      │
+│  count_pending_campaign_emails, get_newsletter_subscriber_stats,          │
+│  get_campaign_recipient_totals                                            │
 │  No service-role key anywhere in this codebase (AGENTS.md Invariant #8)  │
 │                                                                             │
 │  services · categories · items · packages · package_items · quotes      │
@@ -185,7 +192,9 @@ export async function requireAdmin(request: Request): Promise<NextResponse | nul
 }
 ```
 
-As of this writing that's `newsletter/send`, `newsletter/create-campaign`, `newsletter/export`, `email/send-direct`, and `upload`.
+As of this writing that's `newsletter/send`, `newsletter/export`, `email/send-direct`, and `upload`.
+
+**Trap found and fixed 2026-08-06, worth knowing before adding a new one of these:** `requireAdmin()` only verifies _who's calling_ — it creates its own short-lived, token-scoped Supabase client internally just to check the caller's identity and admin status, then returns `null` to let the route proceed. The route's actual database work still goes through the plain anon-key `supabase` singleton (`src/lib/supabase.ts`), not the token-scoped client `requireAdmin()` used. That's fine for calling Resend or Storage (not gated by Postgres RLS at all), but a plain **table INSERT/UPDATE/DELETE inside a `requireAdmin()`-gated route that's gated by `is_admin_secure()` in RLS will fail** — the anon-key client has no admin session attached, so the policy can never pass, regardless of how thoroughly `requireAdmin()` already confirmed the caller is a real admin. This is exactly what broke newsletter campaign creation (a former `newsletter/create-campaign` route, since deleted): `requireAdmin()` passed, but the subsequent `supabase.from('newsletter_campaigns').insert(...)` was still running as anon and got rejected by RLS. The fix was to do that write directly from the admin's browser session instead (the normal admin-CRUD pattern, Invariant #1) rather than through a Route Handler. If a future privileged route needs to write to an `is_admin_secure()`-gated table, either do that specific write client-side instead, or don't assume `requireAdmin()` alone makes a table write from that route succeed.
 
 ## 3. A Fourth Path Exists for Cron, Not Admin Sessions
 
@@ -237,7 +246,7 @@ src/app/
 └── api/
     ├── quote-calculate, save-quote, save-custom-quote
     ├── consultation/request
-    ├── newsletter/{subscribe,unsubscribe,send,create-campaign,export,stats,track/[..]}
+    ├── newsletter/{subscribe,unsubscribe,send,export,stats,track/[..]}
     ├── email/{send-quote,send-direct,incoming}
     ├── upload
     └── trigger-emails, process-emails   # cron-secret gated
@@ -337,7 +346,7 @@ newsletter (subscribers/campaigns/tracking) — exact shape not confirmed from t
 
 RLS must stay enabled on every table (`AGENTS.md` Invariant #2). The two enforcement points that matter in practice:
 
-- **Admin tables** (`services`, `categories`, `items`, `packages`, `package_items`, newsletter tables): policies gated on `is_admin_secure()` — this is what actually stops a non-admin from reading/writing them, not any application code.
+- **Admin tables** (`services`, `categories`, `items`, `packages`, `package_items`, newsletter tables): policies gated on `is_admin_secure()` — this is what actually stops a non-admin from reading/writing them, not any application code. This includes mutations on `newsletter_campaigns`/`campaign_recipients` — which is exactly why any server-side write to those tables (a Route Handler, or the cron-driven queue processor) has to go through a RPC rather than a plain `.update()`/`.insert()` (see the "Trap found and fixed 2026-08-06" callout above, and Newsletter Campaigns below).
 - **`quotes`**: anon has no direct grant; the only anon write path is the `create_quote` `SECURITY DEFINER` RPC. Reads for a specific quote happen via a token lookup (likely another RPC, e.g. `get_quote_by_token` — referenced in `context/current-issues.md` but not directly inspected here).
 
 **Never widen an anon grant to work around a policy that seems inconvenient — fix the RPC or policy instead.** There is no service-role key in this codebase to fall back on if RLS is wrong; every `createClient()` call (`src/lib/supabase.ts`, `src/lib/adminAuth.ts`, `src/app/api/upload/route.ts`) uses the anon key (`AGENTS.md` Invariant #8).
@@ -395,13 +404,23 @@ Nothing in this app runs on a timer inside the Node process — serverless funct
 
 1. **cron-job.org** (external) hits `GET /api/trigger-emails?secret=...` on a schedule
 2. `trigger-emails` validates `CRON_SECRET`, then calls `/api/process-emails` (also secret-gated)
-3. `process-emails` pulls due (`scheduled_for <= now`, `status = 'pending'`) rows from `email_queue` and sends them via `emailSender.ts`, updating each row's status
+3. `process-emails` first promotes any due (`scheduled_for <= now`) `scheduled` newsletter campaign into the queue (see Newsletter Campaigns below), then pulls due (`scheduled_for <= now`, `status = 'pending'`) rows from `email_queue` — quote-drip, direct, and newsletter rows all mixed together, oldest-scheduled first — via the `get_due_pending_emails()` RPC, and sends them via `emailSender.ts`, updating each row's status via `update_email_queue_status()`
+
+**Found 2026-08-06:** step 3's `email_queue` read/write both used to be plain `.select()`/`.update()` calls, which run as the anon role here and silently return zero rows under RLS instead of erroring. This means the quote drip sequence (check-ins, reminders, expiry notices) likely never actually got delivered by this processor for as long as it's existed — not something the newsletter rebuild broke, but something it surfaced while debugging why newsletter sends weren't landing. Both now go through `SECURITY DEFINER` RPCs. Worth a deliberate re-test of the quote drip sequence given this fix's blast radius is larger than newsletters alone.
 
 `emailQueue.ts` also exposes admin controls (`pauseQuoteEmails`, `resumeQuoteEmails`, `cancelQuoteEmails`, `getQuoteEmailStatus`) for staff to intervene on a specific quote's drip sequence.
 
-## Newsletter Campaigns
+## Newsletter Campaigns (rebuilt 2026-08-06)
 
-A separate flow from the quote drip queue: `/admin/newsletter` composes a campaign using a template from `/admin/email-templates`, then `create-campaign` + `send` (both `requireAdmin()`-gated) dispatch it. Opens/unsubscribes are tracked per recipient via `/api/newsletter/track/[campaignId]/[subscriberId]` and surfaced via `/api/newsletter/stats`.
+Newsletter sends reuse the same `email_queue` + cron-drain machinery as the quote drip queue, rather than sending synchronously — a synchronous loop over every subscriber inside one HTTP request would time out on Vercel for any real list size, which is exactly what the previous implementation did.
+
+- **Composing/scheduling** (`/admin/newsletter`, `CampaignEditorModal.tsx`): plain admin-CRUD, direct-to-Supabase from the browser session (Invariant #1) — creating, editing, cancelling, and duplicating a `newsletter_campaigns` row is not a Route Handler concern.
+- **Sending** (`src/lib/newsletterCampaigns.ts`'s `enqueueCampaignSend()`): claims the campaign via the `claim_campaign_for_sending(p_campaign_id)` RPC (`draft`/`scheduled` → `sending`, atomically, so it can't be double-enqueued by "Send Now" and a cron promotion racing each other), fetches active subscribers via `get_active_subscribers_for_sending()` (a plain `SELECT` against `newsletter_subscribers` from this context returns zero rows, not an error — RLS silently filters them out), then bulk-inserts one `email_queue` row per active subscriber via `queue_newsletter_emails(p_rows jsonb)` (`campaign_id`, `subscriber_id`, fully-rendered `subject`/`html_content` — placeholders substituted, wrapped in `wrapInEmailTemplate()`, a real signed unsubscribe link guaranteed, and a tracking pixel embedded; a plain insert here hits the same RLS wall as everything else, just with a different error — `42501` on this specific row shape, since quote-drip inserts apparently satisfy whatever the policy checks and these don't). This is called from two places: `/api/newsletter/send` (`requireAdmin()`-gated, "Send Now") and `/api/process-emails` (promoting a `scheduled` campaign whose time has arrived — no separate cron job needed).
+- **Delivery**: happens exactly like any other queued email, via the cron-driven drain above.
+- **Bookkeeping**: after each newsletter-type row sends (or fails), `process-emails` calls `record_campaign_recipient(p_campaign_id, p_subscriber_id, p_status)` (inserts a `campaign_recipients` row) then `finalizeCampaignIfComplete()`, which — once no `pending` `email_queue` rows remain for the campaign — tallies the results and calls `admin_update_campaign(p_campaign_id, p_status, p_sent_count)` to flip the campaign to `sent`/`sent_with_errors`.
+- **Tracking**: opens hit `/api/newsletter/track/[campaignId]/[subscriberId]`, which calls `mark_campaign_email_opened(p_campaign_id, p_subscriber_id)` — flips the recipient to `opened` at most once and increments `newsletter_campaigns.open_count` exactly once per recipient, atomically. No click tracking (deliberately dropped — would need rewriting every link in admin-authored HTML through a redirect route).
+- **Why 6 RPCs instead of plain table reads/writes**: every one of these operations happens either from a `requireAdmin()`-gated Route Handler (which verifies the _caller_ but doesn't forward that session into the Supabase client actually doing the work — see the "Trap" callout above) or from unattended cron / a public tracking-pixel hit with no session at all. From any of those contexts, a plain write runs as anon and gets rejected outright by RLS; a plain read runs as anon and just silently returns zero rows (no error) if RLS filters everything out — both failure modes showed up in practice (`newsletter_subscribers` reads, `newsletter_campaigns`/`campaign_recipients`/`email_queue` writes). `claim_campaign_for_sending`, `admin_update_campaign`, `record_campaign_recipient`, `mark_campaign_email_opened`, `get_active_subscribers_for_sending`, and `queue_newsletter_emails` are all `SECURITY DEFINER`, mirroring `create_quote`/`subscribe_to_newsletter` — same accepted tradeoff: technically callable by anyone with the anon key, not just through the app's own buttons. **Don't assume a table's RLS shape from one working call site** — this table's policies turned out to be inconsistent across operations (some `email_queue` inserts are anon-open, this specific row shape isn't; `newsletter_campaigns` reads are open, `newsletter_subscribers` reads aren't) — verify directly or route through an RPC from the start rather than assuming.
+- **Placeholder substitution** is shared (`src/lib/emailPlaceholders.ts`) across the newsletter send path, `process-emails`, and `email/send-direct` — previously three near-identical copies.
 
 ## Unsubscribe
 
@@ -474,12 +493,12 @@ Route Handlers under `src/app/api/**`, one action per route. Response shape is c
 
 ## Route Categories
 
-| Category               | Guard                 | Examples                                                                                            |
-| ---------------------- | --------------------- | --------------------------------------------------------------------------------------------------- |
-| Public, validated      | Input validation only | `quote-calculate`, `save-quote`, `consultation/request`, `newsletter/subscribe`                     |
-| Public, token-verified | Signed token required | `newsletter/unsubscribe` (GET+POST both need `verifyUnsubscribeToken`)                              |
-| Privileged             | `requireAdmin()`      | `newsletter/send`, `newsletter/create-campaign`, `newsletter/export`, `email/send-direct`, `upload` |
-| Cron-only              | `CRON_SECRET`         | `trigger-emails`, `process-emails`                                                                  |
+| Category               | Guard                 | Examples                                                                        |
+| ---------------------- | --------------------- | ------------------------------------------------------------------------------- |
+| Public, validated      | Input validation only | `quote-calculate`, `save-quote`, `consultation/request`, `newsletter/subscribe` |
+| Public, token-verified | Signed token required | `newsletter/unsubscribe` (GET+POST both need `verifyUnsubscribeToken`)          |
+| Privileged             | `requireAdmin()`      | `newsletter/send`, `newsletter/export`, `email/send-direct`, `upload`           |
+| Cron-only              | `CRON_SECRET`         | `trigger-emails`, `process-emails`                                              |
 
 ---
 

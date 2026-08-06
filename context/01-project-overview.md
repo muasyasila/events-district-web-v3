@@ -142,11 +142,11 @@ This is not a multi-market SaaS play — Events District serves one metro area f
 3. Create/edit/delete records directly against Supabase from the client component (the intentional admin CRUD pattern — no service layer here)
 4. Changes are immediately reflected on the public quote builder, since it reads the same tables live
 
-### Flow 2: Sending a Newsletter Campaign
+### Flow 2: Sending a Newsletter Campaign (rebuilt 2026-08-06)
 
-1. Staff open `/admin/newsletter`, compose or select an email template (`/admin/email-templates`)
-2. Campaign is created (`/api/newsletter/create-campaign`) and sent (`/api/newsletter/send`) — both privileged routes gated by `requireAdmin()`
-3. Staff can view open/click stats and unsubscribes (`/api/newsletter/stats`, `/api/newsletter/track/[campaignId]/[subscriberId]`)
+1. Staff open `/admin/newsletter`, compose a campaign with the rich-text editor (or load a quick-start template), and save it as a draft or a scheduled send — a direct, admin-CRUD `newsletter_campaigns` write, not a Route Handler
+2. "Send Now" calls the privileged `/api/newsletter/send` (`requireAdmin()`-gated), which queues one `email_queue` row per active subscriber rather than sending synchronously — actual delivery happens gradually as the same cron-driven queue processor used for the quote drip sequence drains it. A `scheduled` campaign is promoted into that same queue automatically once its `scheduled_for` time arrives — no separate action needed
+3. Staff can view subscriber counts, sent/open counts, and per-recipient delivery status (`/api/newsletter/stats`, the Campaigns tab's report modal); unsubscribes go through `/api/newsletter/unsubscribe`'s signed-token link. Click tracking was deliberately not built
 
 ### Flow 3: Uploading Media
 

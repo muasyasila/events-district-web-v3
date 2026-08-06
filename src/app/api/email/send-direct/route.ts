@@ -6,41 +6,7 @@ import { sendEmail } from '@/lib/emailSender'
 import { wrapInEmailTemplate } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { requireAdmin } from '@/lib/adminAuth'
-import { generateUnsubscribeToken } from '@/lib/unsubscribeToken'
-import type { PlaceholderData } from '@/types/quote'
-
-// ─── Helper: Replace all placeholders ─────────────────────────────────────
-function replaceAllPlaceholders(html: string, data: PlaceholderData): string {
-  const now = new Date()
-  return html
-    .replace(/\{\{name\}\}/g, data.name || 'there')
-    .replace(/\{\{email\}\}/g, data.email || '')
-    .replace(/\{\{total\}\}/g, data.total?.toLocaleString() || '0')
-    .replace(/\{\{link\}\}/g, data.link || 'https://eventsdistrict.co.ke')
-    .replace(
-      /\{\{expires_at\}\}/g,
-      data.expiresAt ? new Date(data.expiresAt).toLocaleDateString() : 'N/A'
-    )
-    .replace(/\{\{timestamp\}\}/g, now.toLocaleString())
-    .replace(/\{\{date\}\}/g, now.toLocaleDateString())
-    .replace(/\{\{time\}\}/g, now.toLocaleTimeString())
-    .replace(/\{\{year\}\}/g, now.getFullYear().toString())
-    .replace(/\{\{site_name\}\}/g, 'Events District')
-    .replace(/\{\{site_url\}\}/g, 'https://eventsdistrict.co.ke')
-    .replace(/\{\{support_email\}\}/g, 'hello@eventsdistrict.co.ke')
-    .replace(/\{\{phone\}\}/g, '+254 768 842 000')
-    .replace(/\{\{whatsapp\}\}/g, '+254 768 842 000')
-    .replace(/\{\{quote_token\}\}/g, data.quoteToken || '')
-    .replace(
-      /\{\{unsubscribe_link\}\}/g,
-      (() => {
-        const recipient = data.email || ''
-        return recipient
-          ? `https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${recipient}&token=${generateUnsubscribeToken(recipient)}`
-          : 'https://eventsdistrict.co.ke'
-      })()
-    )
-}
+import { replaceAllPlaceholders } from '@/lib/emailPlaceholders'
 
 export async function POST(request: Request) {
   const unauthorized = await requireAdmin(request)

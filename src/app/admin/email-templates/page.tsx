@@ -296,39 +296,67 @@ export default function AdminEmailTemplatesPage() {
         return
       }
 
-      // ─── For all subscribers (create campaign) ──────────────────────────
-      const campaignResponse = await adminFetch('/api/newsletter/create-campaign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      // ─── For all subscribers: create the campaign directly (admin CRUD —
+      // RLS is the boundary, not a Route Handler; the anon-key server route
+      // this used to call can't satisfy an admin-gated INSERT policy since
+      // requireAdmin() doesn't forward the session into the DB client) ────
+      const isFutureSchedule =
+        Boolean(composeForm.schedule) && new Date(composeForm.schedule) > new Date()
+
+      const { data: campaign, error: campaignError } = await supabase
+        .from('newsletter_campaigns')
+        .insert({
           name: composeForm.subject || 'Newsletter Campaign',
           subject: composeForm.subject,
           html_content: composeForm.html_content,
-          schedule: composeForm.schedule || null,
-        }),
-      })
+          status: isFutureSchedule ? 'scheduled' : 'draft',
+          scheduled_for: isFutureSchedule ? composeForm.schedule : null,
+          sent_count: 0,
+          open_count: 0,
+        })
+        .select('id, status')
+        .single()
 
-      const campaignResult = await campaignResponse.json()
-
-      if (!campaignResult.success || !campaignResult.campaignId) {
-        alert('Error creating campaign: ' + (campaignResult.error || 'Unknown error'))
+      if (campaignError || !campaign) {
+        alert('Error creating campaign: ' + (campaignError?.message || 'Unknown error'))
         setSending(false)
         return
       }
 
-      // Send the campaign
+      // A scheduled campaign is picked up automatically by the cron-driven
+      // queue processor when its time arrives — nothing more to do here.
+      if (campaign.status === 'scheduled') {
+        alert(`✅ Campaign scheduled for ${new Date(composeForm.schedule).toLocaleString()}`)
+        setShowComposeModal(false)
+        setComposeForm({
+          to: 'all',
+          specificEmail: '',
+          subject: '',
+          html_content: '',
+          schedule: '',
+          sendNow: true,
+        })
+        fetchAllData()
+        setSending(false)
+        return
+      }
+
+      // Otherwise queue it for immediate delivery — sending is no longer
+      // instant/synchronous; it goes out as the email queue drains.
       const sendResponse = await adminFetch('/api/newsletter/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          campaignId: campaignResult.campaignId,
+          campaignId: campaign.id,
         }),
       })
 
       const sendResult = await sendResponse.json()
 
       if (sendResult.success) {
-        alert(`✅ Email sent to ${sendResult.sentCount || recipients.length} recipients!`)
+        alert(
+          `✅ Queued for ${sendResult.queued ?? recipients.length} recipient(s) — delivery happens in the background as the email queue processes.`
+        )
         setShowComposeModal(false)
         setComposeForm({
           to: 'all',
@@ -610,7 +638,7 @@ export default function AdminEmailTemplatesPage() {
             <div className="text-center py-12">
               <Mail size={32} className="mx-auto text-foreground/20 mb-3" />
               <p className="text-sm text-foreground/40">
-                No templates yet. Click "New Template" to create one.
+                No templates yet. Click &quot;New Template&quot; to create one.
               </p>
             </div>
           )}
@@ -661,7 +689,7 @@ export default function AdminEmailTemplatesPage() {
                   const data = await res.json()
                   alert(`✅ Processed ${data.processed || 0} emails`)
                   fetchAllData()
-                } catch (error) {
+                } catch {
                   alert('❌ Error processing queue')
                 }
               }}

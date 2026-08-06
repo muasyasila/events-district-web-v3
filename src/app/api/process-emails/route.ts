@@ -12,45 +12,38 @@ import {
   getFinalWarningEmail,
   getExpiredEmail,
 } from '@/lib/emailTemplates'
-import { formatCurrency, formatDate } from '@/lib/emailStyles'
-import { generateUnsubscribeToken } from '@/lib/unsubscribeToken'
-import type { PlaceholderData, QuoteRow } from '@/types/quote'
+import { replaceAllPlaceholders } from '@/lib/emailPlaceholders'
+import {
+  enqueueCampaignSend,
+  finalizeCampaignIfComplete,
+  recordCampaignRecipientResult,
+} from '@/lib/newsletterCampaigns'
+import type { QueuedEmail } from '@/lib/emailQueue'
+import type { QuoteRow } from '@/types/quote'
 
-// ─── Helper: Replace ALL placeholders ─────────────────────────────────────
-function replaceAllPlaceholders(html: string, data: PlaceholderData): string {
-  const now = new Date()
+// Picks up any newsletter campaign whose scheduled_for has arrived and turns
+// it into per-subscriber email_queue rows — this is what makes "Schedule"
+// actually fire, using the same cron tick that already drains the queue
+// below (no separate cron job needed).
+async function promoteDueScheduledCampaigns(): Promise<void> {
+  const { data: dueCampaigns, error } = await supabase
+    .from('newsletter_campaigns')
+    .select('id')
+    .eq('status', 'scheduled')
+    .lte('scheduled_for', new Date().toISOString())
 
-  return html
-    .replace(/\{\{name\}\}/g, data.customerName || data.name || data.customer_name || 'there')
-    .replace(/\{\{email\}\}/g, data.customerEmail || data.email || data.customer_email || '')
-    .replace(
-      /\{\{total\}\}/g,
-      data.quoteTotal?.toLocaleString() ||
-        data.total_price?.toLocaleString() ||
-        data.total?.toLocaleString() ||
-        '0'
-    )
-    .replace(/\{\{link\}\}/g, data.privateLink || data.link || 'https://eventsdistrict.co.ke')
-    .replace(/\{\{expires_at\}\}/g, data.expiresAt ? formatDate(data.expiresAt) : 'N/A')
-    .replace(/\{\{timestamp\}\}/g, now.toLocaleString())
-    .replace(/\{\{date\}\}/g, now.toLocaleDateString())
-    .replace(/\{\{time\}\}/g, now.toLocaleTimeString())
-    .replace(/\{\{year\}\}/g, now.getFullYear().toString())
-    .replace(/\{\{site_name\}\}/g, 'Events District')
-    .replace(/\{\{site_url\}\}/g, 'https://eventsdistrict.co.ke')
-    .replace(/\{\{support_email\}\}/g, 'hello@eventsdistrict.co.ke')
-    .replace(/\{\{phone\}\}/g, '+254 768 842 000')
-    .replace(/\{\{whatsapp\}\}/g, '+254 768 842 000')
-    .replace(/\{\{quote_token\}\}/g, data.quoteToken || data.token || '')
-    .replace(
-      /\{\{unsubscribe_link\}\}/g,
-      (() => {
-        const recipient = data.customerEmail || data.email || ''
-        return recipient
-          ? `https://eventsdistrict.co.ke/api/newsletter/unsubscribe?email=${recipient}&token=${generateUnsubscribeToken(recipient)}`
-          : 'https://eventsdistrict.co.ke'
-      })()
-    )
+  if (error) {
+    console.error('[ProcessEmails] ❌ Error fetching due scheduled campaigns:', error)
+    return
+  }
+
+  for (const campaign of (dueCampaigns as { id: number }[] | null) || []) {
+    console.log(`[ProcessEmails] 📅 Promoting scheduled campaign ${campaign.id}`)
+    const result = await enqueueCampaignSend(campaign.id)
+    if (!result.success) {
+      console.error(`[ProcessEmails] ❌ Failed to promote campaign ${campaign.id}:`, result.error)
+    }
+  }
 }
 
 export async function GET(request: Request) {
@@ -71,20 +64,26 @@ export async function GET(request: Request) {
   try {
     console.log('[ProcessEmails] 🔄 Starting email queue processing...')
 
+    await promoteDueScheduledCampaigns()
+
     // ─── 1. Get pending emails that are due ────────────────────────────────
-    const { data: pendingEmails, error } = await supabase
-      .from('email_queue')
-      .select('*')
-      .eq('status', 'pending')
-      .lte('scheduled_for', new Date().toISOString())
-      .limit(20)
+    // A plain SELECT here runs as anon and gets silently filtered to zero
+    // rows by RLS (no error — that's what made this look like "there's
+    // nothing to process" rather than "this query is blocked"). Same for
+    // the status-update calls below. get_due_pending_emails/
+    // update_email_queue_status are SECURITY DEFINER RPCs for that reason.
+    const { data: pendingEmailsData, error } = await supabase.rpc('get_due_pending_emails', {
+      p_limit: 20,
+    })
 
     if (error) {
       console.error('[ProcessEmails] ❌ Error fetching pending emails:', error)
       return NextResponse.json({ error: 'Failed to fetch pending emails' }, { status: 500 })
     }
 
-    if (!pendingEmails || pendingEmails.length === 0) {
+    const pendingEmails = (pendingEmailsData || []) as QueuedEmail[]
+
+    if (pendingEmails.length === 0) {
       console.log('[ProcessEmails] 📭 No pending emails to process')
       return NextResponse.json({
         message: 'No pending emails to process',
@@ -176,7 +175,7 @@ export async function GET(request: Request) {
             break
           default:
             console.log(`[ProcessEmails] ❌ Unknown email type: ${email.email_type}`)
-            await supabase.from('email_queue').update({ status: 'failed' }).eq('id', email.id)
+            await supabase.rpc('update_email_queue_status', { p_id: email.id, p_status: 'failed' })
             failed++
             continue
         }
@@ -184,21 +183,29 @@ export async function GET(request: Request) {
         // ─── Check if content was generated ────────────────────────────────
         if (!emailContent || !emailContent.subject || !emailContent.html) {
           console.error(`[ProcessEmails] ❌ Invalid email content for ${email.email_type}`)
-          await supabase
-            .from('email_queue')
-            .update({
-              status: 'failed',
-              subject: emailContent?.subject || null,
-              html_content: emailContent?.html || null,
-            })
-            .eq('id', email.id)
+          await supabase.rpc('update_email_queue_status', {
+            p_id: email.id,
+            p_status: 'failed',
+            p_subject: emailContent?.subject || null,
+            p_html_content: emailContent?.html || null,
+          })
           failed++
+          if (email.email_type === 'newsletter' && email.campaign_id && email.subscriber_id) {
+            await recordCampaignRecipientResult(email.campaign_id, email.subscriber_id, 'failed')
+            await finalizeCampaignIfComplete(email.campaign_id)
+          }
           continue
         }
 
-        // ─── Replace all placeholders ─────────────────────────────────────────
-        const finalSubject = replaceAllPlaceholders(emailContent.subject, templateData)
-        const finalHtml = replaceAllPlaceholders(emailContent.html, templateData)
+        // ─── Newsletter/direct emails are already fully rendered when queued;
+        // everything else still needs placeholder substitution ────────────
+        const needsPlaceholders = email.email_type !== 'newsletter' && email.email_type !== 'direct'
+        const finalSubject = needsPlaceholders
+          ? replaceAllPlaceholders(emailContent.subject, templateData)
+          : emailContent.subject
+        const finalHtml = needsPlaceholders
+          ? replaceAllPlaceholders(emailContent.html, templateData)
+          : emailContent.html
 
         // ─── Send email ────────────────────────────────────────────────────────
         console.log(`[ProcessEmails] 📧 Sending to ${email.customer_email}...`)
@@ -208,36 +215,45 @@ export async function GET(request: Request) {
         const result = await sendEmail(email.customer_email, finalSubject, finalHtml)
 
         if (result.success) {
-          await supabase
-            .from('email_queue')
-            .update({
-              status: 'sent',
-              sent_at: new Date().toISOString(),
-              subject: finalSubject,
-              html_content: finalHtml,
-            })
-            .eq('id', email.id)
+          await supabase.rpc('update_email_queue_status', {
+            p_id: email.id,
+            p_status: 'sent',
+            p_subject: finalSubject,
+            p_html_content: finalHtml,
+          })
           processed++
           console.log(`[ProcessEmails] ✅ Sent ${email.email_type} to ${email.customer_email}`)
+
+          if (email.email_type === 'newsletter' && email.campaign_id && email.subscriber_id) {
+            await recordCampaignRecipientResult(email.campaign_id, email.subscriber_id, 'sent')
+            await finalizeCampaignIfComplete(email.campaign_id)
+          }
         } else {
           console.error(
             `[ProcessEmails] ❌ Failed to send ${email.email_type} to ${email.customer_email}:`,
             result.error
           )
-          await supabase
-            .from('email_queue')
-            .update({
-              status: 'failed',
-              subject: finalSubject,
-              html_content: finalHtml,
-            })
-            .eq('id', email.id)
+          await supabase.rpc('update_email_queue_status', {
+            p_id: email.id,
+            p_status: 'failed',
+            p_subject: finalSubject,
+            p_html_content: finalHtml,
+          })
           failed++
+
+          if (email.email_type === 'newsletter' && email.campaign_id && email.subscriber_id) {
+            await recordCampaignRecipientResult(email.campaign_id, email.subscriber_id, 'failed')
+            await finalizeCampaignIfComplete(email.campaign_id)
+          }
         }
       } catch (err) {
         console.error(`[ProcessEmails] ❌ Error processing email ${email.id}:`, err)
         try {
-          await supabase.from('email_queue').update({ status: 'failed' }).eq('id', email.id)
+          await supabase.rpc('update_email_queue_status', { p_id: email.id, p_status: 'failed' })
+          if (email.email_type === 'newsletter' && email.campaign_id && email.subscriber_id) {
+            await recordCampaignRecipientResult(email.campaign_id, email.subscriber_id, 'failed')
+            await finalizeCampaignIfComplete(email.campaign_id)
+          }
         } catch (updateError) {
           console.error(`[ProcessEmails] ❌ Failed to update status:`, updateError)
         }
