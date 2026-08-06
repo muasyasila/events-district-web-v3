@@ -2,7 +2,7 @@
 
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
-import { sendEmail } from '@/lib/emailSender'
+import { sendEmail, sendAdminNotification } from '@/lib/emailSender'
 import { getQuoteReadyEmail } from '@/lib/emailTemplates'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import type { QuoteRow } from '@/types/quote'
@@ -110,6 +110,20 @@ export async function POST(request: Request) {
         console.error('[SaveQuote] ❌ Email error:', emailError)
       }
 
+      // ─── 2b. Notify admin of the new quote ─────────────────────────────
+      try {
+        await sendAdminNotification({
+          customer_name: data.customer_name || undefined,
+          customer_email: data.customer_email,
+          total_price: data.total_price,
+          quote_type: quote_type || 'build_your_own',
+          token: data.token,
+        })
+        console.log('[SaveQuote] ✅ Admin notification sent')
+      } catch (adminError) {
+        console.error('[SaveQuote] ❌ Failed to send admin notification:', adminError)
+      }
+
       // ─── 3. Schedule the remaining emails (Day 3, 7, 9, 12, 14, 15) ──────
       await scheduleFutureQuoteEmails(
         data.token,
@@ -155,57 +169,31 @@ async function scheduleFutureQuoteEmails(
       { type: 'expired', days: 15 },
     ]
 
-    for (const { type, days } of emailTypes) {
+    const rows = emailTypes.map(({ type, days }) => {
       const date = new Date(now)
       date.setDate(date.getDate() + days)
-
-      await queueEmail({
+      return {
         quote_token: quoteToken,
         customer_email: customerEmail,
         customer_name: customerName || 'there',
         email_type: type,
         scheduled_for: date.toISOString(),
-      })
+      }
+    })
+
+    // A direct anon insert into email_queue is rejected by RLS (42501)
+    // regardless of row shape — goes through a SECURITY DEFINER RPC instead,
+    // same pattern as create_quote / subscribe_to_newsletter / the newsletter
+    // pipeline's queue_newsletter_emails.
+    const { error } = await supabase.rpc('queue_quote_drip_emails', { p_rows: rows })
+
+    if (error) {
+      console.error('[SaveQuote] Error queueing drip emails:', error)
+      return
     }
 
     console.log(`[SaveQuote] ✅ Scheduled 6 future emails for ${customerEmail}`)
   } catch (error) {
     console.error('[SaveQuote] Error scheduling future emails:', error)
-  }
-}
-
-// ─── Helper: Queue email (for future emails) ────────────────────────────────
-async function queueEmail(emailData: {
-  quote_token: string
-  customer_email: string
-  customer_name: string
-  email_type: string
-  scheduled_for: string
-}) {
-  // No `.select()` after insert: the anon role's SELECT policy on this table
-  // is admin-gated, so reading the just-inserted row back would fail RLS even
-  // though the INSERT itself is allowed, and the caller doesn't need it back.
-  try {
-    const { error } = await supabase.from('email_queue').insert([
-      {
-        quote_token: emailData.quote_token,
-        customer_email: emailData.customer_email,
-        customer_name: emailData.customer_name || 'there',
-        email_type: emailData.email_type,
-        scheduled_for: emailData.scheduled_for,
-        status: 'pending',
-      },
-    ])
-
-    if (error) {
-      console.error('[SaveQuote] Error queueing email:', error)
-      return null
-    }
-
-    console.log(`[SaveQuote] ✅ Queued ${emailData.email_type} for ${emailData.customer_email}`)
-    return null
-  } catch (error) {
-    console.error('[SaveQuote] Error:', error)
-    return null
   }
 }

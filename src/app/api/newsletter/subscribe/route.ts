@@ -3,7 +3,7 @@
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
-import { wrapInEmailTemplate } from '@/lib/emailStyles'
+import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { generateUnsubscribeToken } from '@/lib/unsubscribeToken'
 
@@ -101,6 +101,25 @@ export async function POST(request: Request) {
     } catch (welcomeError) {
       console.error('Welcome email error:', welcomeError)
       // Don't fail the subscription if welcome email fails
+    }
+
+    // ─── 5. Notify admin of the new subscriber ─────────────────────────────
+    try {
+      const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'hello@eventsdistrict.co.ke'
+      const adminContent = `
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Newsletter Subscriber</h2>
+        <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
+          <p style="margin: 8px 0;"><strong>Name:</strong> ${name || 'Not provided'}</p>
+          <p style="margin: 8px 0;"><strong>Email:</strong> ${formattedEmail}</p>
+          <p style="margin: 8px 0;"><strong>Source:</strong> ${source || 'website'}</p>
+        </div>
+      `
+      const adminSubject = `New Newsletter Subscriber: ${formattedEmail}`
+      const adminHtml = wrapInEmailTemplate(adminContent, adminSubject)
+
+      await sendEmail(adminEmail, adminSubject, adminHtml)
+    } catch (adminError) {
+      console.error('[NewsletterSubscribe] ⚠️ Failed to send admin notification:', adminError)
     }
 
     return NextResponse.json({

@@ -25,7 +25,7 @@ interface AdminNotificationParams {
   customer_name?: string
   customer_email?: string
   total_price?: number
-  service_id?: number
+  quote_type?: string
   token?: string
 }
 
@@ -255,7 +255,7 @@ export async function sendAdminNotification(
       <p style="margin: 8px 0;"><strong>Customer:</strong> ${quote.customer_name || 'Anonymous'}</p>
       <p style="margin: 8px 0;"><strong>Email:</strong> ${quote.customer_email || 'N/A'}</p>
       <p style="margin: 8px 0;"><strong>Total:</strong> KES ${quote.total_price?.toLocaleString() || '0'}</p>
-      <p style="margin: 8px 0;"><strong>Service:</strong> ${quote.service_id === 1 ? 'Event Service' : 'Package'}</p>
+      <p style="margin: 8px 0;"><strong>Type:</strong> ${quote.quote_type === 'build_your_own' ? 'Build Your Own' : quote.quote_type || 'Quote'}</p>
       <p style="margin: 8px 0;"><strong>Token:</strong> ${quote.token || 'N/A'}</p>
     </div>
     

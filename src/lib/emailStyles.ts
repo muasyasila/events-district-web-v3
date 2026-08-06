@@ -49,7 +49,7 @@ export function getEmailFooter() {
 export function getButtonStyle() {
   return `
     display: inline-block;
-    background: linear-gradient(135deg, ${brand.gold} 0%, ${brand.goldLight} 50%, ${brand.gold} 100%);
+    background: linear-gradient(135deg, ${brand.gold} 0%, ${brand.goldDark} 100%);
     color: ${brand.black};
     text-decoration: none;
     padding: 12px 32px;
@@ -123,10 +123,7 @@ export function getDivider() {
 }
 
 // ─── Wrap any content in a professional email template ──────────────────────
-export function wrapInEmailTemplate(
-  content: string,
-  subject: string
-): string {
+export function wrapInEmailTemplate(content: string, subject: string): string {
   return `
     <!DOCTYPE html>
     <html>
@@ -151,7 +148,7 @@ export function wrapInEmailTemplate(
         }
         .button {
           display: inline-block;
-          background: linear-gradient(135deg, ${brand.gold} 0%, ${brand.goldLight} 50%, ${brand.gold} 100%);
+          background: linear-gradient(135deg, ${brand.gold} 0%, ${brand.goldDark} 100%);
           color: ${brand.black};
           text-decoration: none;
           padding: 12px 32px;
@@ -169,7 +166,7 @@ export function wrapInEmailTemplate(
         .footer { text-align: center; padding: 20px; font-size: 12px; color: #888; border-top: 1px solid ${brand.border}; margin-top: 20px; }
         .gold-text { color: ${brand.gold}; }
         .gold-border { border-left: 4px solid ${brand.gold}; }
-        .gold-bg { background: linear-gradient(135deg, ${brand.gold} 0%, ${brand.goldLight} 50%, ${brand.gold} 100%); }
+        .gold-bg { background: linear-gradient(135deg, ${brand.gold} 0%, ${brand.goldDark} 100%); }
       </style>
     </head>
     <body>
@@ -201,6 +198,6 @@ export function formatDate(date: string): string {
   return new Date(date).toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
-    year: 'numeric'
+    year: 'numeric',
   })
 }

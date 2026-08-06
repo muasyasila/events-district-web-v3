@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
+import { sendEmail } from '@/lib/emailSender'
+import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
 
 export async function POST(request: Request) {
   try {
@@ -52,6 +54,47 @@ export async function POST(request: Request) {
     if (error) {
       console.error('[SaveCustomQuote] Supabase insert error:', error)
       return NextResponse.json({ error: 'Failed to save your request' }, { status: 500 })
+    }
+
+    // ─── Notify admin of the new custom quote request ────────────────────
+    try {
+      const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'hello@eventsdistrict.co.ke'
+      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
+
+      const adminContent = `
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Custom Quote Request</h2>
+
+        <h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Client Information</h3>
+        <div style="background: #fff8e1; border-radius: 8px; padding: 15px; border-left: 4px solid ${brand.gold};">
+          <p><strong>Name:</strong> ${customer_name}</p>
+          <p><strong>Email:</strong> ${customer_email}</p>
+          <p><strong>Phone:</strong> ${customer_phone}</p>
+        </div>
+
+        <h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Request Details</h3>
+        <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; border-left: 4px solid ${brand.gold};">
+          <p><strong>Service:</strong> ${service_name_other || 'Not specified'}</p>
+          <p><strong>Event type:</strong> ${event_type || 'Not specified'}</p>
+          <p><strong>Event date:</strong> ${event_date || 'Not specified'}</p>
+          <p><strong>Guests:</strong> ${guest_count || 'Not specified'}</p>
+          <p><strong>Budget range:</strong> ${budget_range || 'Not specified'}</p>
+          ${message ? `<p><strong>Message:</strong> ${message}</p>` : ''}
+        </div>
+
+        <div style="text-align: center; margin: 25px 0;">
+          <a href="${baseUrl}/admin/dashboard" class="button">View in Admin Dashboard</a>
+        </div>
+
+        <p style="font-size: 12px; color: #888; text-align: center;">Request received at ${new Date().toLocaleString()}</p>
+      `
+
+      const adminSubject = `New Custom Quote Request - ${customer_name}`
+      const adminHtml = wrapInEmailTemplate(adminContent, adminSubject)
+
+      await sendEmail(adminEmail, adminSubject, adminHtml)
+      console.log('[SaveCustomQuote] ✅ Admin notification sent')
+    } catch (adminError) {
+      console.error('[SaveCustomQuote] ⚠️ Failed to send admin notification:', adminError)
     }
 
     return NextResponse.json({ success: true })

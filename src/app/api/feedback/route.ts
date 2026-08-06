@@ -3,6 +3,8 @@
 import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
+import { sendEmail } from '@/lib/emailSender'
+import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
 
 const FEEDBACK_CATEGORIES = [
   'bug',
@@ -74,6 +76,32 @@ export async function POST(request: Request) {
     if (error) {
       console.error('[Feedback] Failed to submit feedback:', error)
       return NextResponse.json({ error: 'Failed to submit feedback' }, { status: 500 })
+    }
+
+    // ─── Notify admin of the new feedback submission ──────────────────────
+    try {
+      const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'hello@eventsdistrict.co.ke'
+      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
+
+      const adminContent = `
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Feedback Submitted</h2>
+        <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
+          <p style="margin: 8px 0;"><strong>Category:</strong> ${category}</p>
+          <p style="margin: 8px 0;"><strong>Message:</strong> ${trimmedMessage}</p>
+          <p style="margin: 8px 0;"><strong>Name:</strong> ${trimmedName || 'Not provided'}</p>
+          <p style="margin: 8px 0;"><strong>Email:</strong> ${formattedEmail || 'Not provided'}</p>
+          <p style="margin: 8px 0;"><strong>Page:</strong> ${trimmedPageUrl || 'Not provided'}</p>
+        </div>
+        <div style="text-align: center; margin: 25px 0;">
+          <a href="${baseUrl}/admin/dashboard" class="button">View in Admin Dashboard</a>
+        </div>
+      `
+      const adminSubject = `New Feedback: ${category}`
+      const adminHtml = wrapInEmailTemplate(adminContent, adminSubject)
+
+      await sendEmail(adminEmail, adminSubject, adminHtml)
+    } catch (adminError) {
+      console.error('[Feedback] ⚠️ Failed to send admin notification:', adminError)
     }
 
     return NextResponse.json({ success: true })
