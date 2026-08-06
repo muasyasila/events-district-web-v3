@@ -3,18 +3,26 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { AdminSidebarNav } from './AdminSidebarNav'
 import { useGold } from '@/hooks/useGold'
+import type { NotificationType } from '@/types/notifications'
 
 interface AdminSidebarProps {
   pathname: string
   collapsed: boolean
   onToggleCollapse: () => void
   onLogout: () => void
+  unreadByType?: Partial<Record<NotificationType, number>>
 }
 
 export const SIDEBAR_WIDTH_EXPANDED = 256
 export const SIDEBAR_WIDTH_COLLAPSED = 76
 
-export function AdminSidebar({ pathname, collapsed, onToggleCollapse, onLogout }: AdminSidebarProps) {
+export function AdminSidebar({
+  pathname,
+  collapsed,
+  onToggleCollapse,
+  onLogout,
+  unreadByType,
+}: AdminSidebarProps) {
   const gold = useGold()
 
   return (
@@ -24,7 +32,12 @@ export function AdminSidebar({ pathname, collapsed, onToggleCollapse, onLogout }
       }`}
       style={{ borderColor: gold.colors.border }}
     >
-      <AdminSidebarNav pathname={pathname} collapsed={collapsed} onLogout={onLogout} />
+      <AdminSidebarNav
+        pathname={pathname}
+        collapsed={collapsed}
+        onLogout={onLogout}
+        unreadByType={unreadByType}
+      />
 
       <button
         onClick={onToggleCollapse}

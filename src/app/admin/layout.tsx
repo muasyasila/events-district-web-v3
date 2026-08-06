@@ -7,20 +7,22 @@ import { supabase } from '@/lib/supabase'
 import { AdminSidebar } from '@/components/admin/AdminSidebar'
 import { MobileNavDrawer } from '@/components/admin/MobileNavDrawer'
 import { AdminHeader } from '@/components/admin/AdminHeader'
+import { useAdminNotifications } from '@/hooks/useAdminNotifications'
 
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const [checkingAuth, setCheckingAuth] = useState(true)
   const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [userId, setUserId] = useState<string | null>(null)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
+  const { notifications, unreadByType, totalUnread, markRead, markAllRead } =
+    useAdminNotifications(userId)
+
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads a browser-only value (localStorage) that isn't available during SSR
     setSidebarCollapsed(localStorage.getItem('admin_sidebar_collapsed') === 'true')
   }, [])
 
@@ -38,6 +40,7 @@ export default function AdminLayout({
 
   useEffect(() => {
     if (isAuthPage) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- login/auth pages skip the session check, same pattern as every other admin CRUD page
       setCheckingAuth(false)
       return
     }
@@ -48,15 +51,19 @@ export default function AdminLayout({
         return
       }
       setUserEmail(session.user.email ?? null)
+      setUserId(session.user.id)
       setCheckingAuth(false)
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
         router.replace('/admin/login')
         return
       }
       setUserEmail(session.user.email ?? null)
+      setUserId(session.user.id)
     })
 
     return () => subscription.unsubscribe()
@@ -84,19 +91,27 @@ export default function AdminLayout({
             collapsed={sidebarCollapsed}
             onToggleCollapse={toggleSidebarCollapsed}
             onLogout={handleLogout}
+            unreadByType={unreadByType}
           />
           <MobileNavDrawer
             open={mobileNavOpen}
             onClose={() => setMobileNavOpen(false)}
             pathname={pathname || ''}
             onLogout={handleLogout}
+            unreadByType={unreadByType}
           />
 
-          <div className={`flex min-h-screen flex-col transition-[padding] duration-200 ${sidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}>
+          <div
+            className={`flex min-h-screen flex-col transition-[padding] duration-200 ${sidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}
+          >
             <AdminHeader
               onMenuClick={() => setMobileNavOpen(true)}
               userEmail={userEmail}
               onLogout={handleLogout}
+              notifications={notifications}
+              totalUnread={totalUnread}
+              onMarkNotificationRead={markRead}
+              onMarkAllNotificationsRead={markAllRead}
             />
             <main className="flex-1">
               <div className="p-4 sm:p-6 lg:p-8">{children}</div>

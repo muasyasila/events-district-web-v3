@@ -4,15 +4,23 @@ import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { AdminSidebarNav } from './AdminSidebarNav'
+import type { NotificationType } from '@/types/notifications'
 
 interface MobileNavDrawerProps {
   open: boolean
   onClose: () => void
   pathname: string
   onLogout: () => void
+  unreadByType?: Partial<Record<NotificationType, number>>
 }
 
-export function MobileNavDrawer({ open, onClose, pathname, onLogout }: MobileNavDrawerProps) {
+export function MobileNavDrawer({
+  open,
+  onClose,
+  pathname,
+  onLogout,
+  unreadByType,
+}: MobileNavDrawerProps) {
   useEffect(() => {
     if (!open) return
     const prevOverflow = document.body.style.overflow
@@ -61,7 +69,12 @@ export function MobileNavDrawer({ open, onClose, pathname, onLogout }: MobileNav
             >
               <X size={18} className="text-foreground/60" />
             </button>
-            <AdminSidebarNav pathname={pathname} onNavigate={onClose} onLogout={onLogout} />
+            <AdminSidebarNav
+              pathname={pathname}
+              onNavigate={onClose}
+              onLogout={onLogout}
+              unreadByType={unreadByType}
+            />
           </motion.div>
         </motion.div>
       )}

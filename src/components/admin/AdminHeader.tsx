@@ -3,15 +3,29 @@
 import { LogOut, Menu } from 'lucide-react'
 import { Breadcrumbs } from './Breadcrumbs'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
+import { NotificationBell } from './NotificationBell'
 import { useGold } from '@/hooks/useGold'
+import type { AdminNotification } from '@/types/notifications'
 
 interface AdminHeaderProps {
   onMenuClick: () => void
   userEmail: string | null
   onLogout: () => void
+  notifications: AdminNotification[]
+  totalUnread: number
+  onMarkNotificationRead: (id: number) => void
+  onMarkAllNotificationsRead: () => void
 }
 
-export function AdminHeader({ onMenuClick, userEmail, onLogout }: AdminHeaderProps) {
+export function AdminHeader({
+  onMenuClick,
+  userEmail,
+  onLogout,
+  notifications,
+  totalUnread,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+}: AdminHeaderProps) {
   const gold = useGold()
 
   return (
@@ -30,6 +44,13 @@ export function AdminHeader({ onMenuClick, userEmail, onLogout }: AdminHeaderPro
       <Breadcrumbs />
 
       <div className="flex-1" />
+
+      <NotificationBell
+        notifications={notifications}
+        totalUnread={totalUnread}
+        onMarkRead={onMarkNotificationRead}
+        onMarkAllRead={onMarkAllNotificationsRead}
+      />
 
       <ThemeToggle
         className="text-foreground/50 hover:text-foreground hover:bg-foreground/5"

@@ -4,15 +4,23 @@ import Link from 'next/link'
 import { LogOut, Package } from 'lucide-react'
 import { adminNavItems } from '@/lib/adminNav'
 import { useGold } from '@/hooks/useGold'
+import { NAV_HREF_NOTIFICATION_TYPES, type NotificationType } from '@/types/notifications'
 
 interface AdminSidebarNavProps {
   pathname: string
   collapsed?: boolean
   onNavigate?: () => void
   onLogout: () => void
+  unreadByType?: Partial<Record<NotificationType, number>>
 }
 
-export function AdminSidebarNav({ pathname, collapsed = false, onNavigate, onLogout }: AdminSidebarNavProps) {
+export function AdminSidebarNav({
+  pathname,
+  collapsed = false,
+  onNavigate,
+  onLogout,
+  unreadByType,
+}: AdminSidebarNavProps) {
   const gold = useGold()
 
   return (
@@ -32,13 +40,15 @@ export function AdminSidebarNav({ pathname, collapsed = false, onNavigate, onLog
           {adminNavItems.map((item) => {
             const Icon = item.icon
             const isActive = pathname === item.href
+            const notificationTypes = NAV_HREF_NOTIFICATION_TYPES[item.href] || []
+            const hasUnread = notificationTypes.some((type) => (unreadByType?.[type] || 0) > 0)
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={onNavigate}
                 title={collapsed ? item.label : undefined}
-                className={`flex items-center rounded-lg text-sm transition-all ${
+                className={`relative flex items-center rounded-lg text-sm transition-all ${
                   collapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2'
                 } ${
                   isActive
@@ -54,7 +64,15 @@ export function AdminSidebarNav({ pathname, collapsed = false, onNavigate, onLog
                     : undefined
                 }
               >
-                <Icon size={16} className="shrink-0" />
+                <span className="relative shrink-0">
+                  <Icon size={16} />
+                  {hasUnread && (
+                    <span
+                      className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-danger"
+                      aria-label="Unread activity"
+                    />
+                  )}
+                </span>
                 {!collapsed && item.label}
               </Link>
             )

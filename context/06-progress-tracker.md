@@ -403,6 +403,21 @@ Carried over from `context/01-project-overview.md`:
 
 ---
 
+## 🔄 In Progress — Admin Activity Notifications — 2026-08-06
+
+Business owner request: admins should see at a glance, on login, whether there's been new activity (a saved quote, custom quote request, consultation request, newsletter signup, or feedback submission) without checking every admin page individually. Also needed to correctly support multiple admin users without one admin's read state hiding activity from another.
+
+- [x] **Schema** (`notifications` + `notification_reads` tables, a shared `SECURITY DEFINER` trigger function, and one `AFTER INSERT` trigger each on `quotes`, `custom_quote_requests`, `consultation_requests`, `newsletter_subscribers`, `feedback_submissions`) — written to a temporary file for the business owner to run in the Supabase SQL editor (no service-role key/migrations exist in this repo, per Invariant #8; a service-role key was explicitly considered and declined for this feature — see rationale below). Deliberately trigger-based rather than editing every insert call site, since several of these tables are written from different code paths (direct anon insert vs. `SECURITY DEFINER` RPCs like `subscribe_to_newsletter`) — a trigger fires regardless of which path performed the insert. The trigger function swallows its own errors (`RAISE WARNING`, not a re-raise) so a bug in notification creation can never block the underlying quote/consultation/etc. save.
+- [x] **Multi-admin read state solved via a separate `notification_reads` table** (one row per notification per admin, not a single shared `read_at` on the notification itself) — this was a specific business owner concern: if Admin A opens a notification, it must not disappear for Admin B. Each admin's unread badge/red-dot is computed independently by left-joining against their own `admin_id = auth.uid()` rows.
+- [x] **Service-role key declined** — the business owner asked whether to hand over a Supabase service-role key so schema changes could be applied directly instead of requiring manual SQL-editor runs each time. Declined per Invariant #8: a service-role key bypasses RLS for every table, not just this feature, and would remove the one manual-review gate this project's schema changes have always had. Kept the existing manual-SQL-editor-run pattern.
+- [x] **App-side**: `src/types/notifications.ts` (types + type→route map), `src/hooks/useAdminNotifications.ts` (fetch + per-admin read state + `markRead`/`markAllRead`), `src/components/admin/NotificationBell.tsx` (new — header dropdown with unread badge). Threaded `unreadByType` through `AdminSidebar` → `AdminSidebarNav` (and `MobileNavDrawer` → `AdminSidebarNav`) so the relevant nav item (Dashboard for quotes/custom-quotes/consultations, Newsletter for subscribers, Feedback for feedback) shows its own small red dot, independent of the global bell badge. `src/app/admin/layout.tsx` now tracks `session.user.id` (previously only tracked `userEmail`) to drive the per-admin hook.
+- [x] `npx tsc --noEmit` and `npm run build` both clean. `npm run lint` shows one new `react-hooks/set-state-in-effect` hit in `useAdminNotifications.ts` — the same fetch-on-mount pattern already present (and already accepted) across 10+ other admin pages in this codebase, not a new class of issue.
+- [x] **Business owner ran the SQL** — schema, RLS policies, trigger function, and all 5 triggers are live in Supabase, confirmed no errors.
+- [ ] **Not yet browser-verified end-to-end** — no admin credentials in this environment. Needs a real walkthrough now that the SQL is live: submit a quote/consultation/custom-quote/newsletter-signup/feedback as a visitor, confirm the bell badge and the correct nav red dot appear for one admin, then confirm a _second_ admin account still sees it as unread until they view it themselves.
+- [ ] Old activity (rows created before this ships) won't retroactively get notifications — only new activity going forward.
+
+---
+
 ## References
 
 - `AGENTS.md` (root) — the authoritative engineering rules this tracker's decisions were made against
