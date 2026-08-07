@@ -13,10 +13,17 @@ export interface BlogFormState {
   excerpt: string
   content: string
   cover_image_url: string
+  cover_image_alt: string // '' = automatic (falls back to title); non-empty = custom
   author_name: string
-  tagsInput: string // comma-separated raw input; split into BlogPost['tags'] on save
+  author_role: string // only used/persisted when author_name is a guest writer (not in KNOWN_WRITERS)
+  author_photo_url: string // ditto
+  tags: string[]
   meta_title: string
   meta_description: string
+  tldr: string // newline-separated bullets; rendered as a "Key Takeaways" callout on the post page
+  ctaMode: 'automatic' | 'manual'
+  cta_label: string // only used/persisted when ctaMode === 'manual'
+  cta_href: string // ditto
 }
 
 export const EMPTY_BLOG_FORM: BlogFormState = {
@@ -25,10 +32,17 @@ export const EMPTY_BLOG_FORM: BlogFormState = {
   excerpt: '',
   content: '',
   cover_image_url: '',
-  author_name: '',
-  tagsInput: '',
+  cover_image_alt: '',
+  author_name: 'Events District Team',
+  author_role: '',
+  author_photo_url: '',
+  tags: [],
   meta_title: '',
   meta_description: '',
+  tldr: '',
+  ctaMode: 'automatic',
+  cta_label: '',
+  cta_href: '',
 }
 
 // A post can be `status: 'published'` in the DB with a `published_at` that

@@ -63,6 +63,7 @@ export default function Navigation() {
   const isAdminRoute = pathname?.startsWith('/admin')
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration-safe mount flag, same documented exception used elsewhere in this codebase (e.g. admin/layout.tsx)
     setMounted(true)
     const handleScroll = () => setScrolled(window.scrollY > 20)
     window.addEventListener('scroll', handleScroll)
@@ -105,6 +106,7 @@ export default function Navigation() {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronizes open menu/dropdown state with an external signal (route change), not derivable during render
     setIsOpen(false)
     setOpenDropdown(null)
   }, [pathname])
@@ -322,6 +324,12 @@ export default function Navigation() {
       href: '/quote/wedding',
       icon: <Calculator size={13} />,
       description: 'Instant pricing for weddings',
+    },
+    {
+      name: 'The Journal',
+      href: '/blog',
+      icon: <BookOpen size={13} />,
+      description: 'Planning guides & stories from every event we compose',
     },
   ]
 

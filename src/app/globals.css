@@ -63,6 +63,20 @@
   }
 }
 
+/* Homepage "Our Blog" section's "Other Posts" carousel (JournalTeaser.tsx)
+   is a real horizontally-scrollable container (native touch swipe + working
+   arrow buttons via scrollBy, auto-scrolled by JS via scrollLeft) rather
+   than a CSS transform animation — this just hides its scrollbar so it
+   still reads as a clean marquee, not a visible scroll strip. */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -204,10 +218,18 @@ img {
 }
 
 .blog-content blockquote {
+  position: relative;
   border-left: 2px solid var(--gold-light);
-  padding-left: 1.25rem;
+  padding: 0.25rem 1.5rem;
   font-style: italic;
-  color: rgba(var(--foreground), 0.7);
+  font-weight: 300;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: rgb(var(--foreground));
+}
+
+.blog-content blockquote p {
+  color: inherit;
 }
 
 .blog-content ul,

@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
 
   // Headers for caching and security
   async headers() {
-    return [
+    const baseHeaders = [
       {
         source: '/(.*)',
         headers: [
@@ -86,7 +86,18 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      {
+    ]
+
+    // A year-long `immutable` Cache-Control on /_next/static is correct and
+    // standard in production (Next.js content-hashes those filenames per
+    // build, so "never expires" is safe), but `next dev`'s own server
+    // explicitly warns against it: dev rebuilds don't guarantee a new hash
+    // per change, so browsers were caching stale JS/CSS for a year and
+    // ignoring normal refreshes — only a hard refresh (cache bypass) ever
+    // picked up new code. Scoped to production only; dev gets no override
+    // and falls back to Next.js's own (correct) dev-mode caching behavior.
+    if (process.env.NODE_ENV === 'production') {
+      baseHeaders.push({
         source: '/_next/static/(.*)',
         headers: [
           {
@@ -94,8 +105,10 @@ const nextConfig: NextConfig = {
             value: 'public, max-age=31536000, immutable',
           },
         ],
-      },
-    ]
+      })
+    }
+
+    return baseHeaders
   },
 
   // Experimental features for better performance

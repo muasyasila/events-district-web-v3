@@ -47,6 +47,7 @@ const ROUTE_LABELS: Record<string, string> = {
   packages: 'Packages',
   portfolio: 'Portfolio',
   blog: 'Blog',
+  tags: 'Tags',
   new: 'New Project',
   users: 'Users',
   'email-templates': 'Email Management',

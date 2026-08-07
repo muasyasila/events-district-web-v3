@@ -49,7 +49,7 @@ export async function GET() {
   <channel>
     <title>Events District Journal</title>
     <link>${SITE_URL}/blog</link>
-    <description>Event design inspiration, planning guides, and behind-the-scenes stories from Events District, Nairobi&apos;s premium event design studio.</description>
+    <description>Event design inspiration, planning guides, and behind-the-scenes stories from every celebration Events District composes in Nairobi.</description>
     <language>en-KE</language>${items}
   </channel>
 </rss>`

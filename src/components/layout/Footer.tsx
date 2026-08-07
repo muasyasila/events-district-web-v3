@@ -106,6 +106,7 @@ const SERVICE_LINKS = [
 const QUICK_LINKS = [
   { name: 'Portfolio', href: '/portfolio' },
   { name: 'Wedding Quote', href: '/quote' },
+  { name: 'The Journal', href: '/blog' },
   { name: 'About Us', href: '/about' },
   { name: 'Contact', href: '/contact' },
   { name: 'Privacy Policy', href: '/privacy' },

@@ -334,16 +334,24 @@ export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetail
   }))
 }
 
-// Fetch published blog posts for the public /blog listing, most recent first.
-// A post can be `status: 'published'` with a future `published_at` (scheduled) —
-// excluded here via the `lte` filter until its date actually arrives, with no
+// Fetch published blog posts for the public /blog listing. A post can be
+// `status: 'published'` with a future `published_at` (scheduled) — excluded
+// here via the `lte` filter until its date actually arrives, with no
 // separate cron: the same query just stops excluding it once `now()` passes it.
+//
+// Order: the pinned post (at most one, enforced by a partial unique index —
+// see add-blog-engagement-columns.sql) always leads, then whatever manual
+// order the admin set via drag-reorder in /admin/blog (`sort_order`, nulls
+// last so posts created before that feature shipped don't vanish to the
+// bottom), then most-recent-first as the final tiebreak.
 export async function getBlogPosts(tag?: string): Promise<BlogPost[]> {
   let query = supabase
     .from('blog_posts')
     .select('*')
     .eq('status', 'published')
     .lte('published_at', new Date().toISOString())
+    .order('is_pinned', { ascending: false })
+    .order('sort_order', { ascending: true, nullsFirst: false })
     .order('published_at', { ascending: false })
 
   if (tag) {

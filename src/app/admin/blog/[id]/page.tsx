@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Calendar, Check, Eye, Loader2, Trash2 } from 'lucide-react'
+import { ArrowLeft, Calendar, Check, Eye, Loader2, Pin, PinOff, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { useGold } from '@/hooks/useGold'
@@ -12,14 +12,18 @@ import { ImageUpload } from '@/components/admin/ImageUpload'
 import { parseDbTimestamp } from '@/lib/timestampUtils'
 import { autoEmbedYouTube } from '@/lib/blogEmbeds'
 import { sanitizeBlogHtml } from '@/lib/sanitizeHtml'
+import { KNOWN_WRITERS, isKnownWriter } from '@/lib/blogAuthors'
 import type { BlogPost, BlogPostStatus } from '@/types/blog'
 import { BlogContentEditor } from '../_components/BlogContentEditor'
 import { SeoPanel } from '../_components/SeoPanel'
+import { TagPicker } from '../_components/TagPicker'
 import { BlogStatusBadge } from '../_components/BlogStatusBadge'
 import { slugify } from '../_components/slug'
 import { computeIsScheduled, EMPTY_BLOG_FORM, type BlogFormState } from '../_components/types'
 
 type SaveMode = 'draft' | 'publish' | 'schedule'
+
+const OTHER_WRITER = '__other__'
 
 function formatForDatetimeInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -48,11 +52,18 @@ export default function AdminBlogPostPage() {
   const [status, setStatus] = useState<BlogPostStatus>('draft')
   const [publishedAt, setPublishedAt] = useState<string | null>(null)
   const [viewCount, setViewCount] = useState(0)
+  const [monthlyViewCount, setMonthlyViewCount] = useState(0)
+  const [isPinned, setIsPinned] = useState(false)
+  const [togglingPin, setTogglingPin] = useState(false)
   const [scheduledForInput, setScheduledForInput] = useState('')
   // New posts auto-derive the slug from the title until the admin edits the
   // slug field directly; existing posts already have a real, possibly-linked
   // slug, so title edits shouldn't silently rewrite it.
   const [slugTouched, setSlugTouched] = useState(!isNew)
+  // Cover image alt text defaults to automatic (= the post title) — this
+  // only tracks whether the "write a custom one" toggle is on, separate from
+  // whether form.cover_image_alt happens to be empty.
+  const [customAlt, setCustomAlt] = useState(false)
 
   useEffect(() => {
     async function load() {
@@ -80,14 +91,24 @@ export default function AdminBlogPostPage() {
         excerpt: typedPost.excerpt || '',
         content: typedPost.content || '',
         cover_image_url: typedPost.cover_image_url || '',
+        cover_image_alt: typedPost.cover_image_alt || '',
         author_name: typedPost.author_name || '',
-        tagsInput: (typedPost.tags || []).join(', '),
+        author_role: typedPost.author_role || '',
+        author_photo_url: typedPost.author_photo_url || '',
+        tags: typedPost.tags || [],
         meta_title: typedPost.meta_title || '',
         meta_description: typedPost.meta_description || '',
+        tldr: typedPost.tldr || '',
+        ctaMode: typedPost.cta_label && typedPost.cta_href ? 'manual' : 'automatic',
+        cta_label: typedPost.cta_label || '',
+        cta_href: typedPost.cta_href || '',
       })
+      setCustomAlt(Boolean(typedPost.cover_image_alt))
       setStatus(typedPost.status)
       setPublishedAt(typedPost.published_at)
       setViewCount(typedPost.view_count)
+      setMonthlyViewCount(typedPost.monthly_view_count)
+      setIsPinned(typedPost.is_pinned)
       if (computeIsScheduled(typedPost)) {
         setScheduledForInput(toDatetimeLocal(typedPost.published_at))
       }
@@ -107,6 +128,20 @@ export default function AdminBlogPostPage() {
   function handleSlugChange(value: string) {
     setSlugTouched(true)
     setForm((prev) => ({ ...prev, slug: value }))
+  }
+
+  // Any tag typed in the TagPicker that isn't already in the blog_tags
+  // registry gets added here — `ignoreDuplicates` makes this safe to call
+  // with a mix of new and already-registered tags every time a post saves.
+  // Never blocks/fails the post save itself: a registry hiccup shouldn't
+  // stop the actual content from being saved.
+  async function registerNewTags(tags: string[]) {
+    if (tags.length === 0) return
+    const { error } = await supabase.from('blog_tags').upsert(
+      tags.map((name) => ({ name })),
+      { onConflict: 'name', ignoreDuplicates: true }
+    )
+    if (error) console.error('[AdminBlog] Failed to register new tags:', error)
   }
 
   async function isSlugTaken(slug: string): Promise<boolean> {
@@ -130,6 +165,10 @@ export default function AdminBlogPostPage() {
     }
     if (!slug) {
       toast.error('Slug is required')
+      return
+    }
+    if (form.ctaMode === 'manual' && (!form.cta_label.trim() || !form.cta_href.trim())) {
+      toast.error('Manual CTA needs both a button label and a link — or switch back to Automatic')
       return
     }
 
@@ -163,10 +202,15 @@ export default function AdminBlogPostPage() {
       }
 
       const processedContent = sanitizeBlogHtml(autoEmbedYouTube(form.content))
-      const tags = form.tagsInput
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean)
+      const tags = Array.from(new Set(form.tags.map((t) => t.trim()).filter(Boolean)))
+      await registerNewTags(tags)
+
+      const authorName = form.author_name.trim() || 'Events District Team'
+      // Role/photo are only stored for a guest writer — a known team member
+      // (src/lib/blogAuthors.ts) always resolves their own role/photo from
+      // code, so persisting a copy here would just be a second place for it
+      // to go stale.
+      const isGuestWriter = !isKnownWriter(authorName)
 
       const payload = {
         title,
@@ -174,11 +218,17 @@ export default function AdminBlogPostPage() {
         excerpt: form.excerpt.trim() || null,
         content: processedContent,
         cover_image_url: form.cover_image_url || null,
-        author_name: form.author_name.trim() || 'Events District Team',
+        cover_image_alt: customAlt ? form.cover_image_alt.trim() || null : null,
+        author_name: authorName,
+        author_role: isGuestWriter ? form.author_role.trim() || null : null,
+        author_photo_url: isGuestWriter ? form.author_photo_url || null : null,
         status: nextStatus,
         published_at: nextPublishedAt,
         meta_title: form.meta_title.trim() || null,
         meta_description: form.meta_description.trim() || null,
+        tldr: form.tldr.trim() || null,
+        cta_label: form.ctaMode === 'manual' ? form.cta_label.trim() : null,
+        cta_href: form.ctaMode === 'manual' ? form.cta_href.trim() : null,
         tags,
       }
 
@@ -190,9 +240,20 @@ export default function AdminBlogPostPage() {
             : 'Post published'
 
       if (isNew) {
+        // New posts join the end of the manual drag-order (see /admin/blog's
+        // "Manual" sort mode) rather than defaulting to null/0, which would
+        // otherwise jump every new post to the front of that ordering.
+        const { data: lastOrdered } = await supabase
+          .from('blog_posts')
+          .select('sort_order')
+          .order('sort_order', { ascending: false, nullsFirst: false })
+          .limit(1)
+          .maybeSingle()
+        const nextSortOrder = (lastOrdered?.sort_order ?? 0) + 1
+
         const { data, error } = await supabase
           .from('blog_posts')
-          .insert([payload])
+          .insert([{ ...payload, sort_order: nextSortOrder }])
           .select()
           .single()
         if (error || !data) {
@@ -219,6 +280,43 @@ export default function AdminBlogPostPage() {
       toast.error(err instanceof Error ? err.message : 'Failed to save post')
     } finally {
       setSaving(null)
+    }
+  }
+
+  async function handleTogglePin() {
+    if (!postId) return
+    setTogglingPin(true)
+    try {
+      if (isPinned) {
+        const { error } = await supabase
+          .from('blog_posts')
+          .update({ is_pinned: false })
+          .eq('id', postId)
+        if (error) throw error
+        setIsPinned(false)
+        toast.success('Post unpinned')
+      } else {
+        // Only one post can be pinned at a time (also enforced by a partial
+        // unique index in the DB — see add-blog-engagement-columns.sql), so
+        // unset the current pinned post first, then pin this one.
+        const { error: unsetError } = await supabase
+          .from('blog_posts')
+          .update({ is_pinned: false })
+          .eq('is_pinned', true)
+        if (unsetError) throw unsetError
+
+        const { error: setError } = await supabase
+          .from('blog_posts')
+          .update({ is_pinned: true })
+          .eq('id', postId)
+        if (setError) throw setError
+        setIsPinned(true)
+        toast.success('Post pinned to the top of the Journal')
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update pin status')
+    } finally {
+      setTogglingPin(false)
     }
   }
 
@@ -272,14 +370,35 @@ export default function AdminBlogPostPage() {
           )}
         </div>
         {!isNew && (
-          <button
-            type="button"
-            onClick={handleDelete}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] uppercase tracking-wider border hover:bg-danger/10 transition-colors"
-            style={{ borderColor: gold.colors.border }}
-          >
-            <Trash2 size={12} className="text-danger/70" /> Delete Post
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleTogglePin}
+              disabled={togglingPin}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] uppercase tracking-wider border disabled:opacity-50 transition-colors"
+              style={
+                isPinned
+                  ? { background: gold.colors.metallic, color: '#000', borderColor: 'transparent' }
+                  : { borderColor: gold.colors.border }
+              }
+              title={
+                isPinned
+                  ? 'Unpin this post'
+                  : 'Pin this post to the top of the Journal (unpins any other pinned post)'
+              }
+            >
+              {isPinned ? <PinOff size={12} /> : <Pin size={12} />}
+              {isPinned ? 'Pinned' : 'Pin Post'}
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] uppercase tracking-wider border hover:bg-danger/10 transition-colors"
+              style={{ borderColor: gold.colors.border }}
+            >
+              <Trash2 size={12} className="text-danger/70" /> Delete Post
+            </button>
+          </div>
         )}
       </div>
 
@@ -323,6 +442,28 @@ export default function AdminBlogPostPage() {
             />
           </div>
 
+          <div className="rounded-xl border p-4" style={{ borderColor: gold.colors.border }}>
+            <label className="text-xs text-foreground/50 mb-1 block">
+              Key Takeaways{' '}
+              <span className="text-foreground/30 normal-case">(optional, one per line)</span>
+            </label>
+            <textarea
+              value={form.tldr}
+              onChange={(e) => setForm({ ...form, tldr: e.target.value })}
+              rows={4}
+              placeholder={
+                'A short, scannable summary — one point per line, e.g.:\nGuest count drives price more than venue size.\nSetup and breakdown labour is a separate line item.'
+              }
+              className="w-full bg-transparent text-sm text-foreground focus:outline-none resize-y"
+            />
+            <p className="text-[10px] text-foreground/30 mt-1">
+              Shown as a &ldquo;Key Takeaways&rdquo; box at the top of the post. Structured,
+              quotable summaries like this are what AI answer engines (ChatGPT, Perplexity, Google
+              AI Overviews) tend to pull from directly — worth writing even though it doesn&apos;t
+              change the page&apos;s own copy.
+            </p>
+          </div>
+
           <div>
             <label className="text-xs text-foreground/50 mb-1 block">Content</label>
             <BlogContentEditor
@@ -352,29 +493,173 @@ export default function AdminBlogPostPage() {
                 onImageUploaded={(url) => setForm({ ...form, cover_image_url: url })}
                 folder="blog"
               />
+              {form.cover_image_url && (
+                <div className="mt-3">
+                  <label className="flex items-center gap-2 text-[10px] text-foreground/50 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={customAlt}
+                      onChange={(e) => {
+                        const checked = e.target.checked
+                        setCustomAlt(checked)
+                        if (checked && !form.cover_image_alt) {
+                          setForm((prev) => ({ ...prev, cover_image_alt: prev.title }))
+                        }
+                      }}
+                      className="accent-current"
+                    />
+                    Use custom alt text (default: post title)
+                  </label>
+                  {customAlt && (
+                    <input
+                      type="text"
+                      value={form.cover_image_alt}
+                      onChange={(e) => setForm({ ...form, cover_image_alt: e.target.value })}
+                      placeholder="Describe the image for screen readers"
+                      className="w-full mt-2 bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                    />
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
               <label className="text-xs text-foreground/50 mb-1 block">Author</label>
-              <input
-                type="text"
-                value={form.author_name}
-                onChange={(e) => setForm({ ...form, author_name: e.target.value })}
-                placeholder="Events District Team"
+              <select
+                value={isKnownWriter(form.author_name) ? form.author_name : OTHER_WRITER}
+                onChange={(e) => {
+                  const value = e.target.value
+                  if (value === OTHER_WRITER) {
+                    setForm((prev) => ({
+                      ...prev,
+                      author_name: isKnownWriter(prev.author_name) ? '' : prev.author_name,
+                    }))
+                  } else {
+                    setForm((prev) => ({
+                      ...prev,
+                      author_name: value,
+                      author_role: '',
+                      author_photo_url: '',
+                    }))
+                  }
+                }}
                 className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
-              />
+              >
+                {KNOWN_WRITERS.map((writer) => (
+                  <option
+                    key={writer.name}
+                    value={writer.name}
+                    className="bg-background text-foreground"
+                  >
+                    {writer.name}
+                  </option>
+                ))}
+                <option value={OTHER_WRITER} className="bg-background text-foreground">
+                  Other (guest writer)
+                </option>
+              </select>
+
+              {!isKnownWriter(form.author_name) && (
+                <div
+                  className="mt-3 space-y-3 rounded-xl border p-3"
+                  style={{ borderColor: gold.colors.border }}
+                >
+                  <input
+                    type="text"
+                    value={form.author_name}
+                    onChange={(e) => setForm({ ...form, author_name: e.target.value })}
+                    placeholder="Guest writer's name"
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                  />
+                  <input
+                    type="text"
+                    value={form.author_role}
+                    onChange={(e) => setForm({ ...form, author_role: e.target.value })}
+                    placeholder="Role or bio line (optional)"
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                  />
+                  <div>
+                    <p className="text-[10px] text-foreground/40 mb-1.5">Photo (optional)</p>
+                    <ImageUpload
+                      existingImage={form.author_photo_url}
+                      onImageUploaded={(url) => setForm({ ...form, author_photo_url: url })}
+                      folder="blog-authors"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
-              <label className="text-xs text-foreground/50 mb-1 block">Tags</label>
-              <input
-                type="text"
-                value={form.tagsInput}
-                onChange={(e) => setForm({ ...form, tagsInput: e.target.value })}
-                placeholder="weddings, planning-tips, kenya"
-                className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
-              />
-              <p className="text-[10px] text-foreground/30 mt-1">Comma-separated</p>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs text-foreground/50 block">Tags</label>
+                <Link
+                  href="/admin/blog/tags"
+                  className="text-[10px] text-foreground/30 hover:text-foreground/60 transition-colors"
+                >
+                  Manage tags
+                </Link>
+              </div>
+              <TagPicker value={form.tags} onChange={(tags) => setForm({ ...form, tags })} />
+            </div>
+
+            <div
+              className="rounded-xl border p-4 space-y-3"
+              style={{ borderColor: gold.colors.border }}
+            >
+              <p className="text-xs text-foreground/50">End-of-Post Quote CTA</p>
+              <div
+                className="flex rounded-full border p-0.5 text-[10px] uppercase tracking-wider"
+                style={{ borderColor: gold.colors.border }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, ctaMode: 'automatic' })}
+                  className="flex-1 py-1.5 rounded-full transition-colors"
+                  style={
+                    form.ctaMode === 'automatic'
+                      ? { background: gold.colors.metallic, color: '#000', fontWeight: 700 }
+                      : { color: 'var(--foreground)', opacity: 0.5 }
+                  }
+                >
+                  Automatic
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, ctaMode: 'manual' })}
+                  className="flex-1 py-1.5 rounded-full transition-colors"
+                  style={
+                    form.ctaMode === 'manual'
+                      ? { background: gold.colors.metallic, color: '#000', fontWeight: 700 }
+                      : { color: 'var(--foreground)', opacity: 0.5 }
+                  }
+                >
+                  Manual
+                </button>
+              </div>
+              {form.ctaMode === 'automatic' ? (
+                <p className="text-[10px] text-foreground/30">
+                  Routed automatically from this post&apos;s tags (e.g. a Weddings-tagged post links
+                  to the wedding quote flow) — fastest option, no extra input needed.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  <input
+                    type="text"
+                    value={form.cta_label}
+                    onChange={(e) => setForm({ ...form, cta_label: e.target.value })}
+                    placeholder="Button label, e.g. Get Your Wedding Quote"
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                  />
+                  <input
+                    type="text"
+                    value={form.cta_href}
+                    onChange={(e) => setForm({ ...form, cta_href: e.target.value })}
+                    placeholder="Link, e.g. /quote/wedding"
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                  />
+                </div>
+              )}
             </div>
 
             <div
@@ -384,7 +669,12 @@ export default function AdminBlogPostPage() {
               <span className="text-xs text-foreground/50 flex items-center gap-1.5">
                 <Eye size={12} /> Views
               </span>
-              <span className="text-sm text-foreground">{viewCount.toLocaleString()}</span>
+              <span className="text-sm text-foreground text-right">
+                {viewCount.toLocaleString()}
+                <span className="block text-[10px] text-foreground/40 font-normal">
+                  {monthlyViewCount.toLocaleString()} this month
+                </span>
+              </span>
             </div>
 
             <div

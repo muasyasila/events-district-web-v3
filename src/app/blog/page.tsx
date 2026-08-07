@@ -6,8 +6,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { BookOpen } from 'lucide-react'
 import { getBlogPosts } from '@/lib/data'
-import { FeaturedPostCard } from '@/components/blog/FeaturedPostCard'
-import { BlogCard } from '@/components/blog/BlogCard'
+import { BlogSearchableResults } from '@/components/blog/BlogSearchableResults'
 import { TagPills } from '@/components/blog/TagPills'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 
@@ -19,7 +18,7 @@ const gold = {
 export const metadata: Metadata = {
   title: 'Journal',
   description:
-    "Event design inspiration, planning guides, and behind-the-scenes stories from Events District — Nairobi's premium event design studio.",
+    'Event design inspiration, planning guides, and behind-the-scenes stories from every celebration Events District composes in Nairobi.',
   alternates: { canonical: 'https://www.eventsdistrict.co.ke/blog' },
   openGraph: {
     type: 'website',
@@ -39,12 +38,26 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
 
   // Always fetch the full unfiltered list once, so the tag pills can show
   // every tag in use — not just the ones present in the current filter.
-  const allPosts = await getBlogPosts()
-  const posts = tag ? await getBlogPosts(tag) : allPosts
+  // Guarded (unlike a plain await) so a transient DB/schema issue degrades to
+  // an empty listing instead of a hard 500 on the entire public blog.
+  let allPosts: Awaited<ReturnType<typeof getBlogPosts>> = []
+  try {
+    allPosts = await getBlogPosts()
+  } catch (error) {
+    console.error('[Blog] Failed to fetch posts:', error)
+  }
+
+  let posts = allPosts
+  if (tag) {
+    try {
+      posts = await getBlogPosts(tag)
+    } catch (error) {
+      console.error('[Blog] Failed to fetch posts for tag:', tag, error)
+      posts = []
+    }
+  }
 
   const uniqueTags = Array.from(new Set(allPosts.flatMap((post) => post.tags))).sort()
-
-  const [featured, ...rest] = posts
 
   return (
     <main className="min-h-screen bg-background">
@@ -56,9 +69,9 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
             <SectionLabel>The Journal</SectionLabel>
           </div>
           <h1 className="text-3xl md:text-5xl font-light text-foreground mb-3">
-            Stories from the{' '}
+            Stories from every{' '}
             <span className="italic" style={{ color: gold.light }}>
-              studio
+              composition
             </span>
           </h1>
           <p className="text-foreground/60 text-sm md:text-base max-w-2xl mx-auto">
@@ -74,7 +87,7 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-16 md:pb-24">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 pb-16 md:pb-24">
         {posts.length === 0 ? (
           <div className="text-center py-16 px-4">
             <div
@@ -104,20 +117,7 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
             )}
           </div>
         ) : (
-          <>
-            {featured && (
-              <div className="mb-10 md:mb-14">
-                <FeaturedPostCard post={featured} />
-              </div>
-            )}
-            {rest.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
-                {rest.map((post) => (
-                  <BlogCard key={post.id} post={post} />
-                ))}
-              </div>
-            )}
-          </>
+          <BlogSearchableResults posts={posts} />
         )}
       </div>
     </main>
