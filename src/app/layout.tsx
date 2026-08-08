@@ -35,16 +35,17 @@ export const viewport: Viewport = {
     { media: '(prefers-color-scheme: light)', color: '#ffffff' },
     { media: '(prefers-color-scheme: dark)', color: '#000000' },
   ],
+  colorScheme: 'light dark',
 }
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://eventsdistrict.co.ke'),
   title: {
-    default: 'Events District | Event Planning Nairobi, Kenya',
+    default: 'Events District | Event Planning in Nairobi & Across Kenya',
     template: '%s | Events District',
   },
   description:
-    'Full-service event design studio in Nairobi, Kenya. We design weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations with instant quotes available.',
+    'Events District offers full-service event planning in Nairobi, Kenya with nationwide delivery. We design weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations across the country. Our vision: creating extraordinary events from intimate gatherings to large-scale state events—with instant quotes available.',
 
   // Comprehensive keywords for maximum SEO reach
   keywords: [
@@ -70,13 +71,54 @@ export const metadata: Metadata = {
     'wedding decorations',
     'party decorations Nairobi',
 
+    // UNIVERSITY GRADUATIONS
+    'university graduation decor Kenya',
+    'graduation party planner Nairobi',
+    'campus graduation events Kenya',
+    'university graduation ceremonies Nairobi',
+    'graduation decoration packages',
+    'college graduation decor',
+    'graduate party ideas Kenya',
+    'university event planning Nairobi',
+    'graduation stage decor Kenya',
+    'student graduation celebration',
+    'university convocation decor',
+    'graduation photo backdrop Nairobi',
+
+    // CORPORATE & COMPANY EVENTS
+    'corporate event planner Nairobi',
+    'company event planning Kenya',
+    'corporate gala decor Kenya',
+    'corporate event management Nairobi',
+    'company anniversary events',
+    'corporate team building decor',
+    'business event planning Kenya',
+    'corporate dinner gala Nairobi',
+    'company celebration events',
+    'corporate event stylist Kenya',
+    'executive event planning Nairobi',
+    'corporate awards ceremony decor',
+    'company retreat event planning',
+    'corporate product launch events',
+    'staff appreciation event decor',
+    'corporate Christmas party Nairobi',
+    'company end of year party decor',
+    'corporate event production Kenya',
+
+    // STATE EVENTS (Your Vision)
+    'state events Kenya',
+    'government event planning Kenya',
+    'national events Kenya',
+    'presidential event decor',
+    'diplomatic events Nairobi',
+
     // Location-based (Geo SEO)
     'Nairobi events',
     'Kenya events',
     'event decorators Nairobi',
     'wedding planner Kenya',
     'event management Nairobi',
-    'event design studio Nairobi',
+    'event design Nairobi',
     'event planners Kenya',
     'corporate event decorators Nairobi',
     'wedding decorators Karen Nairobi',
@@ -130,7 +172,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Events District | Event Planning in Nairobi, Kenya',
     description:
-      "Full-service event planning in Nairobi, Kenya. Transform your vision into reality with Kenya's trusted event design team for weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations.",
+      "Full-service event planning in Nairobi, Kenya. Transform your vision into reality with Kenya's trusted event design team for weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations.",
     url: 'https://www.eventsdistrict.co.ke',
     siteName: 'Events District',
     images: [
@@ -145,7 +187,7 @@ export const metadata: Metadata = {
         url: '/og-image-square.jpg',
         width: 600,
         height: 600,
-        alt: 'Events District Logo - Event Design Studio Nairobi',
+        alt: 'Events District Logo - Event Design Nairobi',
         type: 'image/jpeg',
       },
     ],
@@ -167,9 +209,9 @@ export const metadata: Metadata = {
     siteId: 'eventsdistrict',
     creator: '@eventsdistrict',
     creatorId: 'eventsdistrict',
-    title: 'Events District | Event Design Studio Nairobi, Kenya',
+    title: 'Events District | Event Planning in Nairobi, Kenya',
     description:
-      'Full-service event design studio in Nairobi, Kenya. Weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations.',
+      'Full-service event planning in Nairobi, Kenya. Weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations.',
     images: {
       url: '/twitter-image.jpg',
       alt: 'Events District - Professional Event Design in Nairobi, Kenya',
@@ -249,6 +291,10 @@ export const metadata: Metadata = {
     'geo.position': '-1.286389;36.817223',
     ICBM: '-1.286389, 36.817223',
 
+    // Additional geo tags for better local SEO
+    'og:locality': 'Nairobi',
+    'og:country-name': 'Kenya',
+
     // Contact information
     'contact:email': 'hello@eventsdistrict.co.ke',
     'contact:phone': '+254768842000',
@@ -279,15 +325,16 @@ const localBusinessSchemaString = JSON.stringify({
   '@type': 'LocalBusiness',
   '@id': 'https://www.eventsdistrict.co.ke/#localbusiness',
   name: 'Events District',
-  alternateName: 'Events District Studio',
+  alternateName: 'Events District',
   description:
-    'Full-service event design studio in Nairobi, Kenya specializing in weddings, corporate galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations. Get instant quotes online.',
+    'Full-service event planning in Nairobi, Kenya specializing in weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations. Get instant quotes online.',
   url: 'https://www.eventsdistrict.co.ke',
   logo: 'https://www.eventsdistrict.co.ke/logo.png',
   image: 'https://www.eventsdistrict.co.ke/og-image.jpg',
   priceRange: 'KES 15,000 - KES 2,000,000+',
   telephone: '+254768842000',
   email: 'hello@eventsdistrict.co.ke',
+  openingHours: 'Mo-Fr 09:00-18:00, Sa 10:00-16:00',
   address: {
     '@type': 'PostalAddress',
     streetAddress: 'Karen Shopping Centre',
@@ -327,7 +374,7 @@ const localBusinessSchemaString = JSON.stringify({
   },
   hasOfferCatalog: {
     '@type': 'OfferCatalog',
-    name: 'Event Design Services',
+    name: 'Event Planning Services',
     itemListElement: [
       {
         '@type': 'Offer',
@@ -344,9 +391,20 @@ const localBusinessSchemaString = JSON.stringify({
         '@type': 'Offer',
         itemOffered: {
           '@type': 'Service',
-          name: 'Corporate Events & Galas',
+          name: 'University Graduations',
           description:
-            'Professional corporate event and gala design and execution in Nairobi, Kenya',
+            'Comprehensive graduation ceremony decor including stages, backdrops, photo areas, and celebration setups for universities in Nairobi and across Kenya',
+          provider: { '@type': 'LocalBusiness', name: 'Events District' },
+          areaServed: 'Kenya',
+        },
+      },
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          name: 'Corporate Events & Company Celebrations',
+          description:
+            'Professional corporate event planning including galas, awards ceremonies, product launches, company anniversaries, team building, and end-of-year parties in Nairobi and across Kenya',
           provider: { '@type': 'LocalBusiness', name: 'Events District' },
           areaServed: 'Kenya',
         },
@@ -407,7 +465,7 @@ const localBusinessSchemaString = JSON.stringify({
         itemOffered: {
           '@type': 'Service',
           name: 'Private Celebrations',
-          description: 'Bespoke private and social event design in Nairobi, Kenya',
+          description: 'Bespoke private and social event planning in Nairobi, Kenya',
           provider: { '@type': 'LocalBusiness', name: 'Events District' },
           areaServed: 'Kenya',
         },
@@ -513,7 +571,7 @@ const faqSchemaString = JSON.stringify({
       name: 'What event decor services do you offer?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'We offer comprehensive event design services in Nairobi, Kenya including weddings, corporate events and galas, birthdays, graduations, picnics, anniversaries, baby showers, and private celebrations.',
+        text: 'We offer comprehensive event planning services in Nairobi, Kenya including weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations.',
       },
     },
     {
@@ -521,7 +579,7 @@ const faqSchemaString = JSON.stringify({
       name: 'Do you offer instant quotes?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes! We offer instant quotes for weddings, birthdays, graduations, and picnics through our online quote engine, with custom quotes available for corporate events, anniversaries, baby showers, and private celebrations.',
+        text: 'Yes! We offer instant quotes for weddings, university graduations, birthdays, graduations, and picnics through our online quote engine. Custom quotes are available for corporate galas, company events, anniversaries, baby showers, and private celebrations.',
       },
     },
     {
@@ -537,7 +595,31 @@ const faqSchemaString = JSON.stringify({
       name: 'How far in advance should I book?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'We recommend booking 3-6 months in advance for weddings and large events. For smaller events, 1-2 months is typically sufficient.',
+        text: 'We recommend booking 3-6 months in advance for weddings, university graduations, and large corporate galas. For smaller events like birthdays and picnics, 1-2 months is typically sufficient.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Do you plan university graduation events?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes! We specialize in university graduation ceremony decor including stage design, backdrop setups, photo areas, and celebration packages for graduations across Kenya.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What corporate events do you handle?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'We plan and design all types of corporate events including galas, awards ceremonies, product launches, company anniversaries, team building events, staff appreciation days, and end-of-year parties.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can you handle large corporate events?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Absolutely. We have experience managing corporate events for companies of all sizes across Nairobi and Kenya, from intimate executive dinners to large-scale galas and conferences.',
       },
     },
     {
@@ -545,15 +627,7 @@ const faqSchemaString = JSON.stringify({
       name: 'What areas do you serve?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'We serve clients across Kenya including Nairobi, Mombasa, Kisumu, Nakuru, Eldoret, and other major towns. We also provide services for destination events across East Africa.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Do you have a physical location?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes, our studio is located at Karen Shopping Centre in Nairobi, Kenya. We welcome clients by appointment for consultations and planning sessions.',
+        text: "We serve clients across Kenya including Nairobi, Mombasa, Kisumu, Nakuru, Eldoret, and other major towns. Whether it's a university graduation, corporate event, or private celebration, we bring our expertise to your preferred venue anywhere in Kenya and East Africa.",
       },
     },
   ],
@@ -577,11 +651,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta httpEquiv="X-Content-Type-Options" content="nosniff" />
         <meta httpEquiv="X-Frame-Options" content="DENY" />
         <meta httpEquiv="X-XSS-Protection" content="1; mode=block" />
-
-        {/* FAVICON FIX - Force browser to use your custom favicon instead of Next.js default */}
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="shortcut icon" href="/favicon.ico" />
 
         {/* Blog RSS feed (src/app/feed.xml/route.ts) */}
         <link
