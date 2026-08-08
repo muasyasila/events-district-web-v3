@@ -121,7 +121,7 @@ export const metadata: Metadata = {
     'event design Nairobi',
     'event planners Kenya',
     'corporate event decorators Nairobi',
-    'wedding decorators Karen Nairobi',
+    'wedding decorators Nairobi',
     'event planners Westlands',
     'event decor Lavington',
     'wedding planner Mombasa',
@@ -163,7 +163,7 @@ export const metadata: Metadata = {
     languages: {
       en: 'https://www.eventsdistrict.co.ke',
       'en-US': 'https://www.eventsdistrict.co.ke',
-      'en-KE': 'https://www.eventsdistrict.co.ke/ke',
+      'en-KE': 'https://www.eventsdistrict.co.ke',
       sw: 'https://www.eventsdistrict.co.ke/sw',
     },
   },
@@ -319,7 +319,8 @@ export const metadata: Metadata = {
   },
 }
 
-// Structured Data for rich results - Updated domain to include www
+// ─── Structured Data for rich results ──────────────────────────────────────
+
 const localBusinessSchemaString = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'LocalBusiness',
@@ -335,12 +336,12 @@ const localBusinessSchemaString = JSON.stringify({
   telephone: '+254768842000',
   email: 'hello@eventsdistrict.co.ke',
   openingHours: 'Mo-Fr 09:00-18:00, Sa 10:00-16:00',
+  inLanguage: 'en',
+  citation: 'https://www.eventsdistrict.co.ke',
   address: {
     '@type': 'PostalAddress',
-    streetAddress: 'Karen Shopping Centre',
     addressLocality: 'Nairobi',
     addressRegion: 'Nairobi County',
-    postalCode: '00509',
     addressCountry: 'KE',
   },
   geo: {
@@ -353,7 +354,7 @@ const localBusinessSchemaString = JSON.stringify({
       '@type': 'OpeningHoursSpecification',
       dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
       opens: '09:00',
-      closes: '18:00',
+      closes: '21:00',
     },
     {
       '@type': 'OpeningHoursSpecification',
@@ -538,6 +539,11 @@ const websiteSchemaString = JSON.stringify({
   '@id': 'https://www.eventsdistrict.co.ke/#website',
   name: 'Events District',
   url: 'https://www.eventsdistrict.co.ke',
+  inLanguage: 'en',
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': 'https://www.eventsdistrict.co.ke/#webpage',
+  },
   potentialAction: {
     '@type': 'SearchAction',
     target: {
@@ -546,7 +552,6 @@ const websiteSchemaString = JSON.stringify({
     },
     'query-input': 'required name=search_term_string',
   },
-  inLanguage: 'en',
 })
 
 const breadcrumbSchemaString = JSON.stringify({
@@ -624,6 +629,30 @@ const faqSchemaString = JSON.stringify({
     },
     {
       '@type': 'Question',
+      name: 'Do you offer instant quotes for events?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes! We offer instant quotes for weddings, university graduations, birthdays, graduations, and picnics through our online quote engine. Custom quotes are available for corporate galas, company events, anniversaries, baby showers, and private celebrations.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Do you handle state events and large-scale celebrations?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes, our vision includes creating extraordinary events from intimate gatherings to large-scale state events. We have the capacity and experience to handle events of any size and complexity across Kenya.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is your pricing range?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Our event planning services range from KES 15,000 for intimate setups to over KES 2,000,000 for large-scale luxury events. We offer transparent pricing with no hidden fees.',
+      },
+    },
+    {
+      '@type': 'Question',
       name: 'What areas do you serve?',
       acceptedAnswer: {
         '@type': 'Answer',
@@ -637,22 +666,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${playfair.variable}`}>
       <head>
-        {/* Preconnect to external resources for faster loading */}
+        {/* ─── Preconnect to external resources for faster loading ─── */}
         <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="dns-prefetch" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
 
-        {/* Performance hints */}
+        {/* ─── Performance hints ─── */}
         <link rel="preload" href="/og-image.jpg" as="image" type="image/jpeg" />
         <link rel="preload" href="/logo.png" as="image" type="image/png" />
 
-        {/* Security headers (can be moved to middleware for production) */}
+        {/* ─── Security headers ─── */}
         <meta httpEquiv="X-Content-Type-Options" content="nosniff" />
         <meta httpEquiv="X-Frame-Options" content="DENY" />
         <meta httpEquiv="X-XSS-Protection" content="1; mode=block" />
 
-        {/* Blog RSS feed (src/app/feed.xml/route.ts) */}
+        {/* ─── Blog RSS feed ─── */}
         <link
           rel="alternate"
           type="application/rss+xml"
@@ -660,7 +689,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="/feed.xml"
         />
 
-        {/* Additional SEO meta tags that Google looks for */}
+        {/* ─── Additional SEO meta tags ─── */}
         <meta
           name="bingbot"
           content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"

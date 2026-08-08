@@ -14,26 +14,34 @@ export default function WhatsAppBubble() {
   // ─── Detect when sticky bar is visible ──────────────────────────────────
   useEffect(() => {
     const onScroll = () => {
-      // Look for the hero section element
-      const heroElement = document.querySelector('[data-hero-section]')
-      if (heroElement) {
-        const rect = heroElement.getBoundingClientRect()
-        setShowSticky(rect.bottom < 0)
+      // Only check for sticky bar if it actually exists on the page
+      const stickyBar = document.querySelector('.fixed.bottom-0.z-50')
+
+      if (stickyBar) {
+        // Sticky bar exists - check if it's visible (hero is scrolled past)
+        const heroElement = document.querySelector('[data-hero-section]')
+        if (heroElement) {
+          const rect = heroElement.getBoundingClientRect()
+          setShowSticky(rect.bottom < 0)
+        } else {
+          // If no hero section, check if sticky bar is in viewport
+          const stickyRect = stickyBar.getBoundingClientRect()
+          setShowSticky(stickyRect.top < window.innerHeight)
+        }
       } else {
-        // Fallback: check if there's a sticky bar in the DOM
-        const stickyBar = document.querySelector('.fixed.bottom-0.z-50')
-        setShowSticky(!!stickyBar)
+        // No sticky bar on this page - bubbles stay at normal position
+        setShowSticky(false)
       }
     }
 
-    // Initial check
-    setTimeout(onScroll, 100)
+    // Initial check after a short delay
+    setTimeout(onScroll, 200)
 
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  // ─── Hide on admin routes (after hooks) ────────────────────────────────
+  // ─── Hide on admin routes (AFTER hooks) ─────────────────────────────────
   if (pathname?.startsWith('/admin')) return null
 
   const href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`

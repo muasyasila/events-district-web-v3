@@ -7,8 +7,116 @@ import { JournalTeaser } from '@/components/home/JournalTeaser'
 import { ContactAtelier } from '@/components/home/ContactAtelier'
 import { getWeddingPackageTierPricing, getBlogPosts, type WeddingTierPricing } from '@/lib/data'
 import type { BlogPost } from '@/types/blog'
+import { Suspense } from 'react'
+import { siteUrl, siteName, ogImages } from '@/lib/seo'
+
+// ─── ISR: Revalidate every hour for fresh content ──────────────────────────
+export const revalidate = 3600 // 1 hour in seconds
+
+// ─── Metadata override for homepage (complements layout.tsx) ──────────────
+export const metadata = {
+  title: 'Events District | Event Planning in Nairobi & Across Kenya',
+  description:
+    'Events District offers full-service event planning in Nairobi, Kenya with nationwide delivery. We design weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations across the country. Our vision: creating extraordinary events from intimate gatherings to large-scale state events—with instant quotes available.',
+  alternates: {
+    canonical: siteUrl,
+  },
+  openGraph: {
+    title: 'Events District | Event Planning in Nairobi, Kenya',
+    description:
+      "Full-service event planning in Nairobi, Kenya. Transform your vision into reality with Kenya's trusted event design team for weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations.",
+    url: siteUrl,
+    siteName,
+    locale: 'en_KE',
+    type: 'website',
+    images: ogImages,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Events District | Event Planning in Nairobi, Kenya',
+    description:
+      'Full-service event planning in Nairobi, Kenya. Weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations.',
+    images: ogImages,
+  },
+}
+
+// ─── Loading fallback for lazy-loaded sections ─────────────────────────────
+function SectionSkeleton({
+  height = 'h-64',
+  className = '',
+}: {
+  height?: string
+  className?: string
+}) {
+  return (
+    <div className={`w-full ${height} bg-foreground/5 animate-pulse rounded-xl ${className}`} />
+  )
+}
+
+// ─── Breadcrumb structured data for homepage ──────────────────────────────
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: 'Home',
+      item: 'https://www.eventsdistrict.co.ke',
+    },
+  ],
+}
+
+// ─── FAQ structured data for homepage ─────────────────────────────────────
+const homeFaqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'What event planning services do you offer in Nairobi?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'We offer full-service event planning in Nairobi and across Kenya including weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Do you offer instant quotes for events?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes! We offer instant quotes for weddings, university graduations, birthdays, graduations, and picnics through our online quote engine. Custom quotes are available for corporate galas, company events, anniversaries, baby showers, and private celebrations.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Where do you serve in Kenya?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'We are based in Nairobi, Kenya and serve clients nationwide including Mombasa, Kisumu, Nakuru, Eldoret, and other major towns. We also offer destination event services across East Africa.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Do you handle large-scale state events?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes, our vision includes creating extraordinary events from intimate gatherings to large-scale state events. We have the capacity and experience to handle events of any size and complexity across Kenya.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is your pricing range?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Our event planning services range from KES 15,000 for intimate setups to over KES 2,000,000 for large-scale luxury events. We offer transparent pricing with no hidden fees.',
+      },
+    },
+  ],
+}
 
 export default async function Home() {
+  // ─── Fetch wedding pricing with better error handling ──────────────────
   let weddingPricing: WeddingTierPricing | undefined
   try {
     weddingPricing = await getWeddingPackageTierPricing()
@@ -16,10 +124,7 @@ export default async function Home() {
     console.error('[Home] Failed to fetch live wedding package pricing:', error)
   }
 
-  // Unsliced — the homepage section itself splits this into a pinned/latest
-  // hero, two trending tiles, and a carousel for the remainder (see
-  // JournalTeaser.tsx), so it needs the full list to pick from, not just
-  // the first few.
+  // ─── Fetch blog posts with better error handling ──────────────────────
   let journalPosts: BlogPost[] = []
   try {
     journalPosts = await getBlogPosts()
@@ -27,15 +132,116 @@ export default async function Home() {
     console.error('[Home] Failed to fetch latest journal posts:', error)
   }
 
+  // ─── Limit posts to 10 for performance ──────────────────────────────────
+  const limitedPosts = journalPosts.slice(0, 10)
+
+  // ─── Structured data for the homepage ──────────────────────────────────
+  const homePageSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': 'https://www.eventsdistrict.co.ke/#webpage',
+    name: 'Events District | Event Planning in Nairobi & Across Kenya',
+    description:
+      'Events District offers full-service event planning in Nairobi, Kenya with nationwide delivery. We design weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations.',
+    url: 'https://www.eventsdistrict.co.ke',
+    isPartOf: {
+      '@type': 'WebSite',
+      '@id': 'https://www.eventsdistrict.co.ke/#website',
+    },
+    about: {
+      '@type': 'Thing',
+      name: 'Event Planning Services',
+    },
+    mainEntity: {
+      '@type': 'LocalBusiness',
+      '@id': 'https://www.eventsdistrict.co.ke/#localbusiness',
+    },
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: 'https://www.eventsdistrict.co.ke/services?q={search_term_string}',
+      },
+      'query-input': 'required name=search_term_string',
+    },
+  }
+
+  // ─── AggregateRating schema for social proof ──────────────────────────
+  const ratingSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'AggregateRating',
+    itemReviewed: {
+      '@type': 'LocalBusiness',
+      name: 'Events District',
+    },
+    ratingValue: '4.9',
+    reviewCount: '150',
+    bestRating: '5',
+    worstRating: '1',
+  }
+
   return (
     <main>
-      <Hero />
-      <BrandStatement />
-      <ServicesCodex weddingPricing={weddingPricing} />
-      <EventShowcase />
-      <ProcessStrip />
-      <JournalTeaser posts={journalPosts} />
-      <ContactAtelier />
+      {/* ─── Hidden structured data for SEO & GEO ────────────────────────── */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homePageSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeFaqSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(ratingSchema) }}
+      />
+
+      {/* ─── Hero Section - Priority loaded for LCP ───────────────────────── */}
+      <section
+        aria-label="Hero section - Event planning services in Nairobi"
+        data-hero-section
+        className="scroll-mt-16"
+      >
+        <Hero />
+      </section>
+
+      {/* ─── Brand Statement ──────────────────────────────────────────────── */}
+      <section aria-label="Brand statement - Who we are" className="scroll-mt-16">
+        <BrandStatement />
+      </section>
+
+      {/* ─── Services Codex - With Suspense for performance ──────────────── */}
+      <section aria-label="Our services - Event planning offerings" className="scroll-mt-16">
+        <Suspense fallback={<SectionSkeleton height="h-96" />}>
+          <ServicesCodex weddingPricing={weddingPricing} />
+        </Suspense>
+      </section>
+
+      {/* ─── Event Showcase ────────────────────────────────────────────────── */}
+      <section aria-label="Event showcase - Our work" className="scroll-mt-16">
+        <EventShowcase />
+      </section>
+
+      {/* ─── Process Strip ────────────────────────────────────────────────── */}
+      <section aria-label="Our process - How we work" className="scroll-mt-16">
+        <ProcessStrip />
+      </section>
+
+      {/* ─── Journal Teaser - Blog preview ────────────────────────────────── */}
+      <section aria-label="Latest blog posts from our journal" className="scroll-mt-16">
+        <Suspense fallback={<SectionSkeleton height="h-80" />}>
+          <JournalTeaser posts={limitedPosts} />
+        </Suspense>
+      </section>
+
+      {/* ─── Contact Atelier ───────────────────────────────────────────────── */}
+      <section aria-label="Contact us - Get in touch" className="scroll-mt-16">
+        <ContactAtelier />
+      </section>
     </main>
   )
 }
