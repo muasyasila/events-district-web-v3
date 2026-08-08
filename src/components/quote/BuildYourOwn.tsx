@@ -361,8 +361,6 @@ export function BuildYourOwn({
     description?: string
     price?: number
   } | null>(null)
-  // Add this state
-  const [activeViewers, setActiveViewers] = useState(0)
 
   // ─── Table Size State (Dynamic from database) ──────────────────────────────
   const [tableSize, setTableSize] = useState(9) // ← ADDED: State for table size
@@ -513,16 +511,6 @@ export function BuildYourOwn({
       onSetupTypeChange(newType)
     }
   }
-
-  // Add this useEffect
-  useEffect(() => {
-    const updateViewers = () => {
-      setActiveViewers(getActiveQuoteBuilders())
-    }
-    updateViewers()
-    const interval = setInterval(updateViewers, 30000)
-    return () => clearInterval(interval)
-  }, [])
 
   // Add item to cart
   const addToCart = useCallback(
@@ -817,7 +805,7 @@ export function BuildYourOwn({
   }
 
   return (
-    <div className="w-full">
+    <div className="w-full max-w-full overflow-hidden">
       <Toaster position="top-center" richColors />
 
       {/* Warning Modal */}
@@ -839,12 +827,12 @@ export function BuildYourOwn({
 
       {/* Header */}
       <div
-        className="flex items-center justify-between mb-6 pb-4 border-b"
+        className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b"
         style={{ borderColor: gold.border }}
       >
         <div className="flex items-center gap-3">
           <div
-            className="w-8 h-8 rounded-full flex items-center justify-center"
+            className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
             style={{ background: gold.metallic }}
           >
             <Package size={14} className="text-black" />
@@ -859,7 +847,7 @@ export function BuildYourOwn({
         {onClose && (
           <button
             onClick={onClose}
-            className="p-1 rounded-full hover:bg-foreground/10 transition-colors"
+            className="p-1 rounded-full hover:bg-foreground/10 transition-colors flex-shrink-0"
           >
             <X size={16} className="text-foreground/50" />
           </button>
@@ -868,12 +856,12 @@ export function BuildYourOwn({
 
       {/* Guest count control */}
       <div
-        className="mb-4 p-4 rounded-xl border"
+        className="mb-4 p-4 rounded-xl border w-full overflow-hidden"
         style={{ borderColor: gold.border, background: gold.glow }}
       >
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Users size={14} className="text-foreground/40" />
+            <Users size={14} className="text-foreground/40 flex-shrink-0" />
             <span className="text-sm text-foreground/60">Guest Count:</span>
             <span className="text-lg font-light" style={{ color: gold.light }}>
               {guestCount}
@@ -882,14 +870,14 @@ export function BuildYourOwn({
           <div className="flex items-center gap-2">
             <button
               onClick={decreaseGuests}
-              className="w-8 h-8 rounded-full flex items-center justify-center border transition-all hover:border-amber-500/40"
+              className="w-8 h-8 rounded-full flex items-center justify-center border transition-all hover:border-amber-500/40 flex-shrink-0"
               style={{ borderColor: gold.border }}
             >
               <Minus size={14} className="text-foreground/60" />
             </button>
             <button
               onClick={increaseGuests}
-              className="w-8 h-8 rounded-full flex items-center justify-center border transition-all hover:border-amber-500/40"
+              className="w-8 h-8 rounded-full flex items-center justify-center border transition-all hover:border-amber-500/40 flex-shrink-0"
               style={{ borderColor: gold.border }}
             >
               <Plus size={14} className="text-foreground/60" />
@@ -901,12 +889,12 @@ export function BuildYourOwn({
         </p>
       </div>
 
-      {/* Setup Type Selector - Theater vs Restaurant */}
-      <div className="mb-6">
-        <div className="flex gap-3">
+      {/* Setup Type Selector - Theater vs Restaurant - RESPONSIVE */}
+      <div className="mb-6 w-full overflow-hidden">
+        <div className="flex flex-col sm:flex-row gap-3">
           <button
             onClick={() => handleSetupTypeChange('theater')}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+            className={`flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs sm:text-sm font-medium transition-all w-full ${
               localSetupType === 'theater' ? 'text-black' : 'text-foreground/40 border'
             }`}
             style={
@@ -915,13 +903,13 @@ export function BuildYourOwn({
                 : { borderColor: gold.border }
             }
           >
-            <Theater size={16} />
-            Theater Style
-            <span className="text-[8px] ml-1 opacity-60">Rows facing forward</span>
+            <Theater size={16} className="flex-shrink-0" />
+            <span> Theater Style</span>
+            <span className="text-[8px] hidden sm:inline opacity-60">Rows facing forward</span>
           </button>
           <button
             onClick={() => handleSetupTypeChange('restaurant')}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+            className={`flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs sm:text-sm font-medium transition-all w-full ${
               localSetupType === 'restaurant' ? 'text-black' : 'text-foreground/40 border'
             }`}
             style={
@@ -930,9 +918,9 @@ export function BuildYourOwn({
                 : { borderColor: gold.border }
             }
           >
-            <Coffee size={16} />
-            Restaurant Style
-            <span className="text-[8px] ml-1 opacity-60">Tables for dining</span>
+            <Coffee size={16} className="flex-shrink-0" />
+            <span> Restaurant Style</span>
+            <span className="text-[8px] hidden sm:inline opacity-60">Tables for dining</span>
           </button>
         </div>
         <p className="text-[9px] text-foreground/30 text-center mt-2">
@@ -943,7 +931,7 @@ export function BuildYourOwn({
       </div>
 
       {/* ─── SEARCH BAR - Centered and Compact ─── */}
-      <div className="mb-4 max-w-md mx-auto">
+      <div className="mb-4 max-w-md mx-auto w-full">
         <div className="relative">
           <Search
             size={14}
@@ -975,50 +963,55 @@ export function BuildYourOwn({
         )}
       </div>
 
-      <div className="grid lg:grid-cols-4 gap-6">
-        {/* Left: Categories - Without Icons */}
-        <div className="space-y-1">
-          {serviceCategories.map((cat) => {
-            const isActive = selectedCategory === cat.id
-            // Count items in this category (or search results in this category)
-            const countInCategory = searchTerm
-              ? serviceItems.filter(
-                  (item) =>
-                    item.category === cat.id &&
-                    (item.name.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
-                      (item.description &&
-                        item.description.toLowerCase().includes(searchTerm.toLowerCase().trim())) ||
-                      item.category.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
-                      item.sourceTier.toLowerCase().includes(searchTerm.toLowerCase().trim()))
-                ).length
-              : serviceItems.filter((item) => item.category === cat.id).length
+      {/* ─── MAIN GRID - FULLY RESPONSIVE ─── */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 md:gap-6 w-full overflow-hidden">
+        {/* Left: Categories - Responsive Scrollable Row on Mobile */}
+        <div className="lg:col-span-1">
+          <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
+            {serviceCategories.map((cat) => {
+              const isActive = selectedCategory === cat.id
+              // Count items in this category (or search results in this category)
+              const countInCategory = searchTerm
+                ? serviceItems.filter(
+                    (item) =>
+                      item.category === cat.id &&
+                      (item.name.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
+                        (item.description &&
+                          item.description
+                            .toLowerCase()
+                            .includes(searchTerm.toLowerCase().trim())) ||
+                        item.category.toLowerCase().includes(searchTerm.toLowerCase().trim()) ||
+                        item.sourceTier.toLowerCase().includes(searchTerm.toLowerCase().trim()))
+                  ).length
+                : serviceItems.filter((item) => item.category === cat.id).length
 
-            return (
-              <button
-                key={cat.id}
-                onClick={() => {
-                  setSelectedCategory(cat.id)
-                  setSearchTerm('')
-                }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200 ${
-                  isActive ? 'bg-foreground/10 border' : 'hover:bg-foreground/5'
-                }`}
-                style={isActive ? { borderColor: gold.border, background: gold.glow } : {}}
-              >
-                <span
-                  className={`text-xs font-medium flex-1 ${isActive ? 'text-foreground' : 'text-foreground/60'}`}
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => {
+                    setSelectedCategory(cat.id)
+                    setSearchTerm('')
+                  }}
+                  className={`flex-shrink-0 lg:flex-shrink flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200 min-w-[120px] lg:min-w-0 w-full ${
+                    isActive ? 'bg-foreground/10 border' : 'hover:bg-foreground/5'
+                  }`}
+                  style={isActive ? { borderColor: gold.border, background: gold.glow } : {}}
                 >
-                  {cat.name}
-                </span>
-                <span className="text-[9px] text-foreground/30">{countInCategory}</span>
-              </button>
-            )
-          })}
+                  <span
+                    className={`text-xs font-medium flex-1 ${isActive ? 'text-foreground' : 'text-foreground/60'}`}
+                  >
+                    {cat.name}
+                  </span>
+                  <span className="text-[9px] text-foreground/30">{countInCategory}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
 
-        {/* Center: Items Grid */}
+        {/* Center: Items Grid - RESPONSIVE */}
         <div className="lg:col-span-2">
-          <div className="grid gap-3 max-h-[500px] overflow-y-auto pr-2">
+          <div className="grid gap-3 max-h-[500px] overflow-y-auto pr-1 lg:pr-2">
             {filteredItems.length === 0 ? (
               <div className="text-center py-12 col-span-full">
                 <Package size={32} className="mx-auto text-foreground/20 mb-2" />
@@ -1043,13 +1036,13 @@ export function BuildYourOwn({
                     key={item.id}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="flex items-center justify-between p-3 rounded-xl border transition-all hover:border-amber-500/30"
+                    className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-xl border transition-all hover:border-amber-500/30 gap-3 sm:gap-2 w-full overflow-hidden"
                     style={{
                       borderColor: isInCart ? gold.light : gold.border,
                       background: gold.glow,
                     }}
                   >
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <div className="flex items-center gap-3 flex-1 min-w-0 w-full sm:w-auto">
                       {/* Thumbnail */}
                       <div
                         className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 cursor-pointer group"
@@ -1076,7 +1069,7 @@ export function BuildYourOwn({
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-sm font-medium text-foreground truncate">
                             {item.name}
                           </span>
@@ -1101,7 +1094,7 @@ export function BuildYourOwn({
                               className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0"
                               style={{ background: gold.glow, color: gold.light }}
                             >
-                              Auto-calculated
+                              Auto
                             </span>
                           )}
                         </div>
@@ -1110,13 +1103,13 @@ export function BuildYourOwn({
                             ? `KES ${item.basePrice.toLocaleString()} per guest`
                             : `KES ${item.basePrice.toLocaleString()} each`}
                         </p>
-                        <p className="text-[9px] text-foreground/30 mt-1 truncate">
-                          Quantity needed: {quantity}{' '}
+                        <p className="text-[9px] text-foreground/30 mt-0.5 truncate">
+                          Qty: {quantity}{' '}
                           {item.unitType === 'per_guest' ? 'for ' + guestCount + ' guests' : ''}
                         </p>
                       </div>
                     </div>
-                    <div className="flex flex-col items-end gap-2 flex-shrink-0 ml-2">
+                    <div className="flex flex-row sm:flex-col items-center sm:items-end gap-2 flex-shrink-0 w-full sm:w-auto justify-between sm:justify-start">
                       <p
                         className="text-sm font-medium whitespace-nowrap"
                         style={{ color: gold.light }}
@@ -1133,7 +1126,7 @@ export function BuildYourOwn({
                         }`}
                         style={!isInCart ? { background: gold.metallic } : {}}
                       >
-                        {isInCart ? 'Added' : 'Add to Build'}
+                        {isInCart ? 'Added' : 'Add'}
                       </button>
                     </div>
                   </motion.div>
@@ -1143,7 +1136,7 @@ export function BuildYourOwn({
           </div>
         </div>
 
-        {/* Right: Cart - Fixed Horizontal Scrollbar Issue */}
+        {/* Right: Cart - RESPONSIVE - REMOVED LIVE TICKER */}
         <div className="lg:col-span-1">
           <div
             id="cart-section"
@@ -1161,34 +1154,12 @@ export function BuildYourOwn({
               </span>
             </div>
 
-            {/* Active viewers */}
-            {activeViewers > 0 && (
-              <div className="mb-3 pb-2 border-b border-amber-500/20 w-full">
-                <div className="flex items-center justify-center gap-1.5 text-[9px]">
-                  <div className="flex -space-x-1">
-                    {[...Array(Math.min(3, activeViewers))].map((_, i) => (
-                      <div
-                        key={i}
-                        className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center"
-                      >
-                        <span className="text-[6px]">👤</span>
-                      </div>
-                    ))}
-                  </div>
-                  <span className="text-amber-500">
-                    {activeViewers} {activeViewers === 1 ? 'person is' : 'people are'} viewing this
-                    page
-                  </span>
-                </div>
-              </div>
-            )}
-
             {cart.length === 0 ? (
               <div className="text-center py-8 w-full">
                 <Package size={32} className="mx-auto text-foreground/20 mb-2" />
                 <p className="text-xs text-foreground/40">No items added yet</p>
                 <p className="text-[10px] text-foreground/30">
-                  Click &ldquo;Add to Build&rdquo; on items you want
+                  Click &ldquo;Add&rdquo; on items you want
                 </p>
               </div>
             ) : (

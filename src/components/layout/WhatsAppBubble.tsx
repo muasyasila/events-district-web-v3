@@ -2,14 +2,38 @@
 
 import { motion } from 'framer-motion'
 import { usePathname } from 'next/navigation'
+import { useState, useEffect } from 'react'
 
 const WHATSAPP_NUMBER = '254768842000'
 const WHATSAPP_MESSAGE = 'Hi Events District! I have a question about your services.'
 
 export default function WhatsAppBubble() {
   const pathname = usePathname()
+  const [showSticky, setShowSticky] = useState(false)
 
-  // Hide on admin routes
+  // ─── Detect when sticky bar is visible ──────────────────────────────────
+  useEffect(() => {
+    const onScroll = () => {
+      // Look for the hero section element
+      const heroElement = document.querySelector('[data-hero-section]')
+      if (heroElement) {
+        const rect = heroElement.getBoundingClientRect()
+        setShowSticky(rect.bottom < 0)
+      } else {
+        // Fallback: check if there's a sticky bar in the DOM
+        const stickyBar = document.querySelector('.fixed.bottom-0.z-50')
+        setShowSticky(!!stickyBar)
+      }
+    }
+
+    // Initial check
+    setTimeout(onScroll, 100)
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  // ─── Hide on admin routes (after hooks) ────────────────────────────────
   if (pathname?.startsWith('/admin')) return null
 
   const href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`
@@ -22,8 +46,13 @@ export default function WhatsAppBubble() {
       aria-label="Chat with us on WhatsApp"
       whileHover={{ scale: 1.08 }}
       whileTap={{ scale: 0.95 }}
-      className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg"
-      style={{ backgroundColor: '#25D366', boxShadow: '0 4px 20px rgba(37, 211, 102, 0.5)' }}
+      className="fixed z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-all duration-300"
+      style={{
+        backgroundColor: '#25D366',
+        boxShadow: '0 4px 20px rgba(37, 211, 102, 0.5)',
+        bottom: showSticky ? '84px' : '24px',
+        right: '24px',
+      }}
     >
       <svg
         viewBox="0 0 32 32"
