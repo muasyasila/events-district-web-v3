@@ -28,18 +28,40 @@ import { useCallback, useEffect, useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ChevronLeft, ChevronRight, Clock, ImageOff } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Clock, ImageOff, ArrowRight } from 'lucide-react'
 import type { BlogPost } from '@/types/blog'
 import { PostBadge } from '@/components/blog/PostBadge'
 
+// Gold colors using CSS variables - consistent with other components
 const gold = {
   light: 'var(--gold-light)',
   metallic: 'var(--gold-metallic)',
   border: 'var(--gold-border)',
   shadow: 'var(--gold-shadow)',
+  glow: 'var(--gold-glow)',
 }
 
-// Matches the mockup's own date style exactly: "12 JUN, 2022".
+// Section Label component - matches BrandStatement and EventShowcase
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 mb-5">
+      <div className="h-px w-8 flex-shrink-0" style={{ background: gold.metallic }} />
+      <span className="text-[10px] uppercase tracking-[0.35em]" style={{ color: gold.light }}>
+        {children}
+      </span>
+    </div>
+  )
+}
+
+// Gold pill button - consistent with other pages
+const goldPillButton =
+  'inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-bold uppercase tracking-widest text-black transition-shadow duration-300'
+const goldPillStyle = {
+  background: gold.metallic,
+  boxShadow: `0 4px 20px ${gold.shadow}`,
+}
+
+// Format date: "12 JUN, 2022"
 function formatDate(dateString: string | null): string {
   if (!dateString) return ''
   const date = new Date(dateString)
@@ -49,11 +71,7 @@ function formatDate(dateString: string | null): string {
   return `${day} ${month}, ${year}`
 }
 
-const goldPillButton =
-  'inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-bold uppercase tracking-widest text-black'
-const goldPillStyle = { background: gold.metallic, boxShadow: `0 4px 20px ${gold.shadow}` }
-
-/** Shared cover-image treatment (with the site's real ImageOff fallback, never a stock image) for every slot below. */
+/** Shared cover-image treatment with ImageOff fallback */
 function PostThumb({
   post,
   className,
@@ -68,7 +86,7 @@ function PostThumb({
   showPinnedBadge?: boolean
 }) {
   return (
-    <div className={`relative overflow-hidden bg-foreground/5 ${className}`}>
+    <div className={`relative overflow-hidden bg-foreground/5 rounded-lg ${className}`}>
       {post.cover_image_url ? (
         <Image
           src={post.cover_image_url}
@@ -89,9 +107,7 @@ function PostThumb({
   )
 }
 
-// Card width (w-[250px]) + gap (gap-8 = 32px) — matches the marquee items
-// below exactly, so an arrow click / one auto-scroll "tick" always lands
-// cleanly on a card boundary.
+// Card width + gap for marquee
 const MARQUEE_ITEM_STEP = 250 + 32
 
 export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
@@ -104,15 +120,13 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
 
   const [hero, ...rest] = posts
 
-  // Trending: next 3 posts by highest views *this month*, excluding the
-  // hero — see getBadgeIds() in blogUtils.ts for the same rule applied to
-  // the /blog listing's own Trending badge.
+  // Trending: next 3 posts by highest monthly views
   const trendingPosts = rest
     .slice()
     .sort((a, b) => b.monthly_view_count - a.monthly_view_count)
     .slice(0, 3)
 
-  // Latest Posts: next 2 posts by most-recent published_at, excluding hero + trending.
+  // Latest Posts: next 2 posts by most-recent published_at
   const afterTrending = rest.filter((p) => !trendingPosts.some((t) => t.id === p.id))
   const latestPosts = afterTrending
     .slice()
@@ -123,12 +137,7 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
     })
     .slice(0, 2)
 
-  // Other Posts marquee: everything else, excluding hero + trending + latest.
-  // On a small blog (like this one right now) that can leave nothing over —
-  // Trending(3) + Latest(2) alone can account for every non-hero post. Rather
-  // than hide the whole section (and its "View More" button) in that case,
-  // fall back to reusing whatever's already shown above so the marquee — and
-  // the CTA beneath it — are always there once there's more than just the hero.
+  // Other Posts marquee
   const leftover = afterTrending.filter((p) => !latestPosts.some((l) => l.id === p.id))
   const otherPosts = leftover.length > 0 ? leftover : rest
   const marqueeItems = otherPosts.length > 0 ? [...otherPosts, ...otherPosts] : []
@@ -137,18 +146,14 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
   const hasLatest = latestPosts.length > 0
   const showTwoColSection = hasTrending || hasLatest
 
-  // Auto-scroll the marquee via a real native scroll position (scrollLeft)
-  // rather than a CSS transform animation — a native `overflow-x-auto`
-  // container gets touch swipe for free from the browser, and lets the arrow
-  // buttons and the auto-scroll share one source of truth (scrollLeft)
-  // instead of fighting a separate CSS `@keyframes` animation.
+  // Auto-scroll marquee
   useEffect(() => {
     const track = trackRef.current
     if (!track || marqueeItems.length === 0) return
 
     const SPEED_PX_PER_FRAME = 0.6
-
     let frameId: number
+
     function tick() {
       if (track && !pausedRef.current) {
         track.scrollLeft += SPEED_PX_PER_FRAME
@@ -159,13 +164,7 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
     return () => cancelAnimationFrame(frameId)
   }, [marqueeItems.length])
 
-  // Keeps the loop seamless ("chain" back from last to first) no matter what
-  // moved scrollLeft — the autoplay tick above, an arrow click's scrollBy, or
-  // a manual drag/swipe. A single `scroll`-event listener is the one place
-  // that corrects the position, instead of each interaction needing its own
-  // wrap-around logic (which previously only covered the autoplay tick, so
-  // scrolling/dragging far enough via the arrows or a swipe could run off
-  // the end of the doubled list and just stop instead of looping).
+  // Loop bounds correction
   useEffect(() => {
     const track = trackRef.current
     if (!track || marqueeItems.length === 0) return
@@ -199,18 +198,13 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
       const track = trackRef.current
       if (!track) return
       pauseMarquee()
-      // Loop wrap-around (both directions) is handled by the `scroll`
-      // listener above, so this just has to move — no bounds math here.
       track.scrollBy({ left: direction * MARQUEE_ITEM_STEP, behavior: 'smooth' })
       scheduleMarqueeResume()
     },
     [pauseMarquee, scheduleMarqueeResume]
   )
 
-  // `overflow-x-auto` gives real touch-swipe scrolling for free on an actual
-  // touchscreen, but desktop browsers don't turn a mouse drag into a scroll
-  // on their own — this adds that click-and-drag behavior manually so the
-  // carousel is swipeable with a mouse too, not just touch.
+  // Mouse drag for desktop
   const handleDragStart = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       const track = trackRef.current
@@ -224,8 +218,6 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
       function onMove(moveEvent: MouseEvent) {
         moveEvent.preventDefault()
         const dx = moveEvent.pageX - startX
-        // A real drag, not just a click — suppress the card's link
-        // navigation on mouseup so dragging doesn't accidentally open a post.
         if (Math.abs(dx) > 5) wasDraggedRef.current = true
         track!.scrollLeft = startScrollLeft - dx
       }
@@ -244,10 +236,8 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
   if (posts.length === 0) return null
 
   return (
-    <section ref={ref} className="relative overflow-hidden py-16 md:py-24">
-      {/* Soft decorative gold glows, matching EventShowcase/ContactAtelier's
-          corner-blob treatment, so this section doesn't read as visually
-          disconnected from its neighbors. */}
+    <section ref={ref} className="relative overflow-hidden py-16 md:py-24 bg-background">
+      {/* Soft decorative gold glows - matching EventShowcase and ContactAtelier */}
       <div
         className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full"
         style={{ background: 'radial-gradient(circle, var(--gold-glow) 0%, transparent 70%)' }}
@@ -258,50 +248,82 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
       />
 
       <div className="container relative z-10 mx-auto flex flex-col gap-12 px-4 md:gap-16 md:px-6">
-        {/* 1 + 2. Header + pinned hero, grouped with a tighter gap between
-            them than the gap separating this block from the sections below. */}
-        <div className="flex flex-col gap-4 md:gap-6">
-          <motion.h2
-            initial={{ opacity: 0, y: 12 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6 }}
-            className="text-2xl font-light text-foreground md:text-3xl"
-          >
-            Our Blog
-          </motion.h2>
-
-          <motion.section
-            initial={{ opacity: 0, y: 24 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.1, ease: [0.19, 1, 0.22, 1] }}
-            className="grid grid-cols-1 items-center gap-8 md:grid-cols-2"
-          >
-            <div className="order-2 flex flex-col gap-4 md:order-1 md:pr-12">
-              <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-foreground/50">
-                <Clock size={16} style={{ color: gold.light }} />
-                <span>{formatDate(hero.published_at)}</span>
-              </div>
-
-              <Link href={`/blog/${hero.slug}`}>
-                <h3 className="text-3xl font-light text-foreground transition-colors hover:text-[var(--gold-light)] md:text-4xl">
-                  {hero.title}
-                </h3>
-              </Link>
-
-              {hero.excerpt && (
-                <p className="text-sm text-foreground/60 line-clamp-3 md:text-base">
-                  {hero.excerpt}
-                </p>
-              )}
-
-              <div className="mt-4">
-                <Link href={`/blog/${hero.slug}`} className={goldPillButton} style={goldPillStyle}>
-                  Read More
-                </Link>
+        {/* Header with SectionLabel - matching BrandStatement style but with a cleaner subtitle */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={inView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
+        >
+          <SectionLabel>Our Journal</SectionLabel>
+          <div className="grid md:grid-cols-2 gap-6 items-end">
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.08] text-foreground">
+              Stories &{' '}
+              <span
+                className="italic font-normal bg-clip-text text-transparent"
+                style={{ backgroundImage: 'var(--gold-metallic)', WebkitBackgroundClip: 'text' }}
+              >
+                inspiration.
+              </span>
+            </h2>
+            <div className="space-y-2">
+              <p className="text-foreground/55 text-base md:text-lg leading-relaxed max-w-md">
+                Expert insights, design ideas, and the stories behind our most memorable events.
+              </p>
+              <div className="flex items-center gap-4">
+                <div className="h-px flex-1" style={{ background: gold.border }} />
+                <span className="text-[10px] uppercase tracking-[0.2em] text-foreground/30 whitespace-nowrap">
+                  From the blog
+                </span>
+                <div className="h-px flex-1" style={{ background: gold.border }} />
               </div>
             </div>
+          </div>
+        </motion.div>
 
-            <Link href={`/blog/${hero.slug}`} className="order-1 block md:order-2">
+        {/* 2. Pinned post hero - styled like EventShowcase cards */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={inView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.6, delay: 0.1, ease: [0.19, 1, 0.22, 1] }}
+          className="grid grid-cols-1 items-center gap-8 md:grid-cols-2"
+        >
+          <div className="order-2 flex flex-col gap-4 md:order-1 md:pr-12">
+            <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-foreground/50">
+              <Clock size={16} style={{ color: gold.light }} />
+              <span>{formatDate(hero.published_at)}</span>
+              {hero.is_pinned && (
+                <span
+                  className="ml-2 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full text-black"
+                  style={{ background: gold.metallic }}
+                >
+                  Featured
+                </span>
+              )}
+            </div>
+
+            <Link href={`/blog/${hero.slug}`} className="group">
+              <h3 className="text-3xl font-light text-foreground transition-colors group-hover:text-[var(--gold-light)] md:text-4xl">
+                {hero.title}
+              </h3>
+            </Link>
+
+            {hero.excerpt && (
+              <p className="text-sm text-foreground/60 line-clamp-3 md:text-base">{hero.excerpt}</p>
+            )}
+
+            <div className="mt-2">
+              <Link href={`/blog/${hero.slug}`} className={goldPillButton} style={goldPillStyle}>
+                Read More
+                <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </div>
+          </div>
+
+          <Link href={`/blog/${hero.slug}`} className="order-1 block md:order-2 group">
+            <div
+              className="relative overflow-hidden rounded-xl aspect-video w-full shadow-lg transition-shadow duration-300 hover:shadow-xl"
+              style={{ boxShadow: `0 8px 32px ${gold.shadow}` }}
+            >
               <PostThumb
                 post={hero}
                 className="aspect-video w-full rounded-xl"
@@ -309,34 +331,51 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
                 iconSize={32}
                 showPinnedBadge
               />
-            </Link>
-          </motion.section>
-        </div>
+              <div className="absolute inset-0 rounded-xl border border-transparent group-hover:border-amber-500/50 transition-all duration-500" />
+            </div>
+          </Link>
+        </motion.div>
 
-        {/* 3. Trending + Latest Posts */}
+        {/* 3. Trending + Latest Posts - styled like EventShowcase grid */}
         {showTwoColSection && (
-          <motion.section
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.5, delay: 0.2 }}
             className={`grid gap-8 ${hasTrending && hasLatest ? 'md:grid-cols-2' : 'grid-cols-1'}`}
           >
+            {/* Trending */}
             {hasTrending && (
               <div className="flex flex-col gap-6">
-                <h2
-                  className="border-b pb-2 text-xl font-light text-foreground md:text-2xl"
-                  style={{ borderColor: gold.border }}
-                >
-                  Trending
-                </h2>
-                <div className="flex flex-col gap-5">
-                  {trendingPosts.map((post) => (
-                    <Link key={post.id} href={`/blog/${post.slug}`} className="group flex gap-4">
-                      <PostThumb
-                        post={post}
-                        className="aspect-video w-32 flex-shrink-0 rounded-lg"
-                        sizes="128px"
-                      />
+                <div className="flex items-center gap-3">
+                  <div className="h-px w-6 flex-shrink-0" style={{ background: gold.metallic }} />
+                  <h3
+                    className="text-xs uppercase tracking-[0.3em] font-light"
+                    style={{ color: gold.light }}
+                  >
+                    Trending
+                  </h3>
+                </div>
+                <div className="flex flex-col gap-4">
+                  {trendingPosts.map((post, index) => (
+                    <Link
+                      key={post.id}
+                      href={`/blog/${post.slug}`}
+                      className="group flex gap-4 p-3 rounded-lg transition-all duration-300 hover:bg-foreground/5"
+                    >
+                      <div className="relative flex-shrink-0">
+                        <PostThumb
+                          post={post}
+                          className="aspect-video w-28 sm:w-32 rounded-lg"
+                          sizes="128px"
+                        />
+                        <span
+                          className="absolute -top-1 -left-1 w-5 h-5 rounded-full text-[9px] font-bold flex items-center justify-center text-black"
+                          style={{ background: gold.metallic }}
+                        >
+                          {index + 1}
+                        </span>
+                      </div>
                       <div className="flex flex-col justify-center">
                         {post.tags[0] && (
                           <span
@@ -346,9 +385,12 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
                             {post.tags[0]}
                           </span>
                         )}
-                        <h3 className="text-base font-light leading-tight text-foreground transition-colors group-hover:text-[var(--gold-light)] md:text-lg">
+                        <h4 className="text-sm font-light leading-snug text-foreground transition-colors group-hover:text-[var(--gold-light)] md:text-base">
                           {post.title}
-                        </h3>
+                        </h4>
+                        <span className="text-[10px] text-foreground/40 mt-1">
+                          {formatDate(post.published_at)}
+                        </span>
                       </div>
                     </Link>
                   ))}
@@ -356,11 +398,21 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
               </div>
             )}
 
+            {/* Latest Posts - styled like EventShowcase card */}
             {hasLatest && (
-              <div className="flex flex-col gap-4 rounded-xl bg-foreground/5 p-6">
-                <h2 className="mb-1 text-xl font-light text-foreground md:text-2xl">
-                  Latest Posts
-                </h2>
+              <div
+                className="flex flex-col gap-4 rounded-xl p-6"
+                style={{ background: 'rgba(255, 255, 255, 0.03)' }}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="h-px w-6 flex-shrink-0" style={{ background: gold.metallic }} />
+                  <h3
+                    className="text-xs uppercase tracking-[0.3em] font-light"
+                    style={{ color: gold.light }}
+                  >
+                    Latest Posts
+                  </h3>
+                </div>
                 <div className="grid grid-cols-2 gap-4">
                   {latestPosts.map((post) => (
                     <Link
@@ -368,16 +420,22 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
                       href={`/blog/${post.slug}`}
                       className="group flex flex-col gap-2"
                     >
-                      <PostThumb
-                        post={post}
-                        className="aspect-video w-full rounded-lg"
-                        sizes="(min-width: 768px) 20vw, 40vw"
-                      />
+                      <div
+                        className="relative overflow-hidden rounded-lg aspect-video w-full shadow-md transition-shadow duration-300 hover:shadow-lg"
+                        style={{ boxShadow: `0 4px 16px ${gold.shadow}` }}
+                      >
+                        <PostThumb
+                          post={post}
+                          className="aspect-video w-full rounded-lg"
+                          sizes="(min-width: 768px) 20vw, 40vw"
+                        />
+                        <div className="absolute inset-0 rounded-lg border border-transparent group-hover:border-amber-500/30 transition-all duration-500" />
+                      </div>
                       <h4 className="text-sm font-medium leading-snug text-foreground transition-colors group-hover:text-[var(--gold-light)]">
                         {post.title}
                       </h4>
-                      <div className="flex items-center gap-1.5 text-[11px] text-foreground/50">
-                        <Clock size={14} style={{ color: gold.light }} />
+                      <div className="flex items-center gap-1.5 text-[10px] text-foreground/50">
+                        <Clock size={12} style={{ color: gold.light }} />
                         <span>{formatDate(post.published_at)}</span>
                       </div>
                     </Link>
@@ -385,49 +443,53 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
                 </div>
               </div>
             )}
-          </motion.section>
+          </motion.div>
         )}
 
-        {/* 4. Other Posts — auto-scrolling marquee, pauses on hover. */}
+        {/* 4. Other Posts - auto-scrolling marquee */}
         {otherPosts.length > 0 && (
-          <motion.section
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.5, delay: 0.3 }}
             className="relative flex flex-col gap-6 overflow-hidden border-t pt-8 md:pt-10"
             style={{ borderColor: gold.border }}
           >
-            <div className="flex items-end justify-between">
-              <h2 className="text-xl font-light text-foreground md:text-2xl">Other Posts</h2>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-px w-6 flex-shrink-0" style={{ background: gold.metallic }} />
+                <h3
+                  className="text-xs uppercase tracking-[0.3em] font-light"
+                  style={{ color: gold.light }}
+                >
+                  More Stories
+                </h3>
+              </div>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => scrollMarquee(-1)}
                   aria-label="Previous stories"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border text-foreground/50 transition-colors hover:bg-foreground/5"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-300 hover:bg-foreground/5"
                   style={{ borderColor: gold.border }}
                 >
-                  <ChevronLeft size={20} />
+                  <ChevronLeft size={16} className="text-foreground/50" />
                 </button>
                 <button
                   type="button"
                   onClick={() => scrollMarquee(1)}
                   aria-label="Next stories"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border text-foreground/50 transition-colors hover:bg-foreground/5"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-300 hover:bg-foreground/5"
                   style={{ borderColor: gold.border }}
                 >
-                  <ChevronRight size={20} />
+                  <ChevronRight size={16} className="text-foreground/50" />
                 </button>
               </div>
             </div>
 
             <div
               ref={trackRef}
-              className="hide-scrollbar relative flex w-full cursor-grab gap-8 overflow-x-auto pb-6 pt-2"
-              // Belt-and-suspenders on top of the .hide-scrollbar CSS class
-              // (which covers Chrome/Safari/Edge via ::-webkit-scrollbar and
-              // Firefox via scrollbar-width) — setting it inline too means
-              // it can't be dropped by a stale cache or a specificity clash.
+              className="hide-scrollbar relative flex w-full cursor-grab gap-8 overflow-x-auto pb-4 pt-2"
               style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
               onMouseEnter={pauseMarquee}
               onMouseLeave={() => {
@@ -451,7 +513,17 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
                     href={`/blog/${post.slug}`}
                     className="group flex w-[250px] flex-shrink-0 flex-col gap-3"
                   >
-                    <PostThumb post={post} className="h-[160px] w-full rounded-lg" sizes="250px" />
+                    <div
+                      className="relative overflow-hidden rounded-lg shadow-md transition-shadow duration-300 hover:shadow-lg"
+                      style={{ boxShadow: `0 4px 16px ${gold.shadow}` }}
+                    >
+                      <PostThumb
+                        post={post}
+                        className="h-[160px] w-full rounded-lg"
+                        sizes="250px"
+                      />
+                      <div className="absolute inset-0 rounded-lg border border-transparent group-hover:border-amber-500/30 transition-all duration-500" />
+                    </div>
                     <div className="flex flex-col gap-1">
                       {post.tags[0] && (
                         <span
@@ -464,18 +536,22 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
                       <h4 className="text-sm font-medium leading-snug text-foreground transition-colors group-hover:text-[var(--gold-light)]">
                         {post.title}
                       </h4>
+                      <span className="text-[10px] text-foreground/40">
+                        {formatDate(post.published_at)}
+                      </span>
                     </div>
                   </Link>
                 ))}
               </div>
             </div>
 
-            <div className="mt-4 flex justify-center">
+            <div className="mt-2 flex justify-center">
               <Link href="/blog" className={goldPillButton} style={goldPillStyle}>
-                View More
+                View All Posts
+                <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
-          </motion.section>
+          </motion.div>
         )}
       </div>
     </section>
