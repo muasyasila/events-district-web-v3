@@ -19,6 +19,41 @@ This avoids AI repeatedly introducing new bugs.
 
 ---
 
+## 2026-08-07 — Fresh lead-capture form audit (per STAR feature-plan §3 item 5): found and fixed one more instance of the same bug class
+
+Following up on the 2026-08-05 entries below ("found four more silently-broken forms" / the RLS fixes), this was an independent, from-scratch sweep of every public-site form that's supposed to persist somewhere or notify staff — not assuming the earlier fixes were the last of them. Searched `src/app` and `src/components` (excluding `admin/**`) for `<form`, `onSubmit`, `fetch(`, `handleSubmit`, and `alert(`, then traced each hit end to end (real route? route exists? validates input? actually writes to Supabase/queues an email? controlled inputs? phone required per the 2026-08-05 follow-up 3 standard?).
+
+### Confirmed clean (no action needed)
+
+- `ContactAtelier.tsx` (homepage), `contact/page.tsx`, `services/page.tsx` (`ServiceModal` + no-results form), `ServicesCodex.tsx` (`ServiceDrawer`) — all post to `/api/consultation/request`, controlled inputs, phone required, real toasts. These are the forms fixed on 2026-08-05 and they're still correctly wired.
+- `NewsletterSignup.tsx` and `Footer.tsx`'s newsletter form — both post to `/api/newsletter/subscribe` (the real route, `subscribe_to_newsletter()` RPC under the hood), controlled inputs.
+- `FeedbackModal.tsx` — posts to `/api/feedback`, controlled inputs. Name/email are intentionally optional here (a different form category — bug/UX feedback, not a sales lead — the 2026-08-05 "phone required" standard was scoped to consultation/custom-quote forms, not this one).
+- `QuoteEngineClient.tsx` (wedding quote engine) — `sendConsultationRequest`, `handleCustomQuoteSubmit`, and `sendQuoteToEmail` all hit real routes (`/api/consultation/request`, `/api/save-custom-quote`, `/api/email/send-quote`) with validation and phone required.
+- `BuildYourOwn.tsx`'s own "Email Me This Quote" flow (used by all four quote engines, including the three fixed below) — posts to `/api/save-quote`, which goes through the `create_quote` RPC. Working correctly; phone isn't required here by design (matches the existing pattern — only consultation/custom-quote forms require phone, not the main quote-save flow).
+- `quote/build/[token]/page.tsx` — no lead-capture form, just a saved-quote view with a clipboard-copy `alert()` (a real synchronous action, not a fake submission stub).
+
+### Found and fixed
+
+**`BirthdayQuoteClient.tsx`, `GraduationQuoteClient.tsx`, `PicnicQuoteClient.tsx`** (`/quote/birthday`, `/quote/graduation`, `/quote/picnic` — real, nav-linked pages, not dead code) each had two fake handlers, identical across all three files:
+
+1. **`handleCustomQuoteSubmit`** (the "Request a Custom Quote" modal) — did `await new Promise((resolve) => setTimeout(resolve, 1000))` then showed a fake "Custom quote request sent!" toast. Nothing was ever saved or emailed. The modal's inputs also had no `value`/`onChange` — completely uncontrolled, so even wiring the toast to be honest wouldn't have helped; nothing the visitor typed was ever read. This is the exact bug class from 2026-08-05, just with `setTimeout` instead of `alert()`, and it had never been touched in that earlier pass since that sweep only covered the Services Codex/Services page/Contact forms.
+2. **`sendQuoteToEmail`** (the sticky bottom bar's "Get Quote" button + its "Email Your Birthday/Graduation/Picnic Quote" modal) — same fake `setTimeout` + fake success toast, and structurally could never have worked: this modal lives outside `<BuildYourOwn>`, which owns the actual cart state, so it had no cart data to send in the first place. `BuildYourOwn` already has its own genuine, working "Email Me This Quote" button (wired to `/api/save-quote` → `create_quote` RPC) directly in the cart summary on the same page — this outer modal was a dead, disconnected duplicate.
+
+**Fix**, applied identically to all three files:
+
+- `handleCustomQuoteSubmit` now uses controlled state (`customQuoteData: { name, email, phone, message }`), validates name/email/phone are present and the email is well-formed (`validateAndFormatEmail`, same as every other form on the site), and `POST`s to the existing `/api/save-custom-quote` route with `event_type` set to `'birthday'` / `'graduation'` / `'picnic'` and `guest_count` from the page's `pax` state — matching the exact contract `QuoteEngineClient.tsx`'s own custom-quote handler already uses. Phone changed from "(optional)"/uncontrolled to required, per the 2026-08-05 follow-up 3 standard.
+- The fake `sendQuoteToEmail` function, its "Email Modal," and the sticky bar's "Get Quote" button were **removed** rather than wired to a new endpoint — there's no cart data available at that scope to send, and inventing a way to bridge that (lifting cart state out of `BuildYourOwn`, or adding a new endpoint) would be a real architecture change out of scope for a bug-fix pass, not a one-line fix. Since the real, working equivalent (`BuildYourOwn`'s own "Email Me This Quote") is already visible on the same page, no functionality was lost — just the broken duplicate. The sticky bar itself was kept (it's a legitimate "always-visible CTA while scrolling" pattern) but its button now smooth-scrolls to the Build Your Own section instead of opening the broken modal.
+- No new endpoints, RPCs, or business logic were introduced — every fix reaches infrastructure that already exists and already works elsewhere on the site.
+- `npm run lint` and `npm run build` both pass clean; confirmed via `git stash` that lint's pre-existing 25 errors / 226 warnings (all in unrelated files — `LiveTicker.tsx`, `ScarcityBadge.tsx`, `urgency.ts`, etc.) are unchanged by this fix, and the touched files' own lint warnings (unused icon imports, `minDate`/`serviceId`) are pre-existing and untouched, not introduced by this pass.
+
+### Not touched (explicitly out of scope per this task)
+
+- Admin CRUD forms (`admin/**`) — different, intentional direct-to-Supabase/RLS pattern (Invariant #1/#3), not this bug class.
+- Case studies, client logos, testimonials, and anything under `the-star-marketing-system/` — explicitly excluded from this pass.
+- `contact/page.tsx`'s `SocialIcons` still points at the old TikTok/Facebook links (`@muasya_sila`, a share-link) that were already corrected in `Footer.tsx` on 2026-08-06 (STAR audit entry below) — noticed while reading this file, but it's a stale social link, not a lead-capture form, so it's out of scope for this pass. Worth a follow-up if social-link accuracy matters again.
+
+---
+
 ## 2026-08-04 — Security audit of AGENTS.md claims, fixes applied
 
 A research-agent audit compared AGENTS.md's description of the codebase against the actual code (not the remote database — no SQL/migration files are checked into this repo, so real RLS policy/RPC definitions could not be verified directly).

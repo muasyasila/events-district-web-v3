@@ -316,7 +316,7 @@ const localBusinessSchemaString = JSON.stringify({
     },
   ],
   sameAs: [
-    'https://instagram.com/events_district254',
+    'https://instagram.com/events_districtt',
     'https://facebook.com/events_district',
     'https://tiktok.com/@events_district',
     'https://youtube.com/@eventsdistrict',

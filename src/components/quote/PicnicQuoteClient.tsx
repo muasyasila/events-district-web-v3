@@ -18,6 +18,7 @@ import { toast, Toaster } from 'sonner'
 import { BuildYourOwn } from '@/components/quote/BuildYourOwn'
 import { BuildableItem, ServiceCategory, CategoryRow, ItemRow } from '@/types/quote'
 import { supabase } from '@/lib/supabase'
+import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { Coffee, type LucideIcon } from 'lucide-react'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
@@ -40,11 +41,14 @@ const iconMap: Record<string, LucideIcon> = {
 
 export function PicnicQuoteClient() {
   const [pax, setPax] = useState(10)
-  const [showEmail, setShowEmail] = useState(false)
-  const [emailAddr, setEmailAddr] = useState('')
-  const [sending, setSending] = useState(false)
   const [showCustomQuoteForm, setShowCustomQuoteForm] = useState(false)
   const [customQuoteSending, setCustomQuoteSending] = useState(false)
+  const [customQuoteData, setCustomQuoteData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    message: '',
+  })
 
   // Data states
   const [items, setItems] = useState<BuildableItem[]>([])
@@ -52,6 +56,7 @@ export function PicnicQuoteClient() {
   const [loading, setLoading] = useState(true)
 
   const heroRef = useRef<HTMLDivElement>(null)
+  const buildYourOwnRef = useRef<HTMLDivElement>(null)
   const [showSticky, setShowSticky] = useState(false)
 
   useEffect(() => {
@@ -137,26 +142,56 @@ export function PicnicQuoteClient() {
     fetchPicnicData()
   }, [])
 
-  const sendQuoteToEmail = async (email: string) => {
-    if (!email) {
-      toast.error('Please enter your email')
-      return
-    }
-    setSending(true)
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    toast.success(`Picnic quote sent to ${email}!`)
-    setShowEmail(false)
-    setEmailAddr('')
-    setSending(false)
-  }
-
   const handleCustomQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (
+      !customQuoteData.name.trim() ||
+      !customQuoteData.email.trim() ||
+      !customQuoteData.phone.trim()
+    ) {
+      toast.error('Please fill in your name, email, and phone number')
+      return
+    }
+
+    const emailValidation = validateAndFormatEmail(customQuoteData.email)
+    if (!emailValidation.valid || !emailValidation.formattedEmail) {
+      toast.error(emailValidation.error || 'Please enter a valid email address')
+      return
+    }
+
     setCustomQuoteSending(true)
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    toast.success(`Custom quote request sent! We'll respond within 24 hours.`)
-    setShowCustomQuoteForm(false)
-    setCustomQuoteSending(false)
+    try {
+      const response = await fetch('/api/save-custom-quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: customQuoteData.name.trim(),
+          customer_email: emailValidation.formattedEmail,
+          customer_phone: customQuoteData.phone.trim(),
+          event_type: 'picnic',
+          guest_count: pax,
+          message: customQuoteData.message.trim(),
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to save request')
+      }
+
+      toast.success(`Custom quote request sent! We'll respond within 24 hours.`)
+      setShowCustomQuoteForm(false)
+      setCustomQuoteData({ name: '', email: '', phone: '', message: '' })
+    } catch (error) {
+      console.error('Error saving custom quote:', error)
+      toast.error('Failed to send request. Please try again.')
+    } finally {
+      setCustomQuoteSending(false)
+    }
+  }
+
+  const scrollToBuildYourOwn = () => {
+    buildYourOwnRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const tomorrow = new Date()
@@ -222,7 +257,7 @@ export function PicnicQuoteClient() {
       </div>
 
       {/* BUILD YOUR OWN MODE */}
-      <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-16">
+      <div ref={buildYourOwnRef} className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-16">
         <BuildYourOwn
           guestCount={pax}
           onGuestCountChange={setPax}
@@ -294,7 +329,10 @@ export function PicnicQuoteClient() {
                     <h3 className="text-lg font-light text-foreground">Tell us your vision</h3>
                   </div>
                   <button
-                    onClick={() => setShowCustomQuoteForm(false)}
+                    onClick={() => {
+                      setShowCustomQuoteForm(false)
+                      setCustomQuoteData({ name: '', email: '', phone: '', message: '' })
+                    }}
                     className="p-1 rounded-full hover:bg-foreground/10"
                   >
                     <X size={16} className="text-foreground/50" />
@@ -304,23 +342,32 @@ export function PicnicQuoteClient() {
                   <input
                     type="text"
                     placeholder="Your name"
-                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
                     required
+                    value={customQuoteData.name}
+                    onChange={(e) => setCustomQuoteData((d) => ({ ...d, name: e.target.value }))}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
                   />
                   <input
                     type="email"
                     placeholder="Your email"
-                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
                     required
+                    value={customQuoteData.email}
+                    onChange={(e) => setCustomQuoteData((d) => ({ ...d, email: e.target.value }))}
+                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
                   />
                   <input
                     type="tel"
-                    placeholder="Phone (optional)"
+                    placeholder="Phone"
+                    required
+                    value={customQuoteData.phone}
+                    onChange={(e) => setCustomQuoteData((d) => ({ ...d, phone: e.target.value }))}
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
                   />
                   <textarea
                     placeholder="Tell us about your event..."
                     rows={3}
+                    value={customQuoteData.message}
+                    onChange={(e) => setCustomQuoteData((d) => ({ ...d, message: e.target.value }))}
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors resize-none"
                   />
                   <button
@@ -332,48 +379,6 @@ export function PicnicQuoteClient() {
                     {customQuoteSending ? 'Sending...' : 'Send Request'}
                   </button>
                 </form>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* EMAIL MODAL */}
-      <AnimatePresence>
-        {showEmail && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
-            onClick={() => setShowEmail(false)}
-          >
-            <motion.div
-              initial={{ y: 40, scale: 0.97 }}
-              animate={{ y: 0, scale: 1 }}
-              exit={{ y: 40, scale: 0.97 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl overflow-hidden bg-background border"
-              style={{ borderColor: gold.border }}
-            >
-              <div className="h-px w-full" style={{ background: gold.metallic }} />
-              <div className="p-6">
-                <h3 className="text-lg font-light text-foreground mb-4">Email Your Picnic Quote</h3>
-                <input
-                  type="email"
-                  placeholder="Your email address"
-                  value={emailAddr}
-                  onChange={(e) => setEmailAddr(e.target.value)}
-                  className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors mb-4"
-                />
-                <button
-                  onClick={() => sendQuoteToEmail(emailAddr)}
-                  disabled={!emailAddr || sending}
-                  className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-40"
-                  style={{ background: gold.metallic }}
-                >
-                  {sending ? 'Sending...' : 'Send Quote'}
-                </button>
               </div>
             </motion.div>
           </motion.div>
@@ -394,11 +399,11 @@ export function PicnicQuoteClient() {
             <div className="max-w-6xl mx-auto px-4 py-3.5 flex justify-between items-center">
               <span className="text-xs text-white/40">{pax} guests</span>
               <button
-                onClick={() => setShowEmail(true)}
+                onClick={scrollToBuildYourOwn}
                 className="px-5 py-2 rounded-full text-[10px] uppercase tracking-widest font-bold text-black"
                 style={{ background: gold.metallic }}
               >
-                Get Quote
+                Build My Quote
               </button>
             </div>
           </motion.div>

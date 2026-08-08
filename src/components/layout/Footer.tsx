@@ -117,7 +117,7 @@ const SOCIALS = [
   {
     name: 'Instagram',
     icon: InstagramIcon,
-    href: 'https://www.instagram.com/events_district254?igsh=bHhmcDBxMjFybzcz',
+    href: 'https://www.instagram.com/events_districtt?igsh=bHhmcDBxMjFybzcz',
     hoverColor: '#E1306C',
   },
   {

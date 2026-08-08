@@ -30,10 +30,11 @@ export const adminNavItems: AdminNavItem[] = [
   { href: '/admin/packages', label: 'Packages', icon: ShoppingBag },
   { href: '/admin/portfolio', label: 'Portfolio', icon: ImageIcon },
   { href: '/admin/blog', label: 'Blog', icon: Newspaper },
-  { href: '/admin/users', label: 'Users', icon: UserCog },
+
   { href: '/admin/email-templates', label: 'Email Management', icon: Mail },
   { href: '/admin/newsletter', label: 'Newsletter', icon: Users },
   { href: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
+  { href: '/admin/users', label: 'Users', icon: UserCog },
   { href: '/admin/settings', label: 'Settings', icon: SettingsIcon },
 ]
 
