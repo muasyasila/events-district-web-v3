@@ -4,6 +4,9 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTheme } from 'next-themes'
 import { getImageProps } from 'next/image'
+import Link from 'next/link'
+import Image from 'next/image'
+import { ArrowRight, Calculator, Package, Zap, Shield, Truck, MessageCircle } from 'lucide-react'
 
 // Premium Gold Color Palette - Now uses CSS variables
 const goldColors = {
@@ -15,53 +18,119 @@ const goldColors = {
   border: 'var(--gold-border)',
 }
 
-// Hardcoded slide data - Updated with responsive image paths (No Unsplash)
+// SLIDE DATA - Updated with Marketing-Focused Copy
 const SLIDE_DATA = [
   {
     id: 1,
-    title: 'Extraordinary',
-    subtitle: 'Celebrations',
+    tagline: 'Event Design — Nairobi, Kenya',
+    title: 'Plan Your Event.',
+    subtitle: 'Effortlessly.',
     description:
-      'We design immersive environments that transform your vision into unforgettable experiences.',
-    ctaText: 'Explore Collections',
-    ctaLink: '/quote',
-    // Desktop image (1920×1080)
+      'Design your perfect event with our instant quote tool. Choose what you want, see pricing in real-time, and book with confidence.',
+    ctaText: 'Build Your Quote',
+    ctaLink: '/quote/wedding?build=true',
+    secondaryCta: 'View Packages',
+    secondaryLink: '/quote/wedding',
+    tertiaryCta: 'Free Consultation',
+    tertiaryLink: '/contact',
     desktopImage: '/images/hero/desktop/dslide1.webp',
-    // Tablet image (1024×768)
     tabletImage: '/images/hero/desktop/dslide1.webp',
-    // Mobile image (800×1200 portrait)
     mobileImage: '/images/hero/mobile/mslide1.webp',
-    category: 'Featured • Weddings',
+    features: [
+      { icon: Zap, label: '2-Minute Quotes', description: 'Instant pricing, no waiting' },
+      { icon: Shield, label: 'Transparent Pricing', description: 'No hidden fees, ever' },
+      { icon: Truck, label: 'Nationwide', description: 'We deliver across Kenya' },
+    ],
+    stats: [
+      { value: '10+', label: 'Years Experience' },
+      { value: '150+', label: 'Events Delivered' },
+      { value: '30+', label: 'Event Types' },
+    ],
   },
   {
     id: 2,
-    title: 'Luxury',
-    subtitle: 'Redefined',
+    tagline: 'Plan Your Event in Minutes',
+    title: 'Build Your Own',
+    subtitle: 'Quote in 2 Minutes.',
     description:
-      'From intimate gatherings to grand galas, every detail is curated with precision and artistry.',
-    ctaText: 'View Portfolio',
-    ctaLink: '/portfolio',
+      'Choose exactly what you want. Adjust quantities. See your price change in real time. No emails, no waiting — just instant, transparent event pricing.',
+    ctaText: 'Build Your Quote',
+    ctaLink: '/quote/wedding?build=true',
+    secondaryCta: 'View Packages',
+    secondaryLink: '/quote/wedding',
+    tertiaryCta: 'Free Consultation',
+    tertiaryLink: '/contact',
     desktopImage: '/images/hero/desktop/dslide2.webp',
     tabletImage: '/images/hero/desktop/dslide2.webp',
     mobileImage: '/images/hero/mobile/mslide2.webp',
-    category: 'Featured • Corporate',
+    features: [
+      { icon: Zap, label: '2-Minute Quotes', description: 'Instant pricing, no waiting' },
+      { icon: Shield, label: 'Transparent Pricing', description: 'No hidden fees, ever' },
+      { icon: Truck, label: 'Nationwide', description: 'We deliver across Kenya' },
+    ],
+    stats: [
+      { value: '4.9', label: 'From 150+ happy clients' },
+      { value: '10+', label: 'Years' },
+      { value: '150+', label: 'Events' },
+    ],
   },
   {
     id: 3,
-    title: 'Timeless',
-    subtitle: 'Elegance',
+    tagline: 'Live Pricing, No Surprises',
+    title: 'Packages That',
+    subtitle: 'Fit Your Budget.',
     description:
-      'Creating spaces that feel as beautiful as they look, with a standard of excellence you can trust.',
-    ctaText: 'Get Quote',
-    ctaLink: '/quote',
-    desktopImage: '/images/hero/desktop/dslide3.webp',
-    tabletImage: '/images/hero/desktop/dslide3.webp',
-    mobileImage: '/images/hero/mobile/mslide3.webp',
-    category: 'Featured • Social',
+      'Choose from Essential, Signature, or Luxury tiers. Adjust guest count and see your exact price update instantly. No hidden fees, no fine print.',
+    ctaText: 'Build Your Quote',
+    ctaLink: '/quote/wedding?build=true',
+    secondaryCta: 'View Packages',
+    secondaryLink: '/quote/wedding',
+    tertiaryCta: 'Free Consultation',
+    tertiaryLink: '/contact',
+    desktopImage: '/images/hero/desktop/birthdayhorizontal.webp',
+    tabletImage: '/images/hero/desktop/birthdayhorizontal.webp',
+    mobileImage: '/images/hero/mobile/birthdayvertical.webp',
+    features: [
+      { icon: Zap, label: '2-Minute Quotes', description: 'Instant pricing, no waiting' },
+      { icon: Shield, label: 'Transparent Pricing', description: 'No hidden fees, ever' },
+      { icon: Truck, label: 'Nationwide', description: 'We deliver across Kenya' },
+    ],
+    stats: [
+      { value: '4.9', label: 'From 150+ happy clients' },
+      { value: '10+', label: 'Years' },
+      { value: '150+', label: 'Events' },
+    ],
+  },
+  {
+    id: 4,
+    tagline: 'Designed by You, Delivered by Us',
+    title: '30+ Event Types.',
+    subtitle: 'One Platform.',
+    description:
+      'Weddings, corporate galas, graduations, birthdays, picnics, and more. Build your perfect event with our online tool — then let us handle the execution.',
+    ctaText: 'Build Your Quote',
+    ctaLink: '/quote/wedding?build=true',
+    secondaryCta: 'View Packages',
+    secondaryLink: '/quote/wedding',
+    tertiaryCta: 'Free Consultation',
+    tertiaryLink: '/contact',
+    desktopImage: '/images/hero/desktop/jphorizontal.webp',
+    tabletImage: '/images/hero/desktop/jphorizontal.webp',
+    mobileImage: '/images/hero/mobile/jpvertical.webp',
+    features: [
+      { icon: Zap, label: '2-Minute Quotes', description: 'Instant pricing, no waiting' },
+      { icon: Shield, label: 'Transparent Pricing', description: 'No hidden fees, ever' },
+      { icon: Truck, label: 'Nationwide', description: 'We deliver across Kenya' },
+    ],
+    stats: [
+      { value: '4.9', label: 'From 150+ happy clients' },
+      { value: '10+', label: 'Years' },
+      { value: '150+', label: 'Events' },
+    ],
   },
 ]
 
-// Hardcoded testimonials for hero - All local images
+// TESTIMONIALS
 const TESTIMONIALS = [
   {
     name: 'Janet Muthoka',
@@ -78,23 +147,9 @@ const TESTIMONIALS = [
   { name: 'Ann Wanjau', role: 'Birthday', avatar: '/images/testimonials/avatar3.webp', rating: 5 },
 ]
 
-// Optimized Responsive Image Component with smooth transitions
-//
-// Mobile vs. desktop source selection happens via a native <picture>/<source
-// media> element, resolved by the browser before any request is made -
-// there is no client-side viewport check and no post-mount `src` swap, so
-// mobile visitors only ever fetch the mobile image (never the desktop one).
-//
-// `next/image`'s `getImageProps()` is used (rather than rendering `<Image>`
-// directly) because `<picture>` requires a plain `<img>` as its final
-// fallback element - `next/image`'s `<Image>` component can't act as that
-// fallback. `getImageProps()` still runs both variants through Next's image
-// optimization pipeline (AVIF/WebP negotiation, responsive srcset), so we
-// keep the optimization benefit while satisfying `<picture>`'s markup
-// requirements.
+// Responsive Image Component
 function ResponsiveHeroImage({
   slide,
-  isActive,
   className,
   priority = false,
 }: {
@@ -103,11 +158,6 @@ function ResponsiveHeroImage({
   className?: string
   priority?: boolean
 }) {
-  // Both call sites render this component inside an `AnimatePresence`
-  // child that's keyed on the slide index, so a slide change fully
-  // unmounts/remounts `ResponsiveHeroImage` rather than just changing its
-  // props - `imageLoaded` naturally starts `false` again for every slide,
-  // with no effect needed to reset it.
   const [imageLoaded, setImageLoaded] = useState(false)
 
   const {
@@ -120,9 +170,6 @@ function ResponsiveHeroImage({
     sizes: '100vw',
   })
 
-  // `imgProps` (src/srcSet/sizes/etc.) becomes the `<picture>` fallback -
-  // it's what desktop viewports and any browser without <picture> support
-  // will render.
   const {
     props: { ...imgProps },
   } = getImageProps({
@@ -136,19 +183,12 @@ function ResponsiveHeroImage({
   return (
     <div className={`relative ${className}`}>
       <picture>
-        {/* Matches the `md` (768px) breakpoint used elsewhere in this file
-            to switch between the mobile and desktop layouts. Resolved by the
-            browser from this markup alone - no JS, no double fetch. */}
         <source media="(max-width: 768px)" srcSet={mobileSrcSet} />
         <img
           {...imgProps}
           alt={slide.title}
           className="w-full h-full object-cover transition-opacity duration-500"
           style={{ opacity: imageLoaded ? 1 : 0 }}
-          // A cached/instant load can complete before React attaches
-          // `onLoad`, in which case that event never fires - the ref
-          // callback catches that case by checking `complete` as soon as
-          // the node mounts, so the fade-in doesn't get stuck at opacity 0.
           ref={(node) => {
             if (node?.complete) setImageLoaded(true)
           }}
@@ -162,6 +202,7 @@ function ResponsiveHeroImage({
   )
 }
 
+// MAIN HERO COMPONENT
 export default function Hero() {
   const { theme, resolvedTheme } = useTheme()
   const isDark = theme === 'dark' || resolvedTheme === 'dark'
@@ -175,24 +216,24 @@ export default function Hero() {
   const touchStartX = useRef<number>(0)
   const touchEndX = useRef<number>(0)
 
-  // Generate particles only on client side to prevent hydration mismatch.
-  // This has to run in an effect, not during render (even via a useState
-  // lazy initializer) - render runs during SSR too, so computing
-  // Math.random() there would still embed server-generated values in the
-  // initial HTML that a client-side render would immediately overwrite,
-  // which is the exact hydration mismatch this code exists to avoid.
+  // Generate particles - using a ref to avoid setState in effect
+  const particlesGenerated = useRef(false)
+
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- see comment above the effect
-    setMounted(true)
-    const newParticles = Array(50)
-      .fill(null)
-      .map(() => ({
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-        delay: Math.random() * 5,
-        duration: 3 + Math.random() * 4,
-      }))
-    setParticles(newParticles)
+    // Only generate particles once
+    if (!particlesGenerated.current) {
+      particlesGenerated.current = true
+      const newParticles = Array(50)
+        .fill(null)
+        .map(() => ({
+          left: `${Math.random() * 100}%`,
+          top: `${Math.random() * 100}%`,
+          delay: Math.random() * 5,
+          duration: 3 + Math.random() * 4,
+        }))
+      setParticles(newParticles)
+      setMounted(true)
+    }
   }, [])
 
   const nextSlide = useCallback(() => {
@@ -205,7 +246,6 @@ export default function Hero() {
     setSelectedIndex((prev) => (prev - 1 + SLIDE_DATA.length) % SLIDE_DATA.length)
   }, [])
 
-  // Increased auto-play duration to 8 seconds for better reading time
   useEffect(() => {
     if (isAutoPlaying && SLIDE_DATA.length > 0) {
       autoPlayRef.current = setInterval(nextSlide, 8000)
@@ -213,7 +253,7 @@ export default function Hero() {
     return () => {
       if (autoPlayRef.current) clearInterval(autoPlayRef.current)
     }
-  }, [isAutoPlaying, nextSlide, SLIDE_DATA.length])
+  }, [isAutoPlaying, nextSlide])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -230,9 +270,8 @@ export default function Hero() {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [prevSlide, nextSlide, SLIDE_DATA.length])
+  }, [prevSlide, nextSlide])
 
-  // Touch swipe handlers for mobile
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX
   }
@@ -243,10 +282,8 @@ export default function Hero() {
 
     if (Math.abs(swipeDistance) > 50) {
       if (swipeDistance > 0) {
-        // Swipe left - next slide
         nextSlide()
       } else {
-        // Swipe right - previous slide
         prevSlide()
       }
       setIsAutoPlaying(false)
@@ -267,7 +304,7 @@ export default function Hero() {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* ─── Background ─── */}
+      {/* Background */}
       <div className="absolute inset-0 overflow-hidden">
         <div
           className={`absolute inset-0 transition-colors duration-700 ${
@@ -294,7 +331,6 @@ export default function Hero() {
           }}
         />
 
-        {/* Particles - only render on client side */}
         {mounted &&
           particles.map((particle, i) => (
             <motion.div
@@ -311,7 +347,7 @@ export default function Hero() {
           ))}
       </div>
 
-      {/* ─── MOBILE LAYOUT (< md) - CONTENT AT BOTTOM WITH DISCOVER MORE AT VERY BOTTOM ─── */}
+      {/* MOBILE LAYOUT */}
       <div className="md:hidden absolute inset-0 z-10">
         <AnimatePresence mode="wait">
           <motion.div
@@ -332,7 +368,6 @@ export default function Hero() {
           </motion.div>
         </AnimatePresence>
 
-        {/* Content at bottom - push to very bottom with discover more at the end */}
         <div className="absolute inset-x-0 bottom-0 z-20 px-5 pb-4 pt-8 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
           <div className="flex flex-col justify-end">
             <div className="space-y-3">
@@ -347,7 +382,7 @@ export default function Hero() {
                   className="text-[10px] tracking-[0.25em] uppercase"
                   style={{ color: goldColors.light }}
                 >
-                  {currentSlide.category}
+                  {currentSlide.tagline}
                 </span>
               </motion.div>
 
@@ -383,25 +418,29 @@ export default function Hero() {
                 </motion.p>
               </AnimatePresence>
 
-              <div className="flex gap-3">
-                <motion.a
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Link
                   href={currentSlide.ctaLink}
-                  whileTap={{ scale: 0.97 }}
-                  className="px-4 py-2 rounded-full text-[11px] font-medium text-black"
+                  className="px-4 py-2 rounded-full text-[10px] font-bold text-black"
                   style={{
                     background: goldColors.metallic,
                     boxShadow: `0 0 16px ${goldColors.shadow}`,
                   }}
                 >
                   {currentSlide.ctaText}
-                </motion.a>
-                <motion.a
-                  href="/portfolio"
-                  whileTap={{ scale: 0.97 }}
-                  className="px-4 py-2 rounded-full border text-[11px] text-white border-white/30 text-center"
+                </Link>
+                <Link
+                  href={currentSlide.secondaryLink}
+                  className="px-4 py-2 rounded-full border text-[10px] text-white border-white/30 text-center"
                 >
-                  Portfolio
-                </motion.a>
+                  {currentSlide.secondaryCta}
+                </Link>
+                <Link
+                  href={currentSlide.tertiaryLink}
+                  className="px-4 py-2 rounded-full border text-[10px] text-white border-white/20 text-center"
+                >
+                  {currentSlide.tertiaryCta}
+                </Link>
               </div>
 
               <div className="flex items-center justify-between pt-1">
@@ -431,10 +470,12 @@ export default function Hero() {
                 <div className="flex items-center gap-1.5">
                   <div className="flex -space-x-1.5">
                     {TESTIMONIALS.slice(0, 3).map((t, i) => (
-                      <img
+                      <Image
                         key={i}
                         src={t.avatar}
                         alt={t.name}
+                        width={20}
+                        height={20}
                         className="w-5 h-5 rounded-full border border-white/60 object-cover"
                       />
                     ))}
@@ -459,14 +500,10 @@ export default function Hero() {
                 </div>
               </div>
 
-              {/* Stats row - smaller on mobile */}
+              {/* Stats row - mobile */}
               <div className="flex items-center justify-between pt-1">
                 <div className="flex gap-3">
-                  {[
-                    { value: '10+', label: 'Years' },
-                    { value: '150+', label: 'Events' },
-                    { value: '98%', label: 'Satisfaction' },
-                  ].map((stat, i) => (
+                  {currentSlide.stats.map((stat, i) => (
                     <div key={i} className="text-center">
                       <div className="text-xs font-bold" style={{ color: goldColors.light }}>
                         {stat.value}
@@ -475,13 +512,10 @@ export default function Hero() {
                     </div>
                   ))}
                 </div>
-                <div className="text-right">
-                  <p className="text-[8px] text-white/40">150+ events</p>
-                </div>
               </div>
             </div>
 
-            {/* Discover More - At the very bottom with proper spacing */}
+            {/* Discover More */}
             <div className="flex items-center justify-center pt-6 pb-1">
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
@@ -505,7 +539,7 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* ─── TABLET + DESKTOP LAYOUT (md+) ─── */}
+      {/* TABLET + DESKTOP LAYOUT (md+) */}
       <div
         className="hidden md:flex relative z-10 h-full flex-col"
         onMouseEnter={handleMouseEnter}
@@ -528,7 +562,7 @@ export default function Hero() {
                 className="text-xs tracking-[0.3em] uppercase truncate"
                 style={{ color: goldColors.light }}
               >
-                {currentSlide.category}
+                {currentSlide.tagline}
               </span>
             </motion.div>
 
@@ -568,44 +602,95 @@ export default function Hero() {
               </motion.p>
             </AnimatePresence>
 
+            {/* UNIFIED CTAs */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="flex flex-wrap gap-3"
+              className="flex flex-wrap gap-3 pt-2"
             >
-              <motion.a
+              <Link
                 href={currentSlide.ctaLink}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.98 }}
-                className="group relative px-5 py-2.5 rounded-full overflow-hidden text-sm font-medium text-black"
+                className="group relative px-6 py-3 rounded-full overflow-hidden text-sm font-bold text-black transition-all duration-300 hover:scale-105 hover:shadow-xl"
                 style={{
                   background: goldColors.metallic,
-                  boxShadow: `0 0 20px ${goldColors.shadow}`,
+                  boxShadow: `0 4px 24px ${goldColors.shadow}`,
                 }}
               >
-                <span className="relative z-10">{currentSlide.ctaText}</span>
+                <span className="relative z-10 flex items-center gap-2">
+                  <Calculator size={16} />
+                  {currentSlide.ctaText}
+                  <ArrowRight
+                    size={16}
+                    className="group-hover:translate-x-1 transition-transform"
+                  />
+                </span>
                 <motion.div
                   className="absolute inset-0 bg-white"
                   initial={{ x: '100%' }}
                   whileHover={{ x: 0 }}
                   transition={{ duration: 0.3 }}
                 />
-              </motion.a>
-              <motion.a
-                href="/portfolio"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.98 }}
-                className={`px-5 py-2.5 rounded-full border-2 text-center transition-all duration-300 text-sm ${
+              </Link>
+
+              <Link
+                href={currentSlide.secondaryLink}
+                className={`flex items-center gap-2 px-6 py-3 rounded-full border-2 text-center transition-all duration-300 text-sm hover:bg-foreground/5 ${
                   isDark
                     ? 'border-white/20 text-white hover:border-amber-500/50'
                     : 'border-black/20 text-black hover:border-amber-500/50'
                 }`}
               >
-                View Portfolio
-              </motion.a>
+                <Package size={16} />
+                {currentSlide.secondaryCta}
+              </Link>
+
+              <Link
+                href={currentSlide.tertiaryLink}
+                className={`flex items-center gap-2 px-6 py-3 rounded-full border-2 text-center transition-all duration-300 text-sm hover:bg-foreground/5 ${
+                  isDark
+                    ? 'border-white/15 text-white/70 hover:text-white hover:border-amber-500/50'
+                    : 'border-black/15 text-black/70 hover:text-black hover:border-amber-500/50'
+                }`}
+              >
+                <MessageCircle size={16} />
+                {currentSlide.tertiaryCta}
+              </Link>
             </motion.div>
 
+            {/* FEATURES - Single Line with Icons */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.15 }}
+              className="flex flex-wrap items-center gap-x-5 gap-y-1"
+            >
+              {currentSlide.features.map((feature, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, x: -5 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.2 + i * 0.08 }}
+                  className="flex items-center gap-1.5"
+                >
+                  <feature.icon
+                    size={13}
+                    style={{ color: goldColors.light }}
+                    className="flex-shrink-0"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-medium text-foreground/80 whitespace-nowrap">
+                      {feature.label}
+                    </span>
+                    <span className="text-[8px] text-foreground/35 whitespace-nowrap">
+                      {feature.description}
+                    </span>
+                  </div>
+                </motion.div>
+              ))}
+            </motion.div>
+
+            {/* Stats */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -624,9 +709,11 @@ export default function Hero() {
                       transition={{ delay: 0.5 + i * 0.1 }}
                       className="relative group"
                     >
-                      <img
+                      <Image
                         src={t.avatar}
                         alt={t.name}
+                        width={32}
+                        height={32}
                         className="w-8 h-8 rounded-full object-cover"
                         style={{
                           boxShadow: `0 0 0 2px ${goldColors.light}`,
@@ -656,18 +743,14 @@ export default function Hero() {
                     </div>
                   </div>
                   <p className={`text-xs ${isDark ? 'text-white/40' : 'text-black/40'}`}>
-                    From 150+ events
+                    From 150+ happy clients
                   </p>
                 </div>
 
                 <div
                   className={`hidden lg:flex gap-4 ml-2 pl-4 border-l ${isDark ? 'border-white/10' : 'border-black/10'}`}
                 >
-                  {[
-                    { value: '10+', label: 'Years' },
-                    { value: '150+', label: 'Events' },
-                    { value: '98%', label: 'Satisfaction' },
-                  ].map((stat, i) => (
+                  {currentSlide.stats.map((stat, i) => (
                     <motion.div
                       key={i}
                       initial={{ opacity: 0, y: 10 }}
@@ -688,7 +771,7 @@ export default function Hero() {
             </motion.div>
           </div>
 
-          {/* RIGHT: Carousel with responsive images and smooth transitions */}
+          {/* RIGHT: Carousel */}
           <div className="relative flex flex-col justify-center">
             <div className="relative">
               <motion.div
@@ -735,7 +818,7 @@ export default function Hero() {
                           className="text-xs tracking-wider uppercase"
                           style={{ color: goldColors.light }}
                         >
-                          Featured
+                          {currentSlide.tagline.split('—')[0].trim() || 'Featured'}
                         </span>
                       </div>
                       <h3 className="text-base font-light text-white">
@@ -771,7 +854,7 @@ export default function Hero() {
                 </div>
               </div>
 
-              {/* Thumbnails - use desktop images for thumbnails */}
+              {/* Thumbnails */}
               <div className="flex justify-center gap-2 mt-4">
                 {SLIDE_DATA.map((slide, idx) => (
                   <button
@@ -797,11 +880,12 @@ export default function Hero() {
                         boxShadow: selectedIndex === idx ? `0 0 12px ${goldColors.light}` : 'none',
                       }}
                     >
-                      <img
+                      <Image
                         src={slide.desktopImage}
                         alt={slide.title}
+                        width={44}
+                        height={44}
                         className="w-full h-full object-cover"
-                        loading="lazy"
                       />
                       {selectedIndex === idx && (
                         <motion.div

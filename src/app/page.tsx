@@ -10,10 +10,10 @@ import type { BlogPost } from '@/types/blog'
 import { Suspense } from 'react'
 import { siteUrl, siteName, ogImages } from '@/lib/seo'
 
-// ─── ISR: Revalidate every hour for fresh content ──────────────────────────
+// ISR: Revalidate every hour for fresh content
 export const revalidate = 3600 // 1 hour in seconds
 
-// ─── Metadata override for homepage (complements layout.tsx) ──────────────
+// Metadata override for homepage (complements layout.tsx)
 export const metadata = {
   title: 'Events District | Event Planning in Nairobi & Across Kenya',
   description:
@@ -40,7 +40,7 @@ export const metadata = {
   },
 }
 
-// ─── Loading fallback for lazy-loaded sections ─────────────────────────────
+// Loading fallback for lazy-loaded sections
 function SectionSkeleton({
   height = 'h-64',
   className = '',
@@ -53,7 +53,7 @@ function SectionSkeleton({
   )
 }
 
-// ─── Breadcrumb structured data for homepage ──────────────────────────────
+// Breadcrumb structured data for homepage
 const breadcrumbSchema = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
@@ -67,7 +67,7 @@ const breadcrumbSchema = {
   ],
 }
 
-// ─── FAQ structured data for homepage ─────────────────────────────────────
+// FAQ structured data for homepage
 const homeFaqSchema = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
@@ -116,7 +116,7 @@ const homeFaqSchema = {
 }
 
 export default async function Home() {
-  // ─── Fetch wedding pricing with better error handling ──────────────────
+  // Fetch wedding pricing with better error handling
   let weddingPricing: WeddingTierPricing | undefined
   try {
     weddingPricing = await getWeddingPackageTierPricing()
@@ -124,7 +124,7 @@ export default async function Home() {
     console.error('[Home] Failed to fetch live wedding package pricing:', error)
   }
 
-  // ─── Fetch blog posts with better error handling ──────────────────────
+  // Fetch blog posts with better error handling
   let journalPosts: BlogPost[] = []
   try {
     journalPosts = await getBlogPosts()
@@ -132,10 +132,10 @@ export default async function Home() {
     console.error('[Home] Failed to fetch latest journal posts:', error)
   }
 
-  // ─── Limit posts to 10 for performance ──────────────────────────────────
+  // Limit posts to 10 for performance
   const limitedPosts = journalPosts.slice(0, 10)
 
-  // ─── Structured data for the homepage ──────────────────────────────────
+  // Structured data for the homepage
   const homePageSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
@@ -166,7 +166,7 @@ export default async function Home() {
     },
   }
 
-  // ─── AggregateRating schema for social proof ──────────────────────────
+  // AggregateRating schema for social proof
   const ratingSchema = {
     '@context': 'https://schema.org',
     '@type': 'AggregateRating',
@@ -182,7 +182,7 @@ export default async function Home() {
 
   return (
     <main>
-      {/* ─── Hidden structured data for SEO & GEO ────────────────────────── */}
+      {/* Hidden structured data for SEO and GEO */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homePageSchema) }}
@@ -200,7 +200,7 @@ export default async function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(ratingSchema) }}
       />
 
-      {/* ─── Hero Section - Priority loaded for LCP ───────────────────────── */}
+      {/* Hero Section - Priority loaded for LCP */}
       <section
         aria-label="Hero section - Event planning services in Nairobi"
         data-hero-section
@@ -209,36 +209,36 @@ export default async function Home() {
         <Hero />
       </section>
 
-      {/* ─── Brand Statement ──────────────────────────────────────────────── */}
+      {/* Brand Statement */}
       <section aria-label="Brand statement - Who we are" className="scroll-mt-16">
         <BrandStatement />
       </section>
 
-      {/* ─── Services Codex - With Suspense for performance ──────────────── */}
+      {/* Services Codex - With Suspense for performance */}
       <section aria-label="Our services - Event planning offerings" className="scroll-mt-16">
         <Suspense fallback={<SectionSkeleton height="h-96" />}>
           <ServicesCodex weddingPricing={weddingPricing} />
         </Suspense>
       </section>
 
-      {/* ─── Event Showcase ────────────────────────────────────────────────── */}
+      {/* Event Showcase */}
       <section aria-label="Event showcase - Our work" className="scroll-mt-16">
         <EventShowcase />
       </section>
 
-      {/* ─── Process Strip ────────────────────────────────────────────────── */}
+      {/* Process Strip */}
       <section aria-label="Our process - How we work" className="scroll-mt-16">
         <ProcessStrip />
       </section>
 
-      {/* ─── Journal Teaser - Blog preview ────────────────────────────────── */}
+      {/* Journal Teaser - Blog preview */}
       <section aria-label="Latest blog posts from our journal" className="scroll-mt-16">
         <Suspense fallback={<SectionSkeleton height="h-80" />}>
           <JournalTeaser posts={limitedPosts} />
         </Suspense>
       </section>
 
-      {/* ─── Contact Atelier ───────────────────────────────────────────────── */}
+      {/* Contact Atelier */}
       <section aria-label="Contact us - Get in touch" className="scroll-mt-16">
         <ContactAtelier />
       </section>
