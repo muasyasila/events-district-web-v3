@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useAdminNotifications } from '@/hooks/useAdminNotifications'
+import { getEffectiveQuoteStatus, isQuoteExpired } from '@/lib/quoteExpiry'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Users,
@@ -314,12 +315,15 @@ export default function AdminDashboard() {
 
       if (quotesError) throw quotesError
 
-      // ─── 2. Fetch active quotes ────────────────────────────────────────────
-      const activeQuotes = quotesData?.filter((q) => q.status === 'active') || []
+      const normalizedQuotes = quotesData?.map((quote) => ({
+        ...quote,
+        status: getEffectiveQuoteStatus(quote),
+      }))
+
+      const activeQuotes = normalizedQuotes?.filter((q) => q.status === 'active') || []
       setQuotes(activeQuotes)
 
-      // ─── 3. Fetch expired quotes ───────────────────────────────────────────
-      const expired = quotesData?.filter((q) => q.status === 'expired') || []
+      const expired = normalizedQuotes?.filter((q) => q.status === 'expired') || []
       setExpiredQuotes(expired)
 
       // ─── 4. Fetch custom quote requests ────────────────────────────────────
@@ -355,13 +359,13 @@ export default function AdminDashboard() {
       setQuoteRequests(quoteRequestData || [])
 
       // ─── Calculate Stats ──────────────────────────────────────────────────
-      const totalQuotes = quotesData?.length || 0
-      const totalRevenue = quotesData?.reduce((sum, q) => sum + (q.total_price || 0), 0) || 0
+      const totalQuotes = normalizedQuotes?.length || 0
+      const totalRevenue = normalizedQuotes?.reduce((sum, q) => sum + (q.total_price || 0), 0) || 0
       const pendingRequests = customData?.filter((r) => r.status === 'pending').length || 0
       const averageQuoteValue = totalQuotes > 0 ? totalRevenue / totalQuotes : 0
-      const activeQuoteCount = quotesData?.filter((q) => q.status === 'active').length || 0
-      const contactedQuotes = quotesData?.filter((q) => q.status === 'contacted').length || 0
-      const expiredCount = quotesData?.filter((q) => q.status === 'expired').length || 0
+      const activeQuoteCount = normalizedQuotes?.filter((q) => q.status === 'active').length || 0
+      const contactedQuotes = normalizedQuotes?.filter((q) => q.status === 'contacted').length || 0
+      const expiredCount = normalizedQuotes?.filter((q) => q.status === 'expired').length || 0
       const totalConsultations = consultationData?.length || 0
       const totalQuoteRequests = quoteRequestData?.length || 0
 
@@ -417,7 +421,16 @@ export default function AdminDashboard() {
 
   // ─── Quote Actions ──────────────────────────────────────────────────────────
   async function updateQuoteStatus(quoteId: number, newStatus: string) {
-    const { error } = await supabase.from('quotes').update({ status: newStatus }).eq('id', quoteId)
+    const nextExpiry = new Date()
+    const shouldSetExpiration = newStatus === 'expired' || newStatus === 'active'
+
+    const updateValues: Record<string, string | Date> = { status: newStatus }
+    if (shouldSetExpiration) {
+      nextExpiry.setDate(nextExpiry.getDate() + (newStatus === 'active' ? 15 : 0))
+      updateValues.expires_at = nextExpiry.toISOString()
+    }
+
+    const { error } = await supabase.from('quotes').update(updateValues).eq('id', quoteId)
 
     if (!error) {
       fetchData()

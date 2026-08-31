@@ -37,6 +37,7 @@ export function ItemWithImage({
   const iconRef = useRef<HTMLDivElement>(null)
 
   const displayBasePrice = basePrice || (quantity > 0 ? price / quantity : 0)
+  const hasImage = Boolean(imageUrl && imageUrl.trim() && imageUrl.trim() !== 'null')
 
   // ─── Determine tooltip text ────────────────────────────────────────────────
   let tooltipText = ''
@@ -175,15 +176,17 @@ export function ItemWithImage({
               alt={name}
               category={category}
               className="w-full h-full object-cover transition-transform duration-300"
-              style={{ transform: isHovered ? 'scale(1.1)' : 'scale(1)' }}
+              style={{ transform: isHovered && hasImage ? 'scale(1.1)' : 'scale(1)' }}
               iconClassName="w-1/2 h-1/2"
             />
-            <div
-              className="absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity duration-300"
-              style={{ opacity: isHovered ? 1 : 0 }}
-            >
-              <Eye size={12} className="text-white" />
-            </div>
+            {hasImage && (
+              <div
+                className="absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity duration-300"
+                style={{ opacity: isHovered ? 1 : 0 }}
+              >
+                <Eye size={12} className="text-white" />
+              </div>
+            )}
           </div>
 
           <div className="flex-1 min-w-0">

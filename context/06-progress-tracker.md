@@ -99,6 +99,13 @@ Full inventory-then-phased-execution pass fixing every finding from `context/04-
 - [x] Removed the duplicate “The Atelier” instance from the service catalog and kept the homepage brand statement as the canonical version.
 - [x] Standardized the hero and section labels to use cleaner punctuation and consistent editorial spacing.
 
+### Quote Lifecycle Fix — 2026-08-31
+
+- [x] Quote state is now derived from the effective expiry timestamp instead of trusting a stale `status` value alone.
+- [x] The public quote page and the admin dashboard now both treat a past `expires_at` as `expired`, even when the row still says `active`.
+- [x] Reactivating a quote resets the expiry to a new 15-day window without scheduling any new reminder batch.
+- [x] Added a focused regression test covering stale-status expiry behavior.
+
 ### Services Codex / Services Page — Untracked Inquiry Forms Fixed — 2026-08-05
 
 The business owner noticed a "Just a quick question?" submission from Services Codex never showed up anywhere in `/admin`. Investigation found this was one of five separate forms across the public site that collected a name/email and then went nowhere:

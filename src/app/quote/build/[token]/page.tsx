@@ -21,6 +21,7 @@ import {
 import { supabase } from '@/lib/supabase'
 import { ExpirationTimer } from '@/components/ui/ExpirationTimer'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
+import { getEffectiveQuoteStatus, isQuoteExpired } from '@/lib/quoteExpiry'
 import type { CartItem, SavedQuote } from '@/types/quote'
 
 // This page reads a quote from two different sources with two different casings:
@@ -76,16 +77,13 @@ export default function ViewBuildQuotePage() {
         const dbQuote = data as ViewableQuote
 
         if (dbQuote) {
-          // ─── Check BOTH the status AND the expiry date ───
-          const isExpired =
-            dbQuote.status === 'expired' || new Date(dbQuote.expires_at ?? 0) < new Date()
+          const isExpired = isQuoteExpired(dbQuote)
 
           if (isExpired) {
             setExpired(true)
-            setQuote(dbQuote) // Keep quote data for displaying expiry date
+            setQuote(dbQuote)
           } else {
             setQuote(dbQuote)
-            // Increment view count via the same narrow, token-scoped RPC
             await supabase.rpc('increment_quote_view', { p_token: token })
           }
           setLoading(false)

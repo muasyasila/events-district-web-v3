@@ -1,0 +1,390 @@
+# User Documentation
+
+> This is the user guide for visitors, customers, and administrators. The language is kept simple so the system is easy to understand even if you are new to websites or booking tools.
+
+---
+
+## 1. End-User Manual (Regular Visitors)
+
+### 1.1 Getting Started
+
+When you open the website, you will see the main homepage with:
+
+- hero banner
+- service categories
+- event showcase
+- blog/news updates
+- contact section
+- quote buttons
+
+To use the site as a customer:
+
+1. Pick a service or event type.
+2. Choose a quote tool such as wedding, birthday, graduation, or picnic.
+3. Adjust guest count and package details.
+4. Save or send the quote.
+5. Receive the quote by email.
+6. Follow the private link to view or revisit the saved quote.
+
+### 1.2 How to create an account or sign in
+
+This website does not require a normal customer account for most visitors. Most public actions work without a login.
+
+For admin-only areas, staff must sign in separately. Regular visitors do not need an account to request a custom quote, save a quote, or subscribe to the newsletter.
+
+### 1.3 Feature-by-feature guide
+
+#### Homepage
+
+The homepage is the main welcome page. It explains the business and shows the services it offers.
+
+Common things you can do here:
+
+- browse service options
+- read about the brand
+- see event portfolio work
+- click a quote button
+- contact the business
+- read recent blog content
+
+#### Services page
+
+This page lists the event service categories. It helps a customer understand what the company offers.
+
+Typical use:
+
+- browse weddings, birthdays, graduations, corporate events, picnics, and social gatherings
+- choose a service that matches your event
+- click to move into a quote flow or contact workflow
+
+#### Quote flow
+
+This is one of the most important parts of the site.
+
+The quote engine lets a customer:
+
+- choose an event type
+- set guest count
+- pick package level or build-your-own items
+- add or remove items
+- see the total price update live
+- save the quote
+- email the quote to themselves
+
+A saved quote gets a private link. The link is like a personal access key that lets the customer revisit the quote later.
+
+#### Build Your Own quote
+
+This feature lets visitors create a custom combination of event items rather than selecting a single package.
+
+It works like this:
+
+- choose event items from categories
+- add quantities
+- see pricing update live
+- choose a service or package path
+- save the final quote
+
+#### Saved quote page
+
+After a quote is saved, the customer receives a private link like:
+
+```text
+/quote/build/<token>
+```
+
+This page shows:
+
+- customer name
+- event details
+- saved items
+- price
+- expiry date
+- contact info
+
+The quote expires after a set number of days if it is not renewed or reactivated.
+
+#### Consultation request form
+
+Users can ask for a consultation or ask a question.
+
+This is used when someone wants to:
+
+- talk to the business
+- ask about custom event planning
+- request a personalized quote
+- explain their event idea
+
+The system validates the email and sends a confirmation message.
+
+#### Newsletter signup
+
+Visitors can subscribe for updates, inspiration, and event planning tips.
+
+After signup:
+
+- the customer receives a welcome email
+- the admin team gets a notification
+- the email is stored in the newsletter list
+
+#### Contact page
+
+This is the direct contact area. Visitors can send a message to the team for:
+
+- event planning questions
+- enquiry about packages
+- custom event requests
+
+---
+
+## 2. Administrator Manual (System Managers)
+
+### 2.1 Admin access & roles
+
+The admin panel is for internal staff. Access is typically available through the admin login route, and the real permission check is enforced by the database and the server-side admin guard.
+
+Admin users are expected to:
+
+- sign in with their approved account
+- access the dashboard
+- manage business content and system records
+
+### 2.2 Admin dashboard overview
+
+The admin dashboard is the main control center. It groups the business into tabs such as:
+
+- quotes
+- expired quotes
+- custom requests
+- consultations
+- quote requests
+
+This lets staff quickly see active customer interest and follow up on leads.
+
+### 2.3 Managing quotes
+
+From the dashboard, an admin can:
+
+- see saved quote records
+- filter by status
+- search by customer name, email, or token
+- inspect customer contact information
+- check quote totals
+- see whether a quote is expired or active
+- reactivate or update a quote if needed
+
+The system uses an expiry rule based on time. A quote may say it is active in the raw data, but if its expiry date has passed, the app treats it as expired.
+
+### 2.4 Managing custom quote requests
+
+Custom quote requests come from visitors who want a tailored service estimate. Staff can:
+
+- review customer information
+- see event details
+- view budget range and guest count
+- decide whether to follow up
+- change request status in the admin system
+
+### 2.5 Managing consultation requests
+
+Consultation requests are often from people who want to talk to the team.
+
+Staff can review:
+
+- name
+- email
+- phone
+- event type
+- tier or service type
+- message
+- source of the request
+
+This helps the business understand where the lead came from.
+
+### 2.6 Managing newsletter campaigns
+
+The newsletter module allows staff to:
+
+- create or schedule campaigns
+- add recipients
+- send messages
+- watch delivery status
+- track open behavior with a pixel
+- handle unsubscribes correctly
+
+This system uses a queue so it can send email batches without timing out the site.
+
+### 2.7 Managing settings and business configuration
+
+The settings screen is used for business rules like:
+
+- table size
+- max guests
+- quote validity days
+- guest increment
+
+These values affect quote pricing and validity logic.
+
+### 2.8 Managing services, categories, items, and packages
+
+Admins can manage the building blocks of the product catalog:
+
+- services
+- categories
+- items
+- packages
+
+This affects what visitors can quote and what the public site shows.
+
+### 2.9 Monitoring system health
+
+Staff can check:
+
+- active leads
+- pending reminders
+- expired quotes
+- failed emails
+- delivery logs
+- campaign stats
+
+---
+
+## 3. Troubleshooting & FAQs
+
+### 3.1 “My quote will not save”
+
+Possible reasons:
+
+- required data is missing
+- email is invalid
+- guest count is empty
+- the form submission failed
+
+What to do:
+
+1. Check that all required fields are filled.
+2. Confirm the email format is correct.
+3. Refresh the page and try again.
+4. Check the server logs or admin dashboard if available.
+
+### 3.2 “I did not receive my quote email”
+
+Possible reasons:
+
+- email address was invalid
+- email sending failed temporarily
+- Resend is not configured
+- the quote route encountered an error
+
+What to do:
+
+1. Verify the email address is correct.
+2. Check spam or junk folders.
+3. Check whether the quote was saved successfully in the site flow.
+4. Confirm the application has a valid Resend API key in the server environment.
+
+### 3.3 “The quote says it expired too early”
+
+This can happen when the system uses an expiry timestamp that has passed. The correct behavior is that the quote is considered expired when the `expires_at` date is in the past.
+
+### 3.4 “I clicked unsubscribe and it did not work”
+
+This usually means:
+
+- the unsubscribe link is incomplete
+- the email token is invalid
+- the email address in the link does not match the subscription record
+
+The system signs unsubscribe links to reduce abuse and to ensure only the original recipient can unsubscribe.
+
+### 3.5 “I cannot access the admin page”
+
+Possible reasons:
+
+- no logged-in session
+- missing admin permission
+- invalid Bearer token on a privileged route
+
+What to do:
+
+1. log in again
+2. confirm your account has admin rights
+3. check with the system owner if the account needs access
+
+### 3.6 “The newsletter is not sending”
+
+Possible reasons:
+
+- CRON route is not running
+- secret is missing or wrong
+- no active subscribers exist
+- the email queue is stuck
+
+What to do:
+
+1. confirm the cron job is hitting the correct route
+2. verify `CRON_SECRET`
+3. confirm the campaign queue is getting populated
+4. check queue processing logs
+
+### 3.7 “The site looks different on mobile”
+
+This site is responsive. The layout is built to adapt to phone, tablet, and desktop screens.
+
+If it looks wrong:
+
+- refresh the page
+- clear cache and reload
+- make sure the browser is up to date
+
+### 3.8 “I do not know where to start”
+
+A simple path is:
+
+1. Go to the homepage.
+2. Select the service you need.
+3. Use the quote tool.
+4. Save and review the final quote.
+5. Contact the team if you need a custom plan.
+
+---
+
+## 4. Simple Glossary
+
+### API
+
+A backend endpoint or route that accepts a request and returns data.
+
+### Database
+
+A safe storage place for information like quotes, users, settings, and campaigns.
+
+### RLS
+
+Row Level Security. This is the database rule system that decides who can see or change data.
+
+### Environment variable
+
+A secret or config value stored outside the code, such as a Supabase URL or API key.
+
+### Token
+
+A generated ID string used to identify a quote or an unsubscribe link.
+
+### Queue
+
+A waiting line of emails that are scheduled to be sent later.
+
+### Cron job
+
+A scheduled tool that calls a route automatically to do background work.
+
+---
+
+## 5. Final Summary
+
+This website is designed for real customers and real event planning staff. It helps customers estimate event costs, save quotes, request consultations, and subscribe to updates. It helps staff manage leads, settings, contents, campaigns, and operations. The system is simple to use from the front-end, but behind the scenes it is powered by a secure database, scheduled email queue, and business logic built for event operations.
+
+If you are a visitor, start with the quote flow and contact pages.
+If you are an admin, start with the dashboard and settings.
+If you are a developer, start with the Supabase client, email sender, and quote processing files.

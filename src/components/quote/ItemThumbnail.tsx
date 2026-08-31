@@ -55,9 +55,14 @@ export function ItemThumbnail({
   iconClassName = 'w-1/3 h-1/3',
   style,
 }: ItemThumbnailProps) {
-  if (src) {
+  const normalizedSrc = typeof src === 'string' ? src.trim() : ''
+  const hasValidImage = Boolean(
+    normalizedSrc && normalizedSrc !== 'null' && normalizedSrc !== 'undefined'
+  )
+
+  if (hasValidImage) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={alt} className={className} style={style} />
+    return <img src={normalizedSrc} alt={alt} className={className} style={style} />
   }
 
   const Icon = (category && CATEGORY_ICONS[category.toLowerCase()]) || Package
