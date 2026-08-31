@@ -179,7 +179,7 @@ export default function AdminFeedbackPage() {
         <div>
           <h1 className="text-2xl font-light text-foreground">Feedback</h1>
           <p className="text-foreground/40 text-sm mt-1">
-            What clients are telling us — bugs, confusion, and ideas.
+            What clients are telling us: bugs, confusion, and ideas.
           </p>
         </div>
       </div>

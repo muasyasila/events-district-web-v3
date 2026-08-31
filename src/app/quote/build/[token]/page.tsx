@@ -183,7 +183,7 @@ Expired On: ${expiryDate}.
 Thank you!`
 
     // Build the email subject and body - clean and natural
-    const emailSubject = `Reactivate My Expired Quote - ${shortToken}`
+    const emailSubject = `Reactivate My Expired Quote. ${shortToken}`
     const emailBody = `Hi Events District Team,
 
 I would like to reactivate my expired quote.
@@ -197,7 +197,7 @@ Expired On: ${expiryDate}.
 Thank you!`
 
     // Build the share via email (for sharing quote with others)
-    const shareSubject = `My Event Quote - ${shortToken}`
+    const shareSubject = `My Event Quote. ${shortToken}`
     const shareBody = `I've received a quote for KES ${totalAmount.toLocaleString()} from Events District.
 
 View my quote here: ${window.location.origin}/quote/build/${fullToken}

@@ -2,8 +2,8 @@
 
 'use client'
 
-import { useState, useEffect } from 'react'
-import { getAvailableSpots, getActiveQuoteBuilders } from '@/lib/urgency'
+import { useEffect, useState } from 'react'
+import { getActiveQuoteBuilders, getAvailableSpots } from '@/lib/urgency'
 
 interface ScarcityBadgeProps {
   tier?: 'essential' | 'signature' | 'luxury'
@@ -11,21 +11,18 @@ interface ScarcityBadgeProps {
 }
 
 export function ScarcityBadge({ tier = 'signature', className = '' }: ScarcityBadgeProps) {
-  const [spots, setSpots] = useState<{ spots: number; isLimited: boolean } | null>(null)
-  const [activeBuilders, setActiveBuilders] = useState(0)
-  
+  const [spots, setSpots] = useState<{ spots: number; isLimited: boolean } | null>(() => getAvailableSpots())
+  const [activeBuilders, setActiveBuilders] = useState(() => getActiveQuoteBuilders())
+
   useEffect(() => {
-    setSpots(getAvailableSpots())
-    setActiveBuilders(getActiveQuoteBuilders())
-    
     const interval = setInterval(() => {
       setSpots(getAvailableSpots())
       setActiveBuilders(getActiveQuoteBuilders())
     }, 60000)
-    
+
     return () => clearInterval(interval)
   }, [])
-  
+
   if (!spots) return null
   if (tier === 'essential') return null
   if (activeBuilders < 2) return null

@@ -195,7 +195,7 @@ export function ItemWithImage({
             {/* Price Breakdown - just the calculation without the total */}
             <div className="flex items-center gap-1 flex-wrap mt-0.5">
               <span className="text-[10px] text-foreground/50">
-                {displayBasePrice.toLocaleString()} × {quantity}
+                {displayBasePrice.toLocaleString()} x {quantity}
               </span>
             </div>
           </div>
@@ -338,7 +338,7 @@ export function ItemWithImage({
                       Qty
                     </span>
                     <span className="text-[11px] text-gray-700 dark:text-gray-300 font-medium">
-                      × {quantity}
+                      x {quantity}
                     </span>
                   </div>
 

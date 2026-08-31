@@ -13,7 +13,7 @@ export default function AdminUsersPage() {
       <ComingSoon
         icon={UserCog}
         title="Team & roles management is on the way"
-        description="Invite teammates, assign roles, and control access to the admin panel — right from here."
+        description="Invite teammates, assign roles, and control access to the admin panel right from here."
       />
     </div>
   )

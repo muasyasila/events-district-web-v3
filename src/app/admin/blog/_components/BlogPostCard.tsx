@@ -92,7 +92,7 @@ export function BlogPostCard({
         <span className="flex items-center gap-1">
           <Eye size={11} /> {post.view_count.toLocaleString()} views
         </span>
-        <span>{dateValue ? parseDbTimestamp(dateValue).toLocaleDateString() : '—'}</span>
+        <span>{dateValue ? parseDbTimestamp(dateValue).toLocaleDateString() : '-'}</span>
       </div>
 
       {tags.length > 0 && (

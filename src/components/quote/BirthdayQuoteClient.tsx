@@ -240,7 +240,7 @@ export function BirthdayQuoteClient() {
               </span>
             </h1>
             <p className="text-base text-foreground/55 leading-relaxed mb-7 max-w-md">
-              Build your perfect birthday setup. Balloon arches, backdrops, themed decor – all with
+              Build your perfect birthday setup. Balloon arches, backdrops, themed decor, all with
               transparent pricing.
             </p>
           </motion.div>

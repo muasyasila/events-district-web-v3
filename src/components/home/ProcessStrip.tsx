@@ -29,19 +29,14 @@ const PROCESS_STEPS = [
   {
     number: '04',
     title: 'You Celebrate',
-    description: 'Walk into your event and feel exactly how you imagined - with nothing left to worry about.',
+    description: 'Walk into your event and feel exactly how you imagined, with nothing left to worry about.',
     duration: 'Your moment',
   },
 ]
 
-function GoldRule({ className = '' }: { className?: string }) {
-  return <div className={`h-px ${className}`} style={{ background: 'var(--gold-metallic)' }} />
-}
-
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 mb-5">
-      <GoldRule className="w-8 flex-shrink-0" />
+    <div className="mb-5">
       <span className="text-[10px] uppercase tracking-[0.35em]" style={{ color: 'var(--gold-light)' }}>
         {children}
       </span>

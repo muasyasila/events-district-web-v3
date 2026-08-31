@@ -14,7 +14,11 @@ export async function getSetting(key: string): Promise<string | null> {
     return cache[key] as string
   }
 
-  const { data, error } = await supabase.from('settings').select('value').eq('key', key).single()
+  const { data, error } = await supabase
+    .from('settings')
+    .select('value')
+    .eq('key', key)
+    .maybeSingle()
 
   if (error) {
     console.error(`[Settings] Error fetching ${key}:`, error)

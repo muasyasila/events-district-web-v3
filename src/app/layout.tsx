@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     template: '%s | Events District',
   },
   description:
-    'Events District offers full-service event planning in Nairobi, Kenya with nationwide delivery. We design weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations across the country. Our vision: creating extraordinary events from intimate gatherings to large-scale state events—with instant quotes available.',
+    'Events District offers full-service event planning in Nairobi, Kenya with nationwide delivery. We design weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations across the country. Our vision: creating extraordinary events from intimate gatherings to large-scale state events-with instant quotes available.',
 
   // Comprehensive keywords for maximum SEO reach
   keywords: [
@@ -180,14 +180,14 @@ export const metadata: Metadata = {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'Events District - Event Design & Decor in Nairobi, Kenya',
+        alt: 'Events District. Event Design and Decor in Nairobi, Kenya',
         type: 'image/jpeg',
       },
       {
         url: '/og-image-square.jpg',
         width: 600,
         height: 600,
-        alt: 'Events District Logo - Event Design Nairobi',
+        alt: 'Events District Logo. Event Design Nairobi',
         type: 'image/jpeg',
       },
     ],
@@ -214,7 +214,7 @@ export const metadata: Metadata = {
       'Full-service event planning in Nairobi, Kenya. Weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations.',
     images: {
       url: '/twitter-image.jpg',
-      alt: 'Events District - Professional Event Design in Nairobi, Kenya',
+      alt: 'Events District. Professional Event Design in Nairobi, Kenya',
     },
   },
 
@@ -313,7 +313,7 @@ export const metadata: Metadata = {
     currency: 'KES',
 
     // Price range indicator
-    'price:range': 'KES 15,000 - KES 2,000,000+',
+    'price:range': 'KES 15,000 to KES 2,000,000+',
 
     'format-detection': 'telephone=yes',
   },
@@ -332,7 +332,7 @@ const localBusinessSchemaString = JSON.stringify({
   url: 'https://www.eventsdistrict.co.ke',
   logo: 'https://www.eventsdistrict.co.ke/logo.png',
   image: 'https://www.eventsdistrict.co.ke/og-image.jpg',
-  priceRange: 'KES 15,000 - KES 2,000,000+',
+  priceRange: 'KES 15,000 to KES 2,000,000+',
   telephone: '+254768842000',
   email: 'hello@eventsdistrict.co.ke',
   openingHours: 'Mo-Fr 09:00-18:00, Sa 10:00-16:00',

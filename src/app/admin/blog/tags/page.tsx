@@ -91,7 +91,7 @@ export default function BlogTagsPage() {
   async function handleDelete(tag: BlogTag) {
     const usageNote =
       tag.usageCount > 0
-        ? ` It's currently used by ${tag.usageCount} post${tag.usageCount === 1 ? '' : 's'} — they'll keep it unchanged.`
+        ? ` It's currently used by ${tag.usageCount} post${tag.usageCount === 1 ? '' : 's'}. They'll keep it unchanged.`
         : ''
     const confirmed = await confirm({
       title: 'Delete tag?',
@@ -175,7 +175,7 @@ export default function BlogTagsPage() {
               style={{ color: gold.colors.light }}
               title={topTag?.name}
             >
-              {topTag && topTag.usageCount > 0 ? topTag.name : '—'}
+              {topTag && topTag.usageCount > 0 ? topTag.name : '-'}
             </span>
             <TagIcon size={18} className="text-foreground/40 shrink-0" />
           </div>

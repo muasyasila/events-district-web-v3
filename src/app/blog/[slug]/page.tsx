@@ -9,6 +9,7 @@ import { notFound } from 'next/navigation'
 import { after } from 'next/server'
 import Link from 'next/link'
 import Image from 'next/image'
+import Script from 'next/script'
 import {
   ArrowLeft,
   ArrowRight,
@@ -265,12 +266,16 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   return (
     <>
-      <script
+      <Script
+        id="blog-article-schema"
         type="application/ld+json"
+        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <script
+      <Script
+        id="blog-breadcrumb-schema"
         type="application/ld+json"
+        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
       />
       <ReadingProgressBar />
@@ -485,7 +490,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   ?
                 </h3>
                 <p className="text-sm text-foreground/60 mb-6 max-w-md mx-auto">
-                  Get an instant, guest-count-aware quote — or talk to us directly if your event
+                  Get an instant, guest-count-aware quote, or talk to us directly if your event
                   needs a custom plan.
                 </p>
                 <Link

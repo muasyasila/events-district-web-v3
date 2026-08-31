@@ -9,6 +9,7 @@ import { getWeddingPackageTierPricing, getBlogPosts, type WeddingTierPricing } f
 import type { BlogPost } from '@/types/blog'
 import { Suspense } from 'react'
 import { siteUrl, siteName, ogImages } from '@/lib/seo'
+import Script from 'next/script'
 
 // ISR: Revalidate every hour for fresh content
 export const revalidate = 3600 // 1 hour in seconds
@@ -17,7 +18,7 @@ export const revalidate = 3600 // 1 hour in seconds
 export const metadata = {
   title: 'Events District | Event Planning in Nairobi & Across Kenya',
   description:
-    'Events District offers full-service event planning in Nairobi, Kenya with nationwide delivery. We design weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations across the country. Our vision: creating extraordinary events from intimate gatherings to large-scale state events—with instant quotes available.',
+    'Events District offers full-service event planning in Nairobi, Kenya with nationwide delivery. We design weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations across the country. Our vision: creating extraordinary events from intimate gatherings to large-scale state events-with instant quotes available.',
   alternates: {
     canonical: siteUrl,
   },
@@ -183,20 +184,28 @@ export default async function Home() {
   return (
     <main>
       {/* Hidden structured data for SEO and GEO */}
-      <script
+      <Script
+        id="homepage-schema"
         type="application/ld+json"
+        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homePageSchema) }}
       />
-      <script
+      <Script
+        id="homepage-breadcrumb-schema"
         type="application/ld+json"
+        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
-      <script
+      <Script
+        id="homepage-faq-schema"
         type="application/ld+json"
+        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeFaqSchema) }}
       />
-      <script
+      <Script
+        id="homepage-rating-schema"
         type="application/ld+json"
+        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(ratingSchema) }}
       />
 

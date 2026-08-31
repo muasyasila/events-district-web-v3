@@ -102,7 +102,7 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
             <p className="text-foreground/40 text-sm mt-1 max-w-sm mx-auto">
               {tag
                 ? "Try another tag, or browse everything we've published."
-                : "Check back soon — we're working on our first stories."}
+                : "Check back soon. We're working on our first stories."}
             </p>
             {tag && (
               <div className="mt-5">

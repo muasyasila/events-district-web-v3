@@ -254,7 +254,7 @@ export default function FeedbackModal({ open, onClose }: FeedbackModalProps) {
                 </div>
               </div>
               <p className="text-[10px] text-foreground/35">
-                Name and email are optional — only used if we need to follow up.
+                Name and email are optional. We only use them if we need to follow up.
               </p>
 
               {state === 'error' && (

@@ -913,7 +913,7 @@ export default function ServicesPage() {
               We didn&apos;t find &quot;{searchTerm}&quot;
             </h2>
             <p className="text-foreground/50 text-sm mb-6 max-w-md mx-auto">
-              But don&apos;t worry - we design ALL types of events, even if they&apos;re not listed
+              But don&apos;t worry. We design ALL types of events, even if they&apos;re not listed.
               here.
             </p>
 

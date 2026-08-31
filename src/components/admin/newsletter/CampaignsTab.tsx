@@ -137,7 +137,7 @@ export function CampaignsTab() {
   async function sendNow(campaign: NewsletterCampaign) {
     const confirmed = await confirm({
       title: `Send "${campaign.name}" now?`,
-      description: 'This queues it for every active subscriber — it will start going out shortly.',
+      description: 'This queues it for every active subscriber. It will start going out shortly.',
       confirmLabel: 'Send',
     })
     if (!confirmed) return
@@ -163,7 +163,7 @@ export function CampaignsTab() {
   async function cancelScheduled(campaign: NewsletterCampaign) {
     const confirmed = await confirm({
       title: 'Cancel this scheduled campaign?',
-      description: 'It goes back to a draft — your content is kept, nothing sends.',
+      description: 'It goes back to a draft. Your content is kept, and nothing sends.',
       confirmLabel: 'Cancel Send',
     })
     if (!confirmed) return

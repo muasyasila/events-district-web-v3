@@ -355,7 +355,7 @@ export default function AdminEmailTemplatesPage() {
 
       if (sendResult.success) {
         alert(
-          `✅ Queued for ${sendResult.queued ?? recipients.length} recipient(s) — delivery happens in the background as the email queue processes.`
+          `✅ Queued for ${sendResult.queued ?? recipients.length} recipient(s). Delivery happens in the background as the email queue processes.`
         )
         setShowComposeModal(false)
         setComposeForm({

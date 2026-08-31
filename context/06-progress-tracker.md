@@ -92,6 +92,13 @@ Full inventory-then-phased-execution pass fixing every finding from `context/04-
 - [x] `ServicesCodex` now takes an optional `weddingPricing` prop and merges it over `MOCK_PRICING`'s `'Wedding Decor'` entry via `useMemo`, so it still renders sensibly if the live fetch ever fails; Birthday/Graduation/Picnic remain on `MOCK_PRICING` untouched (those quote flows have no `packages` table / tiers to reconcile against)
 - [x] Both the mini tier-card price and the "from X" tagline now use `formatPriceShort()` instead of ad-hoc `(price / 1000).toFixed(0) + 'K'`
 
+### Homepage Editorial Cleanup — 2026-08-31
+
+- [x] Removed the decorative gold rule from shared section-label styling so the homepage label text reads cleanly instead of looking like a leading dash.
+- [x] Kept the gold accent and editorial hierarchy while aligning the journal teaser to the same style language as the surrounding homepage sections.
+- [x] Removed the duplicate “The Atelier” instance from the service catalog and kept the homepage brand statement as the canonical version.
+- [x] Standardized the hero and section labels to use cleaner punctuation and consistent editorial spacing.
+
 ### Services Codex / Services Page — Untracked Inquiry Forms Fixed — 2026-08-05
 
 The business owner noticed a "Just a quick question?" submission from Services Codex never showed up anywhere in `/admin`. Investigation found this was one of five separate forms across the public site that collected a name/email and then went nowhere:
@@ -720,6 +727,16 @@ Per the STAR feature plan's recommendation to periodically re-check for the "loo
 - [x] `npm run lint` and `npm run build` both clean — verified via `git stash` that lint's baseline (25 errors / 226 warnings, all pre-existing/unrelated) is unchanged by this fix.
 
 ---
+
+## Public Route Stability and Copy Cleanup - 2026-08-31
+
+- [x] Fixed the missing `GoldRule` imports on About, Contact, Privacy, Terms, and Testimonials pages.
+- [x] Replaced raw JSON-LD `<script>` tags on the homepage and blog post page with Next.js `Script` components, resolving the React script rendering error.
+- [x] Repaired all invalid UTF-8 source sequences found under `src`, including quote item quantities, settings, and the disabled urgency component.
+- [x] Removed remaining visible dash-style separators from public quote, services, navigation, feedback, timer, and metadata copy. Portfolio was audited and required no route changes.
+- [x] Changed missing settings lookups to `maybeSingle()` so absent optional settings use defaults without logging a Supabase single-row error.
+- [x] Verified with `npm run test` (63 tests passed), `npm run build` (all routes compiled), and a repository-wide UTF-8 source scan.
+- [ ] `npm run lint` still reports pre-existing repository-wide errors in unrelated legacy files; the production build and TypeScript checks are clean.
 
 ## References
 

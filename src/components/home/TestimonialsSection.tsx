@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
-import { ArrowRight, Star, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { GoldRule } from '@/components/ui/GoldElements'
 
 // Gold colors now use CSS variables - NO hardcoded values
 
@@ -55,19 +56,9 @@ const TRUST_METRICS = [
   { value: '98%', label: 'Satisfaction rate', sub: 'or we make it right' },
 ]
 
-function GoldRule({ className = '' }: { className?: string }) {
-  return (
-    <div
-      className={`h-px flex-shrink-0 ${className}`}
-      style={{ background: 'var(--gold-metallic)' }}
-    />
-  )
-}
-
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3">
-      <GoldRule className="w-8" />
+    <div className="mb-5">
       <span
         className="text-[9px] uppercase tracking-[0.35em]"
         style={{ color: 'var(--gold-light)' }}
@@ -179,7 +170,7 @@ export default function TestimonialsSection() {
                 lineHeight: 1,
               }}
             >
-              "
+              &ldquo;
             </div>
 
             <AnimatePresence mode="wait" custom={dir}>

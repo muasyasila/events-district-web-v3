@@ -30,18 +30,12 @@ const EVENT_TYPES = [
 ]
 
 function GoldRule({ className = '' }: { className?: string }) {
-  return (
-    <div
-      className={`h-px flex-shrink-0 ${className}`}
-      style={{ background: 'var(--gold-metallic)' }}
-    />
-  )
+  return <div className={`h-px flex-shrink-0 ${className}`} style={{ background: 'var(--gold-metallic)' }} />
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3">
-      <GoldRule className="w-8" />
+    <div className="mb-5">
       <span
         className="text-[9px] uppercase tracking-[0.35em]"
         style={{ color: 'var(--gold-light)' }}
@@ -248,7 +242,7 @@ export function ContactAtelier() {
               </span>
             </h2>
             <p className="text-sm text-foreground/50 leading-relaxed max-w-sm">
-              From the heart of Nairobi to the most exclusive destinations - we translate your
+              From the heart of Nairobi to the most exclusive destinations, we translate your
               vision into an experience your guests never forget.
             </p>
           </div>
@@ -395,7 +389,7 @@ export function ContactAtelier() {
                         Tell us about your event
                       </h3>
                       <p className="text-sm text-foreground/45 mb-8 leading-relaxed">
-                        Just two quick details, we&apos;ll handle the rest.
+                        Just two quick details. We&apos;ll handle the rest.
                       </p>
 
                       <div className="mb-7">
@@ -669,7 +663,7 @@ export function ContactAtelier() {
                           className="block py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black text-center"
                           style={{ background: 'var(--gold-metallic)' }}
                         >
-                          While you wait - get a quote
+                          While you wait, get a quote
                         </Link>
                         <button
                           onClick={() => {

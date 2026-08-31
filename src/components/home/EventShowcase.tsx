@@ -11,13 +11,12 @@ import Image from 'next/image'
 // Do NOT delete - preserves your code structure
 
 function GoldRule({ className = '' }: { className?: string }) {
-  return <div className={`h-px ${className}`} style={{ background: 'var(--gold-metallic)' }} />
+  return <div className={`h-px flex-shrink-0 ${className}`} style={{ background: 'var(--gold-metallic)' }} />
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 mb-5">
-      <GoldRule className="w-8 flex-shrink-0" />
+    <div className="mb-5">
       <span
         className="text-[10px] uppercase tracking-[0.35em]"
         style={{ color: 'var(--gold-light)' }}
@@ -35,7 +34,7 @@ const EVENT_TYPES = [
     category: 'Romance',
     title: 'Weddings & Ceremonies',
     description:
-      'Where two souls become one story. We design the backdrop to your most important chapter - from ceremony arches to reception tablescapes that leave guests speechless.',
+      'Where two souls become one story. We design the backdrop to your most important chapter, from ceremony arches to reception tablescapes that leave guests speechless.',
     img: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&h=600&fit=crop',
     tags: ['Ceremony Arches', 'Aisle Styling', 'Reception Décor'],
     href: '/quote',
@@ -59,7 +58,7 @@ const EVENT_TYPES = [
     category: 'Corporate',
     title: 'Galas & Brand Events',
     description:
-      'Your brand is a living entity. We give it physical form - staging environments that communicate authority, elegance, and intent to every guest in the room.',
+      'Your brand is a living entity. We give it physical form, staging environments that communicate authority, elegance, and intent to every guest in the room.',
     img: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&h=600&fit=crop',
     tags: ['Gala Dinners', 'Product Launches', 'Award Ceremonies'],
     href: '/contact',
@@ -97,8 +96,8 @@ export default function EventShowcase() {
               We give it form.
             </h2>
             <p className="text-foreground/55 text-base md:text-lg leading-relaxed max-w-md">
-              From intimate proposals to 1,000-guest galas - we curate spaces that feel inevitable.
-              Like they could only ever have existed exactly this way.
+              From intimate proposals to 1,000-guest galas, we curate spaces that feel inevitable,
+              like they could only ever have existed exactly this way.
             </p>
           </div>
         </motion.div>

@@ -17,7 +17,7 @@ interface BlogPostsTableProps {
 }
 
 function formatDate(value: string | null): string {
-  if (!value) return '—'
+  if (!value) return '-'
   return parseDbTimestamp(value).toLocaleDateString(undefined, {
     year: 'numeric',
     month: 'short',
@@ -124,7 +124,7 @@ export function BlogPostsTable({
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-1.5 flex-wrap max-w-[180px]">
-                    {tags.length === 0 && <span className="text-[10px] text-foreground/30">—</span>}
+                    {tags.length === 0 && <span className="text-[10px] text-foreground/30">-</span>}
                     {tags.slice(0, 3).map((tag) => (
                       <span
                         key={tag}

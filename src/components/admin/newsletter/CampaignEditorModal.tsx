@@ -497,7 +497,7 @@ export function CampaignEditorModal({
               <label className="text-xs text-foreground/50 mb-1 block">
                 Schedule (Optional){' '}
                 {timeZoneLabel && (
-                  <span className="text-foreground/30">— times are in {timeZoneLabel}</span>
+                  <span className="text-foreground/30">Times are in {timeZoneLabel}</span>
                 )}
               </label>
               <div className="flex items-center gap-3">
@@ -573,7 +573,7 @@ export function CampaignEditorModal({
           >
             <div className="flex items-center justify-between p-4 border-b sticky top-0 bg-white z-10">
               <h3 className="text-sm font-medium text-black">
-                Preview — as it will actually render for recipients
+                Preview: how it will render for recipients
               </h3>
               <button
                 onClick={() => setShowPreview(false)}

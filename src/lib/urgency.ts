@@ -114,8 +114,8 @@ export const getAvailableSpots = (): { spots: number; isLimited: boolean; month:
   const daysUntil = Math.ceil((targetDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
   
   // ─── Base spots: start at 6, decrease as date approaches ────────────────
-  let baseSpots = 6
-  
+  const baseSpots = 6
+
   // ─── Each week reduces spots by 1 (realistic booking pace) ──────────────
   const weeksUntil = Math.floor(daysUntil / 7)
   const spotsReduction = Math.min(4, weeksUntil) // Max 4 spots reduction

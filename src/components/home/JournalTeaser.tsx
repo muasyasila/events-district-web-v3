@@ -31,6 +31,7 @@ import Image from 'next/image'
 import { ChevronLeft, ChevronRight, Clock, ImageOff, ArrowRight } from 'lucide-react'
 import type { BlogPost } from '@/types/blog'
 import { PostBadge } from '@/components/blog/PostBadge'
+import { SectionLabel } from '@/components/ui/SectionLabel'
 
 // Gold colors using CSS variables - consistent with other components
 const gold = {
@@ -39,18 +40,6 @@ const gold = {
   border: 'var(--gold-border)',
   shadow: 'var(--gold-shadow)',
   glow: 'var(--gold-glow)',
-}
-
-// Section Label component - matches BrandStatement and EventShowcase
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-3 mb-5">
-      <div className="h-px w-8 flex-shrink-0" style={{ background: gold.metallic }} />
-      <span className="text-[10px] uppercase tracking-[0.35em]" style={{ color: gold.light }}>
-        {children}
-      </span>
-    </div>
-  )
 }
 
 // Gold pill button - consistent with other pages
@@ -347,15 +336,12 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
             {/* Trending */}
             {hasTrending && (
               <div className="flex flex-col gap-6">
-                <div className="flex items-center gap-3">
-                  <div className="h-px w-6 flex-shrink-0" style={{ background: gold.metallic }} />
-                  <h3
-                    className="text-xs uppercase tracking-[0.3em] font-light"
-                    style={{ color: gold.light }}
-                  >
-                    Trending
-                  </h3>
-                </div>
+                <h3
+                  className="text-xs uppercase tracking-[0.3em] font-light"
+                  style={{ color: gold.light }}
+                >
+                  Trending
+                </h3>
                 <div className="flex flex-col gap-4">
                   {trendingPosts.map((post, index) => (
                     <Link
@@ -404,15 +390,12 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
                 className="flex flex-col gap-4 rounded-xl p-6"
                 style={{ background: 'rgba(255, 255, 255, 0.03)' }}
               >
-                <div className="flex items-center gap-3">
-                  <div className="h-px w-6 flex-shrink-0" style={{ background: gold.metallic }} />
-                  <h3
-                    className="text-xs uppercase tracking-[0.3em] font-light"
-                    style={{ color: gold.light }}
-                  >
-                    Latest Posts
-                  </h3>
-                </div>
+                <h3
+                  className="text-xs uppercase tracking-[0.3em] font-light"
+                  style={{ color: gold.light }}
+                >
+                  Latest Posts
+                </h3>
                 <div className="grid grid-cols-2 gap-4">
                   {latestPosts.map((post) => (
                     <Link
@@ -456,15 +439,12 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
             style={{ borderColor: gold.border }}
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-px w-6 flex-shrink-0" style={{ background: gold.metallic }} />
-                <h3
-                  className="text-xs uppercase tracking-[0.3em] font-light"
-                  style={{ color: gold.light }}
-                >
-                  More Stories
-                </h3>
-              </div>
+              <h3
+                className="text-xs uppercase tracking-[0.3em] font-light"
+                style={{ color: gold.light }}
+              >
+                More Stories
+              </h3>
               <div className="flex gap-2">
                 <button
                   type="button"

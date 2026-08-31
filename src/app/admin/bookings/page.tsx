@@ -13,7 +13,7 @@ export default function AdminBookingsPage() {
       <ComingSoon
         icon={CalendarClock}
         title="Bookings management is on the way"
-        description="Track event dates, assign staff, and manage scheduling — right from here."
+        description="Track event dates, assign staff, and manage scheduling right from here."
       />
     </div>
   )

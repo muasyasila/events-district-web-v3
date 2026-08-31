@@ -91,7 +91,7 @@ const TIER_CONFIG = {
     badge: 'Beautifully curated',
     tagline: "Everything you need, nothing you don't.",
     valueNote:
-      'A complete, camera-ready ceremony setup — priced for exactly what your day needs, not a scaled-down version of a bigger package.',
+      'A complete, camera-ready ceremony setup, priced for exactly what your day needs, not a scaled-down version of a bigger package.',
     bg: 'linear-gradient(135deg, #4B5563 0%, #9CA3AF 50%, #4B5563 100%)',
     border: 'rgba(156, 163, 175, 0.30)',
     text: '#F9FAFB',
@@ -128,7 +128,7 @@ const TIER_CONFIG = {
     badge: 'The full experience',
     tagline: 'The event people talk about for years.',
     valueNote:
-      "A dedicated day-of coordinator means you're never the one solving problems on the day — plus the full venue transformation that makes the event unmistakably yours.",
+      "A dedicated day-of coordinator means you never have to solve problems on event day, plus the full venue transformation that makes the event unmistakably yours.",
     bg: 'var(--gold-metallic)',
     border: 'var(--gold-border)',
     text: '#1a1400',

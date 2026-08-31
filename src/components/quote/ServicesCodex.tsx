@@ -444,8 +444,7 @@ function GoldRule({ className = '' }: { className?: string }) {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3">
-      <GoldRule className="w-8" />
+    <div className="mb-5">
       <span className="text-[9px] uppercase tracking-[0.35em]" style={{ color: gold.light }}>
         {children}
       </span>
@@ -1127,7 +1126,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
             animate={headerInView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.7, ease: [0.19, 1, 0.22, 1] }}
           >
-            <SectionLabel>The Atelier</SectionLabel>
+            <SectionLabel>Our services</SectionLabel>
             <div className="mt-5 grid md:grid-cols-2 gap-6 items-end">
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-light leading-[1.1] text-foreground mt-3">
                 Every event type.{' '}

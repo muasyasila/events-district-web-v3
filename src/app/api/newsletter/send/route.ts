@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       queued: result.queued,
       message:
         result.queued > 0
-          ? `Queued ${result.queued} emails — they'll go out as the email queue processes.`
+          ? `Queued ${result.queued} emails. They'll go out as the email queue processes.`
           : 'No active subscribers to send to.',
     })
   } catch (error) {

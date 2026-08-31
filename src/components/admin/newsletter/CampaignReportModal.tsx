@@ -160,7 +160,7 @@ export function CampaignReportModal({
 
                 {rows.length === 0 ? (
                   <p className="text-sm text-foreground/40 text-center py-8">
-                    No recipients recorded yet — this campaign may still be queued.
+                    No recipients recorded yet. This campaign may still be queued.
                   </p>
                 ) : (
                   <div

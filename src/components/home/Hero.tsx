@@ -22,7 +22,7 @@ const goldColors = {
 const SLIDE_DATA = [
   {
     id: 1,
-    tagline: 'Event Design — Nairobi, Kenya',
+    tagline: 'Event Design, Nairobi, Kenya',
     title: 'Plan Your Event.',
     subtitle: 'Effortlessly.',
     description:
@@ -53,7 +53,7 @@ const SLIDE_DATA = [
     title: 'Build Your Own',
     subtitle: 'Quote in 2 Minutes.',
     description:
-      'Choose exactly what you want. Adjust quantities. See your price change in real time. No emails, no waiting — just instant, transparent event pricing.',
+      'Choose exactly what you want. Adjust quantities. See your price change in real time. No emails, no waiting, just instant, transparent event pricing.',
     ctaText: 'Build Your Quote',
     ctaLink: '/quote/wedding?build=true',
     secondaryCta: 'View Packages',
@@ -107,7 +107,7 @@ const SLIDE_DATA = [
     title: '30+ Event Types.',
     subtitle: 'One Platform.',
     description:
-      'Weddings, corporate galas, graduations, birthdays, picnics, and more. Build your perfect event with our online tool — then let us handle the execution.',
+      'Weddings, corporate galas, graduations, birthdays, picnics, and more. Build your perfect event with our online tool, then let us handle the execution.',
     ctaText: 'Build Your Quote',
     ctaLink: '/quote/wedding?build=true',
     secondaryCta: 'View Packages',
@@ -208,13 +208,15 @@ export default function Hero() {
   const isDark = theme === 'dark' || resolvedTheme === 'dark'
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [isAutoPlaying, setIsAutoPlaying] = useState(true)
+  const [autoplayProgress, setAutoplayProgress] = useState(0)
   const [mounted, setMounted] = useState(false)
   const [particles, setParticles] = useState<
     Array<{ left: string; top: string; delay: number; duration: number }>
   >([])
-  const autoPlayRef = useRef<NodeJS.Timeout | undefined>(undefined)
   const touchStartX = useRef<number>(0)
   const touchEndX = useRef<number>(0)
+  const autoplayTimeoutRef = useRef<number | null>(null)
+  const autoplayProgressRef = useRef(0)
 
   // Generate particles - using a ref to avoid setState in effect
   const particlesGenerated = useRef(false)
@@ -239,33 +241,59 @@ export default function Hero() {
   const nextSlide = useCallback(() => {
     if (SLIDE_DATA.length === 0) return
     setSelectedIndex((prev) => (prev + 1) % SLIDE_DATA.length)
+    autoplayProgressRef.current = 0
+    setAutoplayProgress(0)
+    setIsAutoPlaying(true)
   }, [])
 
   const prevSlide = useCallback(() => {
     if (SLIDE_DATA.length === 0) return
     setSelectedIndex((prev) => (prev - 1 + SLIDE_DATA.length) % SLIDE_DATA.length)
+    autoplayProgressRef.current = 0
+    setAutoplayProgress(0)
+    setIsAutoPlaying(true)
   }, [])
 
   useEffect(() => {
-    if (isAutoPlaying && SLIDE_DATA.length > 0) {
-      autoPlayRef.current = setInterval(nextSlide, 8000)
+    if (!isAutoPlaying || SLIDE_DATA.length === 0) return
+
+    let animationFrame = 0
+    let startTime: number | null = null
+
+    const tick = (timestamp: number) => {
+      if (startTime === null) {
+        const offsetMs = (autoplayProgressRef.current / 100) * 8000
+        startTime = timestamp - offsetMs
+      }
+
+      const elapsed = timestamp - startTime
+      const percentage = Math.min((elapsed / 8000) * 100, 100)
+
+      autoplayProgressRef.current = percentage
+      setAutoplayProgress(percentage)
+
+      if (percentage >= 100) {
+        setSelectedIndex((prev) => (prev + 1) % SLIDE_DATA.length)
+        autoplayProgressRef.current = 0
+        setAutoplayProgress(0)
+        return
+      }
+
+      animationFrame = window.requestAnimationFrame(tick)
     }
-    return () => {
-      if (autoPlayRef.current) clearInterval(autoPlayRef.current)
-    }
-  }, [isAutoPlaying, nextSlide])
+
+    animationFrame = window.requestAnimationFrame(tick)
+
+    return () => window.cancelAnimationFrame(animationFrame)
+  }, [isAutoPlaying, selectedIndex])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (SLIDE_DATA.length === 0) return
       if (e.key === 'ArrowLeft') {
         prevSlide()
-        setIsAutoPlaying(false)
-        setTimeout(() => setIsAutoPlaying(true), 15000)
       } else if (e.key === 'ArrowRight') {
         nextSlide()
-        setIsAutoPlaying(false)
-        setTimeout(() => setIsAutoPlaying(true), 15000)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -286,13 +314,18 @@ export default function Hero() {
       } else {
         prevSlide()
       }
-      setIsAutoPlaying(false)
-      setTimeout(() => setIsAutoPlaying(true), 15000)
     }
   }
 
   const handleMouseEnter = () => setIsAutoPlaying(false)
   const handleMouseLeave = () => setIsAutoPlaying(true)
+
+  const selectSlide = (index: number) => {
+    setSelectedIndex(index)
+    autoplayProgressRef.current = 0
+    setAutoplayProgress(0)
+    setIsAutoPlaying(true)
+  }
 
   const heroHeight = 'calc(100dvh - 64px)'
   const currentSlide = SLIDE_DATA[selectedIndex]
@@ -375,9 +408,7 @@ export default function Hero() {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
-                className="flex items-center gap-3"
               >
-                <div className="w-8 h-px" style={{ background: goldColors.metallic }} />
                 <span
                   className="text-[10px] tracking-[0.25em] uppercase"
                   style={{ color: goldColors.light }}
@@ -448,11 +479,7 @@ export default function Hero() {
                   {SLIDE_DATA.map((_, idx) => (
                     <button
                       key={idx}
-                      onClick={() => {
-                        setSelectedIndex(idx)
-                        setIsAutoPlaying(false)
-                        setTimeout(() => setIsAutoPlaying(true), 15000)
-                      }}
+                      onClick={() => selectSlide(idx)}
                       className="focus:outline-none"
                     >
                       <motion.div
@@ -552,12 +579,7 @@ export default function Hero() {
               initial={{ opacity: 0, x: -50 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6 }}
-              className="flex items-center gap-4"
             >
-              <div
-                className="w-10 h-px flex-shrink-0"
-                style={{ background: goldColors.metallic }}
-              />
               <span
                 className="text-xs tracking-[0.3em] uppercase truncate"
                 style={{ color: goldColors.light }}
@@ -695,10 +717,8 @@ export default function Hero() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.4 }}
-              className="pt-2 space-y-3"
+              className="pt-2"
             >
-              <div className="w-14 h-px" style={{ background: goldColors.metallic }} />
-
               <div className="flex items-center gap-4 flex-wrap">
                 <div className="flex -space-x-2">
                   {TESTIMONIALS.map((t, i) => (
@@ -784,6 +804,8 @@ export default function Hero() {
               <div
                 className="relative rounded-xl overflow-hidden shadow-2xl cursor-pointer group"
                 style={{ boxShadow: `0 20px 40px ${goldColors.shadow}` }}
+                onMouseEnter={() => setIsAutoPlaying(false)}
+                onMouseLeave={() => setIsAutoPlaying(true)}
               >
                 <div className="aspect-[16/9] md:aspect-[4/3] lg:aspect-[16/9] relative">
                   <AnimatePresence mode="wait">
@@ -812,15 +834,12 @@ export default function Hero() {
                       animate={{ y: 0, opacity: 1 }}
                       transition={{ delay: 0.3 }}
                     >
-                      <div className="flex items-center gap-2 mb-1">
-                        <div className="w-5 h-px" style={{ background: goldColors.metallic }} />
-                        <span
-                          className="text-xs tracking-wider uppercase"
-                          style={{ color: goldColors.light }}
-                        >
-                          {currentSlide.tagline.split('—')[0].trim() || 'Featured'}
-                        </span>
-                      </div>
+                      <span
+                        className="mb-1 block text-xs tracking-wider uppercase"
+                        style={{ color: goldColors.light }}
+                      >
+                        {currentSlide.tagline}
+                      </span>
                       <h3 className="text-base font-light text-white">
                         {currentSlide.title} {currentSlide.subtitle}
                       </h3>
@@ -828,28 +847,42 @@ export default function Hero() {
                   </div>
 
                   {/* Navigation Dots */}
-                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-20">
-                    {SLIDE_DATA.map((_, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => {
-                          setSelectedIndex(idx)
-                          setIsAutoPlaying(false)
-                          setTimeout(() => setIsAutoPlaying(true), 15000)
-                        }}
-                        className="focus:outline-none group/dot"
-                      >
-                        <motion.div
-                          animate={{
-                            width: selectedIndex === idx ? 24 : 6,
-                            height: selectedIndex === idx ? 6 : 6,
-                            backgroundColor:
-                              selectedIndex === idx ? goldColors.light : 'rgba(255,255,255,0.4)',
-                          }}
-                          className="rounded-full transition-all duration-300 cursor-pointer"
-                        />
-                      </button>
-                    ))}
+                  <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
+                    {SLIDE_DATA.map((_, idx) => {
+                      const isActive = selectedIndex === idx
+
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => selectSlide(idx)}
+                          className="focus:outline-none group/dot"
+                          aria-label={`Go to slide ${idx + 1}`}
+                        >
+                          <div
+                            className="relative overflow-hidden rounded-full transition-all duration-300"
+                            style={{
+                              width: isActive ? 42 : 8,
+                              height: 8,
+                              background: isActive ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.25)',
+                              boxShadow: isActive ? `0 0 18px rgba(212, 175, 55, 0.35)` : 'none',
+                            }}
+                          >
+                            {isActive && (
+                              <motion.div
+                                animate={{ width: `${autoplayProgress}%` }}
+                                transition={{ duration: 0.12, ease: 'linear' }}
+                                className="absolute inset-y-0 left-0 rounded-full"
+                                style={{
+                                  background:
+                                    'linear-gradient(90deg, #f9e7aa 0%, #f0d57a 18%, #d4af37 38%, #f5e5a3 65%, #b8841f 100%)',
+                                  boxShadow: '0 0 16px rgba(212, 175, 55, 0.7)',
+                                }}
+                              />
+                            )}
+                          </div>
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
               </div>
@@ -861,8 +894,9 @@ export default function Hero() {
                     key={idx}
                     onClick={() => {
                       setSelectedIndex(idx)
-                      setIsAutoPlaying(false)
-                      setTimeout(() => setIsAutoPlaying(true), 15000)
+                        autoplayProgressRef.current = 0
+                        setAutoplayProgress(0)
+                        setIsAutoPlaying(true)
                     }}
                     className="focus:outline-none"
                   >

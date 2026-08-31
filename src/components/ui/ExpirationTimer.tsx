@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 interface ExpirationTimerProps {
   expiresAt: string | Date
@@ -8,43 +8,44 @@ interface ExpirationTimerProps {
   className?: string
 }
 
+function calculateTimeLeft(expiresAt: string | Date, now = new Date()) {
+  const expiry = new Date(expiresAt)
+  const diff = expiry.getTime() - now.getTime()
+
+  if (diff <= 0) {
+    return null
+  }
+
+  return {
+    days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((diff % 86400000) / 3600000),
+    minutes: Math.floor((diff % 3600000) / 60000),
+  }
+}
+
 export function ExpirationTimer({ expiresAt, onExpire, className = '' }: ExpirationTimerProps) {
-  const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number } | null>(null)
-  const [isExpired, setIsExpired] = useState(false)
-  
+  const [now, setNow] = useState(() => Date.now())
+  const timeLeft = calculateTimeLeft(expiresAt, new Date(now))
+  const isExpired = timeLeft === null
+
   useEffect(() => {
-    const calculateTimeLeft = () => {
-      const expiry = new Date(expiresAt)
-      const now = new Date()
-      const diff = expiry.getTime() - now.getTime()
-      
-      if (diff <= 0) {
-        setIsExpired(true)
-        onExpire?.()
-        return null
-      }
-      
-      return {
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff % (86400000)) / 3600000),
-        minutes: Math.floor((diff % 3600000) / 60000)
-      }
-    }
-    
-    setTimeLeft(calculateTimeLeft())
-    
     const interval = setInterval(() => {
-      const newTimeLeft = calculateTimeLeft()
-      setTimeLeft(newTimeLeft)
-    }, 60000) // Update every minute
-    
+      setNow(Date.now())
+    }, 60000)
+
     return () => clearInterval(interval)
-  }, [expiresAt, onExpire])
-  
+  }, [])
+
+  useEffect(() => {
+    if (isExpired) {
+      onExpire?.()
+    }
+  }, [isExpired, onExpire])
+
   if (isExpired) {
     return (
       <div className={`text-xs text-red-500 ${className}`}>
-        Quote expired - contact us for updated pricing
+        Quote expired. Contact us for updated pricing.
       </div>
     )
   }

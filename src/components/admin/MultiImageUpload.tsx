@@ -36,11 +36,11 @@ export function MultiImageUpload({
   async function uploadFiles(files: File[]) {
     const validFiles = files.filter((file) => {
       if (!file.type.startsWith('image/')) {
-        toast.error(`${file.name} is not an image — skipped`)
+        toast.error(`${file.name} is not an image; skipped`)
         return false
       }
       if (file.size > 5 * 1024 * 1024) {
-        toast.error(`${file.name} is over 5MB — skipped`)
+        toast.error(`${file.name} is over 5MB; skipped`)
         return false
       }
       return true

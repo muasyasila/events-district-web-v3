@@ -16,6 +16,7 @@ import {
   CheckCircle,
 } from 'lucide-react'
 import Link from 'next/link'
+import { GoldRule } from '@/components/ui/GoldElements'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -25,14 +26,9 @@ const gold = {
   border: 'var(--gold-border)',
 }
 
-function GoldRule({ className = '' }: { className?: string }) {
-  return <div className={`h-px flex-shrink-0 ${className}`} style={{ background: gold.metallic }} />
-}
-
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 mb-5">
-      <GoldRule className="w-8" />
+    <div className="mb-5">
       <span className="text-[9px] uppercase tracking-[0.35em]" style={{ color: gold.light }}>
         {children}
       </span>
@@ -153,13 +149,13 @@ const SECTIONS = [
       {
         subtitle: 'Under Kenyan Law (Data Protection Act, 2019)',
         items: [
-          'Right to access – Request a copy of your personal data',
-          'Right to rectification – Correct inaccurate or incomplete data',
-          'Right to erasure – Request deletion of your data ("right to be forgotten")',
-          'Right to restrict processing – Limit how we use your data',
-          'Right to data portability – Receive your data in a structured format',
-          'Right to object – Object to certain types of processing',
-          'Right to withdraw consent – Withdraw consent at any time',
+          'Right to access. Request a copy of your personal data',
+          'Right to rectification. Correct inaccurate or incomplete data',
+          'Right to erasure. Request deletion of your data ("right to be forgotten")',
+          'Right to restrict processing. Limit how we use your data',
+          'Right to data portability. Receive your data in a structured format',
+          'Right to object. Object to certain types of processing',
+          'Right to withdraw consent. Withdraw consent at any time',
         ],
       },
     ],
@@ -172,8 +168,8 @@ const SECTIONS = [
       {
         subtitle: 'Types of Cookies We Use',
         items: [
-          'Essential cookies – Required for website functionality',
-          'Preference cookies – Remember your settings and preferences',
+          'Essential cookies. Required for website functionality',
+          'Preference cookies. Remember your settings and preferences',
         ],
       },
       {

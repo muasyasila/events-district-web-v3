@@ -119,7 +119,7 @@ export async function POST(request: Request) {
       `
 
       const clientSubject = isQuickQuestion
-        ? `We got your question — Events District`
+        ? `We got your question. Events District`
         : hasTierDetails
           ? `Consultation Request Received - ${resolvedTierLabel} Package`
           : isCustomQuote

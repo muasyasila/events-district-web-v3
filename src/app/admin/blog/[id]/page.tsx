@@ -150,7 +150,7 @@ export default function AdminBlogPostPage() {
     const { data, error } = await query.limit(1)
     if (error) {
       console.error('[AdminBlog] Slug uniqueness check failed:', error)
-      throw new Error('Could not verify slug uniqueness — try again')
+      throw new Error('Could not verify slug uniqueness. Please try again.')
     }
     return (data?.length ?? 0) > 0
   }
@@ -168,7 +168,7 @@ export default function AdminBlogPostPage() {
       return
     }
     if (form.ctaMode === 'manual' && (!form.cta_label.trim() || !form.cta_href.trim())) {
-      toast.error('Manual CTA needs both a button label and a link — or switch back to Automatic')
+      toast.error('Manual CTA needs both a button label and a link, or switch back to Automatic.')
       return
     }
 
@@ -185,7 +185,7 @@ export default function AdminBlogPostPage() {
       }
       const scheduledDate = new Date(scheduledForInput)
       if (scheduledDate.getTime() <= Date.now()) {
-        toast.error('Pick a future date and time — use Publish Now for immediate publishing')
+        toast.error('Pick a future date and time. Use Publish Now for immediate publishing.')
         return
       }
       nextStatus = 'published'

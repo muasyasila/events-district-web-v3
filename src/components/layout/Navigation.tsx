@@ -607,7 +607,7 @@ export default function Navigation() {
                       <p
                         className={`text-[10px] leading-relaxed mb-3 ${isDark ? 'text-white/50' : 'text-black/50'}`}
                       >
-                        Get a tailored quote - packages available
+                        Get a tailored quote. Packages available.
                       </p>
                       <Link
                         href="/quote/wedding"

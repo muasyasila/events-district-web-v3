@@ -1523,7 +1523,7 @@ export function BuildYourOwn({
                   We&apos;ve sent your quote to <span className="text-foreground">{email}</span>
                 </p>
                 <p className="text-xs text-foreground/40 mb-5">
-                  Check your inbox to view, edit, or share it — valid for 15 days.
+                  Check your inbox to view, edit, or share it. Valid for 15 days.
                 </p>
                 <a
                   href={`https://wa.me/254768842000?text=${encodeURIComponent(

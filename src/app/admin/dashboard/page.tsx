@@ -1476,7 +1476,7 @@ export default function AdminDashboard() {
                         </td>
                         <td className="py-3 px-4">
                           <span className="text-sm font-medium" style={{ color: gold.light }}>
-                            {request.total > 0 ? formatCurrency(request.total) : '—'}
+                            {request.total > 0 ? formatCurrency(request.total) : '-'}
                           </span>
                         </td>
                         <td className="py-3 px-4">
@@ -2012,7 +2012,7 @@ Thank you!`
                           <div>
                             <span className="text-sm text-foreground">{item.name}</span>
                             <span className="text-xs text-foreground/40 ml-2">
-                              × {item.quantity}
+                              x {item.quantity}
                             </span>
                           </div>
                           <span className="text-sm" style={{ color: gold.light }}>
@@ -2774,7 +2774,7 @@ Thank you!`
                             <div>
                               <span className="text-sm text-foreground">{item.name}</span>
                               <span className="text-xs text-foreground/40 ml-2">
-                                × {item.quantity}
+                                x {item.quantity}
                               </span>
                             </div>
                             <span className="text-sm" style={{ color: gold.light }}>

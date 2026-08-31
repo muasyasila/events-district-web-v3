@@ -1,9 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { supabase } from '@/lib/supabase'
-import { getSetting, getAllSettings, updateSetting } from '@/lib/settings'
+import { getAllSettings, updateSetting } from '@/lib/settings'
 import { toast } from 'sonner'
 import { Users, Calendar, ArrowRight, Save, RefreshCw, Settings as SettingsIcon } from 'lucide-react'
 
@@ -233,7 +232,7 @@ export default function AdminSettingsPage() {
       {hasChanges && (
         <div className="mt-6 p-4 rounded-xl border" style={{ borderColor: 'rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.05)' }}>
           <p className="text-sm text-foreground/60">
-            ⚡ You have unsaved changes. Click "Save Settings" to apply them.
+            ⚡ You have unsaved changes. Click the Save Settings button to apply them.
           </p>
         </div>
       )}
@@ -253,7 +252,7 @@ export default function AdminSettingsPage() {
         </div>
         <div className="mt-4 p-3 rounded-lg border" style={{ borderColor: gold.border }}>
           <p className="text-xs text-foreground/30">
-            💡 Example: {settings.guest_increment} guests × {settings.table_size} = {Math.ceil(parseInt(settings.guest_increment) / parseInt(settings.table_size))} tables needed for {settings.guest_increment} guests
+            💡 Example: {settings.guest_increment} guests x {settings.table_size} = {Math.ceil(parseInt(settings.guest_increment) / parseInt(settings.table_size))} tables needed for {settings.guest_increment} guests
           </p>
         </div>
       </div>

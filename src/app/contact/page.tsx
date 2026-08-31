@@ -17,6 +17,7 @@ import {
   Heart,
 } from 'lucide-react'
 import Link from 'next/link'
+import { GoldRule } from '@/components/ui/GoldElements'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -81,14 +82,9 @@ const FacebookIcon = ({ size = 14, className = '' }) => (
   </svg>
 )
 
-function GoldRule({ className = '' }: { className?: string }) {
-  return <div className={`h-px flex-shrink-0 ${className}`} style={{ background: gold.metallic }} />
-}
-
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 mb-5">
-      <GoldRule className="w-8" />
+    <div className="mb-5">
       <span className="text-[9px] uppercase tracking-[0.35em]" style={{ color: gold.light }}>
         {children}
       </span>

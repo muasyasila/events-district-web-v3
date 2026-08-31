@@ -41,7 +41,7 @@ export function UrgencyBar() {
       <div className="w-full py-2">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
           <div className="flex items-center justify-center gap-2 text-[10px] text-foreground/30">
-            <span className="animate-pulse">●</span>
+            <span className="animate-pulse">...</span>
             Loading activity...
           </div>
         </div>

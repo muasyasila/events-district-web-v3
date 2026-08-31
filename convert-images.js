@@ -1,6 +1,7 @@
-const sharp = require('sharp');
-const fs = require('fs');
-const path = require('path');
+/* eslint-disable @typescript-eslint/no-require-imports */
+const sharp = require('sharp')
+const fs = require('fs')
+const path = require('path')
 
 const inputFolder = process.argv[2];
 
