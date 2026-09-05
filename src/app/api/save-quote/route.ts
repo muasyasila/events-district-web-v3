@@ -6,9 +6,37 @@ import { sendEmail, sendAdminNotification } from '@/lib/emailSender'
 import { getQuoteReadyEmail } from '@/lib/emailTemplates'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import type { QuoteRow } from '@/types/quote'
+import { getClientIp, isRateLimited, validateText } from '@/lib/security'
+import { getTableSize } from '@/lib/settings'
+
+interface SubmittedQuoteItem {
+  itemId: number
+  name?: string
+  quantity?: number
+  manualQuantity?: number
+  isManual?: boolean
+  unitPrice?: number
+  total?: number
+  sourceTier?: string
+  unitType?: string
+}
+
+interface CatalogItem {
+  id: number
+  name: string
+  base_price: number
+  quantity_rule: string | null
+  max_capacity: number | null
+  default_auto_calculate: boolean | null
+  service_id: number
+}
 
 export async function POST(request: Request) {
   try {
+    if (isRateLimited(`save-quote:${getClientIp(request)}`, 5, 60 * 60 * 1000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+
     const body = await request.json()
 
     const {
@@ -26,7 +54,7 @@ export async function POST(request: Request) {
     } = body
 
     // ─── Validate required fields ──────────────────────────────────────────
-    if (!token || !customer_email || !guest_count || !items_snapshot || !total_price) {
+    if (!token || !customer_email || !guest_count || !items_snapshot) {
       return NextResponse.json(
         {
           error: 'Missing required fields',
@@ -53,25 +81,111 @@ export async function POST(request: Request) {
 
     // Use the formatted email - now guaranteed to be defined
     const formattedEmail = emailValidation.formattedEmail
+    const safeCustomerName = validateText(customer_name, 120)
+    const safeCustomerPhone = validateText(customer_phone, 40)
+    const safeServiceId = Number(service_id || 1)
+
+    if (!Number.isInteger(safeServiceId) || safeServiceId < 1) {
+      return NextResponse.json({ error: 'Invalid service' }, { status: 400 })
+    }
+
+    if (
+      !Number.isInteger(guest_count) ||
+      guest_count < 1 ||
+      guest_count > 500 ||
+      !Array.isArray(items_snapshot) ||
+      items_snapshot.length === 0 ||
+      items_snapshot.length > 100
+    ) {
+      return NextResponse.json({ error: 'Invalid quote details' }, { status: 400 })
+    }
+
+    const submittedItems = items_snapshot as SubmittedQuoteItem[]
+    if (
+      submittedItems.some(
+        (item) =>
+          !Number.isInteger(item.itemId) ||
+          item.itemId <= 0 ||
+          (item.isManual && (!Number.isInteger(item.quantity) || (item.quantity as number) < 1))
+      )
+    ) {
+      return NextResponse.json({ error: 'Invalid quote items' }, { status: 400 })
+    }
+
+    const itemIds = [...new Set(submittedItems.map((item) => item.itemId))]
+    const { data: catalogItems, error: catalogError } = await supabase
+      .from('items')
+      .select(
+        'id, name, base_price, quantity_rule, max_capacity, default_auto_calculate, service_id'
+      )
+      .in('id', itemIds)
+      .eq('service_id', safeServiceId)
+      .eq('is_active', true)
+
+    if (catalogError || !catalogItems || catalogItems.length !== itemIds.length) {
+      console.error('[SaveQuote] Catalog validation failed:', catalogError)
+      return NextResponse.json(
+        { error: 'Some quote items are no longer available' },
+        { status: 400 }
+      )
+    }
+
+    const catalogById = new Map((catalogItems as CatalogItem[]).map((item) => [item.id, item]))
+    const tableSize = await getTableSize()
+    const tableCount = Math.ceil(guest_count / (tableSize > 0 ? tableSize : 9))
+    const normalizedItems = submittedItems.map((submittedItem) => {
+      const catalogItem = catalogById.get(submittedItem.itemId) as CatalogItem
+      const rule = catalogItem.quantity_rule || 'fixed'
+      const isAutoCalculated = catalogItem.default_auto_calculate !== false && rule !== 'fixed'
+      const quantity = isAutoCalculated
+        ? rule === 'per_guest'
+          ? guest_count
+          : rule === 'per_table'
+            ? tableCount
+            : rule === 'per_capacity' && (catalogItem.max_capacity || 0) > 0
+              ? Math.ceil(guest_count / (catalogItem.max_capacity || 1))
+              : 1
+        : Math.max(1, Math.min(1000, submittedItem.quantity || 1))
+
+      return {
+        ...submittedItem,
+        itemId: catalogItem.id,
+        name: catalogItem.name,
+        quantity,
+        manualQuantity: quantity,
+        isManual: false,
+        unitPrice: catalogItem.base_price,
+        total: catalogItem.base_price * quantity,
+      }
+    })
+    const calculatedTotal = normalizedItems.reduce((sum, item) => sum + item.total, 0)
 
     // ─── 1. Insert quote into database ──────────────────────────────────────
     // Via a SECURITY DEFINER RPC — anon has no direct grant on `quotes`,
     // by design, so quote creation goes through this one narrow door.
+    const serverToken = `qt_${crypto.randomUUID()}`
+    const requestedExpiry = new Date(expires_at || '')
+    const maxExpiry = Date.now() + 15 * 24 * 60 * 60 * 1000
+    const safeExpiry =
+      Number.isFinite(requestedExpiry.getTime()) && requestedExpiry.getTime() > Date.now()
+        ? new Date(Math.min(requestedExpiry.getTime(), maxExpiry)).toISOString()
+        : new Date(maxExpiry).toISOString()
+
     const { data: rpcData, error } = await supabase
       .rpc('create_quote', {
         p_data: {
-          token,
-          customer_name: customer_name || null,
+          token: serverToken,
+          customer_name: safeCustomerName,
           customer_email: formattedEmail,
-          customer_phone: customer_phone || null,
-          service_id: service_id || 1,
+          customer_phone: safeCustomerPhone,
+          service_id: safeServiceId,
           package_id: package_id || null,
           quote_type: quote_type || 'build_your_own',
           guest_count,
-          items_snapshot,
-          total_price,
+          items_snapshot: normalizedItems,
+          total_price: calculatedTotal,
           setup_type: body.setup_type || 'theater',
-          expires_at: expires_at || new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+          expires_at: safeExpiry,
         },
       })
       .single()

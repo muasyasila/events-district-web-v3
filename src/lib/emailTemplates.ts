@@ -1,6 +1,7 @@
 // src/lib/emailTemplates.ts
 
 import { brand, wrapInEmailTemplate, formatCurrency, formatDate } from './emailStyles'
+import { escapeHtml } from './security'
 
 interface EmailTemplateProps {
   customerName: string
@@ -24,8 +25,10 @@ export function getQuoteReadyEmail({
   quoteToken,
   expiresAt,
 }: EmailTemplateProps): { subject: string; html: string } {
+  const safeCustomerName = escapeHtml(customerName || 'there')
+  const safePrivateLink = escapeHtml(privateLink)
   const content = `
-    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${safeCustomerName},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
       We've calculated the numbers! Your custom quote is waiting for you. 
@@ -44,7 +47,7 @@ export function getQuoteReadyEmail({
     </div>
 
     <div style="text-align: center; margin: 30px 0;">
-      <a href="${privateLink}" class="button">View My Quote</a>
+      <a href="${safePrivateLink}" class="button">View My Quote</a>
     </div>
 
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">

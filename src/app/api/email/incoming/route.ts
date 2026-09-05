@@ -4,6 +4,10 @@ import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { sendEmail } from '@/lib/emailSender'
 import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
+import { Webhook } from 'svix'
+import { escapeHtml } from '@/lib/security'
+
+const recentWebhookIds = new Map<string, number>()
 
 // Resend inbound-webhook attachment entry — only filename/size are read here.
 interface ResendAttachment {
@@ -49,32 +53,66 @@ async function fetchEmailContent(emailId: string) {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json()
+    const webhookSecret = process.env.RESEND_WEBHOOK_SECRET
+    if (!webhookSecret) {
+      return NextResponse.json({ error: 'Webhook is not configured' }, { status: 503 })
+    }
 
-    console.log('[Incoming Email] 📥 Received webhook:', JSON.stringify(body, null, 2))
+    const rawBody = await request.text()
+    if (rawBody.length > 512 * 1024) {
+      return NextResponse.json({ error: 'Webhook payload too large' }, { status: 413 })
+    }
+
+    let body: Record<string, unknown>
+    try {
+      body = new Webhook(webhookSecret).verify(
+        rawBody,
+        Object.fromEntries(request.headers.entries())
+      ) as unknown as Record<string, unknown>
+    } catch {
+      return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 401 })
+    }
+
+    const webhookId = request.headers.get('svix-id')
+    if (webhookId) {
+      const now = Date.now()
+      for (const [id, expiresAt] of recentWebhookIds) {
+        if (expiresAt <= now) recentWebhookIds.delete(id)
+      }
+      if (recentWebhookIds.has(webhookId)) {
+        return NextResponse.json({ success: true, message: 'Already processed' })
+      }
+      recentWebhookIds.set(webhookId, now + 24 * 60 * 60 * 1000)
+    }
+
+    console.log('[Incoming Email] Received verified webhook')
 
     // ─── Extract from webhook ───
-    const emailData = body.data || body
-    const from = emailData.from || body.from || 'unknown'
+    const emailData = (body.data as Record<string, unknown> | undefined) || body
+    const asString = (value: unknown, fallback: string) =>
+      typeof value === 'string' ? value : fallback
+    const from = asString(emailData.from || body.from, 'unknown')
     const to = Array.isArray(emailData.to)
       ? emailData.to.join(', ')
-      : emailData.to || body.to || 'unknown'
-    const subject = emailData.subject || body.subject || '(No Subject)'
-    const email_id = emailData.email_id || emailData.id || body.id
-    const created_at = emailData.created_at || body.created_at || new Date().toISOString()
-    const attachments = emailData.attachments || []
+      : asString(emailData.to || body.to, 'unknown')
+    const subject = asString(emailData.subject || body.subject, '(No Subject)')
+    const email_id = asString(emailData.email_id || emailData.id || body.id, '')
+    const created_at = asString(emailData.created_at || body.created_at, new Date().toISOString())
+    const attachments = Array.isArray(emailData.attachments)
+      ? (emailData.attachments as ResendAttachment[])
+      : []
 
     let htmlContent = ''
     let textContent = ''
 
     // ─── If we have an email_id, fetch the full content ───
-    if (email_id) {
+    if (email_id && /^[0-9a-f-]{20,100}$/i.test(email_id)) {
       console.log('[Incoming Email] 📧 Fetching content for email_id:', email_id)
       const emailContent = await fetchEmailContent(email_id)
 
       if (emailContent) {
-        htmlContent = emailContent.html || emailContent.body_html || ''
-        textContent = emailContent.text || emailContent.body_text || ''
+        htmlContent = asString(emailContent.html || emailContent.body_html, '')
+        textContent = asString(emailContent.text || emailContent.body_text, '')
         console.log('[Incoming Email] 📝 Fetched HTML length:', htmlContent.length)
         console.log('[Incoming Email] 📝 Fetched Text length:', textContent.length)
       }
@@ -82,14 +120,17 @@ export async function POST(request: Request) {
 
     // ─── If no content from API, try webhook fields ───
     if (!htmlContent && !textContent) {
-      htmlContent = emailData.html || body.html || ''
-      textContent = emailData.text || body.text || ''
+      htmlContent = asString(emailData.html || body.html, '')
+      textContent = asString(emailData.text || body.text, '')
 
       if (!htmlContent) {
-        htmlContent = emailData.body_html || emailData.content || emailData.raw_html || ''
+        htmlContent = asString(emailData.body_html || emailData.content || emailData.raw_html, '')
       }
       if (!textContent) {
-        textContent = emailData.body_text || emailData.plain_text || emailData.raw_text || ''
+        textContent = asString(
+          emailData.body_text || emailData.plain_text || emailData.raw_text,
+          ''
+        )
       }
     }
 
@@ -111,6 +152,10 @@ export async function POST(request: Request) {
     if (!fullHtml) {
       fullHtml = '<p><em>No content available.</em></p>'
     }
+
+    // Inbound content is untrusted. Store and forward it as escaped text so a
+    // spoofed or compromised sender cannot inject HTML into admin email/views.
+    fullHtml = `<pre style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(fullHtml)}</pre>`
 
     console.log('[Incoming Email] 📝 Final HTML length:', fullHtml.length)
 

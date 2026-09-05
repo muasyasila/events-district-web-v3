@@ -2,9 +2,15 @@ import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/emailSender'
 import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
+import { escapeHtml, getClientIp, isRateLimited, validateText } from '@/lib/security'
+import { validateAndFormatEmail } from '@/lib/emailValidation'
 
 export async function POST(request: Request) {
   try {
+    if (isRateLimited(`custom-quote:${getClientIp(request)}`, 5, 60 * 60 * 1000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+
     const body = await request.json()
 
     const {
@@ -21,7 +27,11 @@ export async function POST(request: Request) {
     } = body
 
     // Validate required fields
-    if (!customer_name || !customer_email || !customer_phone) {
+    const safeName = validateText(customer_name, 120)
+    const safePhone = validateText(customer_phone, 40)
+    const safeMessage = validateText(message, 2000)
+    const emailValidation = validateAndFormatEmail(customer_email)
+    if (!safeName || !safePhone || !emailValidation.valid || !emailValidation.formattedEmail) {
       return NextResponse.json(
         {
           error: 'Name, email, and phone are required',
@@ -29,6 +39,7 @@ export async function POST(request: Request) {
         { status: 400 }
       )
     }
+    const formattedEmail = emailValidation.formattedEmail
 
     // Insert custom quote request into database. No `.select()` after insert:
     // the anon role's SELECT policy on this table is admin-gated, so reading
@@ -38,14 +49,14 @@ export async function POST(request: Request) {
       {
         service_id: service_id || null,
         service_name_other: service_name_other || null,
-        customer_name,
-        customer_email,
-        customer_phone,
+        customer_name: safeName,
+        customer_email: formattedEmail,
+        customer_phone: safePhone,
         event_type: event_type || null,
         event_date: event_date || null,
         guest_count: guest_count || null,
         budget_range: budget_range || null,
-        message: message || null,
+        message: safeMessage,
         status: 'pending',
         created_at: new Date().toISOString(),
       },
@@ -60,25 +71,38 @@ export async function POST(request: Request) {
     try {
       const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'hello@eventsdistrict.co.ke'
       const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
+      const htmlName = escapeHtml(safeName)
+      const htmlEmail = escapeHtml(formattedEmail)
+      const htmlPhone = escapeHtml(safePhone)
+      const htmlMessage = escapeHtml(safeMessage)
+      const htmlService = escapeHtml(validateText(service_name_other, 120) || 'Not specified')
+      const htmlEventType = escapeHtml(validateText(event_type, 120) || 'Not specified')
+      const htmlEventDate = escapeHtml(validateText(event_date, 40) || 'Not specified')
+      const htmlGuests = escapeHtml(
+        typeof guest_count === 'number' || typeof guest_count === 'string'
+          ? String(guest_count)
+          : 'Not specified'
+      )
+      const htmlBudget = escapeHtml(validateText(budget_range, 120) || 'Not specified')
 
       const adminContent = `
         <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Custom Quote Request</h2>
 
         <h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Client Information</h3>
         <div style="background: #fff8e1; border-radius: 8px; padding: 15px; border-left: 4px solid ${brand.gold};">
-          <p><strong>Name:</strong> ${customer_name}</p>
-          <p><strong>Email:</strong> ${customer_email}</p>
-          <p><strong>Phone:</strong> ${customer_phone}</p>
+          <p><strong>Name:</strong> ${htmlName}</p>
+          <p><strong>Email:</strong> ${htmlEmail}</p>
+          <p><strong>Phone:</strong> ${htmlPhone}</p>
         </div>
 
         <h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Request Details</h3>
         <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; border-left: 4px solid ${brand.gold};">
-          <p><strong>Service:</strong> ${service_name_other || 'Not specified'}</p>
-          <p><strong>Event type:</strong> ${event_type || 'Not specified'}</p>
-          <p><strong>Event date:</strong> ${event_date || 'Not specified'}</p>
-          <p><strong>Guests:</strong> ${guest_count || 'Not specified'}</p>
-          <p><strong>Budget range:</strong> ${budget_range || 'Not specified'}</p>
-          ${message ? `<p><strong>Message:</strong> ${message}</p>` : ''}
+          <p><strong>Service:</strong> ${htmlService}</p>
+          <p><strong>Event type:</strong> ${htmlEventType}</p>
+          <p><strong>Event date:</strong> ${htmlEventDate}</p>
+          <p><strong>Guests:</strong> ${htmlGuests}</p>
+          <p><strong>Budget range:</strong> ${htmlBudget}</p>
+          ${safeMessage ? `<p><strong>Message:</strong> ${htmlMessage}</p>` : ''}
         </div>
 
         <div style="text-align: center; margin: 25px 0;">

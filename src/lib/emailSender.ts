@@ -44,15 +44,6 @@ export async function sendEmail(
   html: string,
   from?: string
 ): Promise<SendEmailResult> {
-  // ─── ADD DEBUG LOGS ──────────────────────────────────────────────────────
-  console.log('[sendEmail] 🔍 DEBUG:')
-  console.log('[sendEmail] To:', to)
-  console.log('[sendEmail] Subject:', subject)
-  console.log('[sendEmail] HTML length:', html?.length || 0)
-  console.log('[sendEmail] HTML first 200 chars:', html?.substring(0, 200) || 'EMPTY')
-  console.log('[sendEmail] RESEND_API_KEY exists:', !!process.env.RESEND_API_KEY)
-  // ─────────────────────────────────────────────────────────────────────────
-
   // Validate email
   if (!to || !to.includes('@')) {
     console.error('Invalid email address:', to)
@@ -69,8 +60,8 @@ export async function sendEmail(
   // If no API key, log and return mock success (for development)
   if (!process.env.RESEND_API_KEY) {
     console.log('📧 [Mock Email] From:', fromAddress)
-    console.log('📧 [Mock Email] To:', to)
-    console.log('📧 [Mock Email] Subject:', subject)
+    console.log('📧 [Mock Email] Recipient domain:', to.split('@')[1] || 'unknown')
+    console.log('📧 [Mock Email] Subject length:', subject.length)
     console.log('📧 [Mock Email] HTML length:', html.length)
     return {
       success: true,
@@ -98,7 +89,9 @@ export async function sendEmail(
       }
     }
 
-    console.log(`✅ Email sent from ${fromAddress} to ${to} (ID: ${data?.id})`)
+    console.log(
+      `✅ Email sent from ${fromAddress} (recipient domain: ${to.split('@')[1] || 'unknown'}, ID: ${data?.id})`
+    )
     return {
       success: true,
       data,

@@ -10,7 +10,14 @@ export async function POST(request: Request) {
     const { packageId, guestCount, setupType } = await request.json()
 
     // ─── Validate required fields ──────────────────────────────────────────
-    if (!packageId || !guestCount || !setupType) {
+    if (
+      !Number.isInteger(packageId) ||
+      packageId < 1 ||
+      !Number.isInteger(guestCount) ||
+      guestCount < 1 ||
+      guestCount > 500 ||
+      !['theater', 'restaurant'].includes(setupType)
+    ) {
       return NextResponse.json(
         {
           error: 'Missing required fields: packageId, guestCount, setupType',

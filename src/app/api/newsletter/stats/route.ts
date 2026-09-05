@@ -2,8 +2,12 @@
 
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
+import { requireAdmin } from '@/lib/adminAuth'
 
-export async function GET() {
+export async function GET(request: Request) {
+  const unauthorized = await requireAdmin(request)
+  if (unauthorized) return unauthorized
+
   try {
     // ─── 1. Subscriber counts ───────────────────────────────────────────────
     // Plain SELECTs against newsletter_subscribers run as anon here and get
@@ -54,15 +58,20 @@ export async function GET() {
     }
 
     // ─── 4. Return response ─────────────────────────────────────────────────
-    return NextResponse.json({
-      totalSubscribers,
-      totalCampaigns,
-      newSubscribers,
-      openRate,
-      totalSent,
-      totalOpened,
-      timestamp: new Date().toISOString(),
-    })
+    return NextResponse.json(
+      {
+        totalSubscribers,
+        totalCampaigns,
+        newSubscribers,
+        openRate,
+        totalSent,
+        totalOpened,
+        timestamp: new Date().toISOString(),
+      },
+      {
+        headers: { 'Cache-Control': 'no-store' },
+      }
+    )
   } catch (error) {
     console.error('[NewsletterStats] Stats error:', error)
     return NextResponse.json(

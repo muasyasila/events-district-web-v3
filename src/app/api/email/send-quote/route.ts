@@ -5,13 +5,33 @@ import { sendEmail } from '@/lib/emailSender'
 import { supabase } from '@/lib/supabase'
 import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
+import { escapeHtml, getClientIp, isRateLimited, validateText } from '@/lib/security'
 
 export async function POST(request: Request) {
   try {
-    const { to, name, tier, tierLabel, total, guests, setup } = await request.json()
+    if (isRateLimited(`send-quote:${getClientIp(request)}`, 5, 60 * 60 * 1000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+
+    const body = await request.json()
+    const to = body.to
+    const name = validateText(body.name, 120) || 'there'
+    const tier = validateText(body.tier, 40)
+    const tierLabel = validateText(body.tierLabel, 120) || 'Selected'
+    const setup = validateText(body.setup, 40) || 'theater'
+    const guests = Number(body.guests)
+    const total = Number(body.total)
 
     // ─── Validate required fields ──────────────────────────────────────────────
-    if (!to || !tier) {
+    if (
+      !to ||
+      !tier ||
+      !Number.isFinite(guests) ||
+      guests < 1 ||
+      guests > 500 ||
+      !Number.isFinite(total) ||
+      total < 0
+    ) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
@@ -28,24 +48,27 @@ export async function POST(request: Request) {
     }
 
     const formattedEmail = emailValidation.formattedEmail
-    const displayName = name || 'there'
+    const displayName = name
+    const safeName = escapeHtml(displayName)
+    const safeTierLabel = escapeHtml(tierLabel)
+    const safeSetup = escapeHtml(setup)
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
 
     // ─── Build email content using unified styles ─────────────────────────────
     const content = `
-      <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${displayName},</h2>
-      <p style="font-size: 16px; color: #555;">Here is your ${tierLabel} wedding package quote.</p>
+      <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${safeName},</h2>
+      <p style="font-size: 16px; color: #555;">Here is your ${safeTierLabel} wedding package quote.</p>
 
       <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
         <p style="margin: 0; color: #888; font-size: 14px;">Package Details</p>
-        <p style="margin: 8px 0;"><strong>Package:</strong> ${tierLabel}</p>
+        <p style="margin: 8px 0;"><strong>Package:</strong> ${safeTierLabel}</p>
         <p style="margin: 8px 0;"><strong>Total:</strong> <span style="color: ${brand.gold}; font-size: 24px; font-weight: 700;">KES ${total.toLocaleString()}</span></p>
         <p style="margin: 8px 0;"><strong>Guests:</strong> ${guests}</p>
-        <p style="margin: 8px 0;"><strong>Setup:</strong> ${setup}</p>
+        <p style="margin: 8px 0;"><strong>Setup:</strong> ${safeSetup}</p>
       </div>
 
       <div style="text-align: center; margin: 25px 0;">
-        <a href="${baseUrl}/contact?tier=${tier}&guests=${guests}&setup=${setup}" class="button">
+        <a href="${baseUrl}/contact?tier=${encodeURIComponent(tier)}&guests=${guests}&setup=${encodeURIComponent(setup)}" class="button">
           Book a Consultation
         </a>
       </div>
@@ -94,10 +117,10 @@ export async function POST(request: Request) {
       const adminSubject = `Quote Request: ${tierLabel} Package - ${displayName}`
       const adminContent = `
         <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Quote Request</h2>
-        <p><strong>Customer:</strong> ${displayName}</p>
-        <p><strong>Email:</strong> ${formattedEmail}</p>
+        <p><strong>Customer:</strong> ${safeName}</p>
+        <p><strong>Email:</strong> ${escapeHtml(formattedEmail)}</p>
         <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
-          <p><strong>Package:</strong> ${tierLabel}</p>
+          <p><strong>Package:</strong> ${safeTierLabel}</p>
           <p><strong>Total:</strong> KES ${total.toLocaleString()}</p>
           <p><strong>Guests:</strong> ${guests}</p>
           <p><strong>Setup:</strong> ${setup}</p>

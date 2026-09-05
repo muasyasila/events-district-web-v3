@@ -5,14 +5,35 @@ import { sendEmail } from '@/lib/emailSender'
 import { supabase } from '@/lib/supabase'
 import { wrapInEmailTemplate, brand, formatCurrency } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
+import { escapeHtml, getClientIp, isRateLimited, validateText } from '@/lib/security'
 
 export async function POST(request: Request) {
   try {
+    if (isRateLimited(`consultation:${getClientIp(request)}`, 5, 60 * 60 * 1000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+
     const { name, email, phone, tier, tierLabel, total, guests, setup, message, source } =
       await request.json()
+    const safeName = validateText(name, 120)
+    const safePhone = validateText(phone, 40)
+    const safeMessage = validateText(message, 2000)
+    const safeTierLabel = validateText(tierLabel, 120)
+    const safeSource = validateText(source, 80)
+    const numericGuests = Number(guests || 0)
+    const numericTotal = Number(total || 0)
 
     // ─── Validate required fields ──────────────────────────────────────────────
-    if (!name || !email || !phone) {
+    if (
+      !safeName ||
+      !email ||
+      !safePhone ||
+      !Number.isInteger(numericGuests) ||
+      numericGuests < 0 ||
+      numericGuests > 500 ||
+      !Number.isFinite(numericTotal) ||
+      numericTotal < 0
+    ) {
       return NextResponse.json(
         {
           error: 'Missing required fields: name, email, and phone are required',
@@ -29,7 +50,7 @@ export async function POST(request: Request) {
     // tierLabel names the specific service asked about), or 'general' (a plain
     // contact-form message, tierLabel names the event type if one was picked).
     const resolvedTier = tier || 'general'
-    const resolvedTierLabel = tierLabel || 'General Inquiry'
+    const resolvedTierLabel = safeTierLabel || 'General Inquiry'
     const isQuickQuestion = resolvedTier === 'question'
     const isCustomQuote = resolvedTier === 'custom_quote'
     const hasTierDetails =
@@ -59,16 +80,16 @@ export async function POST(request: Request) {
     try {
       const { error: dbError } = await supabase.from('consultation_requests').insert([
         {
-          name: name.trim(),
+          name: safeName,
           email: formattedEmail,
-          phone: phone?.trim() || null,
+          phone: safePhone,
           tier: resolvedTier,
           tier_label: resolvedTierLabel,
-          total: total || 0,
-          guests: guests || 0,
+          total: numericTotal,
+          guests: numericGuests,
           setup: setup || '',
-          message: message?.trim() || null,
-          source: source || 'wedding_quote_engine',
+          message: safeMessage,
+          source: safeSource || 'wedding_quote_engine',
           status: 'new',
         },
       ])
@@ -89,22 +110,26 @@ export async function POST(request: Request) {
 
     // ─── 2. Send confirmation email to client ──────────────────────────────────
     try {
+      const htmlName = escapeHtml(safeName)
+      const htmlMessage = escapeHtml(safeMessage)
+      const htmlTierLabel = escapeHtml(resolvedTierLabel)
+      const htmlSetup = escapeHtml(validateText(setup, 40) || '')
       const clientIntro = isQuickQuestion
         ? `<p>Thanks for reaching out to <strong>Events District</strong>! We've received your question and will get back to you as soon as possible.</p>`
         : `<p>Thank you for requesting a consultation with <strong>Events District</strong>!</p>
         <p>We've received your request and will contact you within <strong>24 hours</strong> to schedule your consultation.</p>`
 
       const clientDetails = hasTierDetails
-        ? `<p style="margin: 8px 0;"><strong>Package:</strong> ${resolvedTierLabel}</p>
-          <p style="margin: 8px 0;"><strong>Total:</strong> <span style="color: ${brand.gold}; font-size: 24px; font-weight: 700;">${formatCurrency(total || 0)}</span></p>
-          <p style="margin: 8px 0;"><strong>Guests:</strong> ${guests}</p>
-          <p style="margin: 8px 0;"><strong>Setup:</strong> ${setup}</p>
-          ${message ? `<p style="margin: 8px 0;"><strong>Message:</strong> ${message}</p>` : ''}`
+        ? `<p style="margin: 8px 0;"><strong>Package:</strong> ${htmlTierLabel}</p>
+          <p style="margin: 8px 0;"><strong>Total:</strong> <span style="color: ${brand.gold}; font-size: 24px; font-weight: 700;">${formatCurrency(numericTotal)}</span></p>
+          <p style="margin: 8px 0;"><strong>Guests:</strong> ${numericGuests}</p>
+          <p style="margin: 8px 0;"><strong>Setup:</strong> ${htmlSetup}</p>
+          ${safeMessage ? `<p style="margin: 8px 0;"><strong>Message:</strong> ${htmlMessage}</p>` : ''}`
         : `${resolvedTierLabel !== 'General Inquiry' ? `<p style="margin: 8px 0;"><strong>Regarding:</strong> ${resolvedTierLabel}</p>` : ''}
-          ${message ? `<p style="margin: 8px 0;"><strong>${isQuickQuestion ? 'Your question' : 'Your message'}:</strong> ${message}</p>` : ''}`
+          ${safeMessage ? `<p style="margin: 8px 0;"><strong>${isQuickQuestion ? 'Your question' : 'Your message'}:</strong> ${htmlMessage}</p>` : ''}`
 
       const clientContent = `
-        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name},</h2>
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${htmlName},</h2>
         ${clientIntro}
 
         <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
@@ -136,6 +161,12 @@ export async function POST(request: Request) {
 
     // ─── 3. Send admin notification ────────────────────────────────────────────
     try {
+      const adminHtmlName = escapeHtml(safeName)
+      const adminHtmlEmail = escapeHtml(formattedEmail)
+      const adminHtmlPhone = escapeHtml(safePhone)
+      const adminHtmlTierLabel = escapeHtml(resolvedTierLabel)
+      const adminHtmlMessage = escapeHtml(safeMessage)
+      const adminHtmlSetup = escapeHtml(validateText(setup, 40) || '')
       const requestKindLabel = isQuickQuestion
         ? 'Quick Question'
         : isCustomQuote
@@ -145,26 +176,26 @@ export async function POST(request: Request) {
       const adminDetails = hasTierDetails
         ? `<h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Package Details</h3>
         <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; border-left: 4px solid ${brand.gold};">
-          <p><strong>Package:</strong> ${resolvedTierLabel}</p>
-          <p><strong>Total:</strong> ${formatCurrency(total || 0)}</p>
-          <p><strong>Guests:</strong> ${guests}</p>
-          <p><strong>Setup:</strong> ${setup}</p>
-          ${message ? `<p><strong>Message:</strong> ${message}</p>` : ''}
+          <p><strong>Package:</strong> ${adminHtmlTierLabel}</p>
+          <p><strong>Total:</strong> ${formatCurrency(numericTotal)}</p>
+          <p><strong>Guests:</strong> ${numericGuests}</p>
+          <p><strong>Setup:</strong> ${adminHtmlSetup}</p>
+          ${safeMessage ? `<p><strong>Message:</strong> ${adminHtmlMessage}</p>` : ''}
         </div>`
         : `<h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">${isQuickQuestion ? 'Question' : 'Details'}</h3>
         <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; border-left: 4px solid ${brand.gold};">
-          ${resolvedTierLabel !== 'General Inquiry' ? `<p><strong>Regarding:</strong> ${resolvedTierLabel}</p>` : ''}
-          ${message ? `<p><strong>${isQuickQuestion ? 'Question' : 'Message'}:</strong> ${message}</p>` : '<p><em>No message provided.</em></p>'}
+          ${resolvedTierLabel !== 'General Inquiry' ? `<p><strong>Regarding:</strong> ${adminHtmlTierLabel}</p>` : ''}
+          ${safeMessage ? `<p><strong>${isQuickQuestion ? 'Question' : 'Message'}:</strong> ${adminHtmlMessage}</p>` : '<p><em>No message provided.</em></p>'}
         </div>`
 
       const adminContent = `
-        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New ${requestKindLabel}</h2>
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New ${escapeHtml(requestKindLabel)}</h2>
 
         <h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Client Information</h3>
         <div style="background: #fff8e1; border-radius: 8px; padding: 15px; border-left: 4px solid ${brand.gold};">
-          <p><strong>Name:</strong> ${name}</p>
-          <p><strong>Email:</strong> ${formattedEmail}</p>
-          <p><strong>Phone:</strong> ${phone || 'Not provided'}</p>
+          <p><strong>Name:</strong> ${adminHtmlName}</p>
+          <p><strong>Email:</strong> ${adminHtmlEmail}</p>
+          <p><strong>Phone:</strong> ${adminHtmlPhone}</p>
         </div>
 
         ${adminDetails}

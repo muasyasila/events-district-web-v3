@@ -7,6 +7,7 @@ import { wrapInEmailTemplate } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { requireAdmin } from '@/lib/adminAuth'
 import { replaceAllPlaceholders } from '@/lib/emailPlaceholders'
+import { validateText } from '@/lib/security'
 
 export async function POST(request: Request) {
   const unauthorized = await requireAdmin(request)
@@ -14,8 +15,11 @@ export async function POST(request: Request) {
 
   try {
     const { to, subject, html, schedule, name } = await request.json()
+    const safeSubject = validateText(subject, 200)
+    const safeHtml = validateText(html, 100_000)
+    const safeName = validateText(name, 120) || 'there'
 
-    if (!to || !subject || !html) {
+    if (!to || !safeSubject || !safeHtml) {
       return NextResponse.json(
         {
           error: 'Missing required fields: to, subject, html',
@@ -40,7 +44,7 @@ export async function POST(request: Request) {
 
     // ─── Build data object for placeholders ──────────────────────────────
     const data = {
-      name: name || 'there',
+      name: safeName,
       email: formattedEmail,
       total: 0,
       link: 'https://eventsdistrict.co.ke',
@@ -49,8 +53,8 @@ export async function POST(request: Request) {
     }
 
     // ─── Process HTML: Replace all placeholders ────────────────────────────
-    const processedHtml = replaceAllPlaceholders(html, data)
-    const processedSubject = replaceAllPlaceholders(subject, data)
+    const processedHtml = replaceAllPlaceholders(safeHtml, data)
+    const processedSubject = replaceAllPlaceholders(safeSubject, data)
 
     // ─── If scheduled, add to queue ─────────────────────────────────────────
     if (schedule && new Date(schedule) > new Date()) {
@@ -65,7 +69,7 @@ export async function POST(request: Request) {
         .from('email_queue')
         .insert({
           customer_email: formattedEmail,
-          customer_name: name || 'Specific Recipient',
+          customer_name: safeName,
           email_type: 'direct',
           scheduled_for: scheduledForISO,
           status: 'pending',
@@ -119,7 +123,7 @@ export async function POST(request: Request) {
     // ─── Log to queue history ──────────────────────────────────────────────
     await supabase.from('email_queue').insert({
       customer_email: formattedEmail,
-      customer_name: name || 'Specific Recipient',
+      customer_name: safeName,
       email_type: 'direct',
       scheduled_for: new Date().toISOString(),
       status: 'sent',

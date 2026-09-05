@@ -9,11 +9,18 @@ export async function POST(request: Request) {
 
   try {
     const formData = await request.formData()
-    const file = formData.get('file') as File
-    const folder = (formData.get('folder') as string) || 'items'
+    const fileValue = formData.get('file')
+    const file = fileValue instanceof File ? fileValue : null
+    const requestedFolder = formData.get('folder')
+    const folder = typeof requestedFolder === 'string' ? requestedFolder : 'items'
+    const allowedFolders = new Set(['items', 'packages', 'blog', 'portfolio'])
 
     if (!file) {
       return NextResponse.json({ success: false, error: 'No file provided' }, { status: 400 })
+    }
+
+    if (!allowedFolders.has(folder)) {
+      return NextResponse.json({ success: false, error: 'Invalid upload folder' }, { status: 400 })
     }
 
     // Validate file type
@@ -32,7 +39,9 @@ export async function POST(request: Request) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
+    const authorization = request.headers.get('authorization')
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: authorization ? { headers: { Authorization: authorization } } : undefined,
       auth: {
         autoRefreshToken: false,
         persistSession: false,
@@ -47,7 +56,16 @@ export async function POST(request: Request) {
     // webp so every admin-uploaded image ships optimized, regardless of what
     // format/size it was uploaded as.
     const bytes = await file.arrayBuffer()
-    const optimizedBuffer = await sharp(Buffer.from(bytes))
+    const inputBuffer = Buffer.from(bytes)
+    const metadata = await sharp(inputBuffer, { limitInputPixels: 40_000_000 }).metadata()
+    if (!metadata.width || !metadata.height || metadata.width * metadata.height > 40_000_000) {
+      return NextResponse.json(
+        { success: false, error: 'Image dimensions are too large' },
+        { status: 400 }
+      )
+    }
+
+    const optimizedBuffer = await sharp(inputBuffer, { limitInputPixels: 40_000_000 })
       .resize({ width: 2000, withoutEnlargement: true })
       .webp({ quality: 82 })
       .toBuffer()

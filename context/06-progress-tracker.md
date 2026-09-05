@@ -111,6 +111,14 @@ Full inventory-then-phased-execution pass fixing every finding from `context/04-
 - [x] Added category labels, icons, item counts, and a clear active state so users can discover and switch categories without horizontal swiping.
 - [x] Preserved the existing vertical category sidebar for large screens and applied the shared change across Wedding, Birthday, Graduation, and Picnic quote flows.
 
+### Security Remediation Pass — 2026-09-05
+
+- [x] Added signed inbound webhook verification, replay suppression, payload limits, and escaped inbound email content.
+- [x] Added public-form input bounds, best-effort throttling, HTML escaping, server-generated quote tokens, and capped quote expiry.
+- [x] Restricted newsletter statistics to authenticated admins and aligned the admin client with the bearer-token route contract.
+- [x] Added upload-folder allowlisting, bearer propagation to Storage, security headers, and reduced sensitive email logging.
+- [ ] Deployment follow-up remains: configure `RESEND_WEBHOOK_SECRET`, deploy the changes, verify remote Supabase RLS/RPC definitions, and replace the per-instance limiter with a shared production rate-limit store.
+
 ### Quote Lifecycle Fix — 2026-08-31
 
 - [x] Quote state is now derived from the effective expiry timestamp instead of trusting a stale `status` value alone.

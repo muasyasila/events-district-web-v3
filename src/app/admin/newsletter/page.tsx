@@ -6,6 +6,7 @@ import { useGold } from '@/hooks/useGold'
 import { CampaignsTab } from '@/components/admin/newsletter/CampaignsTab'
 import { SubscribersTab } from '@/components/admin/newsletter/SubscribersTab'
 import { Sparkles } from 'lucide-react'
+import { adminFetch } from '@/lib/adminFetch'
 
 interface NewsletterStats {
   totalSubscribers: number
@@ -23,7 +24,7 @@ export default function AdminNewsletterPage() {
   useEffect(() => {
     async function fetchStats() {
       try {
-        const res = await fetch('/api/newsletter/stats')
+        const res = await adminFetch('/api/newsletter/stats')
         if (res.ok) setStats(await res.json())
       } catch {
         // Stats are a nice-to-have on this page — a failed fetch shouldn't block the rest of it.

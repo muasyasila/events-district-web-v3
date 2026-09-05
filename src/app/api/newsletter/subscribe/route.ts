@@ -6,10 +6,18 @@ import { sendEmail } from '@/lib/emailSender'
 import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { generateUnsubscribeToken } from '@/lib/unsubscribeToken'
+import { escapeHtml, getClientIp, isRateLimited, validateText } from '@/lib/security'
 
 export async function POST(request: Request) {
   try {
     const { email, name, source } = await request.json()
+
+    if (isRateLimited(`newsletter:${getClientIp(request)}`, 3, 60 * 60 * 1000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+
+    const safeName = validateText(name, 120)
+    const safeSource = validateText(source, 80)
 
     // ─── 1. Validate email ──────────────────────────────────────────────────
     if (!email) {
@@ -37,8 +45,8 @@ export async function POST(request: Request) {
     // SECURITY DEFINER function instead — same pattern as `create_quote`.
     const { data: rpcResult, error: rpcError } = await supabase.rpc('subscribe_to_newsletter', {
       p_email: formattedEmail,
-      p_name: name || null,
-      p_source: source || 'website',
+      p_name: safeName,
+      p_source: safeSource || 'website',
     })
 
     if (rpcError) {
@@ -71,7 +79,7 @@ export async function POST(request: Request) {
     // ─── 4. Send welcome email ─────────────────────────────────────────────
     try {
       const content = `
-        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name || 'there'}! 👋</h2>
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${escapeHtml(safeName || 'there')}! 👋</h2>
         <p>Thank you for subscribing to the <strong>Events District Newsletter</strong>.</p>
         <p>You'll receive monthly inspiration, planning tips, and exclusive offers.</p>
 
@@ -109,9 +117,9 @@ export async function POST(request: Request) {
       const adminContent = `
         <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Newsletter Subscriber</h2>
         <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
-          <p style="margin: 8px 0;"><strong>Name:</strong> ${name || 'Not provided'}</p>
+          <p style="margin: 8px 0;"><strong>Name:</strong> ${escapeHtml(safeName || 'Not provided')}</p>
           <p style="margin: 8px 0;"><strong>Email:</strong> ${formattedEmail}</p>
-          <p style="margin: 8px 0;"><strong>Source:</strong> ${source || 'website'}</p>
+          <p style="margin: 8px 0;"><strong>Source:</strong> ${escapeHtml(safeSource || 'website')}</p>
         </div>
       `
       const adminSubject = `New Newsletter Subscriber: ${formattedEmail}`

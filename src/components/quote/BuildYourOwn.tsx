@@ -751,12 +751,18 @@ export function BuildYourOwn({
         throw new Error('Failed to save quote')
       }
 
+      const savedResponse = (await response.json()) as {
+        quote?: { token?: string; expires_at?: string }
+      }
+      const savedToken = savedResponse.quote?.token || token
+      const savedExpiry = savedResponse.quote?.expires_at || expiresAt
+
       // Also save to localStorage as backup
       const quoteData: SavedQuote = {
-        id: token,
-        token: token,
+        id: savedToken,
+        token: savedToken,
         createdAt: new Date().toISOString(),
-        expiresAt: expiresAt,
+        expiresAt: savedExpiry,
         customerEmail: formattedEmail,
         customerName: name,
         items: cart,

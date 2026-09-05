@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { sendEmail } from '@/lib/emailSender'
 import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
+import { escapeHtml, getClientIp, isRateLimited } from '@/lib/security'
 
 const FEEDBACK_CATEGORIES = [
   'bug',
@@ -23,6 +24,10 @@ function isFeedbackCategory(value: unknown): value is FeedbackCategory {
 
 export async function POST(request: Request) {
   try {
+    if (isRateLimited(`feedback:${getClientIp(request)}`, 5, 60 * 60 * 1000)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+
     const { category, message, name, email, pageUrl } = await request.json()
 
     // ─── Validate category ──────────────────────────────────────────────────
@@ -86,11 +91,11 @@ export async function POST(request: Request) {
       const adminContent = `
         <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Feedback Submitted</h2>
         <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
-          <p style="margin: 8px 0;"><strong>Category:</strong> ${category}</p>
-          <p style="margin: 8px 0;"><strong>Message:</strong> ${trimmedMessage}</p>
-          <p style="margin: 8px 0;"><strong>Name:</strong> ${trimmedName || 'Not provided'}</p>
-          <p style="margin: 8px 0;"><strong>Email:</strong> ${formattedEmail || 'Not provided'}</p>
-          <p style="margin: 8px 0;"><strong>Page:</strong> ${trimmedPageUrl || 'Not provided'}</p>
+          <p style="margin: 8px 0;"><strong>Category:</strong> ${escapeHtml(category)}</p>
+          <p style="margin: 8px 0;"><strong>Message:</strong> ${escapeHtml(trimmedMessage)}</p>
+          <p style="margin: 8px 0;"><strong>Name:</strong> ${escapeHtml(trimmedName || 'Not provided')}</p>
+          <p style="margin: 8px 0;"><strong>Email:</strong> ${escapeHtml(formattedEmail || 'Not provided')}</p>
+          <p style="margin: 8px 0;"><strong>Page:</strong> ${escapeHtml(trimmedPageUrl || 'Not provided')}</p>
         </div>
         <div style="text-align: center; margin: 25px 0;">
           <a href="${baseUrl}/admin/dashboard" class="button">View in Admin Dashboard</a>
