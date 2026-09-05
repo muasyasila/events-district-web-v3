@@ -105,6 +105,12 @@ Full inventory-then-phased-execution pass fixing every finding from `context/04-
 - [x] Added a subtle centered `ED` watermark to portfolio cards, gallery thumbnails, full-gallery tiles, and enlarged portfolio images.
 - [x] Kept the protection scoped to `/portfolio`; browser code cannot reliably prevent OS-level screenshots or Snipping Tool captures, so the watermark provides the persistent attribution when a capture is made.
 
+### Build Your Own Mobile Category Navigation — 2026-09-05
+
+- [x] Replaced the mobile/tablet swipe-only category row with an always-visible responsive category grid.
+- [x] Added category labels, icons, item counts, and a clear active state so users can discover and switch categories without horizontal swiping.
+- [x] Preserved the existing vertical category sidebar for large screens and applied the shared change across Wedding, Birthday, Graduation, and Picnic quote flows.
+
 ### Quote Lifecycle Fix — 2026-08-31
 
 - [x] Quote state is now derived from the effective expiry timestamp instead of trusting a stale `status` value alone.

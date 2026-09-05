@@ -965,11 +965,20 @@ export function BuildYourOwn({
 
       {/* ─── MAIN GRID - FULLY RESPONSIVE ─── */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 md:gap-6 w-full overflow-hidden">
-        {/* Left: Categories - Responsive Scrollable Row on Mobile */}
+        {/* Left: Categories - visible grid on small and medium screens, sidebar on large screens */}
         <div className="lg:col-span-1">
-          <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
+          <div className="flex items-center justify-between mb-2 lg:mb-3">
+            <p className="text-[10px] uppercase tracking-wider text-foreground/40">
+              Browse categories
+            </p>
+            <span className="text-[9px] text-foreground/30 lg:hidden">
+              {serviceCategories.length} available
+            </span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:flex lg:flex-col gap-2 lg:gap-1 pb-1 lg:pb-0">
             {serviceCategories.map((cat) => {
               const isActive = selectedCategory === cat.id
+              const CategoryIcon = cat.icon
               // Count items in this category (or search results in this category)
               const countInCategory = searchTerm
                 ? serviceItems.filter(
@@ -992,11 +1001,16 @@ export function BuildYourOwn({
                     setSelectedCategory(cat.id)
                     setSearchTerm('')
                   }}
-                  className={`flex-shrink-0 lg:flex-shrink flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200 min-w-[120px] lg:min-w-0 w-full ${
+                  className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-left transition-all duration-200 min-w-0 w-full ${
                     isActive ? 'bg-foreground/10 border' : 'hover:bg-foreground/5'
                   }`}
                   style={isActive ? { borderColor: gold.border, background: gold.glow } : {}}
                 >
+                  <span
+                    className={`shrink-0 ${isActive ? 'text-foreground' : 'text-foreground/40'}`}
+                  >
+                    <CategoryIcon size={14} />
+                  </span>
                   <span
                     className={`text-xs font-medium flex-1 ${isActive ? 'text-foreground' : 'text-foreground/60'}`}
                   >
