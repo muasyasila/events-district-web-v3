@@ -181,7 +181,7 @@ function FullGalleryModal({
                   onClick={() => {
                     setSelectedFullImageIndex(idx)
                   }}
-                  className="group relative aspect-square rounded-lg overflow-hidden border-2 border-transparent hover:border-[#D4AF37] transition-all duration-200 hover:scale-105"
+                  className="protected-image-container group relative aspect-square rounded-lg overflow-hidden border-2 border-transparent hover:border-[#D4AF37] transition-all duration-200 hover:scale-105"
                 >
                   <img
                     src={img}
@@ -524,7 +524,7 @@ function ProjectModal({
                             className="relative flex-shrink-0 focus:outline-none"
                           >
                             <div
-                              className={`w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden transition-all duration-300 border-2 ${
+                              className={`protected-image-container w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden transition-all duration-300 border-2 ${
                                 selectedImage === idx
                                   ? 'border-[#D4AF37] shadow-[0_0_10px_rgba(212,175,55,0.5)]'
                                   : 'border-transparent opacity-60 hover:opacity-100'

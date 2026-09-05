@@ -99,6 +99,12 @@ Full inventory-then-phased-execution pass fixing every finding from `context/04-
 - [x] Removed the duplicate “The Atelier” instance from the service catalog and kept the homepage brand statement as the canonical version.
 - [x] Standardized the hero and section labels to use cleaner punctuation and consistent editorial spacing.
 
+### Portfolio Image Protection — 2026-09-05
+
+- [x] Strengthened portfolio-only browser deterrents for context menus, dragging, copying, cutting, text selection, save/print shortcuts, and common developer shortcuts.
+- [x] Added a subtle centered `ED` watermark to portfolio cards, gallery thumbnails, full-gallery tiles, and enlarged portfolio images.
+- [x] Kept the protection scoped to `/portfolio`; browser code cannot reliably prevent OS-level screenshots or Snipping Tool captures, so the watermark provides the persistent attribution when a capture is made.
+
 ### Quote Lifecycle Fix — 2026-08-31
 
 - [x] Quote state is now derived from the effective expiry timestamp instead of trusting a stale `status` value alone.

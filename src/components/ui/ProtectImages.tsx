@@ -4,48 +4,53 @@ import { useEffect } from 'react'
 
 export function ProtectImages() {
   useEffect(() => {
-    // Disable right-click on images
+    const isProtectedTarget = (target: EventTarget | null) => {
+      return target instanceof Element && Boolean(target.closest('.portfolio-protected'))
+    }
+
     const handleContextMenu = (e: MouseEvent) => {
-      const target = e.target as HTMLElement
-      if (target.tagName === 'IMG') {
-        e.preventDefault()
-        return false
-      }
+      if (isProtectedTarget(e.target)) e.preventDefault()
     }
-    
-    // Disable drag on images
+
     const handleDragStart = (e: DragEvent) => {
-      const target = e.target as HTMLElement
-      if (target.tagName === 'IMG') {
-        e.preventDefault()
-        return false
-      }
+      if (isProtectedTarget(e.target)) e.preventDefault()
     }
-    
-    // Disable key combinations for saving images
+
+    const handleCopy = (e: ClipboardEvent) => {
+      if (isProtectedTarget(e.target)) e.preventDefault()
+    }
+
+    const handleSelectStart = (e: Event) => {
+      if (isProtectedTarget(e.target)) e.preventDefault()
+    }
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Disable Ctrl+S / Cmd+S
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      const key = e.key.toLowerCase()
+      const isSaveOrPrint = (e.ctrlKey || e.metaKey) && (key === 's' || key === 'p')
+      const isDeveloperShortcut =
+        e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key))
+
+      if (isSaveOrPrint || isDeveloperShortcut || e.key === 'PrintScreen') {
         e.preventDefault()
-        return false
-      }
-      // Disable PrintScreen
-      if (e.key === 'PrintScreen') {
-        e.preventDefault()
-        return false
       }
     }
-    
+
     document.addEventListener('contextmenu', handleContextMenu)
     document.addEventListener('dragstart', handleDragStart)
+    document.addEventListener('copy', handleCopy)
+    document.addEventListener('cut', handleCopy)
+    document.addEventListener('selectstart', handleSelectStart)
     document.addEventListener('keydown', handleKeyDown)
-    
+
     return () => {
       document.removeEventListener('contextmenu', handleContextMenu)
       document.removeEventListener('dragstart', handleDragStart)
+      document.removeEventListener('copy', handleCopy)
+      document.removeEventListener('cut', handleCopy)
+      document.removeEventListener('selectstart', handleSelectStart)
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [])
-  
+
   return null
 }
