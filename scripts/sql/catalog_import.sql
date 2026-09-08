@@ -55,35 +55,34 @@ begin
       raise exception 'A selected source item no longer exists';
     end if;
 
-    select id into destination_category_id
-      from public.categories
-     where service_id = p_destination_service_id
-       and lower(regexp_replace(trim(name), '\s+', ' ', 'g')) =
-           lower(regexp_replace(trim(source_item.category_name), '\s+', ' ', 'g'))
-     limit 1;
-
-    if destination_category_id is null then
-      insert into public.categories (service_id, name, icon, display_order, is_active)
-      values (
-        p_destination_service_id,
-        source_item.category_name,
-        source_item.category_icon,
-        source_item.category_display_order,
-        source_item.category_is_active
-      )
-      returning id into destination_category_id;
-      category_count := category_count + 1;
-    end if;
-
     select * into destination_item
       from public.items i
      where i.service_id = p_destination_service_id
-       and i.category_id = destination_category_id
        and lower(regexp_replace(trim(i.name), '\s+', ' ', 'g')) =
            lower(regexp_replace(trim(source_item.name), '\s+', ' ', 'g'))
      limit 1;
 
     if destination_item.id is null then
+      select id into destination_category_id
+        from public.categories
+       where service_id = p_destination_service_id
+         and lower(regexp_replace(trim(name), '\s+', ' ', 'g')) =
+             lower(regexp_replace(trim(source_item.category_name), '\s+', ' ', 'g'))
+       limit 1;
+
+      if destination_category_id is null then
+        insert into public.categories (service_id, name, icon, display_order, is_active)
+        values (
+          p_destination_service_id,
+          source_item.category_name,
+          source_item.category_icon,
+          source_item.category_display_order,
+          source_item.category_is_active
+        )
+        returning id into destination_category_id;
+        category_count := category_count + 1;
+      end if;
+
       insert into public.items (
         service_id, category_id, name, description, base_price, unit_type,
         source_tier, image_url, popular, is_active, quantity_rule, max_capacity

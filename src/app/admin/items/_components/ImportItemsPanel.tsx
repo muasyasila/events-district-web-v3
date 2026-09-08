@@ -166,18 +166,14 @@ export function ImportItemsPanel({
       destinationCategoryRows.map((category) => [normalize(category.name), category])
     )
     const destinationItemsByKey = new Map(
-      destinationItemRows.map((item) => {
-        const category = destinationCategoryRows.find((row) => row.id === item.category_id)
-        return [`${normalize(category?.name)}::${normalize(item.name)}`, item]
-      })
+      destinationItemRows.map((item) => [normalize(item.name), item])
     )
 
     const nextComparisons = sourceItemRows.map((item) => {
       const sourceCategory = sourceCategoryRows.find((category) => category.id === item.category_id)
       const categoryName = sourceCategory?.name || 'Uncategorized'
       const destinationCategory = destinationCategoryByName.get(normalize(categoryName))
-      const destination =
-        destinationItemsByKey.get(`${normalize(categoryName)}::${normalize(item.name)}`) || null
+      const destination = destinationItemsByKey.get(normalize(item.name)) || null
       const hasDifferences = destination
         ? comparableFields.some((field) => isDifferent(item, destination, field))
         : false
