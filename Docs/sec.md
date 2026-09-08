@@ -578,7 +578,7 @@ Local verification after remediation:
 - `npm run build` passed successfully.
 - Focused ESLint checks reported no errors; remaining warnings are pre-existing unused values in `emailSender.ts` and existing quote-component warnings.
 - A local negative-security check confirmed: anonymous newsletter stats returned `401`, unsigned inbound webhook POST returned `401`, malformed quote-calculation input returned `400`, and the new security headers were present.
-- A production recheck confirmed the deployment has not yet updated: the live newsletter stats endpoint still returned `200`, and the new Permissions Policy/CSP reporting headers were absent.
+- A post-deployment production recheck confirmed the fixes are live: newsletter stats returned `401`, unsigned inbound webhook POST returned `401`, and the new security headers were present.
 
 Important deployment actions remain:
 
@@ -596,7 +596,7 @@ The original findings above are intentionally preserved. The current status is l
 
 ### High Severity Findings
 
-1. **Unauthenticated inbound email webhook — RESOLVED in code; deployment pending.** Signed Svix/Resend verification, payload-size limits, replay suppression, provider ID validation, and escaped inbound content were added. Set `RESEND_WEBHOOK_SECRET` in Vercel and deploy before marking this fully resolved in production.
+1. **Unauthenticated inbound email webhook — RESOLVED.** Signed Svix/Resend verification, payload-size limits, replay suppression, provider ID validation, escaped inbound content, and production secret configuration were verified.
 2. **Public email relay and email-spam risk — PARTIALLY RESOLVED.** Public email routes now have input bounds and best-effort throttling. A shared production rate-limit store, CAPTCHA/bot protection, and outbound-volume monitoring are still required.
 3. **User input inserted into HTML emails — RESOLVED for reviewed routes.** Shared HTML escaping was added to consultation, feedback, newsletter, quote, custom-quote, inbound-email, and primary quote-template paths. Continue reviewing any newly added email template before release.
 4. **Client-controlled quote pricing and expiry — RESOLVED in application code; Supabase RPC verification pending.** The save route now validates catalog membership, recalculates quantities and totals from active catalog data, generates the token server-side, and caps expiry at 15 days. The remote `create_quote` RPC must still be reviewed and tested for matching constraints.
@@ -604,7 +604,7 @@ The original findings above are intentionally preserved. The current status is l
 
 ### Medium Severity Findings
 
-6. **Public newsletter statistics endpoint — RESOLVED in code; deployment pending.** The route now requires `requireAdmin()` and the admin client uses `adminFetch()`. Deploy and verify anonymous access returns `401`.
+6. **Public newsletter statistics endpoint — RESOLVED.** The route requires `requireAdmin()`, the admin client uses `adminFetch()`, and anonymous production access returned `401`.
 7. **Admin authorization depends on unversioned remote SQL — NOT FULLY RESOLVED.** Application checks are present, but Supabase RLS policies, RPC bodies, Storage policies, and migrations still need to be versioned and integration-tested.
 8. **Upload authorization boundary — RESOLVED in application code; Storage-policy verification pending.** Upload folders are allowlisted and the verified bearer token is forwarded to Storage. Verify Supabase Storage policies with an authenticated non-admin and anonymous request.
 9. **Image-processing resource exhaustion — PARTIALLY RESOLVED.** File size and decoded pixel limits are enforced. Further bounded worker/runtime controls and malformed-image tests are still recommended.
@@ -614,20 +614,17 @@ The original findings above are intentionally preserved. The current status is l
 
 ### Low Severity Findings
 
-13. **Missing global security headers — RESOLVED in application configuration; deployment pending.** HSTS, Permissions Policy, and CSP reporting headers were added. Verify them on the deployed canonical hostname.
+13. **Missing global security headers — RESOLVED.** HSTS, Permissions Policy, and CSP reporting headers were added and verified on the deployed canonical hostname.
 14. **Excessive PII and content logging — RESOLVED for reviewed email logging.** Full webhook bodies, HTML previews, and full recipient logging were removed or reduced to redacted metadata. Continue monitoring new logs.
 15. **Dependency vulnerabilities — RESOLVED at assessment time.** Next.js, Sharp, DOMPurify, and Tiptap packages were upgraded. `npm audit --omit=dev --audit-level=moderate` reports `0 vulnerabilities`; repeat this check on every release.
 
-### Required Actions On Your Side
+### Remaining Actions
 
-1. In Resend, open **Dashboard -> Webhooks -> your inbound webhook -> Signing secret** and copy the `whsec_...` value. If the webhook does not exist yet, create the inbound webhook first; Resend generates the signing secret for that webhook.
-2. In Vercel, open **Project -> Settings -> Environment Variables**, add `RESEND_WEBHOOK_SECRET`, paste the real `whsec_...` value, and enable it for Production. Do not put the real secret in `.env.example`, Git, screenshots, or chat.
-3. Deploy the current branch.
-4. In Supabase, verify `is_admin_secure()`, every `SECURITY DEFINER` RPC, RLS policies, Storage policies, and the newsletter tracking ownership check. Store the SQL in versioned migrations if possible.
-5. Configure a shared production rate limiter such as Vercel KV/Redis or an equivalent edge provider.
-6. After deployment, verify anonymously that `/api/newsletter/stats` returns `401`, `/api/email/incoming` rejects unsigned POST requests with `401`, and the new security headers are present.
+1. In Supabase, verify `is_admin_secure()`, every `SECURITY DEFINER` RPC, RLS policies, Storage policies, and the newsletter tracking ownership check. Store the SQL in versioned migrations if possible.
+2. Configure a shared production rate limiter such as Vercel KV/Redis or an equivalent edge provider.
+3. Add CAPTCHA/bot protection and outbound-volume monitoring for public email-generating flows.
 
-The project has a solid foundation and the reviewed code-level findings have been remediated or explicitly marked as pending deployment/database verification. The project is not yet fully hardened until the remaining deployment, shared-rate-limit, and Supabase verification steps are completed.
+The project has a solid foundation and the reviewed code-level findings are now deployed and verified. Final hardening still depends on Supabase policy/RPC verification, a shared production rate-limit store, and operational bot/volume monitoring.
 
 The highest-priority fixes should be completed before treating the application as security-complete:
 

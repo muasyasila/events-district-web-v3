@@ -119,6 +119,16 @@ Full inventory-then-phased-execution pass fixing every finding from `context/04-
 - [x] Added upload-folder allowlisting, bearer propagation to Storage, security headers, and reduced sensitive email logging.
 - [ ] Deployment follow-up remains: configure `RESEND_WEBHOOK_SECRET`, deploy the changes, verify remote Supabase RLS/RPC definitions, and replace the per-instance limiter with a shared production rate-limit store.
 
+### Bidirectional Birthday / Graduation Catalog Importer — 2026-09-08
+
+- [x] Added a selective side-panel importer to the admin Items page for Birthday ↔ Graduation transfers.
+- [x] New items are preselected and existing identical items are preserved without changes.
+- [x] Existing items with differences show field-level comparisons for explicit updates to price, description, image, tier, quantity settings, and status fields.
+- [x] Missing destination categories are created from the source category metadata; item images reuse the existing Supabase Storage URL rather than duplicating uploads.
+- [x] Added `scripts/sql/catalog_import.sql`, an admin-only transactional RPC that rechecks source data, skips unchanged duplicates, creates categories, inserts new items, and applies only selected field updates.
+- [ ] Deployment follow-up: run `scripts/sql/catalog_import.sql` in the Supabase SQL editor, then test both directions with a small sample and verify the affected quote builders.
+- [x] `npm run build`, `npm run test` (69 tests), and focused importer lint pass. Repository-wide lint still reports pre-existing issues outside this feature.
+
 ### Quote Lifecycle Fix — 2026-08-31
 
 - [x] Quote state is now derived from the effective expiry timestamp instead of trusting a stale `status` value alone.

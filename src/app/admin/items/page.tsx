@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Plus, Package as PackageIcon, Search, X } from 'lucide-react'
+import { Download, Plus, Package as PackageIcon, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
@@ -12,7 +12,16 @@ import { ItemCard } from './_components/ItemCard'
 import { ItemsTable } from './_components/ItemsTable'
 import { ItemFormModal } from './_components/ItemFormModal'
 import { ItemsSkeleton } from './_components/ItemsSkeleton'
-import { Category, enrichItem, Item, ItemFormData, Package, PackageItem, Service } from './_components/types'
+import { ImportItemsPanel } from './_components/ImportItemsPanel'
+import {
+  Category,
+  enrichItem,
+  Item,
+  ItemFormData,
+  Package,
+  PackageItem,
+  Service,
+} from './_components/types'
 
 const PAGE_SIZE = 20
 
@@ -28,6 +37,7 @@ export default function AdminItemsPage() {
   const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [showImportPanel, setShowImportPanel] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | null>(null)
   const [page, setPage] = useState(1)
 
@@ -50,34 +60,51 @@ export default function AdminItemsPage() {
     popular: false,
     is_active: true,
     quantity_rule: 'fixed',
-    max_capacity: 0
+    max_capacity: 0,
   })
 
   // ─── Filtered Items ──────────────────────────────────────────────────────────
-  const filteredItems = items.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
+  const filteredItems = items.filter((item) => {
+    const matchesSearch =
+      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
 
-    const matchesCategory = filterCategory === 'all' || item.category_id === parseInt(filterCategory)
+    const matchesCategory =
+      filterCategory === 'all' || item.category_id === parseInt(filterCategory)
     const matchesTier = filterTier === 'all' || item.source_tier === filterTier
-    const matchesStatus = filterStatus === 'all' ||
-                         (filterStatus === 'active' && item.is_active) ||
-                         (filterStatus === 'inactive' && !item.is_active)
+    const matchesStatus =
+      filterStatus === 'all' ||
+      (filterStatus === 'active' && item.is_active) ||
+      (filterStatus === 'inactive' && !item.is_active)
 
     let matchesPackage = true
     if (filterPackage !== 'all') {
       const packageId = parseInt(filterPackage)
-      matchesPackage = packageItems.some(pi => pi.item_id === item.id && pi.package_id === packageId)
+      matchesPackage = packageItems.some(
+        (pi) => pi.item_id === item.id && pi.package_id === packageId
+      )
     }
 
     return matchesSearch && matchesCategory && matchesTier && matchesStatus && matchesPackage
   })
 
-  const enrichedItems = filteredItems.map(item => enrichItem(item, categories, packages, packageItems))
+  const enrichedItems = filteredItems.map((item) =>
+    enrichItem(item, categories, packages, packageItems)
+  )
   const pagedItems = enrichedItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const hasActiveFilters = Boolean(searchTerm || filterCategory !== 'all' || filterTier !== 'all' || filterStatus !== 'all' || filterPackage !== 'all')
+  const hasActiveFilters = Boolean(
+    searchTerm ||
+    filterCategory !== 'all' ||
+    filterTier !== 'all' ||
+    filterStatus !== 'all' ||
+    filterPackage !== 'all'
+  )
+  const birthdayService = services.find((service) => service.name.toLowerCase() === 'birthday')
+  const graduationService = services.find((service) => service.name.toLowerCase() === 'graduation')
 
   useEffect(() => {
+    // Reset pagination when the visible item set changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPage(1)
   }, [searchTerm, filterCategory, filterTier, filterStatus, filterPackage, selectedServiceId])
 
@@ -164,10 +191,7 @@ export default function AdminItemsPage() {
     e.preventDefault()
 
     if (editingItem) {
-      const { error } = await supabase
-        .from('items')
-        .update(formData)
-        .eq('id', editingItem.id)
+      const { error } = await supabase.from('items').update(formData).eq('id', editingItem.id)
 
       if (!error) {
         toast.success('Item updated successfully')
@@ -177,9 +201,7 @@ export default function AdminItemsPage() {
         toast.error('Error updating item: ' + error.message)
       }
     } else {
-      const { error } = await supabase
-        .from('items')
-        .insert([formData])
+      const { error } = await supabase.from('items').insert([formData])
 
       if (!error) {
         toast.success('Item created successfully')
@@ -212,10 +234,7 @@ export default function AdminItemsPage() {
     })
     if (!confirmed) return
 
-    const { error } = await supabase
-      .from('items')
-      .delete()
-      .eq('id', item.id)
+    const { error } = await supabase.from('items').delete().eq('id', item.id)
 
     if (!error) {
       toast.success('Item deleted')
@@ -239,7 +258,7 @@ export default function AdminItemsPage() {
       popular: false,
       is_active: true,
       quantity_rule: 'fixed',
-      max_capacity: 0
+      max_capacity: 0,
     })
     setShowModal(true)
   }
@@ -258,7 +277,7 @@ export default function AdminItemsPage() {
       popular: item.popular,
       is_active: item.is_active,
       quantity_rule: item.quantity_rule || 'fixed',
-      max_capacity: item.max_capacity || 0
+      max_capacity: item.max_capacity || 0,
     })
     setShowModal(true)
   }
@@ -282,13 +301,27 @@ export default function AdminItemsPage() {
           <h1 className="text-2xl font-light text-foreground">Items</h1>
           <p className="text-foreground/40 text-sm mt-1">Manage inventory items for each service</p>
         </div>
-        <button
-          onClick={openCreateModal}
-          className="flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black shrink-0 w-full sm:w-auto"
-          style={gold.getMetallicStyle()}
-        >
-          <Plus size={14} /> Add Item
-        </button>
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          {birthdayService &&
+            graduationService &&
+            (selectedServiceId === birthdayService.id ||
+              selectedServiceId === graduationService.id) && (
+              <button
+                onClick={() => setShowImportPanel(true)}
+                className="flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border shrink-0"
+                style={{ borderColor: gold.colors.border }}
+              >
+                <Download size={14} /> Import Items
+              </button>
+            )}
+          <button
+            onClick={openCreateModal}
+            className="flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black shrink-0"
+            style={gold.getMetallicStyle()}
+          >
+            <Plus size={14} /> Add Item
+          </button>
+        </div>
       </div>
 
       {/* Service Selector */}
@@ -312,7 +345,10 @@ export default function AdminItemsPage() {
       {/* ─── SEARCH AND FILTERS ─── */}
       <div className="space-y-3 mb-6">
         <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+          <Search
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30"
+          />
           <input
             type="text"
             placeholder="Search items by name or description..."
@@ -329,8 +365,10 @@ export default function AdminItemsPage() {
             className="bg-transparent border-b border-foreground/20 py-2 px-2 sm:px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
           >
             <option value="all">All Categories</option>
-            {categories.map(cat => (
-              <option key={cat.id} value={cat.id}>{cat.name}</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+              </option>
             ))}
           </select>
 
@@ -362,8 +400,10 @@ export default function AdminItemsPage() {
             className="bg-transparent border-b border-foreground/20 py-2 px-2 sm:px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
           >
             <option value="all">All Packages</option>
-            {packages.map(pkg => (
-              <option key={pkg.id} value={pkg.id}>{pkg.name}</option>
+            {packages.map((pkg) => (
+              <option key={pkg.id} value={pkg.id}>
+                {pkg.name}
+              </option>
             ))}
           </select>
 
@@ -383,14 +423,19 @@ export default function AdminItemsPage() {
       <p className="text-xs text-foreground/40 mb-4">
         Found {filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''}
         {searchTerm && ` matching "${searchTerm}"`}
-        {filterPackage !== 'all' && ` in ${packages.find(p => p.id === parseInt(filterPackage))?.name || 'selected package'}`}
+        {filterPackage !== 'all' &&
+          ` in ${packages.find((p) => p.id === parseInt(filterPackage))?.name || 'selected package'}`}
       </p>
 
       {enrichedItems.length === 0 ? (
         <EmptyState
           icon={PackageIcon}
           title={hasActiveFilters ? 'No items found' : 'No items yet'}
-          description={hasActiveFilters ? 'Try adjusting your search or filters' : 'Add your first item to get started'}
+          description={
+            hasActiveFilters
+              ? 'Try adjusting your search or filters'
+              : 'Add your first item to get started'
+          }
           action={
             !hasActiveFilters && (
               <button
@@ -407,12 +452,28 @@ export default function AdminItemsPage() {
         <>
           <div className="md:hidden grid gap-4">
             {pagedItems.map((item) => (
-              <ItemCard key={item.id} item={item} onToggleActive={toggleActive} onEdit={openEditModal} onDelete={deleteItem} />
+              <ItemCard
+                key={item.id}
+                item={item}
+                onToggleActive={toggleActive}
+                onEdit={openEditModal}
+                onDelete={deleteItem}
+              />
             ))}
           </div>
-          <ItemsTable items={pagedItems} onToggleActive={toggleActive} onEdit={openEditModal} onDelete={deleteItem} />
+          <ItemsTable
+            items={pagedItems}
+            onToggleActive={toggleActive}
+            onEdit={openEditModal}
+            onDelete={deleteItem}
+          />
 
-          <Pagination page={page} pageSize={PAGE_SIZE} total={enrichedItems.length} onPageChange={setPage} />
+          <Pagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={enrichedItems.length}
+            onPageChange={setPage}
+          />
         </>
       )}
 
@@ -426,6 +487,26 @@ export default function AdminItemsPage() {
         onSubmit={handleSubmit}
         onClose={() => setShowModal(false)}
       />
+
+      {birthdayService && graduationService && selectedServiceId === birthdayService.id && (
+        <ImportItemsPanel
+          open={showImportPanel}
+          sourceService={graduationService}
+          destinationService={birthdayService}
+          onClose={() => setShowImportPanel(false)}
+          onImported={fetchItems}
+        />
+      )}
+
+      {birthdayService && graduationService && selectedServiceId === graduationService.id && (
+        <ImportItemsPanel
+          open={showImportPanel}
+          sourceService={birthdayService}
+          destinationService={graduationService}
+          onClose={() => setShowImportPanel(false)}
+          onImported={fetchItems}
+        />
+      )}
 
       {dialog}
     </div>
