@@ -7,6 +7,7 @@ import Navigation from '@/components/layout/Navigation'
 import LuxuryFooter from '@/components/layout/Footer'
 import WhatsAppBubble from '@/components/layout/WhatsAppBubble'
 import FeedbackBubble from '@/components/layout/FeedbackBubble'
+import CookieConsent from '@/components/layout/CookieConsent'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import Script from 'next/script'
@@ -715,9 +716,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </MotionConfig>
         </ThemeProvider>
 
-        {/* Analytics and Performance Monitoring */}
-        <Analytics />
-        <SpeedInsights />
+        {/* Analytics and Performance Monitoring, enabled after consent */}
+        <CookieConsent>
+          <Analytics />
+          <SpeedInsights />
+        </CookieConsent>
 
         {/* Schema.org markup for rich results - Moved to body with Script component */}
         <Script
