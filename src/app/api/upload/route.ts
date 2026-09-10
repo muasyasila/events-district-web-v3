@@ -12,8 +12,11 @@ export async function POST(request: Request) {
     const fileValue = formData.get('file')
     const file = fileValue instanceof File ? fileValue : null
     const requestedFolder = formData.get('folder')
+    const requestedPreset = formData.get('preset')
     const folder = typeof requestedFolder === 'string' ? requestedFolder : 'items'
-    const allowedFolders = new Set(['items', 'packages', 'blog', 'portfolio'])
+    const preset = typeof requestedPreset === 'string' ? requestedPreset : 'content'
+    const allowedFolders = new Set(['items', 'packages', 'blog', 'portfolio', 'hero'])
+    const allowedPresets = new Set(['hero', 'content', 'card', 'avatar', 'icon'])
 
     if (!file) {
       return NextResponse.json({ success: false, error: 'No file provided' }, { status: 400 })
@@ -23,15 +26,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Invalid upload folder' }, { status: 400 })
     }
 
+    if (!allowedPresets.has(preset)) {
+      return NextResponse.json({ success: false, error: 'Invalid image preset' }, { status: 400 })
+    }
+
     // Validate file type
     if (!file.type.startsWith('image/')) {
       return NextResponse.json({ success: false, error: 'File must be an image' }, { status: 400 })
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
+    // Keep the source limit strict; the stored WebP is smaller after processing.
+    if (file.size > 8 * 1024 * 1024) {
       return NextResponse.json(
-        { success: false, error: 'File must be less than 5MB' },
+        { success: false, error: 'File must be less than 8MB' },
         { status: 400 }
       )
     }
@@ -65,8 +72,16 @@ export async function POST(request: Request) {
       )
     }
 
+    const maxWidthByPreset: Record<string, number> = {
+      hero: 2400,
+      content: 1800,
+      card: 1200,
+      avatar: 800,
+      icon: 512,
+    }
+
     const optimizedBuffer = await sharp(inputBuffer, { limitInputPixels: 40_000_000 })
-      .resize({ width: 2000, withoutEnlargement: true })
+      .resize({ width: maxWidthByPreset[preset], withoutEnlargement: true })
       .webp({ quality: 82 })
       .toBuffer()
 
@@ -93,11 +108,19 @@ export async function POST(request: Request) {
       data: { publicUrl },
     } = supabase.storage.from(bucketName).getPublicUrl(filePath)
 
+    const optimizedMetadata = await sharp(optimizedBuffer).metadata()
+
     console.log('✅ Public URL:', publicUrl)
 
     return NextResponse.json({
       success: true,
       url: publicUrl,
+      storagePath: filePath,
+      width: optimizedMetadata.width || null,
+      height: optimizedMetadata.height || null,
+      fileSizeBytes: optimizedBuffer.byteLength,
+      mimeType: 'image/webp',
+      preset,
     })
   } catch (error) {
     console.error('[Upload] ❌ Upload error:', error)

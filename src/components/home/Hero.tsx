@@ -203,7 +203,28 @@ function ResponsiveHeroImage({
 }
 
 // MAIN HERO COMPONENT
-export default function Hero() {
+interface HeroProps {
+  heroImageOverrides?: Array<{
+    slot: number
+    tagline: string
+    title: string
+    subtitle: string
+    description: string
+    ctaText: string
+    ctaLink: string
+    secondaryCta: string
+    secondaryLink: string
+    tertiaryCta: string
+    tertiaryLink: string
+    features: Array<{ label: string; description: string }>
+    stats: Array<{ value: string; label: string }>
+    desktopImage: string
+    mobileImage: string
+    altText: string
+  }>
+}
+
+export default function Hero({ heroImageOverrides = [] }: HeroProps) {
   const { theme, resolvedTheme } = useTheme()
   const isDark = theme === 'dark' || resolvedTheme === 'dark'
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -217,6 +238,40 @@ export default function Hero() {
   const touchEndX = useRef<number>(0)
   const autoplayTimeoutRef = useRef<number | null>(null)
   const autoplayProgressRef = useRef(0)
+
+  const slides = SLIDE_DATA.map((slide) => {
+    const override = heroImageOverrides.find((item) => item.slot === slide.id)
+    return override
+      ? {
+          ...slide,
+          tagline: override.tagline || slide.tagline,
+          title: override.title || slide.title,
+          subtitle: override.subtitle || slide.subtitle,
+          description: override.description || slide.description,
+          ctaText: override.ctaText || slide.ctaText,
+          ctaLink: override.ctaLink || slide.ctaLink,
+          secondaryCta: override.secondaryCta || slide.secondaryCta,
+          secondaryLink: override.secondaryLink || slide.secondaryLink,
+          tertiaryCta: override.tertiaryCta || slide.tertiaryCta,
+          tertiaryLink: override.tertiaryLink || slide.tertiaryLink,
+          features: override.features?.length
+            ? slide.features.map((feature, index) => ({
+                ...feature,
+                ...override.features[index],
+              }))
+            : slide.features,
+          stats: override.stats?.length
+            ? slide.stats.map((stat, index) => ({
+                ...stat,
+                ...override.stats[index],
+              }))
+            : slide.stats,
+          desktopImage: override.desktopImage,
+          tabletImage: override.desktopImage,
+          mobileImage: override.mobileImage,
+        }
+      : slide
+  })
 
   // Generate particles - using a ref to avoid setState in effect
   const particlesGenerated = useRef(false)
@@ -239,23 +294,23 @@ export default function Hero() {
   }, [])
 
   const nextSlide = useCallback(() => {
-    if (SLIDE_DATA.length === 0) return
-    setSelectedIndex((prev) => (prev + 1) % SLIDE_DATA.length)
+    if (slides.length === 0) return
+    setSelectedIndex((prev) => (prev + 1) % slides.length)
     autoplayProgressRef.current = 0
     setAutoplayProgress(0)
     setIsAutoPlaying(true)
-  }, [])
+  }, [slides.length])
 
   const prevSlide = useCallback(() => {
-    if (SLIDE_DATA.length === 0) return
-    setSelectedIndex((prev) => (prev - 1 + SLIDE_DATA.length) % SLIDE_DATA.length)
+    if (slides.length === 0) return
+    setSelectedIndex((prev) => (prev - 1 + slides.length) % slides.length)
     autoplayProgressRef.current = 0
     setAutoplayProgress(0)
     setIsAutoPlaying(true)
-  }, [])
+  }, [slides.length])
 
   useEffect(() => {
-    if (!isAutoPlaying || SLIDE_DATA.length === 0) return
+    if (!isAutoPlaying || slides.length === 0) return
 
     let animationFrame = 0
     let startTime: number | null = null
@@ -273,7 +328,7 @@ export default function Hero() {
       setAutoplayProgress(percentage)
 
       if (percentage >= 100) {
-        setSelectedIndex((prev) => (prev + 1) % SLIDE_DATA.length)
+        setSelectedIndex((prev) => (prev + 1) % slides.length)
         autoplayProgressRef.current = 0
         setAutoplayProgress(0)
         return
@@ -285,11 +340,11 @@ export default function Hero() {
     animationFrame = window.requestAnimationFrame(tick)
 
     return () => window.cancelAnimationFrame(animationFrame)
-  }, [isAutoPlaying, selectedIndex])
+  }, [isAutoPlaying, selectedIndex, slides.length])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (SLIDE_DATA.length === 0) return
+      if (slides.length === 0) return
       if (e.key === 'ArrowLeft') {
         prevSlide()
       } else if (e.key === 'ArrowRight') {
@@ -327,13 +382,12 @@ export default function Hero() {
     setIsAutoPlaying(true)
   }
 
-  const heroHeight = 'calc(100dvh - 64px)'
-  const currentSlide = SLIDE_DATA[selectedIndex]
+  const currentSlide = slides[selectedIndex]
 
   return (
     <section
       className="relative w-full overflow-hidden"
-      style={{ minHeight: heroHeight, height: heroHeight }}
+      style={{ minHeight: 'calc(100dvh - 64px)', height: 'calc(100dvh - 64px)' }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
@@ -476,7 +530,7 @@ export default function Hero() {
 
               <div className="flex items-center justify-between pt-1">
                 <div className="flex gap-1.5">
-                  {SLIDE_DATA.map((_, idx) => (
+                  {slides.map((_, idx) => (
                     <button
                       key={idx}
                       onClick={() => selectSlide(idx)}
@@ -863,7 +917,9 @@ export default function Hero() {
                             style={{
                               width: isActive ? 42 : 8,
                               height: 8,
-                              background: isActive ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.25)',
+                              background: isActive
+                                ? 'rgba(255,255,255,0.12)'
+                                : 'rgba(255,255,255,0.25)',
                               boxShadow: isActive ? `0 0 18px rgba(212, 175, 55, 0.35)` : 'none',
                             }}
                           >
@@ -889,14 +945,14 @@ export default function Hero() {
 
               {/* Thumbnails */}
               <div className="flex justify-center gap-2 mt-4">
-                {SLIDE_DATA.map((slide, idx) => (
+                {slides.map((slide, idx) => (
                   <button
                     key={idx}
                     onClick={() => {
                       setSelectedIndex(idx)
-                        autoplayProgressRef.current = 0
-                        setAutoplayProgress(0)
-                        setIsAutoPlaying(true)
+                      autoplayProgressRef.current = 0
+                      setAutoplayProgress(0)
+                      setIsAutoPlaying(true)
                     }}
                     className="focus:outline-none"
                   >

@@ -135,7 +135,7 @@ Prospective Client                          Admin Staff
 | **Authentication**    | Supabase Auth                                                                | Admin session login only — no public-facing user accounts                                                                     |
 | **Email**             | Resend                                                                       | All outbound transactional + campaign email                                                                                   |
 | **HTML Sanitization** | DOMPurify                                                                    | Sanitizes any DB/user-sourced HTML before `dangerouslySetInnerHTML`                                                           |
-| **File Storage**      | Supabase Storage                                                             | Item/package images, via `/api/upload` only                                                                                   |
+| **File Storage**      | Supabase Storage                                                             | Catalog, portfolio, blog, and hero images, via `/api/upload` only                                                             |
 | **Validation**        | Hand-written helpers (`src/lib/emailValidation.ts`)                          | **No Zod** — validation is explicit per-field checks, not a schema library                                                    |
 | **Deployment**        | Vercel                                                                       | Hosting; live at eventsdistrict.co.ke                                                                                         |
 | **Monitoring**        | Vercel Analytics + Speed Insights                                            | The only monitoring currently wired up — **no Sentry, no PostHog, no custom logger**                                          |
@@ -506,7 +506,7 @@ Route Handlers under `src/app/api/**`, one action per route. Response shape is c
 
 **Provider:** Supabase Storage, via `/api/upload` only (`requireAdmin()`-gated, called through `adminFetch()` from `ImageUpload.tsx`). Don't add a second upload path.
 
-`sharp` is a dependency but is **not** part of the live upload path — it's used only in one-off local scripts (`convert-images.js`, `rename-and-convert.js`, `optimize-hero-images.js`) run manually against files on disk. Uploaded images are not server-side optimized automatically.
+The live upload path runs every accepted image through `sharp`, never upscales it, resizes it according to the requested preset, and stores a WebP derivative. One-off local scripts (`convert-images.js`, `rename-and-convert.js`, `optimize-hero-images.js`) remain available for existing files on disk, but are not part of request handling.
 
 ---
 
@@ -547,7 +547,7 @@ No `SUPABASE_SERVICE_ROLE_KEY` — there isn't one in this project (see Security
 
 - **Server Components by default**, Client Components only where interactivity/hooks/browser APIs require it
 - **No caching layer** in front of Supabase reads today — admin catalog changes are reflected on the public quote builder immediately, which is a deliberate simplicity trade-off, not an oversight
-- **No image optimization pipeline** on upload — `sharp` exists but isn't wired into `/api/upload`
+- **Broader CMS migration is intentionally phased** — the hero editor is the current CMS surface; homepage, about, services, contact, footer, navigation, SEO, theme, and full draft/publish workflows remain future phases rather than being partially wired into individual components
 
 ---
 

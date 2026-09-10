@@ -29,6 +29,7 @@ export const adminNavItems: AdminNavItem[] = [
   { href: '/admin/items', label: 'Items', icon: Package },
   { href: '/admin/packages', label: 'Packages', icon: ShoppingBag },
   { href: '/admin/portfolio', label: 'Portfolio', icon: ImageIcon },
+  { href: '/admin/hero', label: 'Hero Images', icon: ImageIcon },
   { href: '/admin/blog', label: 'Blog', icon: Newspaper },
 
   { href: '/admin/email-templates', label: 'Email Management', icon: Mail },
@@ -47,6 +48,7 @@ const ROUTE_LABELS: Record<string, string> = {
   items: 'Items',
   packages: 'Packages',
   portfolio: 'Portfolio',
+  hero: 'Hero Images',
   blog: 'Blog',
   tags: 'Tags',
   new: 'New Project',

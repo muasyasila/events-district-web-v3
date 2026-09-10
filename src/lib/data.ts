@@ -9,6 +9,55 @@ import { calculatePackageTierTotal, type PackageTierItem } from './quoteCalculat
 // getItemsForService()'s select() below.
 type ItemWithCategoryRow = ItemRow & { categories?: { id: number; name: string } | null }
 
+export interface HeroImageOverrides {
+  slot: number
+  tagline: string
+  title: string
+  subtitle: string
+  description: string
+  ctaText: string
+  ctaLink: string
+  secondaryCta: string
+  secondaryLink: string
+  tertiaryCta: string
+  tertiaryLink: string
+  features: Array<{ label: string; description: string }>
+  stats: Array<{ value: string; label: string }>
+  desktopImage: string
+  mobileImage: string
+  altText: string
+}
+
+export async function getHeroImageOverrides(): Promise<HeroImageOverrides[]> {
+  const { data, error } = await supabase
+    .from('site_hero_slides')
+    .select(
+      'slot, tagline, title, subtitle, description, cta_text, cta_link, secondary_cta, secondary_link, tertiary_cta, tertiary_link, features, stats, desktop_image_url, mobile_image_url, alt_text'
+    )
+    .order('slot', { ascending: true })
+
+  if (error) throw error
+
+  return (data || []).map((slide) => ({
+    slot: slide.slot,
+    tagline: slide.tagline,
+    title: slide.title,
+    subtitle: slide.subtitle,
+    description: slide.description,
+    ctaText: slide.cta_text,
+    ctaLink: slide.cta_link,
+    secondaryCta: slide.secondary_cta,
+    secondaryLink: slide.secondary_link,
+    tertiaryCta: slide.tertiary_cta,
+    tertiaryLink: slide.tertiary_link,
+    features: slide.features,
+    stats: slide.stats,
+    desktopImage: slide.desktop_image_url,
+    mobileImage: slide.mobile_image_url,
+    altText: slide.alt_text,
+  }))
+}
+
 // Fetch all services
 export async function getServices() {
   const { data, error } = await supabase

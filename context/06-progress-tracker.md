@@ -12,17 +12,63 @@ Where a build date for existing functionality isn't knowable (no changelog or co
 
 Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
-| Phase                                                 | Status                   | Progress |
-| ----------------------------------------------------- | ------------------------ | -------- |
-| Phase 1: Convert Visitors, Run the Back Office        | 🟡 Live, with known gaps | ~80%     |
-| Phase 2: Operational Depth (real bookings, reporting) | ⏳ Not started           | 0%       |
-| Phase 3: Client Relationship Continuity               | ⏳ Not started           | 0%       |
+| Phase                                                 | Status                                                             | Progress |
+| ----------------------------------------------------- | ------------------------------------------------------------------ | -------- |
+| Phase 1: Convert Visitors, Run the Back Office        | 🟡 Implementation complete for current scope; verification pending | ~85%     |
+| Phase 2: Operational Depth (real bookings, reporting) | ⏳ Not started                                                     | 0%       |
+| Phase 3: Client Relationship Continuity               | ⏳ Not started                                                     | 0%       |
 
-"Phase 1 at ~80%" reflects that the public site, quote builder, and most of the admin back office are live and working, but two admin sections described as in-scope (`/admin/bookings`, `/admin/users`) are still "Coming Soon" placeholders — see Technical Debt.
+"Phase 1 at ~85%" reflects that the public site, quote builder, most of the admin back office, the optimized upload pipeline, and the four-slide hero CMS are implemented. Phase 1 still needs deployment/browser verification for the hero SQL, and two admin sections described as in-scope (`/admin/bookings`, `/admin/users`) remain "Coming Soon" placeholders — see Technical Debt.
+
+## Current Plan
+
+1. **Close out the current Phase 1 CMS work** — run the hero schema SQL in Supabase, verify `/admin/hero`, and confirm the homepage reflects saved changes and restored defaults.
+2. **Finish the remaining Phase 1 verification** — complete the pending live checks for feedback, newsletter, blog, portfolio, consultation flows, and quote drip emails; remove or document any QA records left in Supabase.
+3. **Start Phase 2 with a written specification** — inspect Supabase for an existing bookings-shaped table, then define the minimal booking model and admin status workflow before implementing `/admin/bookings`.
+4. **Defer Phase 3 until Phase 2 has a reliable booking record** — post-event follow-up, reviews, referrals, win-back, and repeat-client history depend on that foundation.
 
 ---
 
 ## Completed
+
+### Homepage Hero Mobile Layout — 2026-09-10
+
+- [x] Reworked the mobile hero into an image-first stacked layout so the photography remains prominent and the copy no longer competes with it in one viewport.
+- [x] Preserved the mobile hero content and actions while making Build Your Quote full-width, grouping secondary actions below it, and condensing social proof into one readable line.
+- [x] Hid the secondary feedback bubble on small screens so it cannot compete with WhatsApp or obscure hero content; desktop behavior remains unchanged.
+
+### Optimized Upload Pipeline — Phase 1 Complete (implementation) — 2026-09-10
+
+- [x] Extended `/api/upload` with controlled `hero`, `content`, `card`, `avatar`, and `icon` optimization presets.
+- [x] Every accepted upload is resized without upscaling and converted to WebP before Storage write, with dimensions and optimized byte size returned to the caller.
+- [x] Kept the pipeline shared by existing catalog, portfolio, blog, and hero upload flows without introducing a standalone media database or admin library that currently has no public consumer.
+- [x] Hero uploads use a dedicated `hero` Storage folder; direct HTTPS image URLs remain supported for live hosted images such as Unsplash links.
+
+### Homepage Hero Photography — Phase 1 Extension — 2026-09-10
+
+- [x] Added a dedicated four-slot `/admin/hero` editor for the homepage hero photography.
+- [x] Each slot supports separate desktop and mobile images, optimized uploads or HTTPS URLs, alt text, and responsive desktop/tablet/mobile previews.
+- [x] Homepage `Hero.tsx` now applies saved image overrides by slot while retaining the existing local images as a safe fallback.
+- [x] Added `scripts/sql/hero_slides_schema.sql` with public reads, admin-only writes, four-slot validation, and fallback seed rows.
+- [x] Added Hero Images to admin navigation.
+- [ ] Run `scripts/sql/hero_slides_schema.sql` in Supabase, then test `/admin/hero` and the homepage carousel with one replacement image per slot.
+- [x] Added an independent, confirmed "Restore default" action to each hero slide. It restores the original images, wording, links, feature highlights, statistics, and alt text, then saves the complete default preset to Supabase.
+
+### CMS Implementation Notes
+
+- The public site is intentionally unchanged in Phase 1. Existing hardcoded content remains the fallback until each public surface is migrated and browser-verified.
+- External image URLs are currently accepted only over HTTPS and are stored as references. A later hardening pass should add an allowlist or remote validation/proxy before relying on third-party URLs for critical content.
+
+### Future CMS Roadmap — Not Implemented Yet
+
+These phases are intentionally documented for future implementation and are not part of the current media-library delivery:
+
+1. **Homepage content and testimonials CMS** — move homepage section copy, approved testimonials, trust metrics, and reusable image references into structured CMS records. Keep placeholder testimonials unpublished until real client permission and source details exist. A reusable media library can be introduced here if multiple public surfaces genuinely need shared assets.
+2. **Secondary public-page content CMS** — move about, services, contact, footer, and navigation copy and photography into admin-managed records while preserving service/catalog data ownership and public service-layer reads.
+3. **SEO and theme controls** — add validated site-wide/page-level metadata, social preview fields, and controlled theme settings without allowing arbitrary unsafe HTML or CSS.
+4. **Preview and publishing workflow** — add responsive admin previews, draft/published states, scheduled publishing where justified, and clear rollback/versioning before editors can affect high-traffic pages.
+5. **Public hardcoded-content audit** — inventory every public page and migrate only important copy/images that have a clear editorial owner; leave code-owned business rules, pricing calculations, accessibility labels, and structural UI in code.
+6. **CMS verification and governance** — browser-test every migrated surface, document content ownership, and add a repeatable review process for media alt text, SEO claims, testimonials, and publishing permissions.
 
 ### Public Site (pre-existing — build date not tracked)
 
@@ -363,11 +409,15 @@ Closed out `the-star-marketing-system/08-feature-plan-recommendations.md` §2. T
 
 ## In Progress
 
-- [ ] Nothing is currently mid-implementation. The two most recent efforts (context documentation, code-standards remediation) both reached a fully-verified, clean stopping point in this session.
+- [ ] Phase 1 CMS closeout
+  - Run the hero schema SQL in Supabase.
+  - Browser-verify hero uploads, direct HTTPS image URLs, public rendering, and per-slide full default restoration.
+  - Mark the optimized upload pipeline and hero editor fully verified after the live checks pass.
 
 ## Blocked
 
 - **Feedback bubble / admin Feedback page** — code is complete and builds clean, but the `feedback_submissions` table and `submit_feedback()` RPC don't exist in Supabase yet. Business owner needs to run the SQL provided 2026-08-05 (see WhatsApp Bubble + Client Feedback Bubble entry above) in the Supabase SQL editor before the feature works end-to-end.
+- **Homepage hero verification** — code is complete and the production build passes, but `site_hero_slides` still needs to be created/updated in Supabase before `/admin/hero` can be tested end to end.
 - ~~**Newsletter rebuild** — schema change~~ — resolved 2026-08-06. Turned out `email_queue.campaign_id` already existed in the live DB (undocumented in this repo, no migration files); only `subscriber_id integer` needed adding, business owner ran it with no errors. Code is unblocked; still needs a live end-to-end send test (see Completed entry above).
 
 ---
@@ -412,9 +462,11 @@ Carried over from `context/01-project-overview.md`:
 | Admin catalog CRUD (services/categories/items/packages) | ✅ Live                                                | Direct-to-Supabase, RLS-protected                                                                                                                                                                                                                                                                                        |
 | Admin newsletter & email templates                      | ✅ Live                                                |                                                                                                                                                                                                                                                                                                                          |
 | Admin image upload                                      | ✅ Live                                                | `requireAdmin()`-gated (2026-08-04 audit)                                                                                                                                                                                                                                                                                |
+| Optimized upload pipeline                               | ✅ Code complete                                       | Shared privileged upload route resizes without upscaling and stores WebP derivatives for existing admin image flows                                                                                                                                                                                                      |
+| Homepage hero CMS                                       | 🟡 Code complete, pending SQL + live confirmation      | Four editable slides, responsive images, full copy/CTA/features/stats editing, and per-slide restore defaults; run `scripts/sql/hero_slides_schema.sql`, then verify admin and homepage behavior                                                                                                                         |
 | Admin bookings                                          | ⏳ Placeholder only                                    | "Coming Soon" UI shell, no data model, no booking logic                                                                                                                                                                                                                                                                  |
 | Admin users/staff management                            | ⏳ Placeholder only                                    | "Coming Soon" UI shell                                                                                                                                                                                                                                                                                                   |
-| Automated test coverage                                 | 🟡 Started                                             | 63 unit tests on pure logic (`quoteCalculations`, `emailValidation`, `unsubscribeToken`); no integration or E2E tests                                                                                                                                                                                                    |
+| Automated test coverage                                 | 🟡 Started                                             | 69 unit tests on pure logic (`quoteCalculations`, `emailValidation`, `unsubscribeToken`, quote expiry/security); no integration or E2E tests                                                                                                                                                                             |
 | Context documentation (`context/00`–`06`)               | ✅ Complete                                            | All 7 files written and verified against the actual codebase                                                                                                                                                                                                                                                             |
 | `specs/` feature specifications                         | ⏳ Not started                                         | Directory doesn't exist yet — no feature has a written spec                                                                                                                                                                                                                                                              |
 | WhatsApp click-to-chat bubble                           | ✅ Live                                                | Built 2026-08-05; no DB dependency, works as soon as it is deployed                                                                                                                                                                                                                                                      |
@@ -502,7 +554,7 @@ Carried over from `context/01-project-overview.md`:
 | ----------------------------------------------------------- | --------------------------------------------------- |
 | `npm run build`                                             | ✅ Passing                                          |
 | `npm run lint` (incl. `@typescript-eslint/no-explicit-any`) | ✅ Passing, 0 warnings                              |
-| `npm run test`                                              | ✅ 63/63 passing                                    |
+| `npm run test`                                              | ✅ 69/69 passing                                    |
 | Known `any` usages remaining                                | 0                                                   |
 | Known unguarded `error.message` leaks remaining             | 0                                                   |
 | `next/image` adoption                                       | 3 of 36 `<img>` usages (rest deliberately deferred) |

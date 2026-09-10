@@ -5,7 +5,13 @@ import ProcessStrip from '@/components/home/ProcessStrip'
 import { ServicesCodex } from '@/components/quote/ServicesCodex'
 import { JournalTeaser } from '@/components/home/JournalTeaser'
 import { ContactAtelier } from '@/components/home/ContactAtelier'
-import { getWeddingPackageTierPricing, getBlogPosts, type WeddingTierPricing } from '@/lib/data'
+import {
+  getHeroImageOverrides,
+  getWeddingPackageTierPricing,
+  getBlogPosts,
+  type HeroImageOverrides,
+  type WeddingTierPricing,
+} from '@/lib/data'
 import type { BlogPost } from '@/types/blog'
 import { Suspense } from 'react'
 import { siteUrl, siteName, ogImages } from '@/lib/seo'
@@ -117,6 +123,13 @@ const homeFaqSchema = {
 }
 
 export default async function Home() {
+  let heroImageOverrides: HeroImageOverrides[] = []
+  try {
+    heroImageOverrides = await getHeroImageOverrides()
+  } catch (error) {
+    console.error('[Home] Failed to fetch hero image overrides:', error)
+  }
+
   // Fetch wedding pricing with better error handling
   let weddingPricing: WeddingTierPricing | undefined
   try {
@@ -215,7 +228,7 @@ export default async function Home() {
         data-hero-section
         className="scroll-mt-16"
       >
-        <Hero />
+        <Hero heroImageOverrides={heroImageOverrides} />
       </section>
 
       {/* Brand Statement */}
