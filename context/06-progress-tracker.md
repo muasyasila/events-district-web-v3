@@ -64,6 +64,19 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Updated the admin hero editor's mobile preview to a square frame and assigned Hero Images a distinct navigation/editor icon.
 - [x] Confirmed HTTPS external image URLs, including Unsplash links, are supported by the admin hero preview and save validation.
 
+### Homepage Hero Mobile Content Polish — 2026-09-13
+
+- [x] Increased mobile description, CTA, proof, and statistics sizing while preserving the square image frame.
+- [x] Rebalanced the mobile information block so the primary CTA is full-width and the secondary actions share a larger two-column touch-target row.
+- [x] Connected the active mobile slide indicator to the existing eight-second autoplay progress state.
+- [x] Browser-verified the mobile hero at 390px: CTA targets render at 44px/40px heights and the active progress fill advances while the carousel runs.
+
+### Cookie Consent Persistence and Hydration — 2026-09-13
+
+- [x] Prevented the cookie banner from rendering during the browser-only consent lookup on refresh.
+- [x] Persisted accepted or declined consent in a one-year cookie alongside localStorage.
+- [x] Browser-verified an accepted consent choice produces no banner immediately or after hydration.
+
 ### Optimized Upload Pipeline — Phase 1 Complete (implementation) — 2026-09-10
 
 - [x] Extended `/api/upload` with controlled `hero`, `content`, `card`, `avatar`, and `icon` optimization presets.

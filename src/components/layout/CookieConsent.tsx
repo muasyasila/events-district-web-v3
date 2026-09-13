@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 const CONSENT_STORAGE_KEY = 'events-district-cookie-consent'
+const CONSENT_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 type ConsentChoice = 'accepted' | 'declined'
 
 interface CookieConsentProps {
@@ -15,17 +16,28 @@ interface CookieConsentProps {
 export default function CookieConsent({ children }: CookieConsentProps) {
   const pathname = usePathname()
   const [choice, setChoice] = useState<ConsentChoice | null>(null)
+  const [hasResolvedConsent, setHasResolvedConsent] = useState(false)
 
   useEffect(() => {
-    const savedChoice = window.localStorage.getItem(CONSENT_STORAGE_KEY)
+    const cookieChoice = document.cookie
+      .split('; ')
+      .find((cookie) => cookie.startsWith(`${CONSENT_STORAGE_KEY}=`))
+      ?.split('=')[1]
+    const localStorageChoice = window.localStorage.getItem(CONSENT_STORAGE_KEY)
+    const savedChoice = cookieChoice || localStorageChoice
+
     if (savedChoice === 'accepted' || savedChoice === 'declined') {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the browser-only consent choice after hydration
       setChoice(savedChoice)
     }
+
+    // Resolve after storage has been checked so the banner cannot flash on refresh.
+    setHasResolvedConsent(true)
   }, [])
 
   const saveChoice = (nextChoice: ConsentChoice) => {
     window.localStorage.setItem(CONSENT_STORAGE_KEY, nextChoice)
+    document.cookie = `${CONSENT_STORAGE_KEY}=${nextChoice}; max-age=${CONSENT_COOKIE_MAX_AGE}; path=/; samesite=lax`
     setChoice(nextChoice)
   }
 
@@ -33,9 +45,9 @@ export default function CookieConsent({ children }: CookieConsentProps) {
 
   return (
     <>
-      {choice === 'accepted' && children}
+      {hasResolvedConsent && choice === 'accepted' && children}
 
-      {!isAdminRoute && choice === null && (
+      {hasResolvedConsent && !isAdminRoute && choice === null && (
         <aside
           role="dialog"
           aria-label="Cookie preferences"
