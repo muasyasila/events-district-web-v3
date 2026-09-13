@@ -19,6 +19,26 @@ The system is a Next.js 16 (App Router) app with Supabase (Postgres) as the only
 - Simplicity — no abstraction layers (ORM, service-role client, multi-provider AI) that this single-business product doesn't need
 - Maintainability by a small team, without a dedicated backend engineer
 
+## Database Recovery and Change Control
+
+Supabase remains the production datastore, but the repository is the canonical record of how the
+schema is built. Planned database changes are ordered migrations in `scripts/sql/migrations/`, with
+the object inventory and recovery notes in `scripts/sql/SCHEMA_INVENTORY.md`. The existing
+feature-specific SQL files are retained as legacy deployment material and are documented in
+`scripts/sql/README.md`.
+
+`npm run db:backup` creates a timestamped PostgreSQL custom-format backup plus readable schema and
+data dumps. Backups must be encrypted, stored outside Git and off-site, and periodically restored
+into a separate Supabase project. The database dump does not include Supabase Storage files,
+`public/` assets, environment variables, or third-party service configuration; those are separate
+recovery assets documented alongside the SQL workflow.
+
+There is no technically reliable way for a Git repository to automatically discover and commit a
+change made manually in the Supabase dashboard. Therefore dashboard-only schema changes are
+forbidden for planned work: apply checked-in migrations, then capture a fresh backup and update the
+inventory. The first live baseline dump is a required one-time setup task because this repository
+does not currently contain the complete remote schema.
+
 ---
 
 # High-Level Architecture

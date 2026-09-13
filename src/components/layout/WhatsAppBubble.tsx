@@ -10,28 +10,29 @@ const WHATSAPP_MESSAGE = 'Hi Events District! I have a question about your servi
 export default function WhatsAppBubble() {
   const pathname = usePathname()
   const [showSticky, setShowSticky] = useState(false)
+  const [isPastHero, setIsPastHero] = useState(false)
 
   // ─── Detect when sticky bar is visible ──────────────────────────────────
   useEffect(() => {
     const onScroll = () => {
-      // Only check for sticky bar if it actually exists on the page
       const stickyBar = document.querySelector('.fixed.bottom-0.z-50')
+      const heroElement = document.querySelector('[data-hero-section]')
+
+      if (heroElement) {
+        const rect = heroElement.getBoundingClientRect()
+        const pastHero = rect.bottom < window.innerHeight - 24
+        setIsPastHero(pastHero)
+        setShowSticky(Boolean(stickyBar) && pastHero)
+        return
+      }
 
       if (stickyBar) {
-        // Sticky bar exists - check if it's visible (hero is scrolled past)
-        const heroElement = document.querySelector('[data-hero-section]')
-        if (heroElement) {
-          const rect = heroElement.getBoundingClientRect()
-          setShowSticky(rect.bottom < 0)
-        } else {
-          // If no hero section, check if sticky bar is in viewport
-          const stickyRect = stickyBar.getBoundingClientRect()
-          setShowSticky(stickyRect.top < window.innerHeight)
-        }
+        const stickyRect = stickyBar.getBoundingClientRect()
+        setShowSticky(stickyRect.top < window.innerHeight)
       } else {
-        // No sticky bar on this page - bubbles stay at normal position
         setShowSticky(false)
       }
+      setIsPastHero(true)
     }
 
     // Initial check after a short delay
@@ -54,7 +55,7 @@ export default function WhatsAppBubble() {
       aria-label="Chat with us on WhatsApp"
       whileHover={{ scale: 1.08 }}
       whileTap={{ scale: 0.95 }}
-      className="fixed z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-all duration-300"
+      className={`fixed z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-all duration-500 md:opacity-100 md:pointer-events-auto ${isPastHero ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
       style={{
         backgroundColor: '#25D366',
         boxShadow: '0 4px 20px rgba(37, 211, 102, 0.5)',

@@ -386,8 +386,7 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
 
   return (
     <section
-      className="relative w-full overflow-hidden"
-      style={{ minHeight: 'calc(100dvh - 64px)', height: 'calc(100dvh - 64px)' }}
+      className="relative h-[calc(100dvh-64px)] w-full overflow-hidden"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
@@ -435,61 +434,66 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
       </div>
 
       {/* MOBILE LAYOUT */}
-      <div className="md:hidden absolute inset-0 z-10">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`mobile-bg-${selectedIndex}`}
-            initial={{ opacity: 0, scale: 1.05 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.8, ease: 'easeInOut' }}
-            className="absolute inset-0"
-          >
-            <ResponsiveHeroImage
-              slide={currentSlide}
-              isActive={true}
-              priority={selectedIndex === 0}
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
-          </motion.div>
-        </AnimatePresence>
-
-        <div className="absolute inset-x-0 bottom-0 z-20 px-5 pb-4 pt-8 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
-          <div className="flex flex-col justify-end">
-            <div className="space-y-3">
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-              >
-                <span
-                  className="text-[10px] tracking-[0.25em] uppercase"
-                  style={{ color: goldColors.light }}
-                >
-                  {currentSlide.tagline}
-                </span>
-              </motion.div>
-
-              <AnimatePresence mode="wait">
-                <motion.h1
-                  key={`m-title-${selectedIndex}`}
-                  initial={{ opacity: 0, y: 20 }}
+      <div className="relative z-10 flex h-full flex-col md:hidden">
+        <div className="relative aspect-square w-full shrink-0 overflow-hidden">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`mobile-bg-${selectedIndex}`}
+              initial={{ opacity: 0, scale: 1.05 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.8, ease: 'easeInOut' }}
+              className="absolute inset-0"
+            >
+              <ResponsiveHeroImage
+                slide={currentSlide}
+                isActive={true}
+                priority={selectedIndex === 0}
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/10" />
+              <div className="absolute inset-x-5 bottom-5">
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -20 }}
-                  transition={{ duration: 0.5 }}
-                  className="text-2xl font-light leading-tight text-white"
+                  transition={{ duration: 0.7, ease: 'easeOut' }}
                 >
-                  {currentSlide.title}{' '}
                   <span
-                    className="bg-clip-text text-transparent"
-                    style={{ backgroundImage: goldColors.metallic, WebkitBackgroundClip: 'text' }}
+                    className="text-[9px] uppercase tracking-[0.22em]"
+                    style={{ color: goldColors.light }}
                   >
-                    {currentSlide.subtitle}
+                    {currentSlide.tagline}
                   </span>
-                </motion.h1>
-              </AnimatePresence>
+                  <AnimatePresence mode="wait">
+                    <motion.h1
+                      key={`m-title-${selectedIndex}`}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.65, ease: 'easeOut' }}
+                      className="mt-1 text-2xl font-light leading-tight text-white"
+                    >
+                      {currentSlide.title}{' '}
+                      <span
+                        className="bg-clip-text text-transparent"
+                        style={{
+                          backgroundImage: goldColors.metallic,
+                          WebkitBackgroundClip: 'text',
+                        }}
+                      >
+                        {currentSlide.subtitle}
+                      </span>
+                    </motion.h1>
+                  </AnimatePresence>
+                </motion.div>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
 
+        <div className="relative z-20 flex min-h-0 flex-1 flex-col overflow-hidden bg-background px-4 pb-2 pt-3 text-foreground">
+          <div className="flex min-h-0 flex-1 flex-col justify-between">
+            <div className="space-y-1.5">
               <AnimatePresence mode="wait">
                 <motion.p
                   key={`m-desc-${selectedIndex}`}
@@ -497,16 +501,16 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.4, delay: 0.1 }}
-                  className="text-xs text-white/70 leading-relaxed max-w-xs"
+                  className="max-w-xl text-[10px] leading-tight text-foreground/70"
                 >
                   {currentSlide.description}
                 </motion.p>
               </AnimatePresence>
 
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
                 <Link
                   href={currentSlide.ctaLink}
-                  className="px-4 py-2 rounded-full text-[10px] font-bold text-black"
+                  className="rounded-full px-3 py-1.5 text-[9px] font-bold text-black"
                   style={{
                     background: goldColors.metallic,
                     boxShadow: `0 0 16px ${goldColors.shadow}`,
@@ -516,19 +520,19 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
                 </Link>
                 <Link
                   href={currentSlide.secondaryLink}
-                  className="px-4 py-2 rounded-full border text-[10px] text-white border-white/30 text-center"
+                  className="rounded-full border border-foreground/30 px-3 py-1.5 text-center text-[9px] text-foreground"
                 >
                   {currentSlide.secondaryCta}
                 </Link>
                 <Link
                   href={currentSlide.tertiaryLink}
-                  className="px-4 py-2 rounded-full border text-[10px] text-white border-white/20 text-center"
+                  className="rounded-full border border-foreground/20 px-3 py-1.5 text-center text-[9px] text-foreground"
                 >
                   {currentSlide.tertiaryCta}
                 </Link>
               </div>
 
-              <div className="flex items-center justify-between pt-1">
+              <div className="flex items-center justify-between pt-0">
                 <div className="flex gap-1.5">
                   {slides.map((_, idx) => (
                     <button
@@ -539,16 +543,18 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
                       <motion.div
                         animate={{
                           width: selectedIndex === idx ? 16 : 4,
-                          backgroundColor:
-                            selectedIndex === idx ? goldColors.light : 'rgba(255,255,255,0.4)',
                         }}
                         className="h-1 rounded-full transition-all duration-300"
+                        style={{
+                          backgroundColor:
+                            selectedIndex === idx ? goldColors.light : 'rgba(0,0,0,0.25)',
+                        }}
                       />
                     </button>
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex translate-y-1 items-center gap-1.5">
                   <div className="flex -space-x-1.5">
                     {TESTIMONIALS.slice(0, 3).map((t, i) => (
                       <Image
@@ -557,7 +563,7 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
                         alt={t.name}
                         width={20}
                         height={20}
-                        className="w-5 h-5 rounded-full border border-white/60 object-cover"
+                        className="h-5 w-5 rounded-full border border-foreground/30 object-cover"
                       />
                     ))}
                   </div>
@@ -582,14 +588,16 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
               </div>
 
               {/* Stats row - mobile */}
-              <div className="flex items-center justify-between pt-1">
+              <div className="flex items-center justify-between pt-0">
                 <div className="flex gap-3">
                   {currentSlide.stats.map((stat, i) => (
                     <div key={i} className="text-center">
-                      <div className="text-xs font-bold" style={{ color: goldColors.light }}>
+                      <div className="text-[11px] font-bold" style={{ color: goldColors.light }}>
                         {stat.value}
                       </div>
-                      <div className="text-[8px] text-white/40">{stat.label}</div>
+                      <div className="whitespace-nowrap text-[7px] leading-[9px] text-foreground/50">
+                        {stat.label}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -597,21 +605,21 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
             </div>
 
             {/* Discover More */}
-            <div className="flex items-center justify-center pt-6 pb-1">
+            <div className="flex items-center justify-center pt-1 pb-0">
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8 }}
-                className="flex flex-col items-center gap-1 cursor-pointer"
+                className="flex cursor-pointer flex-col items-center gap-0.5"
                 onClick={() => window.scrollTo({ top: window.innerHeight, behavior: 'smooth' })}
               >
-                <span className="text-[7px] tracking-[0.2em] uppercase text-white/50">
+                <span className="text-[7px] uppercase tracking-[0.2em] text-foreground/50">
                   Discover More
                 </span>
                 <motion.div
                   animate={{ y: [0, 5, 0] }}
                   transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-                  className="w-[1px] h-2"
+                  className="h-1.5 w-[1px]"
                   style={{ background: goldColors.metallic }}
                 />
               </motion.div>

@@ -20,6 +20,9 @@
 # production
 /build
 
+# database backups (encrypted off-site copies only; never commit)
+/.backups/
+
 # misc
 .DS_Store
 *.pem

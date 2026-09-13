@@ -11,6 +11,7 @@ import {
   SettingsIcon,
   MessageSquare,
   Image as ImageIcon,
+  ImageUp,
   Newspaper,
   LucideIcon,
 } from 'lucide-react'
@@ -29,7 +30,7 @@ export const adminNavItems: AdminNavItem[] = [
   { href: '/admin/items', label: 'Items', icon: Package },
   { href: '/admin/packages', label: 'Packages', icon: ShoppingBag },
   { href: '/admin/portfolio', label: 'Portfolio', icon: ImageIcon },
-  { href: '/admin/hero', label: 'Hero Images', icon: ImageIcon },
+  { href: '/admin/hero', label: 'Hero Images', icon: ImageUp },
   { href: '/admin/blog', label: 'Blog', icon: Newspaper },
 
   { href: '/admin/email-templates', label: 'Email Management', icon: Mail },

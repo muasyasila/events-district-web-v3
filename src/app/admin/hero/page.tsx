@@ -2,15 +2,7 @@
 
 import Image from 'next/image'
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react'
-import {
-  Check,
-  Image as ImageIcon,
-  Link as LinkIcon,
-  Loader2,
-  RotateCcw,
-  Save,
-  Upload,
-} from 'lucide-react'
+import { Check, ImageUp, Link as LinkIcon, Loader2, RotateCcw, Save, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { adminFetch } from '@/lib/adminFetch'
 import { supabase } from '@/lib/supabase'
@@ -504,13 +496,13 @@ export default function AdminHeroPage() {
                       <div>
                         <h3 className="text-sm font-medium capitalize">{target} image</h3>
                         <p className="text-xs text-foreground/40">
-                          {target === 'desktop' ? 'Wide landscape crop' : 'Tall mobile crop'}
+                          {target === 'desktop' ? 'Wide landscape crop' : 'Square mobile crop'}
                         </p>
                       </div>
-                      <ImageIcon size={17} className="text-[var(--gold-light)]" />
+                      <ImageUp size={17} className="text-[var(--gold-light)]" />
                     </div>
                     <div
-                      className={`relative overflow-hidden rounded-lg bg-black/10 ${target === 'desktop' ? 'aspect-[16/9]' : 'mx-auto aspect-[3/4] max-w-[220px]'}`}
+                      className={`relative overflow-hidden rounded-lg bg-black/10 ${target === 'desktop' ? 'aspect-[16/9]' : 'mx-auto aspect-square max-w-[220px]'}`}
                     >
                       <PreviewImage
                         src={slide[urlKey]}

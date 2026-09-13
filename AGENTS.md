@@ -155,6 +155,42 @@ If standards changed:
 
 - Update `context/04-code-standards.md`
 
+### Database Source of Truth and Disaster Recovery
+
+The database must be recoverable from this repository plus a recent encrypted backup. The
+Supabase dashboard is not a source-of-truth location for schema changes.
+
+- Read `scripts/sql/README.md` before changing the database or a database-backed feature.
+- Every schema, function, policy, index, trigger, enum, view, or seed-data change must be a new
+  ordered migration under `scripts/sql/migrations/` (for example,
+  `20260913_120000_add_site_settings.sql`). Never edit an already-applied migration.
+- Each migration must be complete and rerunnable where practical: include the full SQL needed for
+  the change, explicit RLS/grants for affected objects, a header describing dependencies and the
+  verification query, and a matching update to `scripts/sql/SCHEMA_INVENTORY.md`.
+- Feature-specific SQL such as `hero_slides_schema.sql` and `portfolio_schema.sql` is legacy
+  deployment material. New work belongs in the ordered migrations directory. If legacy SQL is
+  changed, update its documentation and add a migration that represents the change.
+- Before applying a migration, run the repository SQL validation/checklist. After applying it,
+  record the applied migration, capture a fresh schema backup, and verify the listed queries in
+  Supabase. Do not claim a migration is deployed merely because it exists in Git.
+- Never create or alter a table/function/policy in the Supabase dashboard without immediately
+  exporting the exact SQL into a migration in this repository. Dashboard-only changes cannot be
+  reproduced reliably and are forbidden for planned work.
+- Run `npm run db:backup` before risky schema work and after every production migration. Store
+  backup files outside Git, in encrypted off-site storage, and periodically test restoration on a
+  separate Supabase project.
+- A database backup does not include Supabase Storage objects, local `public/` assets, environment
+  secrets, or external services. Follow `scripts/sql/README.md` for the complete recovery set.
+- If the live schema is not represented by a checked-in baseline, stop and flag that as a blocker;
+  do not guess missing tables or policies from TypeScript queries.
+
+Required database documentation updates:
+
+- Update the relevant migration under `scripts/sql/migrations/`.
+- Update `scripts/sql/SCHEMA_INVENTORY.md` with the object, purpose, dependencies, RLS/grants,
+  public/admin access, and recovery notes.
+- Update `scripts/sql/README.md` if the workflow, backup, restore, or ownership changes.
+
 If it was a bug fix logged in `context/current-issues.md`:
 
 - Remove or mark it resolved

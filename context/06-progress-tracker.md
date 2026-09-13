@@ -31,11 +31,38 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Database Recovery Workflow — 2026-09-13
+
+- [x] Replaced the vague database note in `AGENTS.md` with enforceable migration, backup, inventory, and restore rules.
+- [x] Added `scripts/sql/README.md` with the source-of-truth policy, one-time live baseline procedure, complete recovery runbook, and storage/external-service recovery boundaries.
+- [x] Audited the whole repository and added all application-referenced tables, RPCs, blog/notification/inbound-email objects, and the `item-images` Storage bucket to `scripts/sql/SCHEMA_INVENTORY.md`.
+- [x] Added ordered migration guidance under `scripts/sql/migrations/` and a PowerShell `npm run db:backup` command that creates custom-format, schema-only, data-only, and checksum manifests.
+- [x] Added `.backups/` to `.gitignore`; backups must be encrypted and stored outside Git and off-site.
+- [ ] One-time follow-up remains: generate and review the complete baseline dump from the live Supabase database, then test restoring it into a disposable Supabase project. This cannot be completed from repository code alone because the live Supabase schema, policies, functions, grants, and data are remote-only.
+
 ### Homepage Hero Mobile Layout — 2026-09-10
 
 - [x] Reworked the mobile hero into an image-first stacked layout so the photography remains prominent and the copy no longer competes with it in one viewport.
 - [x] Preserved the mobile hero content and actions while making Build Your Quote full-width, grouping secondary actions below it, and condensing social proof into one readable line.
 - [x] Hid the secondary feedback bubble on small screens so it cannot compete with WhatsApp or obscure hero content; desktop behavior remains unchanged.
+
+### Homepage Hero Mobile Image Boundary — 2026-09-13
+
+- [x] Changed the small-screen hero image to a square frame that ends cleanly before the content begins.
+- [x] Replaced the mobile gradient overlay panel with a solid theme-aware information block while preserving the existing copy, ratings, stats, controls, and CTA order.
+- [x] Kept the tablet and desktop hero layout unchanged.
+
+### Homepage Hero First-Viewport Composition — 2026-09-13
+
+- [x] Anchored the mobile tagline, title, and subtitle to the lower-left of the hero image.
+- [x] Restored the mobile image to a square frame and made the solid information block fill the remaining first viewport instead of floating over the page.
+- [x] Kept the description first, with the existing CTAs, proof, stats, and discovery control filling the panel in order.
+- [x] Shortened and smoothed the mobile title transition and fixed light-mode stat-label contrast.
+- [x] Hid WhatsApp and feedback bubbles on mobile while the homepage hero is visible, then revealed them with a smooth transition as the next section begins.
+- [x] Tightened mobile panel spacing so the social-proof wording and Discover More remain fully visible in the first viewport.
+- [x] Kept the testimonial avatars and rating on the right-side proof row, with the carousel controls remaining on the left and the experience/client/event stats in their separate row below.
+- [x] Updated the admin hero editor's mobile preview to a square frame and assigned Hero Images a distinct navigation/editor icon.
+- [x] Confirmed HTTPS external image URLs, including Unsplash links, are supported by the admin hero preview and save validation.
 
 ### Optimized Upload Pipeline — Phase 1 Complete (implementation) — 2026-09-10
 
