@@ -491,9 +491,9 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
           </AnimatePresence>
         </div>
 
-        <div className="relative z-20 flex min-h-0 flex-1 flex-col overflow-hidden bg-background px-5 pb-3 pt-5 text-foreground">
-          <div className="flex min-h-0 flex-1 flex-col justify-between gap-3">
-            <div className="space-y-3">
+        <div className="relative z-20 flex min-h-0 flex-1 flex-col overflow-hidden bg-background px-4 pb-2 pt-3 text-foreground">
+          <div className="flex min-h-0 flex-1 flex-col gap-2">
+            <div className="space-y-2">
               <AnimatePresence mode="wait">
                 <motion.p
                   key={`m-desc-${selectedIndex}`}
@@ -501,16 +501,16 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.4, delay: 0.1 }}
-                  className="max-w-xl text-sm leading-relaxed text-foreground/70"
+                  className="max-w-xl text-[13px] leading-5 text-foreground/70"
                 >
                   {currentSlide.description}
                 </motion.p>
               </AnimatePresence>
 
-              <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+              <div className="grid grid-cols-2 gap-2 pt-0.5">
                 <Link
                   href={currentSlide.ctaLink}
-                  className="col-span-2 flex min-h-11 items-center justify-center rounded-full px-4 py-3 text-[11px] font-bold text-black"
+                  className="col-span-2 flex min-h-10 items-center justify-center rounded-full px-4 py-2 text-[11px] font-bold text-black"
                   style={{
                     background: goldColors.metallic,
                     boxShadow: `0 0 16px ${goldColors.shadow}`,
@@ -520,13 +520,13 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
                 </Link>
                 <Link
                   href={currentSlide.secondaryLink}
-                  className="flex min-h-10 items-center justify-center rounded-full border border-foreground/30 px-3 py-2.5 text-center text-[10px] font-medium text-foreground"
+                  className="flex min-h-9 items-center justify-center rounded-full border border-foreground/30 px-3 py-2 text-center text-[10px] font-medium text-foreground"
                 >
                   {currentSlide.secondaryCta}
                 </Link>
                 <Link
                   href={currentSlide.tertiaryLink}
-                  className="flex min-h-10 items-center justify-center rounded-full border border-foreground/20 px-3 py-2.5 text-center text-[10px] font-medium text-foreground"
+                  className="flex min-h-9 items-center justify-center rounded-full border border-foreground/20 px-3 py-2 text-center text-[10px] font-medium text-foreground"
                 >
                   {currentSlide.tertiaryCta}
                 </Link>
@@ -539,7 +539,7 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
                       key={idx}
                       onClick={() => selectSlide(idx)}
                       aria-label={`Go to slide ${idx + 1}`}
-                      className="flex min-h-5 items-center focus:outline-none"
+                      className="flex min-h-4 items-center focus:outline-none"
                     >
                       <div
                         className={`relative h-1.5 overflow-hidden rounded-full transition-all duration-300 ${selectedIndex === idx ? 'w-10' : 'w-2'}`}
@@ -573,19 +573,19 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
                         alt={t.name}
                         width={20}
                         height={20}
-                        className="h-6 w-6 rounded-full border border-foreground/30 object-cover"
+                        className="h-5 w-5 rounded-full border border-foreground/30 object-cover"
                       />
                     ))}
                   </div>
                   <div className="flex items-center gap-0.5">
-                    <span className="text-xs font-bold" style={{ color: goldColors.light }}>
+                    <span className="text-[11px] font-bold" style={{ color: goldColors.light }}>
                       4.9
                     </span>
                     <div className="flex gap-0.5">
                       {[...Array(5)].map((_, i) => (
                         <svg
                           key={i}
-                          className="h-2.5 w-2.5 fill-current"
+                          className="h-2 w-2 fill-current"
                           style={{ color: goldColors.light }}
                           viewBox="0 0 20 20"
                         >
@@ -598,14 +598,14 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
               </div>
 
               {/* Stats row - mobile */}
-              <div className="flex items-center justify-between border-t border-foreground/10 pt-3">
+              <div className="flex items-center justify-between border-t border-foreground/10 pt-2">
                 <div className="flex w-full justify-between gap-3">
                   {currentSlide.stats.map((stat, i) => (
                     <div key={i} className="text-center">
-                      <div className="text-sm font-bold" style={{ color: goldColors.light }}>
+                      <div className="text-xs font-bold" style={{ color: goldColors.light }}>
                         {stat.value}
                       </div>
-                      <div className="whitespace-nowrap text-[9px] leading-3 text-foreground/50">
+                      <div className="whitespace-nowrap text-[8px] leading-3 text-foreground/50">
                         {stat.label}
                       </div>
                     </div>
@@ -615,15 +615,15 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
             </div>
 
             {/* Discover More */}
-            <div className="flex items-center justify-center border-t border-foreground/10 pt-2">
+            <div className="mt-auto flex items-center justify-center border-t border-foreground/10 pt-1">
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8 }}
-                className="flex cursor-pointer flex-col items-center gap-1"
+                className="flex cursor-pointer flex-col items-center gap-0.5"
                 onClick={() => window.scrollTo({ top: window.innerHeight, behavior: 'smooth' })}
               >
-                <span className="text-[9px] uppercase tracking-[0.2em] text-foreground/50">
+                <span className="text-[8px] uppercase tracking-[0.2em] text-foreground/50">
                   Discover More
                 </span>
                 <motion.div

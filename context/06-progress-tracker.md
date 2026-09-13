@@ -70,6 +70,7 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Rebalanced the mobile information block so the primary CTA is full-width and the secondary actions share a larger two-column touch-target row.
 - [x] Connected the active mobile slide indicator to the existing eight-second autoplay progress state.
 - [x] Browser-verified the mobile hero at 390px: CTA targets render at 44px/40px heights and the active progress fill advances while the carousel runs.
+- [x] Tightened the mobile panel's vertical spacing so the rating, all three stat labels, and Discover More are visible before the first scroll.
 
 ### Cookie Consent Persistence and Hydration — 2026-09-13
 
