@@ -27,6 +27,28 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 3. **Start Phase 2 with a written specification** — inspect Supabase for an existing bookings-shaped table, then define the minimal booking model and admin status workflow before implementing `/admin/bookings`.
 4. **Defer Phase 3 until Phase 2 has a reliable booking record** — post-event follow-up, reviews, referrals, win-back, and repeat-client history depend on that foundation.
 
+### Tier 1 Live Verification — 2026-09-13
+
+- [x] Added canonical migrations for `feedback_submissions`/`submit_feedback()` and `blog_tags` after confirming both SQL artifacts named in the tracker were absent from the repository.
+- [ ] Apply `hero_slides_schema.sql`, `20260913_130000_feedback_submissions.sql`, and `20260913_131000_blog_tags.sql` in the production Supabase SQL editor, then run each migration's verification queries.
+- [ ] Hero live pass: test `/admin/hero`, save one harmless replacement, confirm the homepage reflects it, then use Restore Default and confirm the fallback content returns.
+- [ ] Feedback live pass: submit one clearly labelled QA feedback item, confirm `/admin/feedback` can read/update/delete it, then remove the QA row.
+- [ ] Consultation live pass: submit one clearly labelled QA consultation from the public flow and confirm it appears in `/admin/dashboard` and the admin notification arrives; this remains unconfirmed despite the earlier tracker note.
+- [ ] Newsletter live pass: compose a clearly labelled QA campaign, verify send/schedule promotion, delivery branding, signed unsubscribe, `sent_count`/`open_count`, then remove or archive QA records.
+- [ ] Blog live pass: publish one approved real post, then verify the public post's ToC, related posts, JSON-LD, RSS entry, and scheduled/published behavior.
+- [!] This session could not perform the live steps: the browser had no authenticated admin session and no database connection string/service-role access was available. The migrations and application code are validated locally; production deployment remains pending.
+
+### Services CMS — 2026-09-13
+
+- [x] Added ordered migration `20260913_120000_services_cms.sql` for editable marketing service categories and services.
+- [x] Seeded the existing public services catalog so the CMS can replace the hardcoded page without losing current content.
+- [x] Added admin editing for descriptions, categories, tags, related services, CTAs, quote capability flags, publishing, pinning, display order, alt text, and optimized images.
+- [x] Reused the authenticated admin upload route with the `card` Sharp preset for service imagery.
+- [x] Replaced the hardcoded `/services` page with a public service-layer CMS read, search, category filtering, detail view, quote links, and inquiry flow.
+- [ ] Apply the migration in Supabase, then browser-verify `/admin/services` and `/services` with a test edit, pin, tag, publish toggle, and image upload.
+- [ ] Future implementation: build the cross-service budget calculator after the CMS pricing/content ownership is validated.
+- [x] Fixed service detail and inquiry modal overflow on mobile and short viewports with viewport-relative max heights, internal scrolling, stable image sizing, and explicit close controls.
+
 ---
 
 ## Completed
@@ -77,6 +99,15 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Prevented the cookie banner from rendering during the browser-only consent lookup on refresh.
 - [x] Persisted accepted or declined consent in a one-year cookie alongside localStorage.
 - [x] Browser-verified an accepted consent choice produces no banner immediately or after hydration.
+
+### Quote Start Event Selector — 2026-09-13
+
+- [x] Replaced the `/quote` landing surface with an interactive event-type selector.
+- [x] Routed Wedding, Birthday, Graduation, and Picnic choices to their existing instant quote builders.
+- [x] Routed unsupported event types to the existing consultation flow with an explanatory message.
+- [x] Updated all homepage Build Your Quote hero CTAs to open the selector instead of defaulting to Wedding.
+- [x] Browser-verified the selector on mobile and confirmed all five destination paths.
+- [x] Updated the homepage Build Your Quote CTAs to directly open the Wedding Build Your Own flow at `/quote/wedding?build=true`, while keeping `/quote` available for event-type selection.
 
 ### Optimized Upload Pipeline — Phase 1 Complete (implementation) — 2026-09-10
 

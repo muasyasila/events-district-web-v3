@@ -70,6 +70,60 @@ export async function getServices() {
   return data
 }
 
+export interface MarketingServiceCategory {
+  id: number
+  slug: string
+  name: string
+  short_name: string
+  tagline: string
+  image_url: string | null
+  image_alt: string
+  display_order: number
+}
+
+export interface MarketingService {
+  id: number
+  category_id: number
+  slug: string
+  name: string
+  short_description: string
+  full_description: string
+  image_url: string | null
+  image_alt: string
+  tags: string[]
+  related_services: string[]
+  quote_href: string | null
+  quote_cta: string | null
+  has_packages: boolean
+  has_build_your_own: boolean
+  has_custom_quote: boolean
+  is_pinned: boolean
+  display_order: number
+  category: MarketingServiceCategory
+}
+
+interface MarketingServiceRow extends Omit<MarketingService, 'category'> {
+  marketing_service_categories: MarketingServiceCategory | null
+}
+
+export async function getMarketingServices(): Promise<MarketingService[]> {
+  const { data, error } = await supabase
+    .from('marketing_services')
+    .select('*, marketing_service_categories (*)')
+    .eq('is_published', true)
+    .order('is_pinned', { ascending: false })
+    .order('display_order', { ascending: true })
+
+  if (error) throw error
+
+  return ((data || []) as unknown as MarketingServiceRow[])
+    .filter((service) => service.marketing_service_categories)
+    .map((service) => ({
+      ...service,
+      category: service.marketing_service_categories as MarketingServiceCategory,
+    }))
+}
+
 // Fetch categories for a specific service
 export async function getCategoriesForService(serviceId: number) {
   const { data, error } = await supabase

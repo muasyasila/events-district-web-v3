@@ -171,6 +171,7 @@ Unlike a pre-launch MVP, Events District's site is live in production (eventsdis
 - **Email infrastructure:** Resend-backed queued sending (`src/lib/emailQueue.ts`), cron-driven processing (`/api/trigger-emails`, `/api/process-emails`, secured by `CRON_SECRET`)
 - **Consultation request handling:** validated intake, emailed to staff
 - **Image upload:** admin-only, Supabase Storage
+- **Services CMS:** admin-managed public services catalog with categories, optimized card images, tags, pinning, publishing, ordering, and service-specific CTAs
 
 ## Built as UI Shell Only (Not Yet Functional)
 
@@ -231,6 +232,7 @@ Directional only — not committed scope, and each would need a real spec before
 - 📅 Real bookings management (calendar view, status, staff assignment) — closing the current UI-shell gap
 - 👥 Staff/user administration UI — closing the current UI-shell gap
 - 📊 Quote-to-booking conversion reporting
+- 🧮 A richer cross-service budget calculator — intentionally future work; the current CMS exposes existing quote-builder links and custom inquiry paths only
 - 💳 Online payment/deposit collection
 - 📱 A second client-facing channel (e.g. WhatsApp) if client demand shows it's needed — not assumed today
 - 🗂️ Fuller client history across quotes and past events (short of a general CRM)

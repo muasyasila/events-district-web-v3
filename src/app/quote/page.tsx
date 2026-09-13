@@ -1,12 +1,11 @@
 import type { Metadata } from 'next'
-import { ServicesCodex } from '@/components/quote/ServicesCodex'
+import { QuoteStartSelector } from '@/components/quote/QuoteStartSelector'
 import { siteUrl, siteName, defaultRobots, ogImages } from '@/lib/seo'
-import { getWeddingPackageTierPricing, type WeddingTierPricing } from '@/lib/data'
 
 export const metadata: Metadata = {
   title: 'Free Instant Event Quote',
   description:
-    'Get a free instant quote for weddings, birthdays, graduations, or picnics in Nairobi, Kenya. Build your custom event package online in minutes.',
+    'Choose the right Events District planning experience for your wedding, birthday, graduation, picnic, or other event in Kenya.',
   keywords: [
     'instant event quote Nairobi',
     'free wedding quote Kenya',
@@ -18,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Free Instant Event Quote | Events District',
     description:
-      'Instant, free quotes for weddings, birthdays, graduations, and picnics across Nairobi, Kenya.',
+      'Choose an instant quote or book a consultation for your next event across Nairobi and Kenya.',
     url: `${siteUrl}/quote`,
     siteName,
     locale: 'en_KE',
@@ -27,17 +26,6 @@ export const metadata: Metadata = {
   },
 }
 
-export default async function QuoteLandingPage() {
-  let weddingPricing: WeddingTierPricing | undefined
-  try {
-    weddingPricing = await getWeddingPackageTierPricing()
-  } catch (error) {
-    console.error('[QuoteLandingPage] Failed to fetch live wedding package pricing:', error)
-  }
-
-  return (
-    <div className="min-h-screen bg-background">
-      <ServicesCodex weddingPricing={weddingPricing} />
-    </div>
-  )
+export default function QuoteLandingPage() {
+  return <QuoteStartSelector />
 }

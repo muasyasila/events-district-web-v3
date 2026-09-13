@@ -118,7 +118,7 @@ Prospective Client                          Admin Staff
 │  get_campaign_recipient_totals                                            │
 │  No service-role key anywhere in this codebase (AGENTS.md Invariant #8)  │
 │                                                                             │
-│  services · categories · items · packages · package_items · quotes      │
+│  services · marketing_service_categories · marketing_services · categories · items · packages · package_items · quotes      │
 │  email_queue · newsletter subscribers/campaigns (exact schema: remote    │
 │  only — no migrations checked into this repo, see note below)           │
 └───────────────────────────────┬─────────────────────────────────────────┘
@@ -282,7 +282,7 @@ All business logic, data access helpers, and integrations. Every file here is sm
 
 ```
 src/lib/
-├── data.ts               # public-site Supabase reads (getServices, getCategoriesForService, ...)
+├── data.ts               # public-site Supabase reads (catalog and marketing services)
 ├── supabase.ts            # the one Supabase client (anon key)
 ├── adminAuth.ts           # requireAdmin() — server-side privileged-route guard
 ├── adminFetch.ts          # client-side fetch() wrapper that attaches the Bearer token

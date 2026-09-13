@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import Image from 'next/image'
 import { X, Loader2, Image as ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { adminFetch } from '@/lib/adminFetch'
@@ -15,12 +16,14 @@ interface ImageUploadProps {
   onImageUploaded: (url: string) => void
   existingImage?: string
   folder?: string
+  preset?: 'hero' | 'content' | 'card' | 'avatar' | 'icon'
 }
 
 export function ImageUpload({
   onImageUploaded,
   existingImage,
   folder = 'items',
+  preset = 'content',
 }: ImageUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState<string | null>(existingImage || null)
@@ -60,6 +63,7 @@ export function ImageUpload({
       const formData = new FormData()
       formData.append('file', file)
       formData.append('folder', folder)
+      formData.append('preset', preset)
 
       console.log('📤 Uploading via /api/upload:', { folder, fileSize: file.size })
 
@@ -109,10 +113,12 @@ export function ImageUpload({
   return (
     <div className="space-y-3">
       {preview ? (
-        <div className="relative">
-          <img
+        <div className="relative h-40">
+          <Image
             src={preview}
             alt="Preview"
+            fill
+            sizes="(max-width: 768px) 100vw, 420px"
             className="w-full h-40 object-cover rounded-xl border"
             style={{ borderColor: gold.border }}
             onError={(e) => {

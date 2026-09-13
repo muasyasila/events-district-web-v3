@@ -37,21 +37,53 @@ alter table public.site_hero_slides add column if not exists stats jsonb not nul
 
 alter table public.site_hero_slides enable row level security;
 
-create policy "Public can read hero slides"
-  on public.site_hero_slides for select
-  using (true);
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'site_hero_slides'
+      and policyname = 'Public can read hero slides'
+  ) then
+    create policy "Public can read hero slides"
+      on public.site_hero_slides for select
+      using (true);
+  end if;
 
-create policy "Admins can insert hero slides"
-  on public.site_hero_slides for insert
-  with check (is_admin_secure());
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'site_hero_slides'
+      and policyname = 'Admins can insert hero slides'
+  ) then
+    create policy "Admins can insert hero slides"
+      on public.site_hero_slides for insert
+      with check (is_admin_secure());
+  end if;
 
-create policy "Admins can update hero slides"
-  on public.site_hero_slides for update
-  using (is_admin_secure());
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'site_hero_slides'
+      and policyname = 'Admins can update hero slides'
+  ) then
+    create policy "Admins can update hero slides"
+      on public.site_hero_slides for update
+      using (is_admin_secure());
+  end if;
 
-create policy "Admins can delete hero slides"
-  on public.site_hero_slides for delete
-  using (is_admin_secure());
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'site_hero_slides'
+      and policyname = 'Admins can delete hero slides'
+  ) then
+    create policy "Admins can delete hero slides"
+      on public.site_hero_slides for delete
+      using (is_admin_secure());
+  end if;
+end
+$$;
 
 insert into public.site_hero_slides (
   slot, tagline, title, subtitle, description,
