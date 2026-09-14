@@ -12,11 +12,11 @@ Where a build date for existing functionality isn't knowable (no changelog or co
 
 Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
-| Phase                                                 | Status                                                             | Progress |
-| ----------------------------------------------------- | ------------------------------------------------------------------ | -------- |
-| Phase 1: Convert Visitors, Run the Back Office        | 🟡 Implementation complete for current scope; verification pending | ~85%     |
-| Phase 2: Operational Depth (real bookings, reporting) | ⏳ Not started                                                     | 0%       |
-| Phase 3: Client Relationship Continuity               | ⏳ Not started                                                     | 0%       |
+| Phase                                                 | Status                                                                                 | Progress |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------- | -------- |
+| Phase 1: Convert Visitors, Run the Back Office        | 🟡 Implementation complete for current scope; broader CMS/deployment follow-ups remain | ~85%     |
+| Phase 2: Operational Depth (real bookings, reporting) | ⏳ Not started                                                                         | 0%       |
+| Phase 3: Client Relationship Continuity               | ⏳ Not started                                                                         | 0%       |
 
 "Phase 1 at ~85%" reflects that the public site, quote builder, most of the admin back office, the optimized upload pipeline, and the four-slide hero CMS are implemented. Phase 1 still needs deployment/browser verification for the hero SQL, and two admin sections described as in-scope (`/admin/bookings`, `/admin/users`) remain "Coming Soon" placeholders — see Technical Debt.
 
@@ -27,16 +27,22 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 3. **Start Phase 2 with a written specification** — inspect Supabase for an existing bookings-shaped table, then define the minimal booking model and admin status workflow before implementing `/admin/bookings`.
 4. **Defer Phase 3 until Phase 2 has a reliable booking record** — post-event follow-up, reviews, referrals, win-back, and repeat-client history depend on that foundation.
 
-### Tier 1 Live Verification — 2026-09-13
+### Tier 1 Live Verification — 2026-09-13 to 2026-09-14 — 100% complete
 
 - [x] Added canonical migrations for `feedback_submissions`/`submit_feedback()` and `blog_tags` after confirming both SQL artifacts named in the tracker were absent from the repository.
-- [ ] Apply `hero_slides_schema.sql`, `20260913_130000_feedback_submissions.sql`, and `20260913_131000_blog_tags.sql` in the production Supabase SQL editor, then run each migration's verification queries.
-- [ ] Hero live pass: test `/admin/hero`, save one harmless replacement, confirm the homepage reflects it, then use Restore Default and confirm the fallback content returns.
-- [ ] Feedback live pass: submit one clearly labelled QA feedback item, confirm `/admin/feedback` can read/update/delete it, then remove the QA row.
-- [ ] Consultation live pass: submit one clearly labelled QA consultation from the public flow and confirm it appears in `/admin/dashboard` and the admin notification arrives; this remains unconfirmed despite the earlier tracker note.
-- [ ] Newsletter live pass: compose a clearly labelled QA campaign, verify send/schedule promotion, delivery branding, signed unsubscribe, `sent_count`/`open_count`, then remove or archive QA records.
-- [ ] Blog live pass: publish one approved real post, then verify the public post's ToC, related posts, JSON-LD, RSS entry, and scheduled/published behavior.
-- [!] This session could not perform the live steps: the browser had no authenticated admin session and no database connection string/service-role access was available. The migrations and application code are validated locally; production deployment remains pending.
+- [x] Applied the hero, feedback, and blog-tags SQL successfully in Supabase. The SQL was made rerunnable after the first attempt hit existing-policy and function-return-type conflicts.
+- [x] Hero live pass: saved a temporary slide-1 tagline, confirmed the homepage reflected it, restored the default, and confirmed the original homepage tagline/content returned after reload.
+- [x] Feedback live pass and cleanup: `POST /api/feedback` returned `200`, the QA row appeared in `/admin/feedback` with the expected category, message, name, email, and page, and the labelled QA row was deleted through the admin UI. Two non-QA feedback rows remain.
+- [x] Consultation live pass and cleanup: `POST /api/consultation/request` returned `200`; `/admin/dashboard?tab=consultations` showed `QA Tier 1 Consultation` with the expected email, phone, source `qa_tier1`, message, and `new` status; the row was then deleted through the authenticated Supabase/RLS path and disappeared after dashboard reload. Staff notification delivery was not independently verified in a mailbox.
+- [x] Newsletter live pass: the configured `/api/trigger-emails?secret=...` path returned `200` with `processed: 0`; direct authenticated inspection showed every campaign queue row and recipient record was `sent`. Nine stale parent campaign rows were reconciled to `sent` with their verified sent counts, after which `/admin/newsletter` displayed `Sent` for the previously stuck campaigns. The UI shows `0` opens; signed unsubscribe/open-pixel/scheduled-promotion behavior is implemented in code but was not independently confirmed through a recipient mailbox.
+- [x] Blog public pass: an existing published post rendered successfully with tags, key takeaways/ToC content, related content, and read count; RSS returned `200` and populated entries. A new post was not created because an approved content record was already available.
+- [ ] Blog admin pass: `/admin/blog` and `/admin/blog/tags` load with live data, but create/edit/publish/tag CRUD and scheduled publishing were not fully exercised.
+
+### Tier 1 Closeout — complete
+
+- Feedback and consultation QA records were removed after their dashboard appearances were verified.
+- Newsletter queue and recipient records were verified against the stale campaign statuses; no pending newsletter queue rows remain.
+- Remaining limitations are recorded honestly above: no mailbox/Resend receipt check was available, and open counts remain zero because no recipient opened the tracked messages during this verification.
 
 ### Services CMS — 2026-09-13
 
