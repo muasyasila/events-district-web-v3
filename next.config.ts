@@ -106,7 +106,7 @@ const nextConfig: NextConfig = {
     // build, so "never expires" is safe), but `next dev`'s own server
     // explicitly warns against it: dev rebuilds don't guarantee a new hash
     // per change, so browsers were caching stale JS/CSS for a year and
-    // ignoring normal refreshes — only a hard refresh (cache bypass) ever
+    // ignoring normal refreshes - only a hard refresh (cache bypass) ever
     // picked up new code. Scoped to production only; dev gets no override
     // and falls back to Next.js's own (correct) dev-mode caching behavior.
     if (process.env.NODE_ENV === 'production') {

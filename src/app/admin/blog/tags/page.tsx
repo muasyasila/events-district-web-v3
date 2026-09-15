@@ -1,6 +1,6 @@
 // src/app/admin/blog/tags/page.tsx
 // Admin screen for the blog_tags registry that powers the post editor's tag
-// picker (TagPicker.tsx). Direct-to-Supabase, RLS-protected — same pattern
+// picker (TagPicker.tsx). Direct-to-Supabase, RLS-protected - same pattern
 // as every other admin CRUD screen (AGENTS.md Invariant #1/#3). Deleting a
 // tag here only removes it from the picker's suggestions; it does not touch
 // any post that already has it, since a post's own `tags` array is
@@ -48,7 +48,7 @@ export default function BlogTagsPage() {
     }
 
     // Usage counts are a nice-to-have (informs whether deleting a tag is
-    // safe) — a failed fetch here shouldn't block the registry itself from
+    // safe) - a failed fetch here shouldn't block the registry itself from
     // loading, it just falls back to 0 for every tag.
     const usage = new Map<string, number>()
     if (!postsResult.error) {
@@ -134,7 +134,7 @@ export default function BlogTagsPage() {
         <h1 className="text-2xl font-light text-foreground">Blog Tags</h1>
         <p className="text-foreground/40 text-sm mt-1">
           Manage the tags available when writing a post. Adding one here makes it pickable right
-          away — typing a brand-new tag while writing a post adds it here too.
+          away - typing a brand-new tag while writing a post adds it here too.
         </p>
       </div>
 

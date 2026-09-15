@@ -1,7 +1,7 @@
 'use client'
 
 // src/components/blog/ReadingProgressBar.tsx
-// The only piece of a blog post page that needs to be a Client Component —
+// The only piece of a blog post page that needs to be a Client Component -
 // it tracks scroll position to fill a thin sticky bar under the fixed nav.
 
 import { useEffect, useState } from 'react'

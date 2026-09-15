@@ -1,5 +1,5 @@
 // src/components/blog/PostBadge.tsx
-// Server Component — the single "attention" badge a blog card can show
+// Server Component - the single "attention" badge a blog card can show
 // (Pinned > Latest > Trending, see getPostBadgeKind in blogUtils.ts). Shared
 // across BlogCard, FeaturedPostCard, and the homepage JournalTeaser so the
 // visual treatment stays identical everywhere it appears.

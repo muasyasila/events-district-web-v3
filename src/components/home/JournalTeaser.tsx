@@ -1,22 +1,22 @@
 // src/components/home/JournalTeaser.tsx
-// Client Component — the homepage "Our Blog" section. Receives already-
+// Client Component - the homepage "Our Blog" section. Receives already-
 // fetched, already-published posts from page.tsx (server component), per
-// the public-site service-layer invariant — no Supabase access happens here.
+// the public-site service-layer invariant - no Supabase access happens here.
 //
 // Structure mirrors a hand-designed mockup supplied by the business owner
 // verbatim (only recolored/re-fonted to this site's tokens and re-iconed to
-// lucide-react) — do not restructure without checking with the business
+// lucide-react) - do not restructure without checking with the business
 // owner first:
-//  1. Header — plain "Our Blog" title (no eyebrow label, no top-right link;
+//  1. Header - plain "Our Blog" title (no eyebrow label, no top-right link;
 //     the mockup's header is a single title line only).
-//  2. Pinned-post hero — a two-column spotlight for `posts[0]`, which is
+//  2. Pinned-post hero - a two-column spotlight for `posts[0]`, which is
 //     always the pinned post when one exists (getBlogPosts() orders pinned
-//     first) or simply the latest post otherwise — no separate lookup needed.
+//     first) or simply the latest post otherwise - no separate lookup needed.
 //     Shows only a date row (no reading time, no tags) above the title.
 //  3. A two-column row: "Trending" (a vertical list of the next 3 posts by
-//     view_count — not a card grid) and "Latest Posts" (a highlighted panel
+//     view_count - not a card grid) and "Latest Posts" (a highlighted panel
 //     containing a 2-card grid of the next 2 posts by published_at).
-//  4. "Other Posts" — an auto-scrolling marquee (pure CSS, pause-on-hover)
+//  4. "Other Posts" - an auto-scrolling marquee (pure CSS, pause-on-hover)
 //     of everything left over, with a "View More" link to /blog underneath.
 //     The list is rendered twice back-to-back and animated from
 //     translateX(0) to translateX(-50%) so the loop is seamless regardless

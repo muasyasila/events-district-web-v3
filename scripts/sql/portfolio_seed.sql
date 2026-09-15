@@ -4,16 +4,16 @@
 -- moment the code switches over to reading from the database.
 --
 -- Run this ONCE, after portfolio_schema.sql (which must already have been
--- applied — this script assumes portfolio_categories/portfolio_projects/
+-- applied - this script assumes portfolio_categories/portfolio_projects/
 -- portfolio_images exist and the 3 categories are seeded).
 --
 -- Image files are left exactly where they already are, under
--- public/images/portfolio/<slug>/ — these are Next.js static assets served
+-- public/images/portfolio/<slug>/ - these are Next.js static assets served
 -- from the public folder, so there is no upload step; we just point the new
 -- rows at the same paths the old hardcoded array used.
 --
 -- NOTE: "Grand Birthday Celebration" below references public/images/
--- portfolio/social-2/ — that folder does not exist on disk (verified before
+-- portfolio/social-2/ - that folder does not exist on disk (verified before
 -- writing this script). Its images were already broken on the live site
 -- before this migration; this script faithfully carries that over rather
 -- than silently dropping the project. Fix by adding the missing image files,
@@ -86,7 +86,7 @@ insert into public.portfolio_images (project_id, image_url, display_order)
 select proj.id, '/images/portfolio/ngasia-1/' || n || '.webp', n - 1
 from proj, generate_series(1, 14) as n;
 
--- 4. Grand Birthday Celebration (Social Events) — see NOTE above re: missing image folder
+-- 4. Grand Birthday Celebration (Social Events) - see NOTE above re: missing image folder
 with proj as (
   insert into public.portfolio_projects
     (category_id, title, location, guest_count, event_date_label, description, highlights, hero_image_url, display_order, is_published)

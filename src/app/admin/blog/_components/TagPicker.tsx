@@ -1,11 +1,11 @@
 // src/app/admin/blog/_components/TagPicker.tsx
-// Client Component — the post editor's tag input. Lets an admin either pick
+// Client Component - the post editor's tag input. Lets an admin either pick
 // from tags already registered in `blog_tags` or type a brand-new one; a
 // new tag becomes a normal pill immediately and gets written to `blog_tags`
 // when the post is saved (see registerNewTags() in [id]/page.tsx), so it's
 // available to pick from on the next post too. Direct-to-Supabase read here,
 // matching the existing admin-CRUD-with-RLS pattern (AGENTS.md Invariant #1)
-// — this is a feature-local admin aid, not public-site data.
+// - this is a feature-local admin aid, not public-site data.
 
 'use client'
 

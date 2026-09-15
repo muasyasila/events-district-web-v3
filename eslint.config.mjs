@@ -5,7 +5,7 @@ import nextTs from 'eslint-config-next/typescript'
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Enforce AGENTS.md's "no any" rule at lint time — previously only
+  // Enforce AGENTS.md's "no any" rule at lint time - previously only
   // documented, not checked (see context/04-code-standards.md).
   {
     rules: {

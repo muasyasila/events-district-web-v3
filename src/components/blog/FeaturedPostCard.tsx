@@ -1,5 +1,5 @@
 // src/components/blog/FeaturedPostCard.tsx
-// Server Component — the spotlight card for the lead post on /blog. Fixed,
+// Server Component - the spotlight card for the lead post on /blog. Fixed,
 // capped height (not an uncapped aspect-ratio hero) so it reads as one
 // confident editorial pick rather than dominating the whole viewport.
 

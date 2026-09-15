@@ -22,7 +22,6 @@ import {
   Lock,
 } from 'lucide-react'
 import Link from 'next/link'
-import { GoldRule } from '@/components/ui/GoldElements'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -352,9 +351,6 @@ export default function TermsPage() {
             transition={{ duration: 0.7 }}
             className="text-center max-w-3xl mx-auto"
           >
-            <div className="flex justify-center mb-5 md:mb-6">
-              <GoldRule className="w-12" />
-            </div>
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-light text-foreground mb-3">
               Terms of{' '}
               <span

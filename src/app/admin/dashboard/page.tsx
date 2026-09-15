@@ -198,7 +198,7 @@ const formatCurrency = (amount: number) => {
 }
 
 // ─── Helper: Consultation Source Label ──────────────────────────────────────
-// Which page/feature a consultation_requests row came from — lets an admin see
+// Which page/feature a consultation_requests row came from - lets an admin see
 // which lead-capture surface is actually driving inquiries.
 const SOURCE_LABELS: Record<string, string> = {
   wedding_quote_engine: 'Wedding Quote Tool',
@@ -210,7 +210,7 @@ const SOURCE_LABELS: Record<string, string> = {
 const getSourceLabel = (source: string) => SOURCE_LABELS[source] || source
 
 // ─── Helper: Request Kind (what the visitor was actually asking for) ───────
-// Distinct from Source (which page they were on) — this is what kind of
+// Distinct from Source (which page they were on) - this is what kind of
 // request it is, so it doesn't get confused with a real wedding-tier package.
 const REQUEST_KIND_LABELS: Record<string, { emoji: string; label: string; className: string }> = {
   question: { emoji: '💬', label: 'Quick Question', className: 'bg-blue-500/15 text-blue-400' },

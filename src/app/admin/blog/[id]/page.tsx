@@ -31,7 +31,7 @@ function formatForDatetimeInput(d: Date): string {
 }
 
 // Values read back from the DB need parseDbTimestamp() (see timestampUtils.ts)
-// — a plain `new Date(dbValue)` silently shifts by the browser's UTC offset.
+// - a plain `new Date(dbValue)` silently shifts by the browser's UTC offset.
 function toDatetimeLocal(dbValue: string | null): string {
   if (!dbValue) return ''
   return formatForDatetimeInput(parseDbTimestamp(dbValue))
@@ -60,7 +60,7 @@ export default function AdminBlogPostPage() {
   // slug field directly; existing posts already have a real, possibly-linked
   // slug, so title edits shouldn't silently rewrite it.
   const [slugTouched, setSlugTouched] = useState(!isNew)
-  // Cover image alt text defaults to automatic (= the post title) — this
+  // Cover image alt text defaults to automatic (= the post title) - this
   // only tracks whether the "write a custom one" toggle is on, separate from
   // whether form.cover_image_alt happens to be empty.
   const [customAlt, setCustomAlt] = useState(false)
@@ -131,7 +131,7 @@ export default function AdminBlogPostPage() {
   }
 
   // Any tag typed in the TagPicker that isn't already in the blog_tags
-  // registry gets added here — `ignoreDuplicates` makes this safe to call
+  // registry gets added here - `ignoreDuplicates` makes this safe to call
   // with a mix of new and already-registered tags every time a post saves.
   // Never blocks/fails the post save itself: a registry hiccup shouldn't
   // stop the actual content from being saved.
@@ -206,7 +206,7 @@ export default function AdminBlogPostPage() {
       await registerNewTags(tags)
 
       const authorName = form.author_name.trim() || 'Events District Team'
-      // Role/photo are only stored for a guest writer — a known team member
+      // Role/photo are only stored for a guest writer - a known team member
       // (src/lib/blogAuthors.ts) always resolves their own role/photo from
       // code, so persisting a copy here would just be a second place for it
       // to go stale.
@@ -297,7 +297,7 @@ export default function AdminBlogPostPage() {
         toast.success('Post unpinned')
       } else {
         // Only one post can be pinned at a time (also enforced by a partial
-        // unique index in the DB — see add-blog-engagement-columns.sql), so
+        // unique index in the DB - see add-blog-engagement-columns.sql), so
         // unset the current pinned post first, then pin this one.
         const { error: unsetError } = await supabase
           .from('blog_posts')
@@ -452,14 +452,14 @@ export default function AdminBlogPostPage() {
               onChange={(e) => setForm({ ...form, tldr: e.target.value })}
               rows={4}
               placeholder={
-                'A short, scannable summary — one point per line, e.g.:\nGuest count drives price more than venue size.\nSetup and breakdown labour is a separate line item.'
+                'A short, scannable summary - one point per line, e.g.:\nGuest count drives price more than venue size.\nSetup and breakdown labour is a separate line item.'
               }
               className="w-full bg-transparent text-sm text-foreground focus:outline-none resize-y"
             />
             <p className="text-[10px] text-foreground/30 mt-1">
               Shown as a &ldquo;Key Takeaways&rdquo; box at the top of the post. Structured,
               quotable summaries like this are what AI answer engines (ChatGPT, Perplexity, Google
-              AI Overviews) tend to pull from directly — worth writing even though it doesn&apos;t
+              AI Overviews) tend to pull from directly - worth writing even though it doesn&apos;t
               change the page&apos;s own copy.
             </p>
           </div>
@@ -640,7 +640,7 @@ export default function AdminBlogPostPage() {
               {form.ctaMode === 'automatic' ? (
                 <p className="text-[10px] text-foreground/30">
                   Routed automatically from this post&apos;s tags (e.g. a Weddings-tagged post links
-                  to the wedding quote flow) — fastest option, no extra input needed.
+                  to the wedding quote flow) - fastest option, no extra input needed.
                 </p>
               ) : (
                 <div className="space-y-3">

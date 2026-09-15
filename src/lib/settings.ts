@@ -59,7 +59,7 @@ export async function getGuestIncrement(): Promise<number> {
   return parseInt(value || '50', 10)
 }
 
-// Settings that quote math divides by — must never be saved as 0/negative/non-numeric.
+// Settings that quote math divides by - must never be saved as 0/negative/non-numeric.
 const POSITIVE_INTEGER_KEYS = new Set([
   'table_size',
   'max_guests',

@@ -66,7 +66,7 @@
 /* Homepage "Our Blog" section's "Other Posts" carousel (JournalTeaser.tsx)
    is a real horizontally-scrollable container (native touch swipe + working
    arrow buttons via scrollBy, auto-scrolled by JS via scrollLeft) rather
-   than a CSS transform animation — this just hides its scrollbar so it
+   than a CSS transform animation - this just hides its scrollbar so it
    still reads as a clean marquee, not a visible scroll strip. */
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
@@ -190,7 +190,7 @@ img {
 /* Renders admin-authored HTML that's already    */
 /* sanitized (sanitizeBlogHtml, sanitizeHtml.ts) */
 /* before it ever reaches dangerouslySetInnerHTML */
-/* — see src/app/blog/[slug]/page.tsx.           */
+/* - see src/app/blog/[slug]/page.tsx.           */
 /* ============================================ */
 .blog-content {
   color: rgba(var(--foreground), 0.85);

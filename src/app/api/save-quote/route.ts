@@ -161,7 +161,7 @@ export async function POST(request: Request) {
     const calculatedTotal = normalizedItems.reduce((sum, item) => sum + item.total, 0)
 
     // ─── 1. Insert quote into database ──────────────────────────────────────
-    // Via a SECURITY DEFINER RPC — anon has no direct grant on `quotes`,
+    // Via a SECURITY DEFINER RPC - anon has no direct grant on `quotes`,
     // by design, so quote creation goes through this one narrow door.
     const serverToken = `qt_${crypto.randomUUID()}`
     const requestedExpiry = new Date(expires_at || '')
@@ -296,7 +296,7 @@ async function scheduleFutureQuoteEmails(
     })
 
     // A direct anon insert into email_queue is rejected by RLS (42501)
-    // regardless of row shape — goes through a SECURITY DEFINER RPC instead,
+    // regardless of row shape - goes through a SECURITY DEFINER RPC instead,
     // same pattern as create_quote / subscribe_to_newsletter / the newsletter
     // pipeline's queue_newsletter_emails.
     const { error } = await supabase.rpc('queue_quote_drip_emails', { p_rows: rows })

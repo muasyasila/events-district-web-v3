@@ -58,7 +58,7 @@ const PLACEHOLDERS = [
   { key: '{{expires_at}}', description: 'Expiration date' },
 ]
 
-// Cosmetic-only preview substitution — the real send path uses the
+// Cosmetic-only preview substitution - the real send path uses the
 // server-only src/lib/emailPlaceholders.ts (which signs a real unsubscribe
 // token), never this. This just makes the preview readable.
 function previewSubstitute(html: string): string {
@@ -81,7 +81,7 @@ function formatForDatetimeInput(d: Date): string {
 }
 
 // Values read back from the DB need parseDbTimestamp() (see timestampUtils.ts)
-// — a plain `new Date(dbValue)` silently shifts by the browser's UTC offset.
+// - a plain `new Date(dbValue)` silently shifts by the browser's UTC offset.
 function toDatetimeLocal(dbValue: string | null): string {
   if (!dbValue) return ''
   return formatForDatetimeInput(parseDbTimestamp(dbValue))
@@ -257,7 +257,7 @@ export function CampaignEditorModal({
         if (error) throw error
         toast.success(isFutureSchedule ? 'Campaign scheduled' : 'Campaign saved as draft')
       } else {
-        // Direct-to-Supabase, same as the edit branch above — matches this
+        // Direct-to-Supabase, same as the edit branch above - matches this
         // codebase's admin-CRUD pattern (RLS is the boundary, not a Route
         // Handler). A server Route Handler using the anon-key client (no
         // forwarded admin session) can't satisfy an is_admin_secure()-gated

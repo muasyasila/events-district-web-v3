@@ -1,5 +1,5 @@
 // src/components/blog/ShareRow.tsx
-// Server Component — plain share-intent <a> links (work for anyone sharing
+// Server Component - plain share-intent <a> links (work for anyone sharing
 // to their own account; unrelated to which social accounts Events District
 // itself runs). Only the copy-link control needs to be a Client Component.
 //

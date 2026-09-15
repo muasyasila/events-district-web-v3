@@ -22,7 +22,7 @@ import type { QueuedEmail } from '@/lib/emailQueue'
 import type { QuoteRow } from '@/types/quote'
 
 // Picks up any newsletter campaign whose scheduled_for has arrived and turns
-// it into per-subscriber email_queue rows — this is what makes "Schedule"
+// it into per-subscriber email_queue rows - this is what makes "Schedule"
 // actually fire, using the same cron tick that already drains the queue
 // below (no separate cron job needed).
 async function promoteDueScheduledCampaigns(): Promise<void> {
@@ -68,7 +68,7 @@ export async function GET(request: Request) {
 
     // ─── 1. Get pending emails that are due ────────────────────────────────
     // A plain SELECT here runs as anon and gets silently filtered to zero
-    // rows by RLS (no error — that's what made this look like "there's
+    // rows by RLS (no error - that's what made this look like "there's
     // nothing to process" rather than "this query is blocked"). Same for
     // the status-update calls below. get_due_pending_emails/
     // update_email_queue_status are SECURITY DEFINER RPCs for that reason.

@@ -53,7 +53,7 @@ export default function AdminBlogPage() {
   }, [])
 
   function changeTab(next: FilterTab) {
-    if (sortBy === 'manual') return // manual order always shows every status — see note below the sort control
+    if (sortBy === 'manual') return // manual order always shows every status - see note below the sort control
     setTab(next)
     setPage(1)
   }
@@ -108,7 +108,7 @@ export default function AdminBlogPage() {
         toast.success('Post unpinned')
       } else {
         // Only one post can be pinned at a time (also enforced by a partial
-        // unique index in the DB — see add-blog-engagement-columns.sql).
+        // unique index in the DB - see add-blog-engagement-columns.sql).
         const { error: unsetError } = await supabase
           .from('blog_posts')
           .update({ is_pinned: false })
@@ -131,7 +131,7 @@ export default function AdminBlogPage() {
   // Persists a full reordering: every post in `orderedPosts` gets a fresh
   // 1-based sort_order matching its new position. Called once per drop, over
   // whatever's currently in view (Manual mode always shows every post
-  // unpaginated — see below — so this is always the complete ordering, not a
+  // unpaginated - see below - so this is always the complete ordering, not a
   // partial slice that would otherwise conflict with hidden rows' order).
   async function persistManualOrder(orderedPosts: BlogPost[]) {
     setPosts((prev) => {
@@ -151,7 +151,7 @@ export default function AdminBlogPage() {
     const results = await Promise.all(updates)
     const failed = results.find((r) => r.error)
     if (failed?.error) {
-      toast.error('Failed to save the new order — refreshing')
+      toast.error('Failed to save the new order - refreshing')
       fetchPosts()
       return
     }
@@ -186,7 +186,7 @@ export default function AdminBlogPage() {
   }
 
   // Includes the pinned post here (unlike manualOrderedPosts below) so it's
-  // still visible — badged — in its normal sorted position in the regular
+  // still visible - badged - in its normal sorted position in the regular
   // table/grid, not just pulled out into the summary banner above.
   const tabFiltered = posts.filter((post) => {
     if (tab === 'all') return true
@@ -195,7 +195,7 @@ export default function AdminBlogPage() {
     return isPublishedNotScheduled(post)
   })
 
-  // The exact array manual drag-reorder operates on — always the full,
+  // The exact array manual drag-reorder operates on - always the full,
   // unfiltered, unpaginated set of non-pinned posts, so persisted `sort_order`
   // values are never partial/inconsistent with posts outside the current view.
   const manualOrderedPosts = unpinnedPosts
@@ -310,7 +310,7 @@ export default function AdminBlogPage() {
               className="text-[10px] font-bold uppercase tracking-[0.25em]"
               style={{ color: gold.colors.light }}
             >
-              Pinned Post — always leads the public Journal
+              Pinned Post - always leads the public Journal
             </p>
           </div>
           <div
@@ -371,7 +371,7 @@ export default function AdminBlogPage() {
           style={{ borderColor: gold.colors.border }}
         >
           <Pin size={14} className="shrink-0" />
-          No post is pinned yet — pin your strongest piece to always lead the public Journal and
+          No post is pinned yet - pin your strongest piece to always lead the public Journal and
           homepage section, regardless of publish date.
         </div>
       )}
@@ -413,7 +413,7 @@ export default function AdminBlogPage() {
       {sortBy === 'manual' && (
         <p className="text-[10px] text-foreground/40 mb-4 -mt-3">
           Drag posts by the handle to set the order they appear in on the public Journal (below any
-          pinned post). Status filters are disabled while reordering — switch sort mode to filter by
+          pinned post). Status filters are disabled while reordering - switch sort mode to filter by
           status again.
         </p>
       )}

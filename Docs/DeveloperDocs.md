@@ -75,6 +75,31 @@ There are two different auth boundaries in this project:
 2. Privileged API boundary for server actions
    - Files such as `src/lib/adminAuth.ts` verify Bearer tokens and then call `is_admin_secure()`.
    - Routes that send emails, touch storage, or export forbidden data must use `requireAdmin()`.
+   - Staff-management routes use `src/lib/serverAdminAuth.ts`: they validate the Bearer token with the anon client, then look up the active role in `admin_roles` with the server-only service-role client. The service-role client is never imported by browser code.
+
+### 1.5 Staff roles and authorization contract
+
+`admin_roles` is the source of truth for staff authorization. Its current columns are `user_id`, `role`, `is_active`, `created_at`, and `updated_at`. Valid roles are `owner`, `admin`, `editor`, and `viewer`.
+
+| Operation                                    | Owner | Admin | Editor                | Viewer                      |
+| -------------------------------------------- | ----- | ----- | --------------------- | --------------------------- |
+| View admin data                              | Yes   | Yes   | Yes where RLS permits | Read-only where RLS permits |
+| Manage staff roles                           | Yes   | No    | No                    | No                          |
+| Change live prices                           | Yes   | Yes   | No                    | No                          |
+| Change settings                              | Yes   | Yes   | No                    | No                          |
+| Services/blog/bookings/newsletter operations | Yes   | Yes   | Yes                   | No writes                   |
+| Read audit history                           | Yes   | Yes   | No                    | No                          |
+
+The database migration `scripts/sql/migrations/20260914_100000_admin_roles_security.sql` provides:
+
+- `current_admin_role()`, `is_owner_secure()`, `is_admin_or_owner_secure()`, and `can_edit_prices_secure()` helpers.
+- `is_admin_secure()` based on an active role rather than mere row existence.
+- `admin_audit_log` for sensitive changes.
+- write-boundary triggers that reject Viewer writes, Editor price/settings writes, and non-Owner staff changes.
+- a last-Owner trigger that cannot be bypassed by the service-role client.
+- an invariant preventing `qa-admin@eventsdistrict.co.ke` from receiving Owner.
+
+The service-role key bypasses RLS, so every route using it must perform an explicit role check first. Do not use it in Client Components or for ordinary browser CRUD.
 
 This means the system is designed around database-level security and route-level checks, not relying only on the front-end.
 
@@ -160,7 +185,7 @@ http://localhost:3000
 
 ### 3.3 Database and configuration setup
 
-This repo does not include migration files for the main database. Instead, most schema work is done manually in Supabase.
+The repository now contains ordered migrations for planned schema/security work. The live database is still authoritative until a complete baseline is captured, so every migration must be applied only after a backup and verified afterward.
 
 You should:
 
@@ -169,6 +194,9 @@ You should:
 - configure RLS policies in the Supabase dashboard
 - verify the functions like `create_quote`, `subscribe_to_newsletter`, `claim_campaign_for_sending`, and `is_admin_secure` exist in the database
 - set the cron job to call the email-processing routes
+- run `npm run db:backup` before risky schema work and after every production migration
+- keep backups under encrypted off-site storage; `.backups/` is ignored and must never be committed
+- use `scripts/sql/admin-recovery.sql` only through an authorized PostgreSQL connection when restoring the break-glass Owner
 
 ### 3.4 Environment variables explained
 
@@ -184,6 +212,8 @@ NEXT_PUBLIC_PHONE_NUMBER=
 NEXT_PUBLIC_EMAIL=
 CRON_SECRET=
 UNSUBSCRIBE_SECRET=
+SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_DB_URL=
 ```
 
 #### `NEXT_PUBLIC_SUPABASE_URL`
@@ -221,6 +251,64 @@ Protects the background email queue endpoints from public abuse. It is used by c
 #### `UNSUBSCRIBE_SECRET`
 
 Signs unsubscribe links so the link is tied to the actual email that was sent.
+
+#### `SUPABASE_SERVICE_ROLE_KEY`
+
+Server-only Supabase Auth/database administration key used by `/api/admin/users`. Never prefix it with `NEXT_PUBLIC_`, expose it to browser code, log it, or commit it. Rotate it immediately if exposure is suspected.
+
+#### `SUPABASE_DB_URL`
+
+Database connection string used by the backup/migration operator. Prefer the IPv4-compatible Supabase Session Pooler URI. URL-encode special password characters such as `@` (`%40`) and `#` (`%23`). Do not expose it to the browser or commit it.
+
+### 3.5 Database backup and recovery
+
+Before applying a migration:
+
+```powershell
+$env:PATH = 'C:\Program Files\PostgreSQL\18\bin;' + $env:PATH
+npm run db:backup
+```
+
+The command creates a custom archive, schema dump, data dump, and SHA-256 manifest under `.backups/database/<timestamp>/`. Copy the directory to encrypted off-site storage and do not commit it.
+
+If staff access becomes unusable, stop access-changing deployments, create a fresh backup if possible, and run `scripts/sql/admin-recovery.sql` through an authorized database connection. Verify that `admin@eventsdistrict.co.ke` is active Owner and that `qa-admin@eventsdistrict.co.ke` is not Owner. Full restore instructions are in `scripts/sql/README.md`.
+
+### 3.6 Staff-management verification
+
+Run the focused checks before review:
+
+```powershell
+npx tsc --noEmit
+npx eslint src/app/admin/users/page.tsx src/app/api/admin/users/route.ts src/lib/serverAdminAuth.ts src/app/admin/login/page.tsx
+npm run test
+npm run build
+```
+
+The live database checks must also confirm:
+
+- `admin@eventsdistrict.co.ke` is active Owner.
+- `qa-admin@eventsdistrict.co.ke` is not Owner.
+- the last Owner cannot be demoted, deactivated, or deleted.
+- an Editor price mutation is rejected.
+- Viewer writes are rejected.
+- audit triggers and `admin_audit_log` exist.
+
+### 3.7 Verification status and known test boundary
+
+Verified for the 2026-09-14 staff-management release:
+
+- the pre-change and post-migration database backups completed
+- the live Owner/Admin role assignment is correct
+- unauthenticated `GET /api/admin/users` returns `401`
+- last-Owner demotion is rejected in a rolled-back live transaction
+- Editor price mutation is rejected in a rolled-back live transaction
+- Viewer write mutation is rejected in a rolled-back live transaction
+- QA-account promotion to Owner is rejected in a rolled-back live transaction
+- the TypeScript check, focused ESLint, Vitest suite, and production build pass
+
+Browser automation was unavailable because the existing Chromium CDP session timed out. The `/admin/users` page therefore still requires a manual authenticated browser pass covering the directory, invite form, role changes, deactivation, removal confirmation, and audit panel. Do not call the feature browser-complete until that pass is recorded.
+
+Password reset and session revocation are not exposed by the current Users UI/API; use Supabase Auth administration for those operations and treat a future self-service workflow as a separate scoped feature.
 
 ---
 

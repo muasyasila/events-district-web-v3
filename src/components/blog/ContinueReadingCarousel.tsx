@@ -1,5 +1,5 @@
 // src/components/blog/ContinueReadingCarousel.tsx
-// Client Component — the section at the bottom of a post that used to be a
+// Client Component - the section at the bottom of a post that used to be a
 // static tag-related grid is now, when the visitor actually has reading
 // history in this browser, a swipeable strip of what they've read before
 // ("Pick Up Where You Left Off"). First-time visitors with no history yet
@@ -23,11 +23,11 @@ const gold = {
   border: 'var(--gold-border)',
 }
 
-// Card width (w-[260px]) + gap (gap-5 = 20px) — matches the cards rendered
+// Card width (w-[260px]) + gap (gap-5 = 20px) - matches the cards rendered
 // below exactly, so an arrow click always lands cleanly on a card boundary.
 const CARD_STEP = 260 + 20
 
-// BlogCard only ever reads title/slug/cover_image_url/tags/published_at —
+// BlogCard only ever reads title/slug/cover_image_url/tags/published_at -
 // the reading-history entries only carry those fields, so the rest are safe,
 // never-rendered stand-ins rather than a second "history post" type.
 function toDisplayPost(item: ReadHistoryItem): BlogPost {
@@ -71,7 +71,7 @@ export function ContinueReadingCarousel({
 }: ContinueReadingCarouselProps) {
   // null until the post-mount localStorage read resolves, so server and
   // first client render agree (both show nothing) and there's no hydration
-  // mismatch — this is personalized, browser-local data the server can
+  // mismatch - this is personalized, browser-local data the server can
   // never know about.
   const [history, setHistory] = useState<ReadHistoryItem[] | null>(null)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -86,7 +86,7 @@ export function ContinueReadingCarousel({
     trackRef.current?.scrollBy({ left: direction * CARD_STEP, behavior: 'smooth' })
   }, [])
 
-  // Desktop click-and-drag — `overflow-x-auto` already gives real touch
+  // Desktop click-and-drag - `overflow-x-auto` already gives real touch
   // swipe for free on an actual touchscreen, but a mouse drag needs this
   // wired manually (browsers don't turn mouse drag into scroll on their own).
   const handleDragStart = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
@@ -100,7 +100,7 @@ export function ContinueReadingCarousel({
     function onMove(moveEvent: MouseEvent) {
       moveEvent.preventDefault()
       const dx = moveEvent.pageX - startX
-      // A real drag, not just a click — suppress the card's link navigation
+      // A real drag, not just a click - suppress the card's link navigation
       // on mouseup so dragging doesn't accidentally open a post.
       if (Math.abs(dx) > 5) wasDraggedRef.current = true
       track!.scrollLeft = startScrollLeft - dx

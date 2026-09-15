@@ -27,7 +27,7 @@ export default function AdminNewsletterPage() {
         const res = await adminFetch('/api/newsletter/stats')
         if (res.ok) setStats(await res.json())
       } catch {
-        // Stats are a nice-to-have on this page — a failed fetch shouldn't block the rest of it.
+        // Stats are a nice-to-have on this page - a failed fetch shouldn't block the rest of it.
       }
     }
     fetchStats()
@@ -58,16 +58,16 @@ export default function AdminNewsletterPage() {
           <div className="flex-1">
             <h3 className="text-sm font-medium text-foreground mb-1">How This Works</h3>
             <p className="text-xs text-foreground/60 leading-relaxed max-w-2xl">
-              <strong>1. New Campaign</strong> — write it with the editor, pick a template or start
+              <strong>1. New Campaign</strong> - write it with the editor, pick a template or start
               blank.
               <br />
-              <strong>2. Send Now or Schedule</strong> — Send Now queues it immediately; a schedule
+              <strong>2. Send Now or Schedule</strong> - Send Now queues it immediately; a schedule
               fires automatically at that time.
               <br />
-              <strong>3. Delivery happens in the background</strong> — no need to keep this page
+              <strong>3. Delivery happens in the background</strong> - no need to keep this page
               open; a campaign to a large list goes out gradually rather than all at once.
               <br />
-              <strong>4. Every email includes a working unsubscribe link automatically</strong> —
+              <strong>4. Every email includes a working unsubscribe link automatically</strong> -
               you don&apos;t need to add one yourself.
             </p>
           </div>

@@ -20,7 +20,7 @@ const DESCRIPTION_IDEAL_MIN = 150
 const DESCRIPTION_IDEAL_MAX = 160
 
 // Neutral until there's something to judge, green inside the ideal range,
-// and a warning color once past the ideal max — per spec this never blocks
+// and a warning color once past the ideal max - per spec this never blocks
 // saving, it's advisory only.
 function countClass(length: number, idealMin: number, idealMax: number): string {
   if (length === 0) return 'text-foreground/30'
@@ -30,7 +30,7 @@ function countClass(length: number, idealMin: number, idealMax: number): string 
 }
 
 // Google/social unfurl previews below are deliberately rendered as
-// light/white cards regardless of the admin's own theme — same reasoning as
+// light/white cards regardless of the admin's own theme - same reasoning as
 // the newsletter preview modal (CampaignEditorModal): they're mockups of a
 // fixed external UI (Google's results page, a WhatsApp/Facebook/LinkedIn
 // unfurl), not part of Events District's own design system.

@@ -13,7 +13,7 @@ export function sanitizeEmailHtml(html: string): string {
 }
 
 // Blog post content is also admin-authored (same trust level as email/newsletter
-// content) but additionally allows a YouTube <iframe> — see blogEmbeds.ts, which
+// content) but additionally allows a YouTube <iframe> - see blogEmbeds.ts, which
 // rewrites a pasted YouTube URL into one of these before this function ever runs.
 // Kept separate from sanitizeEmailHtml() so email rendering's allowlist doesn't
 // change; DOMPurify's `ALLOWED_ATTR`/hook below restrict the iframe to youtube's

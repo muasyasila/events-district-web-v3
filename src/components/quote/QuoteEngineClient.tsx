@@ -128,7 +128,7 @@ const TIER_CONFIG = {
     badge: 'The full experience',
     tagline: 'The event people talk about for years.',
     valueNote:
-      "A dedicated day-of coordinator means you never have to solve problems on event day, plus the full venue transformation that makes the event unmistakably yours.",
+      'A dedicated day-of coordinator means you never have to solve problems on event day, plus the full venue transformation that makes the event unmistakably yours.',
     bg: 'var(--gold-metallic)',
     border: 'var(--gold-border)',
     text: '#1a1400',
@@ -294,7 +294,7 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
 function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientProps) {
   const searchParams = useSearchParams()
 
-  // Mode switcher state — initialized from the `build`/`mode` query params
+  // Mode switcher state - initialized from the `build`/`mode` query params
   const [mode, setMode] = useState<'packages' | 'build'>(() => {
     const buildParam = searchParams.get('build')
     const modeParam = searchParams.get('mode')
@@ -546,7 +546,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
         // This query's select() doesn't name every column PackageWithItems
         // declares (unlike src/lib/data.ts's getPackagesForWedding, which
         // does `select('*')`), so the fetched shape doesn't structurally
-        // overlap enough for a direct `as` — go through `unknown` first,
+        // overlap enough for a direct `as` - go through `unknown` first,
         // which is the standard TS escape hatch for exactly this case.
         setPackagesList((packagesData || []) as unknown as PackageWithItems[])
         setLoading(false)
@@ -880,7 +880,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
             transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
           >
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-8 h-px" style={{ background: gold.metallic }} />
               <span
                 className="text-[9px] uppercase tracking-[0.35em]"
                 style={{ color: gold.light }}
@@ -1158,7 +1157,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
             <div className="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
               <div>
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-8 h-px" style={{ background: gold.metallic }} />
                   <span
                     className="text-[9px] uppercase tracking-[0.35em]"
                     style={{ color: gold.light }}
@@ -1600,7 +1598,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               >
                 <div>
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-8 h-px" style={{ background: gold.metallic }} />
                     <span
                       className="text-[9px] uppercase tracking-[0.35em]"
                       style={{ color: gold.light }}
@@ -1652,7 +1649,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                 />
                 <div className="relative z-10">
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-8 h-px" style={{ background: gold.metallic }} />
                     <span
                       className="text-[9px] uppercase tracking-[0.35em]"
                       style={{ color: gold.light }}

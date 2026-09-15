@@ -68,7 +68,7 @@ export async function enqueueCampaignSend(campaignId: number): Promise<EnqueueRe
   }
 
   // A plain UPDATE here would run as the anon role (this function is called
-  // from a requireAdmin()-gated route and from unattended cron — neither
+  // from a requireAdmin()-gated route and from unattended cron - neither
   // forwards a real admin session into this module's Supabase client), which
   // can't satisfy an is_admin_secure()-gated policy. claim_campaign_for_sending
   // is a SECURITY DEFINER RPC for exactly this reason (same pattern as
@@ -90,12 +90,12 @@ export async function enqueueCampaignSend(campaignId: number): Promise<EnqueueRe
     return { success: false, error: 'Campaign is already sending' }
   }
 
-  // A plain SELECT here runs as anon too — but unlike a blocked write, a
+  // A plain SELECT here runs as anon too - but unlike a blocked write, a
   // blocked read under RLS doesn't error, it just silently returns zero
   // rows. newsletter_subscribers' SELECT is deliberately locked down (so
   // the anon key can't be used to enumerate the subscriber list), which is
   // exactly why the public subscribe/unsubscribe flows already go through
-  // an RPC instead of querying the table directly — this needs the same.
+  // an RPC instead of querying the table directly - this needs the same.
   const { data: subscribersData, error: subsError } = await supabase.rpc(
     'get_active_subscribers_for_sending'
   )
@@ -139,7 +139,7 @@ export async function enqueueCampaignSend(campaignId: number): Promise<EnqueueRe
   }))
 
   // A plain insert here hits the same anon-role wall as everything else in
-  // this file — email_queue's RLS policy apparently checks something the
+  // this file - email_queue's RLS policy apparently checks something the
   // quote-drip inserts satisfy but these newsletter rows don't.
   // queue_newsletter_emails is a SECURITY DEFINER RPC for the same reason.
   const { error: insertError } = await supabase.rpc('queue_newsletter_emails', { p_rows: rows })
@@ -161,7 +161,7 @@ export async function enqueueCampaignSend(campaignId: number): Promise<EnqueueRe
 
 // Called by process-emails after each newsletter-type queue row is sent.
 // Runs as the anon role (no admin session, no session at all when triggered
-// by cron) — record_campaign_recipient is a SECURITY DEFINER RPC for the
+// by cron) - record_campaign_recipient is a SECURITY DEFINER RPC for the
 // same reason claim_campaign_for_sending is.
 export async function recordCampaignRecipientResult(
   campaignId: number,
@@ -179,10 +179,10 @@ export async function recordCampaignRecipientResult(
   }
 }
 
-// Called after recordCampaignRecipientResult — once no pending email_queue
+// Called after recordCampaignRecipientResult - once no pending email_queue
 // rows remain for the campaign, tallies campaign_recipients and closes it out.
 export async function finalizeCampaignIfComplete(campaignId: number): Promise<void> {
-  // Both of these reads are blocked the same way the ones fixed above were —
+  // Both of these reads are blocked the same way the ones fixed above were -
   // count_pending_campaign_emails/get_campaign_recipient_counts are
   // SECURITY DEFINER RPCs for the same reason.
   const { data: pendingCount, error: pendingError } = await supabase.rpc(

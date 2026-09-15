@@ -31,7 +31,6 @@ import {
 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { GoldRule } from '@/components/ui/GoldElements'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -215,9 +214,6 @@ export default function AboutPage() {
             transition={{ duration: 0.7 }}
             className="text-center max-w-3xl mx-auto"
           >
-            <div className="flex justify-center mb-6">
-              <GoldRule className="w-12" />
-            </div>
             <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-light text-foreground mb-4">
               Our{' '}
               <span className="italic" style={{ color: gold.light }}>

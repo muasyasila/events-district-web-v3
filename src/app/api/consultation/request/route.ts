@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     // `tier`/`tierLabel` are only meaningful for the wedding-quote-engine
     // consultation flow (essential/signature/luxury). Callers with no package
     // tier to report fall back to one of three sentinels: 'question' (Just a
-    // quick question — deliberately carries no tierLabel, since the visitor
+    // quick question - deliberately carries no tierLabel, since the visitor
     // didn't select any service/package), 'custom_quote' (Request Custom Quote,
     // tierLabel names the specific service asked about), or 'general' (a plain
     // contact-form message, tierLabel names the event type if one was picked).

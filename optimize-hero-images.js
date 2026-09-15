@@ -61,7 +61,7 @@ async function optimizeImages() {
         })
         .toBuffer()
 
-      // Write to a temp file then copy over the original — writing/renaming
+      // Write to a temp file then copy over the original - writing/renaming
       // directly back to the same path sharp just read from can transiently
       // fail (EBUSY/EPERM) on Windows if something still has a handle open.
       const tmpPath = `${file}.tmp`

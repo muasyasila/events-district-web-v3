@@ -11,7 +11,7 @@ export interface AdminNotification {
   read: boolean
 }
 
-// Where clicking a notification of this type should take the admin — the
+// Where clicking a notification of this type should take the admin - the
 // dashboard has multiple tabs behind one nav item, so these deep-link
 // straight to the right tab via a query param the dashboard reads on mount.
 export const NOTIFICATION_TYPE_ROUTE: Record<NotificationType, string> = {

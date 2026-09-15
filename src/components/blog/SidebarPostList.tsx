@@ -2,7 +2,7 @@
 // Small thumbnail-list card used by the post page's sticky sidebar (Latest /
 // Trending / Recommended). Extracted out of blog/[slug]/page.tsx so
 // RecommendedPosts.tsx (a Client Component) can render the exact same
-// widget for its personalized picks — this component itself has no
+// widget for its personalized picks - this component itself has no
 // server-only or client-only dependencies, so it's safe to import from
 // either a Server or a Client Component tree.
 

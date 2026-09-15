@@ -1,5 +1,5 @@
 // src/app/blog/page.tsx
-// Server Component — public blog index. Data via `getBlogPosts()`
+// Server Component - public blog index. Data via `getBlogPosts()`
 // (src/lib/data.ts), per the service-layer invariant for public-site pages.
 
 import type { Metadata } from 'next'
@@ -37,7 +37,7 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
   const { tag } = await searchParams
 
   // Always fetch the full unfiltered list once, so the tag pills can show
-  // every tag in use — not just the ones present in the current filter.
+  // every tag in use - not just the ones present in the current filter.
   // Guarded (unlike a plain await) so a transient DB/schema issue degrades to
   // an empty listing instead of a hard 500 on the entire public blog.
   let allPosts: Awaited<ReturnType<typeof getBlogPosts>> = []

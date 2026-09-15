@@ -1,7 +1,7 @@
 # Key Takeaways & Final Points
 
 1. **The STAR System is a Framework:** It's a proven, scalable model. Neglecting any one of the five areas (Positioning, Presence, Process, People, Progression) will lead to instability and underperformance.
-2. **Audience is #1:** Deeply understanding your target audience is non-negotiable. Everything — your copy, your design, your offers — must resonate with them.
+2. **Audience is #1:** Deeply understanding your target audience is non-negotiable. Everything - your copy, your design, your offers - must resonate with them.
 3. **Data is King:** Use tools like SEMrush and Google Analytics to understand your competitors and your own traffic. Don't make assumptions.
 4. **Automation is Essential:** To scale, you must automate. Email marketing automation is the engine behind Progression, turning first-time buyers into repeat customers.
 5. **Customer Lifetime Value (LTV) Matters:** Focus on two levers:

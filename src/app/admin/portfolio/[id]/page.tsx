@@ -167,7 +167,7 @@ export default function AdminPortfolioProjectPage() {
       }
     }
 
-    // Replace the gallery wholesale — simpler and safe for an infrequent admin save.
+    // Replace the gallery wholesale - simpler and safe for an infrequent admin save.
     const { error: deleteError } = await supabase
       .from('portfolio_images')
       .delete()

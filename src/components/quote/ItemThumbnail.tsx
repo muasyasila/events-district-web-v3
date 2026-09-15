@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-// Icon shown when an item has no photo — a category-appropriate glyph
+// Icon shown when an item has no photo - a category-appropriate glyph
 // on the site's gold tile, instead of an unrelated stock photo.
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   tents: Tent,

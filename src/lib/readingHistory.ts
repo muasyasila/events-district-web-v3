@@ -1,8 +1,8 @@
 // src/lib/readingHistory.ts
 // Client-side-only "recently read" tracking for the public blog. There's no
-// customer accounts/auth on this site (see AGENTS.md — Events District is
+// customer accounts/auth on this site (see AGENTS.md - Events District is
 // not a multi-tenant product with visitor logins), so per-visitor reading
-// history is necessarily anonymous and local to their own browser —
+// history is necessarily anonymous and local to their own browser -
 // localStorage, not a server table. Never imported from a Server Component.
 
 import type { BlogPost } from '@/types/blog'
@@ -31,7 +31,7 @@ function readAll(): ReadHistoryItem[] {
   }
 }
 
-/** Records a post as read — most-recent-first, deduped, capped at MAX_ITEMS. */
+/** Records a post as read - most-recent-first, deduped, capped at MAX_ITEMS. */
 export function recordRead(item: ReadHistoryItem): void {
   if (typeof window === 'undefined') return
   try {
@@ -39,7 +39,7 @@ export function recordRead(item: ReadHistoryItem): void {
     const next = [item, ...existing].slice(0, MAX_ITEMS)
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
   } catch {
-    // Storage can fail (private browsing, quota) — reading history is a
+    // Storage can fail (private browsing, quota) - reading history is a
     // nice-to-have widget, never worth throwing over.
   }
 }
@@ -54,14 +54,14 @@ function recency(post: BlogPost): number {
 }
 
 /**
- * Personalized "Recommended" picks — built from this visitor's own reading
+ * Personalized "Recommended" picks - built from this visitor's own reading
  * history, not generic tag-overlap with whatever post they happen to be on.
  * Tags from more-recently-read posts count for more (recency-weighted), a
  * post already in the history is never suggested again, and once the
  * visitor's known interests are exhausted, remaining slots are filled from
  * topics they haven't touched yet (ranked by this-month popularity) instead
  * of repeating the same tags or returning an empty widget. Returns `[]` for
- * a visitor with no history yet — callers should fall back to a tag-overlap
+ * a visitor with no history yet - callers should fall back to a tag-overlap
  * suggestion in that case, same as ContinueReadingCarousel does for "Continue
  * Reading."
  */
@@ -95,7 +95,7 @@ export function getPersonalizedRecommendations(
 
   if (matched.length >= limit) return matched
 
-  // Interest exhausted — introduce something new rather than repeat or come
+  // Interest exhausted - introduce something new rather than repeat or come
   // up short. Ranked by this month's popularity so a "new topic" pick is
   // still a strong one, not an arbitrary one.
   const matchedIds = new Set(matched.map((post) => post.id))

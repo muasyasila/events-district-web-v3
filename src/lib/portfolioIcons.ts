@@ -1,6 +1,6 @@
 // src/lib/portfolioIcons.ts
 // Curated Lucide icon set for portfolio categories. Only an icon *name*
-// (one of these keys) is stored in the database — the actual component is
+// (one of these keys) is stored in the database - the actual component is
 // resolved from this map on both the admin icon picker and the public
 // portfolio page, so neither has to store JSX.
 

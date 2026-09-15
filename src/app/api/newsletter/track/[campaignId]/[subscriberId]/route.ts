@@ -17,7 +17,7 @@ export async function GET(
 
   try {
     // Whoever's mail client fetches this pixel has no session at all (not
-    // even anon-authenticated in any meaningful sense) — mark_campaign_email_opened
+    // even anon-authenticated in any meaningful sense) - mark_campaign_email_opened
     // is a SECURITY DEFINER RPC that atomically flips the recipient to
     // 'opened' at most once and increments the campaign's open_count exactly
     // once per recipient, avoiding both the RLS wall a plain UPDATE would

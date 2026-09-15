@@ -6,7 +6,7 @@ import { stripHtml } from '@/lib/blogUtils'
 import type { BlogPost } from '@/types/blog'
 
 // Matches the host already used in public/sitemap.xml's URL list / this
-// feature's sitemap.ts — see the note in blog/[slug]/page.tsx about the
+// feature's sitemap.ts - see the note in blog/[slug]/page.tsx about the
 // pre-existing www/non-www split across this codebase's SEO surfaces.
 const SITE_URL = 'https://eventsdistrict.co.ke'
 

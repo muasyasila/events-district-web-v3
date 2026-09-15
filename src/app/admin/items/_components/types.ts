@@ -91,10 +91,13 @@ export function enrichItem(
   const category = categories.find((c) => c.id === item.category_id)
   const tierLabel = sourceTiers.find((t) => t.value === item.source_tier)?.label || item.source_tier
   const unitLabel = unitTypes.find((u) => u.value === item.unit_type)?.label || item.unit_type
-  const ruleLabel = quantityRules.find((r) => r.value === item.quantity_rule)?.label || item.quantity_rule
-  // dedupe by package id — an item can have separate package_items rows
+  const ruleLabel =
+    quantityRules.find((r) => r.value === item.quantity_rule)?.label || item.quantity_rule
+  // dedupe by package id - an item can have separate package_items rows
   // per setup_type (theater/restaurant) within the same package
-  const packageIds = new Set(packageItems.filter((pi) => pi.item_id === item.id).map((pi) => pi.package_id))
+  const packageIds = new Set(
+    packageItems.filter((pi) => pi.item_id === item.id).map((pi) => pi.package_id)
+  )
   const itemPackages = [...packageIds]
     .map((id) => packages.find((p) => p.id === id))
     .filter((p): p is Package => Boolean(p))

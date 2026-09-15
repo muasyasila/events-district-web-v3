@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   try {
     // ─── 1. Subscriber counts ───────────────────────────────────────────────
     // Plain SELECTs against newsletter_subscribers run as anon here and get
-    // silently filtered to zero rows by RLS (no error) — get_newsletter_subscriber_stats
+    // silently filtered to zero rows by RLS (no error) - get_newsletter_subscriber_stats
     // is a SECURITY DEFINER RPC for that reason.
     let totalSubscribers = 0
     let newSubscribers = 0
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
     }
 
     // ─── 3. Average open rate ──────────────────────────────────────────────
-    // Same RLS wall as above — campaign_recipients reads are also blocked
+    // Same RLS wall as above - campaign_recipients reads are also blocked
     // from this anon context.
     let totalSent = 0
     let totalOpened = 0

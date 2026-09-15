@@ -141,7 +141,18 @@ This is the direct contact area. Visitors can send a message to the team for:
 
 ### 2.1 Admin access & roles
 
-The admin panel is for internal staff. Access is typically available through the admin login route, and the real permission check is enforced by the database and the server-side admin guard.
+The admin panel is for internal staff. The real permission check uses the active role in the `admin_roles` database table and the server-side admin guard. A login-page label or hidden button is not a security boundary.
+
+The available roles are:
+
+| Role   | Access                                                                                                                              |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Owner  | Full access, including staff invitations, role changes, activation/deactivation, and removal. Only the Owner can manage staff.      |
+| Admin  | Operational access, settings, live prices, catalog, blog, bookings, newsletter, and audit history. Cannot manage staff roles.       |
+| Editor | Services, blog, bookings, and newsletter workflows. Cannot change live prices or settings. Ask an Owner or Admin for price changes. |
+| Viewer | Read-only access. Database rules block Viewer writes even if a write request is sent manually.                                      |
+
+`admin@eventsdistrict.co.ke` is the break-glass Owner account. `qa-admin@eventsdistrict.co.ke` is never allowed to become Owner.
 
 Admin users are expected to:
 
@@ -149,7 +160,31 @@ Admin users are expected to:
 - access the dashboard
 - manage business content and system records
 
-### 2.2 Admin dashboard overview
+### 2.2 Staff and role management
+
+Owners open **Admin > Users** to:
+
+- view staff accounts, roles, active status, invitation state, and last sign-in
+- invite a staff member by email
+- assign Admin, Editor, or Viewer access
+- change a staff member's role
+- activate or deactivate an account
+- remove a staff account
+- review sensitive activity history
+
+The current Users screen does not expose password-reset or session-revocation buttons. Use the Supabase Auth dashboard for those emergency operations until a dedicated, audited workflow is added.
+
+The system prevents the last active Owner from being removed, deactivated, or demoted. The Owner cannot deactivate their own account, and the break-glass Owner cannot be removed.
+
+Admins can view the staff directory and audit history but cannot change staff access. Editors and Viewers can see the directory according to their database permissions but do not receive staff-management controls.
+
+### 2.3 Pricing and settings permissions
+
+Only Owners and Admins may change live item prices, package prices, package quantities that affect pricing, or business settings. Editors can manage approved operational content but must request price changes from an Owner or Admin. Viewers cannot write any admin-managed record.
+
+These restrictions are enforced in PostgreSQL triggers and policies, not only in the interface.
+
+### 2.4 Admin dashboard overview
 
 The admin dashboard is the main control center. It groups the business into tabs such as:
 
@@ -161,7 +196,7 @@ The admin dashboard is the main control center. It groups the business into tabs
 
 This lets staff quickly see active customer interest and follow up on leads.
 
-### 2.3 Managing quotes
+### 2.5 Managing quotes
 
 From the dashboard, an admin can:
 
@@ -175,7 +210,7 @@ From the dashboard, an admin can:
 
 The system uses an expiry rule based on time. A quote may say it is active in the raw data, but if its expiry date has passed, the app treats it as expired.
 
-### 2.4 Managing custom quote requests
+### 2.6 Managing custom quote requests
 
 Custom quote requests come from visitors who want a tailored service estimate. Staff can:
 
@@ -185,7 +220,7 @@ Custom quote requests come from visitors who want a tailored service estimate. S
 - decide whether to follow up
 - change request status in the admin system
 
-### 2.5 Managing consultation requests
+### 2.7 Managing consultation requests
 
 Consultation requests are often from people who want to talk to the team.
 
@@ -201,7 +236,7 @@ Staff can review:
 
 This helps the business understand where the lead came from.
 
-### 2.6 Managing newsletter campaigns
+### 2.8 Managing newsletter campaigns
 
 The newsletter module allows staff to:
 
@@ -214,7 +249,7 @@ The newsletter module allows staff to:
 
 This system uses a queue so it can send email batches without timing out the site.
 
-### 2.7 Managing settings and business configuration
+### 2.9 Managing settings and business configuration
 
 The settings screen is used for business rules like:
 
@@ -225,7 +260,7 @@ The settings screen is used for business rules like:
 
 These values affect quote pricing and validity logic.
 
-### 2.8 Managing services, categories, items, and packages
+### 2.10 Managing services, categories, items, and packages
 
 Admins can manage the building blocks of the product catalog:
 
@@ -236,7 +271,7 @@ Admins can manage the building blocks of the product catalog:
 
 This affects what visitors can quote and what the public site shows.
 
-### 2.9 Monitoring system health
+### 2.11 Monitoring system health
 
 Staff can check:
 

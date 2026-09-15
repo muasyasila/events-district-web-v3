@@ -38,11 +38,11 @@ export async function POST(request: Request) {
 
     const formattedEmail = emailValidation.formattedEmail
 
-    // ─── 2. Look up / reactivate / insert — one privileged RPC call ─────────
+    // ─── 2. Look up / reactivate / insert - one privileged RPC call ─────────
     // Direct anon SELECT/INSERT/UPDATE on newsletter_subscribers isn't granted
     // by RLS (and opening SELECT to anon would let anyone enumerate the
     // subscriber list), so this whole check-then-write sequence runs inside a
-    // SECURITY DEFINER function instead — same pattern as `create_quote`.
+    // SECURITY DEFINER function instead - same pattern as `create_quote`.
     const { data: rpcResult, error: rpcError } = await supabase.rpc('subscribe_to_newsletter', {
       p_email: formattedEmail,
       p_name: safeName,

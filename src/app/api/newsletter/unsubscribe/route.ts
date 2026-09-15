@@ -18,10 +18,10 @@ p{max-width:420px;line-height:1.5}</style></head>
 
 async function unsubscribe(email: string) {
   // Direct anon SELECT/UPDATE on newsletter_subscribers isn't granted by RLS
-  // (same reasoning as subscribe — opening it up would let anyone enumerate
+  // (same reasoning as subscribe - opening it up would let anyone enumerate
   // the list), so the lookup-then-write runs inside a SECURITY DEFINER RPC.
   // The caller has already verified a signed unsubscribe token before this
-  // function is ever reached — this just performs the privileged write.
+  // function is ever reached - this just performs the privileged write.
   const { data: rpcResult, error } = await supabase.rpc('unsubscribe_from_newsletter', {
     p_email: email,
   })
@@ -48,7 +48,7 @@ async function unsubscribe(email: string) {
   return { ok: true, status: 200 as const, message: 'Unsubscribed successfully' }
 }
 
-// The link inside every newsletter/quote-lifecycle email is a GET — this is
+// The link inside every newsletter/quote-lifecycle email is a GET - this is
 // what actually gets hit when a recipient clicks "Unsubscribe anytime".
 export async function GET(request: Request) {
   const url = new URL(request.url)

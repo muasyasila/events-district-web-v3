@@ -175,14 +175,12 @@ export function UnderConstructionNotification() {
                 </h3>
 
                 <div className="flex items-center justify-center gap-2 mb-3">
-                  <div className="w-10 h-px" style={{ background: gold.metallic }} />
                   <span
                     className="text-[9px] uppercase tracking-[0.3em]"
                     style={{ color: gold.light }}
                   >
                     Coming Soon
                   </span>
-                  <div className="w-10 h-px" style={{ background: gold.metallic }} />
                 </div>
 
                 <p className="text-xs sm:text-sm text-foreground/60 leading-relaxed mb-4 sm:mb-5">

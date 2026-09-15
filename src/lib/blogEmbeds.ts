@@ -1,7 +1,7 @@
 // src/lib/blogEmbeds.ts
 // Rewrites a YouTube link into an embeddable iframe, before the HTML is run
 // through sanitizeBlogHtml() (see sanitizeHtml.ts) and saved. Runs at save
-// time in the admin editor (browser only — uses DOMParser), not at render
+// time in the admin editor (browser only - uses DOMParser), not at render
 // time, so the public blog page can render stored content directly with no
 // client-side processing.
 //
@@ -30,7 +30,7 @@ export function autoEmbedYouTube(html: string): string {
     const videoId = extractVideoId(href)
     if (!videoId) continue
 
-    // Only auto-embed when the link is the anchor's entire visible content —
+    // Only auto-embed when the link is the anchor's entire visible content -
     // a YouTube link inline in a sentence ("see our setup here") stays a link.
     if (anchor.textContent?.trim() !== href.trim()) continue
 

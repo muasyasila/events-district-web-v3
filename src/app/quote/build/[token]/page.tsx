@@ -68,7 +68,7 @@ export default function ViewBuildQuotePage() {
       try {
         setLoading(true)
 
-        // First try to fetch from database — via a SECURITY DEFINER RPC so an
+        // First try to fetch from database - via a SECURITY DEFINER RPC so an
         // anonymous visitor can only ever look up the exact quote whose token
         // they already have, not browse/dump the quotes table directly.
         const { data, error: dbError } = await supabase
@@ -284,7 +284,7 @@ Quote Token: ${fullToken}`
   }
 
   // Guaranteed non-null past this point: the earlier guard already returns
-  // for (!quote && !expired), and the expired branch above always returns —
+  // for (!quote && !expired), and the expired branch above always returns -
   // so reaching here with quote still null would already have been a runtime
   // crash on quote.items_snapshot below under the old (implicitly-any) code.
   if (!quote) return null

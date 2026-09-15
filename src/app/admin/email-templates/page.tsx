@@ -296,7 +296,7 @@ export default function AdminEmailTemplatesPage() {
         return
       }
 
-      // ─── For all subscribers: create the campaign directly (admin CRUD —
+      // ─── For all subscribers: create the campaign directly (admin CRUD -
       // RLS is the boundary, not a Route Handler; the anon-key server route
       // this used to call can't satisfy an admin-gated INSERT policy since
       // requireAdmin() doesn't forward the session into the DB client) ────
@@ -324,7 +324,7 @@ export default function AdminEmailTemplatesPage() {
       }
 
       // A scheduled campaign is picked up automatically by the cron-driven
-      // queue processor when its time arrives — nothing more to do here.
+      // queue processor when its time arrives - nothing more to do here.
       if (campaign.status === 'scheduled') {
         alert(`✅ Campaign scheduled for ${new Date(composeForm.schedule).toLocaleString()}`)
         setShowComposeModal(false)
@@ -341,7 +341,7 @@ export default function AdminEmailTemplatesPage() {
         return
       }
 
-      // Otherwise queue it for immediate delivery — sending is no longer
+      // Otherwise queue it for immediate delivery - sending is no longer
       // instant/synchronous; it goes out as the email queue drains.
       const sendResponse = await adminFetch('/api/newsletter/send', {
         method: 'POST',

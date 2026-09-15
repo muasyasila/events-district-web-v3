@@ -784,9 +784,6 @@ export function PortfolioClient({ categories, projects }: PortfolioClientProps) 
             transition={{ duration: 0.7 }}
             className="text-center max-w-3xl mx-auto"
           >
-            <div className="flex justify-center mb-4 md:mb-5">
-              <div className="w-8 h-px md:w-12" style={{ background: gold.metallic }} />
-            </div>
             <h1 className="text-2xl md:text-4xl lg:text-5xl xl:text-6xl font-light text-foreground mb-2 md:mb-3">
               Our{' '}
               <span

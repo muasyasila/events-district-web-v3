@@ -357,7 +357,7 @@ export async function saveCustomQuoteRequest(requestData: {
   if (error) throw error
 }
 
-// Get a quote by token (for private link) — via a SECURITY DEFINER RPC so an
+// Get a quote by token (for private link) - via a SECURITY DEFINER RPC so an
 // anonymous caller can only ever fetch the one quote whose token they have,
 // not the quotes table at large.
 export async function getQuoteByToken(token: string) {
@@ -438,11 +438,11 @@ export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetail
 }
 
 // Fetch published blog posts for the public /blog listing. A post can be
-// `status: 'published'` with a future `published_at` (scheduled) — excluded
+// `status: 'published'` with a future `published_at` (scheduled) - excluded
 // here via the `lte` filter until its date actually arrives, with no
 // separate cron: the same query just stops excluding it once `now()` passes it.
 //
-// Order: the pinned post (at most one, enforced by a partial unique index —
+// Order: the pinned post (at most one, enforced by a partial unique index -
 // see add-blog-engagement-columns.sql) always leads, then whatever manual
 // order the admin set via drag-reorder in /admin/blog (`sort_order`, nulls
 // last so posts created before that feature shipped don't vanish to the
@@ -483,7 +483,7 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
 }
 
 // Fire-and-forget view counter, called from the post page. Never thrown to
-// the caller — a failed view increment shouldn't break the page render.
+// the caller - a failed view increment shouldn't break the page render.
 export async function incrementBlogPostView(slug: string): Promise<void> {
   const { error } = await supabase.rpc('increment_blog_post_view', { p_slug: slug })
   if (error) console.error('[Blog] Failed to increment view count:', error)

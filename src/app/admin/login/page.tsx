@@ -24,7 +24,10 @@ export default function AdminLoginPage() {
   // ─── Prefill remembered email ───
   useEffect(() => {
     const remembered = localStorage.getItem(REMEMBER_KEY)
-    if (remembered) setEmail(remembered)
+    if (remembered) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads a browser-only value on mount
+      setEmail(remembered)
+    }
   }, [])
 
   // ─── Check if already logged in (real session, not just the UI flag) ───
@@ -47,7 +50,7 @@ export default function AdminLoginPage() {
     try {
       const { data, error: authError } = await supabase.auth.signInWithPassword({
         email,
-        password
+        password,
       })
 
       if (authError) {
@@ -55,7 +58,18 @@ export default function AdminLoginPage() {
         return
       }
 
-      if (data.user?.user_metadata?.role !== 'admin') {
+      const { data: roleRecord, error: roleError } = await supabase
+        .from('admin_roles')
+        .select('role, is_active')
+        .eq('user_id', data.user.id)
+        .eq('is_active', true)
+        .maybeSingle()
+
+      if (
+        roleError ||
+        !roleRecord ||
+        !['owner', 'admin', 'editor', 'viewer'].includes(roleRecord.role)
+      ) {
         await supabase.auth.signOut()
         setError('Unauthorized access')
         return
@@ -69,8 +83,7 @@ export default function AdminLoginPage() {
 
       localStorage.setItem('admin_logged_in', 'true')
       router.push('/admin/dashboard')
-
-    } catch (err) {
+    } catch {
       setError('Login failed. Please try again.')
     } finally {
       setLoading(false)
@@ -138,14 +151,19 @@ export default function AdminLoginPage() {
                 <Lock size={20} className="text-black" />
               </div>
               <h1 className="text-xl sm:text-2xl font-light text-foreground">Admin Login</h1>
-              <p className="text-foreground/40 text-xs sm:text-sm mt-1">Enter your credentials to access the dashboard</p>
+              <p className="text-foreground/40 text-xs sm:text-sm mt-1">
+                Enter your credentials to access the dashboard
+              </p>
             </div>
 
             <form onSubmit={handleLogin} className="space-y-3.5 sm:space-y-4">
               <div>
                 <label className="text-xs text-foreground/50 mb-1 block">Email Address</label>
                 <div className="relative">
-                  <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+                  <Mail
+                    size={16}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30"
+                  />
                   <input
                     type="email"
                     value={email}
@@ -160,7 +178,10 @@ export default function AdminLoginPage() {
               <div>
                 <label className="text-xs text-foreground/50 mb-1 block">Password</label>
                 <div className="relative">
-                  <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+                  <Lock
+                    size={16}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30"
+                  />
                   <input
                     type="password"
                     value={password}
@@ -184,7 +205,9 @@ export default function AdminLoginPage() {
                 </label>
                 <button
                   type="button"
-                  onClick={() => toast.error('Please contact your administrator to reset your password.')}
+                  onClick={() =>
+                    toast.error('Please contact your administrator to reset your password.')
+                  }
                   className="text-foreground/40 hover:text-foreground transition-colors"
                 >
                   Forgot password?

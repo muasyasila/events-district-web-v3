@@ -1,5 +1,5 @@
 // src/components/blog/TagPills.tsx
-// Server Component — plain links so filtering is a real navigation
+// Server Component - plain links so filtering is a real navigation
 // (?tag=...) that a Server Component page can read via `searchParams`,
 // per the spec (no client-side tag state).
 

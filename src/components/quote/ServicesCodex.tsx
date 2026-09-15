@@ -649,7 +649,7 @@ function ServiceDrawer({
           email: formData.email,
           phone: formData.phone,
           tier: payload.tier,
-          // Quick questions deliberately carry no tierLabel — the visitor
+          // Quick questions deliberately carry no tierLabel - the visitor
           // hasn't selected this service, they just have this drawer open.
           // Tagging it with the service name made it look like a selection.
           tierLabel: payload.tier === 'custom_quote' ? service.name : undefined,
@@ -735,7 +735,6 @@ function ServiceDrawer({
             {/* Header */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
-                <GoldRule className="w-4 flex-shrink-0" />
                 <span
                   className="text-[7px] md:text-[8px] uppercase tracking-[0.3em] flex-shrink-0"
                   style={{ color: gold.light }}
@@ -1072,6 +1071,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
   const [pricingLoading] = useState(false)
   const [hoveredService, setHoveredService] = useState<string | null>(null)
   const [mobileExpandedCat, setMobileExpandedCat] = useState<number | null>(0)
+  const [categoryAutoplay, setCategoryAutoplay] = useState(true)
 
   // Always-current mirror of `activeService`, read from inside accordion
   // onAnimationComplete callbacks. Those callbacks can fire from a stale
@@ -1087,13 +1087,35 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
 
   const activeCat = CATEGORIES[activeCatIdx]
 
+  useEffect(() => {
+    if (!isInView || !categoryAutoplay) return
+
+    const autoplayTimer = window.setInterval(() => {
+      setActiveCatIdx((currentIdx) => {
+        const nextIdx = (currentIdx + 1) % CATEGORIES.length
+        setMobileExpandedCat(nextIdx)
+        setActiveService(null)
+        return nextIdx
+      })
+    }, 7000)
+
+    return () => window.clearInterval(autoplayTimer)
+  }, [categoryAutoplay, isInView])
+
+  const handleCategoryClick = useCallback((categoryIndex: number) => {
+    setCategoryAutoplay(false)
+    setActiveCatIdx(categoryIndex)
+    setMobileExpandedCat(categoryIndex)
+    setActiveService(null)
+  }, [])
+
   const handleServiceClick = useCallback((service: Service) => {
     setActiveService((prev) => (prev?.name === service.name ? null : service))
   }, [])
 
   // Scrolling into view is handled by the accordion's own onAnimationComplete
   // (see the desktop/mobile drawer wrappers below) once its open animation
-  // actually finishes — this only needs to move the target service into the
+  // actually finishes - this only needs to move the target service into the
   // active state (which opens its accordion) and switch category/tab.
   const handleRelatedClick = useCallback((name: string) => {
     for (const cat of CATEGORIES) {
@@ -1170,10 +1192,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
               return (
                 <motion.button
                   key={cat.id}
-                  onClick={() => {
-                    setActiveCatIdx(idx)
-                    setActiveService(null)
-                  }}
+                  onClick={() => handleCategoryClick(idx)}
                   whileHover={{ x: 2 }}
                   className={`w-full text-left rounded-xl overflow-hidden transition-all duration-300 group relative ${isActive ? 'ring-1 ring-amber-500/30' : ''}`}
                 >
@@ -1410,7 +1429,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
                             transition={{ duration: 0.38, ease: [0.19, 1, 0.22, 1] }}
                             className="overflow-hidden"
                             onAnimationComplete={() => {
-                              // Only relevant for the opening animation — this
+                              // Only relevant for the opening animation - this
                               // fires on exit too, but by then the ref will no
                               // longer point at this service.
                               if (activeServiceRef.current?.name === service.name) {
@@ -1453,6 +1472,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
               >
                 <button
                   onClick={() => {
+                    setCategoryAutoplay(false)
                     setMobileExpandedCat(isExpanded ? null : catIdx)
                     setActiveCatIdx(catIdx)
                     setActiveService(null)
@@ -1563,7 +1583,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
                                     transition={{ duration: 0.35, ease: [0.19, 1, 0.22, 1] }}
                                     className="overflow-hidden mt-1"
                                     onAnimationComplete={() => {
-                                      // Only relevant for the opening animation — this
+                                      // Only relevant for the opening animation - this
                                       // fires on exit too, but by then the ref will no
                                       // longer point at this service.
                                       if (activeServiceRef.current?.name === service.name) {

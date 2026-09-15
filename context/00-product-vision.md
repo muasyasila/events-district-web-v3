@@ -2,15 +2,15 @@
 
 ## Project
 
-**Events District** — the dedicated event design brand of Event decor.
+**Events District** - the dedicated event design brand of Event decor.
 
 ---
 
 # Vision Statement
 
-Events District exists to give a premium event design studio in Nairobi the same digital presence and operational discipline as a much larger company — without the studio having to run one.
+Events District exists to give a premium event design studio in Nairobi the same digital presence and operational discipline as a much larger company - without the studio having to run one.
 
-By combining a marketing site that shows the work, a self-serve quote builder that prices it instantly, and an admin back office that runs the business day to day, Events District turns a visitor's idea for a wedding, birthday, graduation, picnic, or corporate event into a priced, bookable proposal — and turns that proposal into an organized booking staff can actually deliver on.
+By combining a marketing site that shows the work, a self-serve quote builder that prices it instantly, and an admin back office that runs the business day to day, Events District turns a visitor's idea for a wedding, birthday, graduation, picnic, or corporate event into a priced, bookable proposal - and turns that proposal into an organized booking staff can actually deliver on.
 
 Our vision is for eventsdistrict.co.ke to be the front door of the business: the place a prospective client forms trust in the brand, builds a quote without waiting on a phone call, and the place staff manage the catalog, bookings, and client communication without spreadsheets or guesswork.
 
@@ -20,19 +20,19 @@ Our vision is for eventsdistrict.co.ke to be the front door of the business: the
 
 Our mission is to remove the friction between "I want to host an event" and "I have a priced plan and a confirmed booking."
 
-Instead of a client emailing back and forth for a rough estimate, or staff manually recalculating pricing for every guest count and tier, Events District should let a client assemble their own package (or start from a pre-built one), see a real price immediately, and receive it by email as a saved quote they can return to. Staff should be able to manage everything that quote is built from — services, categories, items, packages, pricing — from one dashboard, and see bookings and subscriber activity without leaving it.
+Instead of a client emailing back and forth for a rough estimate, or staff manually recalculating pricing for every guest count and tier, Events District should let a client assemble their own package (or start from a pre-built one), see a real price immediately, and receive it by email as a saved quote they can return to. Staff should be able to manage everything that quote is built from - services, categories, items, packages, pricing - from one dashboard, and see bookings and subscriber activity without leaving it.
 
 ---
 
 # The Problem
 
-Event design and rental businesses in Nairobi (and similar markets) typically sell through informal channels — WhatsApp, phone calls, Instagram DMs — with pricing handled ad hoc per conversation.
+Event design and rental businesses in Nairobi (and similar markets) typically sell through informal channels - WhatsApp, phone calls, Instagram DMs - with pricing handled ad hoc per conversation.
 
 This works at small scale but breaks down as the business grows:
 
 - Prospective clients have no way to explore pricing without contacting someone first, so many drop off before a conversation even starts.
 - Every custom quote (different guest count, different tier, different mix of items) has to be priced manually, which doesn't scale past a handful of inquiries a day.
-- There's no single record of what was quoted, what a client agreed to, or what's booked for a given date — that context lives in someone's memory or a WhatsApp thread.
+- There's no single record of what was quoted, what a client agreed to, or what's booked for a given date - that context lives in someone's memory or a WhatsApp thread.
 - Newsletter/announcement communication with past and prospective clients is manual, if it happens at all.
 
 **The cost:** inquiries that would have converted with an instant, self-serve price estimate are lost to response delay, and staff time goes into repetitive pricing work instead of client experience and event delivery.
@@ -44,9 +44,9 @@ This works at small scale but breaks down as the business grows:
 Generic solutions in this space tend to fall into two camps, both a poor fit:
 
 - **Template website builders** (Squarespace, Wix) can show a portfolio, but have no concept of a structured catalog (services → categories → items/packages) or tiered, guest-count-aware pricing. Any "quote" is really just a contact form.
-- **General booking/scheduling SaaS** (Calendly-style tools, generic CRM/booking platforms) assume a fixed menu of bookable slots or services at fixed prices — they aren't built for a client assembling a custom package from dozens of items across multiple tiers (Essential / Signature / Luxury) and getting a computed, guest-scaled price back instantly.
+- **General booking/scheduling SaaS** (Calendly-style tools, generic CRM/booking platforms) assume a fixed menu of bookable slots or services at fixed prices - they aren't built for a client assembling a custom package from dozens of items across multiple tiers (Essential / Signature / Luxury) and getting a computed, guest-scaled price back instantly.
 
-Events District isn't a product sold to other businesses — it's purpose-built for how this one business actually sells: a rich catalog, tiered pricing, and a "Build Your Own" flow that a template site or generic SaaS has no model for.
+Events District isn't a product sold to other businesses - it's purpose-built for how this one business actually sells: a rich catalog, tiered pricing, and a "Build Your Own" flow that a template site or generic SaaS has no model for.
 
 ---
 
@@ -72,7 +72,7 @@ Events District isn't a product sold to other businesses — it's purpose-built 
 
 ## Secondary Audience
 
-**Events District staff** (currently a small team: founder/creative director, marketing & set design, accounts & finance) who use the admin dashboard to run the operational side of the business — managing the catalog, reviewing bookings, sending newsletters/campaigns, and maintaining email templates.
+**Events District staff** (currently a small team: founder/creative director, marketing & set design, accounts & finance) who use the admin dashboard to run the operational side of the business - managing the catalog, reviewing bookings, sending newsletters/campaigns, and maintaining email templates.
 
 ---
 
@@ -82,7 +82,7 @@ Every feature should support one or more of these principles.
 
 ## Trustworthy First Impression
 
-The public site is often a prospective client's first real interaction with the brand. It needs to read as premium and considered — consistent with "We don't just decorate spaces — we compose experiences" — not as a generic template.
+The public site is often a prospective client's first real interaction with the brand. It needs to read as premium and considered - consistent with "We don't just decorate spaces - we compose experiences" - not as a generic template.
 
 ## Instant, Honest Pricing
 
@@ -90,7 +90,7 @@ A client should never have to wait on a human to find out roughly what something
 
 ## One Source of Truth for the Catalog
 
-Services, categories, items, packages, and their pricing live in one place (Supabase, managed through the admin dashboard) and drive both the public quote builder and any admin-side quote overrides — never duplicated or hardcoded in the UI.
+Services, categories, items, packages, and their pricing live in one place (Supabase, managed through the admin dashboard) and drive both the public quote builder and any admin-side quote overrides - never duplicated or hardcoded in the UI.
 
 ## Reliability Over Novelty
 
@@ -102,7 +102,7 @@ Pricing calculation, quote emails, newsletter sends, and campaign tracking shoul
 
 ## Security and Privacy of Client Data
 
-Customer names, emails, guest counts, and quote details are real PII from real prospective clients. RLS, input validation, and admin-only access to privileged actions (sending email, uploading media, exporting subscriber data) are non-negotiable — see `AGENTS.md`'s Project Invariants.
+Customer names, emails, guest counts, and quote details are real PII from real prospective clients. RLS, input validation, and admin-only access to privileged actions (sending email, uploading media, exporting subscriber data) are non-negotiable - see `AGENTS.md`'s Project Invariants.
 
 ---
 
@@ -143,7 +143,7 @@ Customer names, emails, guest counts, and quote details are real PII from real p
 
 **Focus:** A production-quality marketing site, a working self-serve quote builder across the core event types, and an admin dashboard staff can run the catalog, bookings, and email/newsletter communication from.
 
-This is the platform as it exists today per `context/current-issues.md` and the current codebase — recently hardened by a security audit (admin route auth, cron secret, signed unsubscribe tokens). Not yet in place: a documented `01-project-overview.md` through `06-progress-tracker.md`, and any `specs/` feature specs — those should be filled in as the next step of getting this context directory to the standard `AGENTS.md` expects.
+This is the platform as it exists today per `context/current-issues.md` and the current codebase - recently hardened by a security audit (admin route auth, cron secret, signed unsubscribe tokens). Not yet in place: a documented `01-project-overview.md` through `06-progress-tracker.md`, and any `specs/` feature specs - those should be filled in as the next step of getting this context directory to the standard `AGENTS.md` expects.
 
 ## Phase 2: Operational Depth
 
@@ -151,15 +151,15 @@ This is the platform as it exists today per `context/current-issues.md` and the 
 
 ## Phase 3: Client Relationship Continuity
 
-**Focus:** A fuller picture of a client's history across quotes, bookings, and past events — useful for repeat clients and referrals — without becoming a general-purpose CRM (see "What We Are Not Building" below).
+**Focus:** A fuller picture of a client's history across quotes, bookings, and past events - useful for repeat clients and referrals - without becoming a general-purpose CRM (see "What We Are Not Building" below).
 
-_(These phases are directional, not committed scope — they should be turned into real specs in `specs/` before implementation, per `AGENTS.md`'s workflow.)_
+_(These phases are directional, not committed scope - they should be turned into real specs in `specs/` before implementation, per `AGENTS.md`'s workflow.)_
 
 ---
 
 # Success Metrics
 
-**Note:** the numeric targets below are placeholders pending input from the business owner — they should be replaced with real targets, not treated as decided.
+**Note:** the numeric targets below are placeholders pending input from the business owner - they should be replaced with real targets, not treated as decided.
 
 ## What Success Looks Like Today
 
@@ -188,11 +188,11 @@ Staff can:
 
 Events District is NOT:
 
-- ❌ A multi-tenant platform for other event businesses to run their own instance on — this is operational software for one business (see `AGENTS.md`)
-- ❌ A general-purpose CRM — client/booking data stays scoped to what the admin dashboard needs to run events, not a full sales pipeline product
-- ❌ A payments platform — no online payment processing exists in the codebase today; that would be a deliberate architectural decision to propose and approve first, not something to add incidentally
+- ❌ A multi-tenant platform for other event businesses to run their own instance on - this is operational software for one business (see `AGENTS.md`)
+- ❌ A general-purpose CRM - client/booking data stays scoped to what the admin dashboard needs to run events, not a full sales pipeline product
+- ❌ A payments platform - no online payment processing exists in the codebase today; that would be a deliberate architectural decision to propose and approve first, not something to add incidentally
 - ❌ A marketplace connecting multiple vendors/suppliers to clients
-- ❌ A generic website template — every page is built around Events District's actual catalog, pricing model, and brand
+- ❌ A generic website template - every page is built around Events District's actual catalog, pricing model, and brand
 
 ---
 
@@ -200,7 +200,7 @@ Events District is NOT:
 
 The site should never feel like a burden for staff to keep updated, and it should never make a prospective client wait to understand what something costs.
 
-Every catalog change, quote calculation, and email send should be something staff can trust without double-checking — because a wrong price quoted or a booking confirmation that never arrives costs the business a real client, not just a bug report.
+Every catalog change, quote calculation, and email send should be something staff can trust without double-checking - because a wrong price quoted or a booking confirmation that never arrives costs the business a real client, not just a bug report.
 
 Design and engineering decisions should serve the same goal AGENTS.md sets: a fast, reliable, production-quality site that converts visitors into booked events and gives staff a dependable back office.
 
@@ -212,9 +212,9 @@ Design and engineering decisions should serve the same goal AGENTS.md sets: a fa
 
 **Location:** Nairobi, Kenya
 
-**Tagline:** "We don't just decorate spaces — we compose experiences."
+**Tagline:** "We don't just decorate spaces - we compose experiences."
 
-**One-Liner:** Events District is a premium event design studio's marketing, quoting, and booking platform — letting clients build and price their own event and staff run the business from one dashboard.
+**One-Liner:** Events District is a premium event design studio's marketing, quoting, and booking platform - letting clients build and price their own event and staff run the business from one dashboard.
 
 **Founder / Creative Director:** Rodah Sila
 
@@ -245,10 +245,10 @@ Design and engineering decisions should serve the same goal AGENTS.md sets: a fa
 
 This product vision serves as:
 
-1. **The "Why"** — grounds every future feature/spec in what the business actually needs, not a generic template
-2. **Decision Filter** — new ideas (e.g. "should we add X") get measured against this scope, especially the "What We Are NOT Building" section
-3. **Onboarding** — a new contributor (human or AI) can read this first and understand the business before touching code
-4. **Foundation for the rest of `context/`** — `01-project-overview.md` through `06-progress-tracker.md` should build on the scope defined here
+1. **The "Why"** - grounds every future feature/spec in what the business actually needs, not a generic template
+2. **Decision Filter** - new ideas (e.g. "should we add X") get measured against this scope, especially the "What We Are NOT Building" section
+3. **Onboarding** - a new contributor (human or AI) can read this first and understand the business before touching code
+4. **Foundation for the rest of `context/`** - `01-project-overview.md` through `06-progress-tracker.md` should build on the scope defined here
 
 ---
 

@@ -1,6 +1,6 @@
 // src/lib/emailPlaceholders.ts
 // Server-only: shared {{placeholder}} substitution for outbound email HTML.
-// Calls generateUnsubscribeToken(), which reads a server env secret — never
+// Calls generateUnsubscribeToken(), which reads a server env secret - never
 // import this into a 'use client' file. Client-side previews use their own
 // small cosmetic substitution with a fake unsubscribe URL instead.
 

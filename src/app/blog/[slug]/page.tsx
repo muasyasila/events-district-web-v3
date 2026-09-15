@@ -1,7 +1,7 @@
 // src/app/blog/[slug]/page.tsx
-// Server Component — public blog post. Data via `getBlogPostBySlug()` /
+// Server Component - public blog post. Data via `getBlogPostBySlug()` /
 // `getBlogPosts()` (src/lib/data.ts). `content` is already sanitized HTML
-// (see sanitizeHtml.ts's sanitizeBlogHtml, applied at admin save time) —
+// (see sanitizeHtml.ts's sanitizeBlogHtml, applied at admin save time) -
 // rendered directly via dangerouslySetInnerHTML, deliberately, per spec.
 
 import type { Metadata } from 'next'
@@ -39,7 +39,7 @@ import { SidebarPostList } from '@/components/blog/SidebarPostList'
 import { NewsletterSignup } from '@/components/ui/NewsletterSignup'
 
 // Matches the domain used for canonical/OG URLs and the Organization schema
-// `@id` in src/app/layout.tsx — that layout's root canonical/og:url also use
+// `@id` in src/app/layout.tsx - that layout's root canonical/og:url also use
 // the `www` host, distinct from the non-www host used in public/sitemap.xml
 // (and this feature's own sitemap.ts/feed.xml, which preserve that existing
 // convention rather than "fixing" a pre-existing dual-domain inconsistency
@@ -78,7 +78,7 @@ function formatDate(dateString: string | null): string {
 }
 
 // A known team member's role/photo (src/lib/blogAuthors.ts) always wins over
-// whatever's stored on the post row — those columns only exist for guest
+// whatever's stored on the post row - those columns only exist for guest
 // writers, who have no entry in KNOWN_WRITERS to begin with, so there's
 // never a real conflict between the two sources.
 function AuthorCard({
@@ -169,14 +169,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   if (!post) notFound()
 
-  // Fire-and-forget, scheduled to run after the response is sent — the
+  // Fire-and-forget, scheduled to run after the response is sent - the
   // recommended Next.js pattern for a non-blocking analytics side effect,
   // and more reliable on serverless than an un-awaited call in the render
   // body (which can be cut off once the response finishes).
   after(() => incrementBlogPostView(post.slug))
 
   // Guarded so a transient DB/schema issue only costs the "related posts"
-  // widget, not the entire post page — the post itself is already loaded above.
+  // widget, not the entire post page - the post itself is already loaded above.
   let allPosts: Awaited<ReturnType<typeof getBlogPosts>> = []
   try {
     allPosts = await getBlogPosts()
@@ -185,17 +185,17 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   }
   // Fetched deeper than the default 3 (7 total) specifically so the sidebar's
   // "Recommended" widget and the "More from the Journal" grid at the bottom
-  // never show the exact same posts — see the split below.
+  // never show the exact same posts - see the split below.
   const relatedPosts = getRelatedPosts(post, allPosts, 7)
   const [nextStory, ...restRelated] = relatedPosts
   const sidebarRecommended = restRelated.slice(0, 3)
   const moreStories = restRelated.slice(3, 6)
 
-  // Sidebar discovery widgets — computed off the full post list (not just
+  // Sidebar discovery widgets - computed off the full post list (not just
   // this post's tag-related set) so Trending/Latest reflect the whole blog,
   // the same way the homepage and /blog listing compute them.
   const otherPosts = allPosts.filter((p) => p.id !== post.id)
-  // This month's views, not lifetime — see getBadgeIds() in blogUtils.ts.
+  // This month's views, not lifetime - see getBadgeIds() in blogUtils.ts.
   const sidebarTrending = otherPosts
     .slice()
     .sort((a, b) => b.monthly_view_count - a.monthly_view_count)
@@ -210,7 +210,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     .slice(0, 1)
   const { html } = addHeadingAnchors(post.content)
   const readingTime = estimateReadingTime(post.content)
-  // A manual CTA override (both fields set together — see the admin editor's
+  // A manual CTA override (both fields set together - see the admin editor's
   // Automatic/Manual toggle) wins over the tag-based automatic routing.
   const quoteCta =
     post.cta_label && post.cta_href
@@ -222,7 +222,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     .map((line) => line.trim())
     .filter(Boolean)
 
-  // Only surfaced when a post has genuinely been revised after publishing —
+  // Only surfaced when a post has genuinely been revised after publishing -
   // more than a day apart, so routine same-day admin edits (fixing a typo
   // minutes after publishing) don't show a misleading "Updated" stamp.
   const wasActuallyUpdated =
@@ -248,7 +248,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     description: post.excerpt || post.meta_description || undefined,
     // Keywords/articleSection/wordCount give search crawlers and AI answer
     // engines (ChatGPT, Perplexity, Google AI Overviews) more structured
-    // signal to cite this post accurately — GEO, not just classic SEO.
+    // signal to cite this post accurately - GEO, not just classic SEO.
     keywords: post.tags.length > 0 ? post.tags.join(', ') : undefined,
     articleSection: post.tags[0] || undefined,
     wordCount: getWordCount(post.content),
@@ -364,7 +364,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
         {post.cover_image_url && (
           <div className="max-w-5xl mx-auto px-4 md:px-6 mb-10 md:mb-14">
-            <div className="relative aspect-[16/9] rounded-2xl overflow-hidden protected-image-container">
+            <div className="relative aspect-[16/9] rounded-2xl overflow-hidden">
               <Image
                 src={post.cover_image_url}
                 alt={post.cover_image_alt || post.title}
@@ -378,7 +378,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         )}
 
         <div className="max-w-6xl mx-auto px-4 md:px-6 pb-16 md:pb-20">
-          {/* Deliberately NOT `items-start` — that sizes each grid column to its
+          {/* Deliberately NOT `items-start` - that sizes each grid column to its
             own content height, which would cap the sidebar's cell at its own
             short height (TOC + share + author, ~500px) and leave the sticky
             aside stranded near the top with nowhere left to stick once the
@@ -388,7 +388,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             (i.e. the article's height), giving the sticky sidebar room to
             track all the way down instead. */}
           <div className="md:grid md:grid-cols-[1fr_280px] md:gap-8 lg:grid-cols-[1fr_300px] lg:gap-12">
-            {/* `min-w-0` overrides the grid item's default `min-width: auto` —
+            {/* `min-w-0` overrides the grid item's default `min-width: auto` -
             without it, a `1fr` track refuses to shrink below its content's
             natural minimum width, which at ~768px doesn't leave room for the
             fixed-width sidebar too and pushes it off-screen entirely rather
@@ -423,7 +423,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 </div>
               )}
 
-              {/* Sanitized at admin save time (sanitizeBlogHtml) — see sanitizeHtml.ts. */}
+              {/* Sanitized at admin save time (sanitizeBlogHtml) - see sanitizeHtml.ts. */}
               <div className="blog-content" dangerouslySetInnerHTML={{ __html: html }} />
 
               <div className="mt-10 pt-8 border-t md:hidden" style={{ borderColor: gold.border }}>
@@ -514,22 +514,22 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               </div>
             </div>
 
-            {/* Sticky sidebar — tablet/laptop and up (md+; see the `md:hidden`
+            {/* Sticky sidebar - tablet/laptop and up (md+; see the `md:hidden`
             copies of TOC/share/author above, in the main column, for
             phones). Widened at `lg` for more breathing room on true desktop
             widths (see the grid's own md/lg column-width split above).
             Nothing here is unique content except Recommended/Trending/Latest
-            — TOC/share/author are just a second responsive home for the same
+            - TOC/share/author are just a second responsive home for the same
             widgets shown inline on phones, so they stay visible while
             scrolling a long post instead of sitting next to unused margin. */}
             {/* Position/top/alignSelf are set inline rather than via Tailwind's
-            `sticky top-24 self-start` utilities — confirmed via
+            `sticky top-24 self-start` utilities - confirmed via
             computed-style inspection that this exact combination (a grid
             item, at a responsive breakpoint, needing all three properties
             together) wasn't being generated correctly in this project's
             Turbopack dev build, silently leaving `align-self` at its default
             `stretch` and `sticky` with nothing to stick within. Inline style
-            sidesteps that entirely — `hidden`/`md:block` (just display
+            sidesteps that entirely - `hidden`/`md:block` (just display
             toggling) still comes from Tailwind since those verified fine. */}
             <aside
               className="hidden md:block md:space-y-6"

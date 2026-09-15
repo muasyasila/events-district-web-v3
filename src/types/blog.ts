@@ -20,7 +20,7 @@ export interface BlogPost {
   sort_order: number | null
   tldr: string | null
   // "Trending" (badges, sidebar/homepage widgets) is computed off this, not
-  // the lifetime `view_count` — see increment_blog_post_view() in
+  // the lifetime `view_count` - see increment_blog_post_view() in
   // add-blog-recommendations-and-metadata.sql, which resets it whenever a
   // view lands in a new calendar month.
   monthly_view_count: number
@@ -28,7 +28,7 @@ export interface BlogPost {
   // null = use `title` as the alt text (today's behavior); set only when an
   // editor has written custom alt text via the admin's toggle.
   cover_image_alt: string | null
-  // Only populated for a guest writer (the admin's "Other" option) — the
+  // Only populated for a guest writer (the admin's "Other" option) - the
   // known team members in src/lib/blogAuthors.ts resolve their role/photo
   // from code, not from these columns.
   author_role: string | null
@@ -42,7 +42,7 @@ export interface BlogPost {
 }
 
 // A post whose scheduled publish date hasn't arrived yet is still
-// `status: 'published'` in the DB (see AGENTS.md-adjacent note in data.ts) —
+// `status: 'published'` in the DB (see AGENTS.md-adjacent note in data.ts) -
 // this flag is computed client/admin-side from `published_at` vs now, never stored.
 export interface BlogPostWithComputedStatus extends BlogPost {
   isScheduled: boolean

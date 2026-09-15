@@ -14,7 +14,7 @@ export interface BuildableItem {
   quantityRule?: string
   maxCapacity?: number
   // Not populated by any current row-mapping function (getItemsForService,
-  // BuildYourOwn/QuoteEngineClient's mappedItems, etc.) — always undefined
+  // BuildYourOwn/QuoteEngineClient's mappedItems, etc.) - always undefined
   // today. Declared so BuildYourOwn.tsx can read it without an `any` cast;
   // see context/04-code-standards.md's `any`-cleanup notes for the latent
   // gap this reveals (the flag never actually reaches this type from the DB).
@@ -146,7 +146,7 @@ export interface ItemRow {
 }
 
 // Raw `quotes` table row as returned by the `create_quote`/`get_quote_by_token`
-// RPCs — the shape `save-quote`, `process-emails`, and the quote-build page all
+// RPCs - the shape `save-quote`, `process-emails`, and the quote-build page all
 // read from an `as any`-cast RPC result today.
 export interface QuoteRow {
   token: string
@@ -163,7 +163,7 @@ export interface QuoteRow {
 
 // Placeholder data passed into the three near-identical `replaceAllPlaceholders`
 // helpers (email/send-direct, newsletter/send, process-emails route handlers).
-// Every field is optional and duck-typed on purpose — each call site builds a
+// Every field is optional and duck-typed on purpose - each call site builds a
 // slightly different subset, and the helpers already fall back across
 // camelCase/snake_case variants of the same value.
 export interface PlaceholderData {

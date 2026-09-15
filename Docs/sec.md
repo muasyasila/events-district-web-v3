@@ -596,27 +596,27 @@ The original findings above are intentionally preserved. The current status is l
 
 ### High Severity Findings
 
-1. **Unauthenticated inbound email webhook — RESOLVED.** Signed Svix/Resend verification, payload-size limits, replay suppression, provider ID validation, escaped inbound content, and production secret configuration were verified.
-2. **Public email relay and email-spam risk — PARTIALLY RESOLVED.** Public email routes now have input bounds and best-effort throttling. A shared production rate-limit store, CAPTCHA/bot protection, and outbound-volume monitoring are still required.
-3. **User input inserted into HTML emails — RESOLVED for reviewed routes.** Shared HTML escaping was added to consultation, feedback, newsletter, quote, custom-quote, inbound-email, and primary quote-template paths. Continue reviewing any newly added email template before release.
-4. **Client-controlled quote pricing and expiry — RESOLVED in application code; Supabase RPC verification pending.** The save route now validates catalog membership, recalculates quantities and totals from active catalog data, generates the token server-side, and caps expiry at 15 days. The remote `create_quote` RPC must still be reviewed and tested for matching constraints.
-5. **Weak quote-token generation — RESOLVED in application code; production verification pending.** Tokens now use server-side `crypto.randomUUID()`. The remote quote lookup RPC should still enforce expiry and remain rate-limited.
+1. **Unauthenticated inbound email webhook - RESOLVED.** Signed Svix/Resend verification, payload-size limits, replay suppression, provider ID validation, escaped inbound content, and production secret configuration were verified.
+2. **Public email relay and email-spam risk - PARTIALLY RESOLVED.** Public email routes now have input bounds and best-effort throttling. A shared production rate-limit store, CAPTCHA/bot protection, and outbound-volume monitoring are still required.
+3. **User input inserted into HTML emails - RESOLVED for reviewed routes.** Shared HTML escaping was added to consultation, feedback, newsletter, quote, custom-quote, inbound-email, and primary quote-template paths. Continue reviewing any newly added email template before release.
+4. **Client-controlled quote pricing and expiry - RESOLVED in application code; Supabase RPC verification pending.** The save route now validates catalog membership, recalculates quantities and totals from active catalog data, generates the token server-side, and caps expiry at 15 days. The remote `create_quote` RPC must still be reviewed and tested for matching constraints.
+5. **Weak quote-token generation - RESOLVED in application code; production verification pending.** Tokens now use server-side `crypto.randomUUID()`. The remote quote lookup RPC should still enforce expiry and remain rate-limited.
 
 ### Medium Severity Findings
 
-6. **Public newsletter statistics endpoint — RESOLVED.** The route requires `requireAdmin()`, the admin client uses `adminFetch()`, and anonymous production access returned `401`.
-7. **Admin authorization depends on unversioned remote SQL — NOT FULLY RESOLVED.** Application checks are present, but Supabase RLS policies, RPC bodies, Storage policies, and migrations still need to be versioned and integration-tested.
-8. **Upload authorization boundary — RESOLVED in application code; Storage-policy verification pending.** Upload folders are allowlisted and the verified bearer token is forwarded to Storage. Verify Supabase Storage policies with an authenticated non-admin and anonymous request.
-9. **Image-processing resource exhaustion — PARTIALLY RESOLVED.** File size and decoded pixel limits are enforced. Further bounded worker/runtime controls and malformed-image tests are still recommended.
-10. **No rate limiting — PARTIALLY RESOLVED.** Best-effort per-process throttling was added to public high-cost routes. It is not sufficient across multiple production instances; replace it with a shared/edge store.
-11. **CSRF and origin controls — NOT FULLY RESOLVED.** Admin bearer-token routes are protected, but public forms still need origin/CSRF defense-in-depth plus stronger bot controls.
-12. **Newsletter tracking RPC ownership — NOT VERIFIED.** The route remains dependent on the remote RPC. Confirm that the RPC checks campaign-recipient ownership and rejects invalid IDs.
+6. **Public newsletter statistics endpoint - RESOLVED.** The route requires `requireAdmin()`, the admin client uses `adminFetch()`, and anonymous production access returned `401`.
+7. **Admin authorization depends on unversioned remote SQL - NOT FULLY RESOLVED.** Application checks are present, but Supabase RLS policies, RPC bodies, Storage policies, and migrations still need to be versioned and integration-tested.
+8. **Upload authorization boundary - RESOLVED in application code; Storage-policy verification pending.** Upload folders are allowlisted and the verified bearer token is forwarded to Storage. Verify Supabase Storage policies with an authenticated non-admin and anonymous request.
+9. **Image-processing resource exhaustion - PARTIALLY RESOLVED.** File size and decoded pixel limits are enforced. Further bounded worker/runtime controls and malformed-image tests are still recommended.
+10. **No rate limiting - PARTIALLY RESOLVED.** Best-effort per-process throttling was added to public high-cost routes. It is not sufficient across multiple production instances; replace it with a shared/edge store.
+11. **CSRF and origin controls - NOT FULLY RESOLVED.** Admin bearer-token routes are protected, but public forms still need origin/CSRF defense-in-depth plus stronger bot controls.
+12. **Newsletter tracking RPC ownership - NOT VERIFIED.** The route remains dependent on the remote RPC. Confirm that the RPC checks campaign-recipient ownership and rejects invalid IDs.
 
 ### Low Severity Findings
 
-13. **Missing global security headers — RESOLVED.** HSTS, Permissions Policy, and CSP reporting headers were added and verified on the deployed canonical hostname.
-14. **Excessive PII and content logging — RESOLVED for reviewed email logging.** Full webhook bodies, HTML previews, and full recipient logging were removed or reduced to redacted metadata. Continue monitoring new logs.
-15. **Dependency vulnerabilities — RESOLVED at assessment time.** Next.js, Sharp, DOMPurify, and Tiptap packages were upgraded. `npm audit --omit=dev --audit-level=moderate` reports `0 vulnerabilities`; repeat this check on every release.
+13. **Missing global security headers - RESOLVED.** HSTS, Permissions Policy, and CSP reporting headers were added and verified on the deployed canonical hostname.
+14. **Excessive PII and content logging - RESOLVED for reviewed email logging.** Full webhook bodies, HTML previews, and full recipient logging were removed or reduced to redacted metadata. Continue monitoring new logs.
+15. **Dependency vulnerabilities - RESOLVED at assessment time.** Next.js, Sharp, DOMPurify, and Tiptap packages were upgraded. `npm audit --omit=dev --audit-level=moderate` reports `0 vulnerabilities`; repeat this check on every release.
 
 ### Remaining Actions
 

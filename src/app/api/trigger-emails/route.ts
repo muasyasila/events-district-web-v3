@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server'
  * Calls the process-emails API to send pending emails
  *
  * Requires a shared secret (CRON_SECRET) as either `?secret=` or
- * `Authorization: Bearer` — without it this route would let anyone drain
+ * `Authorization: Bearer` - without it this route would let anyone drain
  * the pending email queue on demand.
  */
 export async function GET(request: Request) {

@@ -192,7 +192,7 @@ export function formatPrice(price: number): string {
 // ─── NEW: Format price as a rounded/capped short string (e.g. "90K") ────────
 /**
  * Format a price as a floored thousands-abbreviated string.
- * Floors (never rounds up) so a "from" price never overstates — e.g. 90,670 -> "90K".
+ * Floors (never rounds up) so a "from" price never overstates - e.g. 90,670 -> "90K".
  */
 export function formatPriceShort(price: number): string {
   return `${Math.floor(price / 1000)}K`

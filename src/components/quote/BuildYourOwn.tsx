@@ -1209,7 +1209,7 @@ export function BuildYourOwn({
                     // ─── Check if auto-calculated ──────────────────────────────
                     const isAuto = isItemAutoCalculated({
                       quantity_rule: originalItem?.quantityRule || 'fixed',
-                      // Always true today — default_auto_calculate is never populated by any
+                      // Always true today - default_auto_calculate is never populated by any
                       // current row-mapping function (see src/types/quote.ts's BuildableItem).
                       default_auto_calculate: originalItem?.default_auto_calculate !== false,
                     })

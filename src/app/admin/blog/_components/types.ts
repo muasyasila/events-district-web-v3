@@ -1,5 +1,5 @@
 // src/app/admin/blog/_components/types.ts
-// Feature-local form/view types for the admin Blog screens — colocated here
+// Feature-local form/view types for the admin Blog screens - colocated here
 // rather than in src/types/blog.ts, matching this codebase's convention of
 // keeping route-specific shapes next to the route that uses them (see
 // src/app/admin/items/_components/types.ts).
@@ -46,10 +46,10 @@ export const EMPTY_BLOG_FORM: BlogFormState = {
 }
 
 // A post can be `status: 'published'` in the DB with a `published_at` that
-// hasn't arrived yet — the public queries (getBlogPosts/getBlogPostBySlug in
+// hasn't arrived yet - the public queries (getBlogPosts/getBlogPostBySlug in
 // src/lib/data.ts) already exclude those via `.lte('published_at', now)`, so
 // nothing marks them "scheduled" at the DB layer. This computes that flag
-// for the admin list/edit views only (never persisted) — mirrors
+// for the admin list/edit views only (never persisted) - mirrors
 // BlogPostWithComputedStatus in src/types/blog.ts.
 export function computeIsScheduled(post: Pick<BlogPost, 'status' | 'published_at'>): boolean {
   if (post.status !== 'published' || !post.published_at) return false

@@ -1,7 +1,7 @@
 // src/components/blog/BlogCard.tsx
-// Server Component — a single card in the /blog grid. Deliberately compact
+// Server Component - a single card in the /blog grid. Deliberately compact
 // (capped image height, tight type scale) rather than a tall hero-style tile
-// — a grid of 6+ of these should read as a magazine index, not a stack of
+// - a grid of 6+ of these should read as a magazine index, not a stack of
 // mini landing pages.
 
 import Link from 'next/link'

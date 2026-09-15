@@ -85,7 +85,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
         HTMLAttributes: { rel: 'noopener noreferrer nofollow', target: '_blank' },
       }),
     ],
-    // Set once at mount from whatever the page already loaded — this editor
+    // Set once at mount from whatever the page already loaded - this editor
     // is only ever mounted after the parent's own load/loading gate, so it
     // never needs to re-sync content on prop changes the way the reusable
     // newsletter modal does.
@@ -269,7 +269,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
             >
               <div className="flex items-center justify-between p-4 border-b sticky top-0 bg-white z-10">
                 <h3 className="text-sm font-medium text-black">
-                  Preview — as the sanitized HTML will render on the public post
+                  Preview - as the sanitized HTML will render on the public post
                 </h3>
                 <button
                   onClick={() => setShowPreview(false)}

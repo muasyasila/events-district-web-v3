@@ -15,7 +15,7 @@ interface UseAdminNotificationsResult {
 }
 
 // Read state is tracked per-admin (notification_reads), not on the
-// notification itself — one admin opening a notification must not hide it
+// notification itself - one admin opening a notification must not hide it
 // for any other admin.
 export function useAdminNotifications(adminId: string | null): UseAdminNotificationsResult {
   const [rows, setRows] = useState<Omit<AdminNotification, 'read'>[]>([])

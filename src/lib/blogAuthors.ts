@@ -1,11 +1,11 @@
 // src/lib/blogAuthors.ts
-// Single source of truth for the blog's "known writers" — the real team
+// Single source of truth for the blog's "known writers" - the real team
 // members from src/app/about/page.tsx, same photos/roles. Used by the admin
 // editor's writer dropdown (src/app/admin/blog/[id]/page.tsx) and the public
 // post page's author card / JSON-LD (src/app/blog/[slug]/page.tsx), so the
 // two can't drift apart the way the old page-local AUTHOR_INFO map risked.
 //
-// A writer typed in via the admin's "Other" option isn't added here — their
+// A writer typed in via the admin's "Other" option isn't added here - their
 // name/role/photo are stored per-post instead (author_role/author_photo_url
 // columns), since they're not a standing member of the team.
 

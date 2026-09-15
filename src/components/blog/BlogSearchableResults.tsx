@@ -1,19 +1,19 @@
 // src/components/blog/BlogSearchableResults.tsx
-// Client Component — the searchable, paginated body of /blog, rendered once
+// Client Component - the searchable, paginated body of /blog, rendered once
 // there's at least one post for the current tag filter (the "zero posts at
 // all" empty state stays server-rendered in blog/page.tsx, so it still works
-// with JS disabled). Additive on top of the existing tag-pill filter — this
+// with JS disabled). Additive on top of the existing tag-pill filter - this
 // component receives whatever `posts` that filter already produced.
 //
 // Two independent browsing modes:
 //  - Searching (query non-empty): a flat, relevance-ranked results grid over
-//    every post passed in (ignores pagination entirely — see searchBlogPosts
+//    every post passed in (ignores pagination entirely - see searchBlogPosts
 //    in blogUtils.ts).
 //  - Browsing (no query): the pinned/"Editor's Pick" post (if any) always
 //    leads, on every page, outside the page count. Below it, an 8-per-page
 //    grid: page 1 is curated (latest post, then the next 3 by view_count,
 //    then everything else by date), page 2+ is just the remaining posts by
-//    date — plain browsing once the front-loaded picks are used up.
+//    date - plain browsing once the front-loaded picks are used up.
 
 'use client'
 
@@ -50,7 +50,7 @@ export function BlogSearchableResults({ posts }: BlogSearchableResultsProps) {
 
   // A new tag filter or a new search should both land back on page 1. This
   // resets `page` during render (React's documented pattern for "adjusting
-  // state when a prop changes") rather than in a useEffect — an effect would
+  // state when a prop changes") rather than in a useEffect - an effect would
   // still commit the stale page for one paint before correcting itself,
   // triggering an avoidable extra render.
   const [trackedPosts, setTrackedPosts] = useState(posts)
@@ -61,7 +61,7 @@ export function BlogSearchableResults({ posts }: BlogSearchableResultsProps) {
     setPage(1)
   }
 
-  // Press "/" anywhere on the page to jump into search — a small
+  // Press "/" anywhere on the page to jump into search - a small
   // power-user touch (same convention as GitHub/Linear/Stripe docs search),
   // skipped while any other input/textarea already has focus.
   useEffect(() => {
@@ -82,7 +82,7 @@ export function BlogSearchableResults({ posts }: BlogSearchableResultsProps) {
     [posts, query, isSearching]
   )
 
-  // Pinned post sticks above on every page, outside the paginated count —
+  // Pinned post sticks above on every page, outside the paginated count -
   // and outside search too, so it doesn't compete with actual query matches.
   const pinnedPost = posts.find((p) => p.is_pinned)
   const browsablePosts = posts.filter((p) => !p.is_pinned)
@@ -90,7 +90,7 @@ export function BlogSearchableResults({ posts }: BlogSearchableResultsProps) {
   const latestPost = browsablePosts.slice().sort((a, b) => publishedTime(b) - publishedTime(a))[0]
   const afterLatest = browsablePosts.filter((p) => p.id !== latestPost?.id)
   // Trending = this month's views (monthly_view_count), not the lifetime
-  // total — see getBadgeIds() in blogUtils.ts for the same rule.
+  // total - see getBadgeIds() in blogUtils.ts for the same rule.
   const trendingPosts = afterLatest
     .slice()
     .sort((a, b) => b.monthly_view_count - a.monthly_view_count)

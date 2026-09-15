@@ -2,13 +2,13 @@
 
 # This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+This version has breaking changes - APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+This block is written and re-added by `next dev` - verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
 
-# Events District — AI Engineering Guide
+# Events District - AI Engineering Guide
 
 This file defines how Claude Code should work inside this repository.
 
@@ -45,9 +45,9 @@ Events District is the marketing, quoting, and booking platform for an events re
 
 The public site lets a prospective customer browse services and packages, and either pick a pre-built package or use the **Build Your Own quote tool** to assemble items into a custom quote, save it against a token, and receive it by email.
 
-The admin dashboard (`/admin`) is where staff manage services, categories, items, packages, bookings, users, email templates, and newsletter campaigns — it is the operational back office for the business, not a multi-tenant product used by other companies.
+The admin dashboard (`/admin`) is where staff manage services, categories, items, packages, bookings, users, email templates, and newsletter campaigns - it is the operational back office for the business, not a multi-tenant product used by other companies.
 
-The immediate goal is a fast, reliable, production-quality site that converts visitors into booked events and gives staff a dependable back office — not a platform for other businesses to run their own instance on.
+The immediate goal is a fast, reliable, production-quality site that converts visitors into booked events and gives staff a dependable back office - not a platform for other businesses to run their own instance on.
 
 ---
 
@@ -208,9 +208,9 @@ If it was a bug fix logged in `context/current-issues.md`:
 - ❌ Make assumptions about schema or business rules without asking
 - ❌ Build multiple features simultaneously
 - ❌ Move business logic into UI components or pages
-- ❌ Place Supabase queries directly inside a **public-site** component or page (admin CRUD pages calling Supabase directly is the existing, intentional pattern — see Invariant #3)
+- ❌ Place Supabase queries directly inside a **public-site** component or page (admin CRUD pages calling Supabase directly is the existing, intentional pattern - see Invariant #3)
 - ❌ Bypass `requireAdmin()` on a privileged server-action route (anything calling Resend, Storage, or returning data RLS wouldn't otherwise expose)
-- ❌ Call a `requireAdmin()`-guarded route with plain `fetch()` instead of `adminFetch()` — the Bearer token won't be attached
+- ❌ Call a `requireAdmin()`-guarded route with plain `fetch()` instead of `adminFetch()` - the Bearer token won't be attached
 - ❌ Render unsanitized HTML (e.g. newsletter/email content) with `dangerouslySetInnerHTML`
 - ❌ Disable or weaken Supabase Row-Level Security policies
 
@@ -234,21 +234,21 @@ If it was a bug fix logged in `context/current-issues.md`:
 
 These are **non-negotiable rules** that must never be violated:
 
-### 1. There are two separate auth boundaries — know which one applies
+### 1. There are two separate auth boundaries - know which one applies
 
-**Admin CRUD pages** (`src/app/admin/categories`, `items`, `packages`, `services`, `settings`, `newsletter`, `email-templates`, `bookings`, `users`) call `supabase.from(...)` **directly from the client component**, using the logged-in admin's session. There is no service layer in front of these — the real security boundary is **Supabase RLS policies gated on `is_admin_secure()`**, enforced by the database, not by any code in this repo. `admin/layout.tsx` only checks that _a_ session exists (`supabase.auth.getSession()`) and redirects to `/admin/login` if not — it does **not** re-verify admin role, and the login page's `user_metadata.role === 'admin'` check only runs once, at login. Treat both of those as UX redirects, not security controls. If you add a new admin CRUD page, the thing that actually protects it is the RLS policy on the table it touches — not a client-side check.
+**Admin CRUD pages** (`src/app/admin/categories`, `items`, `packages`, `services`, `settings`, `newsletter`, `email-templates`, `bookings`, `users`) call `supabase.from(...)` **directly from the client component**, using the logged-in admin's session. There is no service layer in front of these - the real security boundary is **Supabase RLS policies gated on `is_admin_secure()`**, enforced by the database, not by any code in this repo. `admin/layout.tsx` only checks that _a_ session exists (`supabase.auth.getSession()`) and redirects to `/admin/login` if not - it does **not** re-verify admin role, and the login page's `user_metadata.role === 'admin'` check only runs once, at login. Treat both of those as UX redirects, not security controls. If you add a new admin CRUD page, the thing that actually protects it is the RLS policy on the table it touches - not a client-side check.
 
-**Privileged server actions** — anything that has to run with server-side authority because it calls an external service (Resend) or needs to bypass what RLS allows (e.g. exporting the full subscriber list) — goes through a Route Handler that calls `requireAdmin(request)` (see `src/lib/adminAuth.ts`) before doing anything else, and returns immediately if it responds with a `NextResponse`. As of now that's `newsletter/send`, `newsletter/export`, `email/send-direct`, and `upload`. Client code calling one of these must use `adminFetch()` (`src/lib/adminFetch.ts`), not plain `fetch()`, or the Bearer token never gets attached and `requireAdmin()` will reject it.
+**Privileged server actions** - anything that has to run with server-side authority because it calls an external service (Resend) or needs to bypass what RLS allows (e.g. exporting the full subscriber list) - goes through a Route Handler that calls `requireAdmin(request)` (see `src/lib/adminAuth.ts`) before doing anything else, and returns immediately if it responds with a `NextResponse`. As of now that's `newsletter/send`, `newsletter/export`, `email/send-direct`, and `upload`. Client code calling one of these must use `adminFetch()` (`src/lib/adminFetch.ts`), not plain `fetch()`, or the Bearer token never gets attached and `requireAdmin()` will reject it.
 
 ```typescript
-// ✅ Correct — a privileged server-action route
+// ✅ Correct - a privileged server-action route
 export async function POST(request: Request) {
   const authError = await requireAdmin(request)
   if (authError) return authError
   // ...proceed
 }
 
-// ❌ Wrong — a privileged route with no auth check
+// ❌ Wrong - a privileged route with no auth check
 export async function POST(request: Request) {
   const body = await request.json()
   // ...proceed straight to a mutation or an external API call
@@ -259,26 +259,26 @@ If you're not sure which category a new route falls into: if it only reads/write
 
 ### 2. Row-Level Security (RLS)
 
-Supabase RLS must stay enabled on every table. Anonymous writes from the public site (e.g. quote creation from the public quote builder) must go through a narrow `SECURITY DEFINER` RPC (see `create_quote`) rather than a direct table grant. Never disable RLS, and never widen an anon grant to work around it — fix the RPC or policy instead.
+Supabase RLS must stay enabled on every table. Anonymous writes from the public site (e.g. quote creation from the public quote builder) must go through a narrow `SECURITY DEFINER` RPC (see `create_quote`) rather than a direct table grant. Never disable RLS, and never widen an anon grant to work around it - fix the RPC or policy instead.
 
-**Note on verifiability:** there are no SQL migration files checked into this repo, so the actual RLS policy definitions and RPC bodies live only in the remote Supabase project. Everything stated here about what a policy or RPC does is inferred from how the application code calls it — treat it as the intended contract, not something you can grep to confirm. If a task requires knowing the exact policy definition, ask, or check the Supabase dashboard directly, rather than assuming.
+**Note on verifiability:** there are no SQL migration files checked into this repo, so the actual RLS policy definitions and RPC bodies live only in the remote Supabase project. Everything stated here about what a policy or RPC does is inferred from how the application code calls it - treat it as the intended contract, not something you can grep to confirm. If a task requires knowing the exact policy definition, ask, or check the Supabase dashboard directly, rather than assuming.
 
 ### 3. Public-site data fetching goes through the service layer; admin CRUD does not
 
-For the **public** site (`src/app/(marketing pages)`, `src/app/quote/**`), pages and components never call Supabase directly — they go through `src/lib/data.ts` or a Route Handler. This part of the codebase does follow a service-layer pattern.
+For the **public** site (`src/app/(marketing pages)`, `src/app/quote/**`), pages and components never call Supabase directly - they go through `src/lib/data.ts` or a Route Handler. This part of the codebase does follow a service-layer pattern.
 
-For **admin** CRUD pages, this is intentionally not the pattern in use today (see Invariant #1) — they call Supabase directly and rely on RLS. Don't "fix" this by retrofitting a service layer unless asked; it would be a real architecture change, not a bug fix.
+For **admin** CRUD pages, this is intentionally not the pattern in use today (see Invariant #1) - they call Supabase directly and rely on RLS. Don't "fix" this by retrofitting a service layer unless asked; it would be a real architecture change, not a bug fix.
 
 ```typescript
-// ✅ Correct — public site, using the service layer
+// ✅ Correct - public site, using the service layer
 import { getServices } from '@/lib/data'
 
-// ✅ Also correct — existing admin CRUD pattern, relying on RLS
+// ✅ Also correct - existing admin CRUD pattern, relying on RLS
 ;('use client')
 import { supabase } from '@/lib/supabase'
 const { data } = await supabase.from('categories').select('*')
 
-// ❌ Wrong — public site page bypassing the service layer
+// ❌ Wrong - public site page bypassing the service layer
 import { supabase } from '@/lib/supabase'
 const { data } = await supabase.from('services').select('*')
 ```
@@ -291,7 +291,7 @@ const { data } = await supabase.from('services').select('*')
 
 ### 5. Input Validation
 
-All user input (quote builder submissions, contact/consultation forms, newsletter subscribe/unsubscribe) must be validated at the API boundary before use — see `src/lib/emailValidation.ts` for the existing pattern. Reject with a clear 400 rather than letting bad data reach Supabase or an email send.
+All user input (quote builder submissions, contact/consultation forms, newsletter subscribe/unsubscribe) must be validated at the API boundary before use - see `src/lib/emailValidation.ts` for the existing pattern. Reject with a clear 400 rather than letting bad data reach Supabase or an email send.
 
 ```typescript
 // ✅ Correct
@@ -300,7 +300,7 @@ if (!emailValidation.valid) {
   return NextResponse.json({ error: emailValidation.error }, { status: 400 })
 }
 
-// ❌ Wrong — no validation
+// ❌ Wrong - no validation
 const { customer_email } = await request.json()
 await supabase.rpc('create_quote', { p_data: { customer_email } })
 ```
@@ -311,11 +311,11 @@ Any HTML that originates from a database record or user input (newsletter campai
 
 ### 7. Authentication
 
-`/admin` pages require _a_ logged-in session at the layout level (UX redirect only — see Invariant #1); the actual enforcement of _admin_ status happens in RLS policies and in `requireAdmin()` for privileged routes. Public API routes that accept writes (quote save, newsletter subscribe, consultation request) validate their input, but **there is currently no rate limiting anywhere in this codebase** — no `middleware.ts`, no rate-limit library. Don't describe or assume rate limiting is in place; if a task needs it, it has to be built.
+`/admin` pages require _a_ logged-in session at the layout level (UX redirect only - see Invariant #1); the actual enforcement of _admin_ status happens in RLS policies and in `requireAdmin()` for privileged routes. Public API routes that accept writes (quote save, newsletter subscribe, consultation request) validate their input, but **there is currently no rate limiting anywhere in this codebase** - no `middleware.ts`, no rate-limit library. Don't describe or assume rate limiting is in place; if a task needs it, it has to be built.
 
 ### 8. Secrets stay server-side
 
-`RESEND_API_KEY` and `CRON_SECRET` are server-only — never reference them in a Client Component or expose them via a public API response. Only `NEXT_PUBLIC_*` values are safe in client code. There is no Supabase service-role key anywhere in this codebase today — every `createClient()` call (`src/lib/supabase.ts`, `src/lib/adminAuth.ts`, `src/app/api/upload/route.ts`) uses the anon key, so Supabase-side protection is 100% dependent on RLS being correct. If a future feature seems to need a service-role key (bypassing RLS entirely), that's an architectural decision — stop and ask before introducing one.
+`RESEND_API_KEY` and `CRON_SECRET` are server-only - never reference them in a Client Component or expose them via a public API response. Only `NEXT_PUBLIC_*` values are safe in client code. There is no Supabase service-role key anywhere in this codebase today - every `createClient()` call (`src/lib/supabase.ts`, `src/lib/adminAuth.ts`, `src/app/api/upload/route.ts`) uses the anon key, so Supabase-side protection is 100% dependent on RLS being correct. If a future feature seems to need a service-role key (bypassing RLS entirely), that's an architectural decision - stop and ask before introducing one.
 
 ---
 
@@ -323,9 +323,9 @@ Any HTML that originates from a database record or user input (newsletter campai
 
 ### Separation of Concerns
 
-- **Public-site UI Layer:** Components/pages only (no business logic, no direct Supabase calls) — goes through the service layer
-- **Admin UI Layer:** CRUD pages call Supabase directly from the client and rely on RLS (see Invariant #1/#3) — this is the existing pattern, not a shortcut to clean up
-- **Service Layer:** `src/lib/*.ts` — business logic, public-site Supabase access, email building/sending
+- **Public-site UI Layer:** Components/pages only (no business logic, no direct Supabase calls) - goes through the service layer
+- **Admin UI Layer:** CRUD pages call Supabase directly from the client and rely on RLS (see Invariant #1/#3) - this is the existing pattern, not a shortcut to clean up
+- **Service Layer:** `src/lib/*.ts` - business logic, public-site Supabase access, email building/sending
 - **Data Layer:** Supabase (Postgres + RLS + RPCs)
 
 ### Feature-Based Organization
@@ -338,7 +338,7 @@ Respect system boundaries.
 
 Do not move business logic into UI components.
 
-Do not place Supabase queries inside React components — go through `src/lib/`.
+Do not place Supabase queries inside React components - go through `src/lib/`.
 
 Keep quote pricing/tier logic in `src/lib/quoteCalculations.ts`, not scattered across components.
 
@@ -346,12 +346,12 @@ Keep quote pricing/tier logic in `src/lib/quoteCalculations.ts`, not scattered a
 
 ## 🗄️ Database Rules
 
-- Supabase (Postgres) is the only datastore — there is no ORM/Prisma layer in this project; queries go through `@supabase/supabase-js` (`src/lib/supabase.ts`).
+- Supabase (Postgres) is the only datastore - there is no ORM/Prisma layer in this project; queries go through `@supabase/supabase-js` (`src/lib/supabase.ts`).
 - Prefer normalized data (services → categories → items/packages, as already modeled).
 - Avoid duplication.
-- Respect RLS — public/anon access is read-mostly plus the specific `SECURITY DEFINER` RPCs that exist for controlled writes (quotes, newsletter subscribe).
+- Respect RLS - public/anon access is read-mostly plus the specific `SECURITY DEFINER` RPCs that exist for controlled writes (quotes, newsletter subscribe).
 - Any new anonymous write path needs a new narrow RPC, not a broadened table grant.
-- Schema changes are architectural — propose them and wait for approval before writing migrations.
+- Schema changes are architectural - propose them and wait for approval before writing migrations.
 
 ---
 
@@ -382,50 +382,50 @@ Never trust client-side data, including any "is admin" flag sent from the browse
 
 ## ⚛️ Next.js Rules
 
-- This project runs Next.js 16 — **do not assume App Router behavior from older Next.js training data**; check `node_modules/next/dist/docs/` for current conventions before introducing new patterns.
+- This project runs Next.js 16 - **do not assume App Router behavior from older Next.js training data**; check `node_modules/next/dist/docs/` for current conventions before introducing new patterns.
 - Prefer Server Components
 - Use Client Components (`'use client'`) only when the component needs interactivity, hooks, or browser APIs (see `src/hooks/useConfirm.tsx`, `useGold.ts`, and the framer-motion-driven components for reference)
 - Keep Route Handlers (`src/app/api/**/route.ts`) focused on one action each
-- Do not place business logic inside `page.tsx` files — call into `src/lib/`
+- Do not place business logic inside `page.tsx` files - call into `src/lib/`
 
 ---
 
 ## 🎨 UI Rules
 
 - Use Tailwind CSS utility classes
-- This project does not use shadcn/ui — reuse existing custom components in `src/components/ui` and `src/components/home|admin|quote|layout` before creating new ones
-- No hardcoded colors — use the existing Tailwind theme (see `src/lib/theme.ts`)
+- This project does not use shadcn/ui - reuse existing custom components in `src/components/ui` and `src/components/home|admin|quote|layout` before creating new ones
+- No hardcoded colors - use the existing Tailwind theme (see `src/lib/theme.ts`)
 - No inline styling unless there's no Tailwind equivalent
 - Respect existing spacing/typography conventions
-- Respect accessibility (WCAG): proper alt text, focus states, semantic elements — especially for the public marketing pages
+- Respect accessibility (WCAG): proper alt text, focus states, semantic elements - especially for the public marketing pages
 
 ---
 
 ## 🔌 API Rules
 
 - Validate all inputs before using them
-- Handle errors gracefully — never let an unhandled exception leak a stack trace to the client
+- Handle errors gracefully - never let an unhandled exception leak a stack trace to the client
 - Return consistent JSON response shapes (`{ error: string }` on failure, matching the existing routes)
-- Never expose internal errors (Supabase error details, stack traces) to the response body — log server-side, return a generic message
+- Never expose internal errors (Supabase error details, stack traces) to the response body - log server-side, return a generic message
 - Admin routes call `requireAdmin()` first; public write routes validate and sanity-check input before hitting Supabase or Resend
 
 ---
 
 ## ✉️ Email & Newsletter Rules
 
-- All outbound email goes through `src/lib/emailSender.ts` / `src/lib/emailQueue.ts` (Resend) — don't call the Resend SDK directly from a route or component. (Two debug routes, `test-email` and `test-db`, used to violate this and have been removed — don't recreate them; if you need a manual send-test path, gate it with `requireAdmin()`.)
-- Email templates live in `src/lib/emailTemplates.ts` / `src/lib/emailStyles.ts` — keep new templates there, not inlined in route handlers.
+- All outbound email goes through `src/lib/emailSender.ts` / `src/lib/emailQueue.ts` (Resend) - don't call the Resend SDK directly from a route or component. (Two debug routes, `test-email` and `test-db`, used to violate this and have been removed - don't recreate them; if you need a manual send-test path, gate it with `requireAdmin()`.)
+- Email templates live in `src/lib/emailTemplates.ts` / `src/lib/emailStyles.ts` - keep new templates there, not inlined in route handlers.
 - Any HTML built from user/database content and shown in an admin preview must be sanitized via `sanitizeEmailHtml()` before rendering.
-- Newsletter unsubscribe (`api/newsletter/unsubscribe`) requires a signed token (`src/lib/unsubscribeToken.ts`, HMAC of the email) as both a `GET` query param (the link a recipient actually clicks) and on the `POST` body — don't add a new unsubscribe/link path that skips `verifyUnsubscribeToken()`, or anyone who knows an address can unsubscribe it.
-- `/api/trigger-emails` and `/api/process-emails` (the cron-driven queue processor) require `CRON_SECRET` as `?secret=` or a Bearer token — they are not tied to an admin session because the caller is cron-job.org, not a logged-in user. Don't remove that check; without it anyone can repeatedly drain the queue.
+- Newsletter unsubscribe (`api/newsletter/unsubscribe`) requires a signed token (`src/lib/unsubscribeToken.ts`, HMAC of the email) as both a `GET` query param (the link a recipient actually clicks) and on the `POST` body - don't add a new unsubscribe/link path that skips `verifyUnsubscribeToken()`, or anyone who knows an address can unsubscribe it.
+- `/api/trigger-emails` and `/api/process-emails` (the cron-driven queue processor) require `CRON_SECRET` as `?secret=` or a Bearer token - they are not tied to an admin session because the caller is cron-job.org, not a logged-in user. Don't remove that check; without it anyone can repeatedly drain the queue.
 - Treat customer emails/PII as sensitive: validate format, don't log full addresses unnecessarily, don't expose subscriber lists through public endpoints.
 
 ---
 
 ## 🖼️ Image & Media Rules
 
-- Uploads go through `src/app/api/upload/route.ts` and Supabase Storage — don't add a second upload path. This route requires `requireAdmin()`; call it via `adminFetch()` from the client (see `src/components/admin/ImageUpload.tsx`), not plain `fetch()`.
-- `sharp` is a dependency but is **not** used in the live upload path — it's only used in one-off local scripts (`convert-images.js`, `rename-and-convert.js`, `optimize-hero-images.js`) that you run manually against files on disk, not as part of any request. Don't assume uploaded images get server-side optimized automatically.
+- Uploads go through `src/app/api/upload/route.ts` and Supabase Storage - don't add a second upload path. This route requires `requireAdmin()`; call it via `adminFetch()` from the client (see `src/components/admin/ImageUpload.tsx`), not plain `fetch()`.
+- `sharp` is a dependency but is **not** used in the live upload path - it's only used in one-off local scripts (`convert-images.js`, `rename-and-convert.js`, `optimize-hero-images.js`) that you run manually against files on disk, not as part of any request. Don't assume uploaded images get server-side optimized automatically.
 - Respect the existing image-protection components (`WatermarkImage.tsx`, `ProtectImages.tsx`) on customer-facing portfolio/gallery content.
 
 ---
@@ -447,7 +447,7 @@ At minimum:
 
 A feature or fix is complete only if:
 
-- ✓ Specification/request implemented as scoped — no extra changes
+- ✓ Specification/request implemented as scoped - no extra changes
 - ✓ `npm run build` passes
 - ✓ `npm run lint` passes
 - ✓ Documentation updated (`context/06-progress-tracker.md`, and others if applicable)
@@ -508,7 +508,7 @@ If implementation changes documented behavior, update the documentation before c
 
 Build for real customers booking real events.
 
-Prioritize quality and reliability over speed — a broken quote flow or a failed booking email is a lost customer.
+Prioritize quality and reliability over speed - a broken quote flow or a failed booking email is a lost customer.
 
 Solve one problem well before adding new features.
 

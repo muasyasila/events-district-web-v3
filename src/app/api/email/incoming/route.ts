@@ -9,7 +9,7 @@ import { escapeHtml } from '@/lib/security'
 
 const recentWebhookIds = new Map<string, number>()
 
-// Resend inbound-webhook attachment entry — only filename/size are read here.
+// Resend inbound-webhook attachment entry - only filename/size are read here.
 interface ResendAttachment {
   filename?: string
   size?: number

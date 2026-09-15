@@ -194,7 +194,7 @@ export function SubscribersTab() {
     }
 
     // RLS can silently no-op a delete (0 rows affected, no error) if the
-    // policy doesn't permit it — refetch and confirm it's actually gone
+    // policy doesn't permit it - refetch and confirm it's actually gone
     // rather than trusting the lack of an error.
     const { data: stillThere } = await supabase
       .from('newsletter_subscribers')
@@ -203,7 +203,7 @@ export function SubscribersTab() {
       .maybeSingle()
 
     if (stillThere) {
-      toast.error('Delete did not take effect — check subscriber delete permissions in Supabase')
+      toast.error('Delete did not take effect - check subscriber delete permissions in Supabase')
       return
     }
 
@@ -286,7 +286,7 @@ export function SubscribersTab() {
       const skippedCount = validRows.length - newRows.length
 
       if (newRows.length === 0) {
-        toast.info(`Nothing to import — all ${validRows.length} email(s) already subscribed`)
+        toast.info(`Nothing to import - all ${validRows.length} email(s) already subscribed`)
         return
       }
 
@@ -440,7 +440,7 @@ export function SubscribersTab() {
       </div>
 
       <p className="text-[10px] text-foreground/30 mb-3">
-        CSV import expects a header row (email,name) or plain rows — first column email, second
+        CSV import expects a header row (email,name) or plain rows - first column email, second
         column name (optional).
       </p>
 

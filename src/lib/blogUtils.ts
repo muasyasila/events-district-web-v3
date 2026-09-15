@@ -1,7 +1,7 @@
 // src/lib/blogUtils.ts
 //
 // Pure, server-safe helpers for the public /blog feature. Deliberately kept
-// separate from data.ts (which owns Supabase access for blog posts) — these
+// separate from data.ts (which owns Supabase access for blog posts) - these
 // functions only ever operate on data data.ts has already fetched.
 
 import type { BlogPost } from '@/types/blog'
@@ -12,7 +12,7 @@ const WORDS_PER_MINUTE = 200
  * Strips HTML tags and decodes the handful of entities that show up in
  * admin-authored copy, collapsing whitespace along the way. Used for
  * word-count/reading-time estimation and for building RSS item descriptions
- * from HTML content — not a security boundary (blog `content` is already
+ * from HTML content - not a security boundary (blog `content` is already
  * sanitized by the time it reaches this file, see sanitizeHtml.ts).
  */
 export function stripHtml(html: string): string {
@@ -34,7 +34,7 @@ function countWords(html: string): number {
   return text.split(' ').filter(Boolean).length
 }
 
-/** Math.ceil(wordCount / 200), per spec — floored at 1 minute so a very short post never reads as "0 min read". */
+/** Math.ceil(wordCount / 200), per spec - floored at 1 minute so a very short post never reads as "0 min read". */
 export function estimateReadingTime(html: string): number {
   const wordCount = countWords(html)
   if (wordCount === 0) return 1
@@ -53,7 +53,7 @@ export interface QuoteCta {
 
 // Routes a post's end-of-article CTA to the quote flow its own tags are
 // actually about, instead of always pushing the wedding quote regardless of
-// topic — e.g. a picnic post should funnel into the picnic quote, not weddings.
+// topic - e.g. a picnic post should funnel into the picnic quote, not weddings.
 // Falls back to /contact for services with no dedicated instant-quote flow
 // (corporate, general planning content) rather than mis-routing to a tier
 // that doesn't apply.
@@ -76,7 +76,7 @@ export function getRelevantQuoteCta(tags: string[]): QuoteCta {
 
 export type PostBadgeKind = 'pinned' | 'latest' | 'trending'
 
-// One badge per card, in priority order — pinned beats latest beats trending,
+// One badge per card, in priority order - pinned beats latest beats trending,
 // so a card never has to juggle more than one attention-grabbing label.
 export function getPostBadgeKind(
   post: Pick<BlogPost, 'is_pinned'>,
@@ -100,7 +100,7 @@ export function getBadgeIds(allPosts: BlogPost[], trendingCount = 3) {
   })[0]?.id
 
   // "Trending" reflects this month's views (monthly_view_count), not the
-  // lifetime total — a post that was popular a year ago shouldn't outrank
+  // lifetime total - a post that was popular a year ago shouldn't outrank
   // one that's actually getting read right now. See
   // add-blog-recommendations-and-metadata.sql / increment_blog_post_view().
   const trendingIds = new Set(
@@ -140,7 +140,7 @@ function slugifyHeading(text: string, seen: Map<string, number>): string {
  * Scans a sanitized blog post's HTML for <h2>/<h3> tags, assigns each one a
  * stable `id` (reusing an existing one if present) so the table of contents'
  * anchor links actually land somewhere, and returns both the rewritten HTML
- * and an ordered heading list. Regex-based rather than a full HTML parser —
+ * and an ordered heading list. Regex-based rather than a full HTML parser -
  * this project has no DOM-parsing dependency on the server, and the input is
  * already sanitized/admin-authored, so a narrow regex is a reasonable trade
  * over adding a new dependency just for this.
@@ -173,7 +173,7 @@ export function addHeadingAnchors(html: string): { html: string; headings: TocHe
 /**
  * Up to `limit` posts sharing at least one tag with `post` (most recent
  * first); falls back to the latest `limit` other posts if there's no tag
- * overlap. Operates on an already-fetched post list — no new data.ts function.
+ * overlap. Operates on an already-fetched post list - no new data.ts function.
  */
 export function getRelatedPosts(post: BlogPost, allPosts: BlogPost[], limit = 3): BlogPost[] {
   const others = allPosts.filter((p) => p.id !== post.id)
@@ -183,12 +183,12 @@ export function getRelatedPosts(post: BlogPost, allPosts: BlogPost[], limit = 3)
 }
 
 /**
- * Client-side relevance search for /blog — deliberately not a server round
+ * Client-side relevance search for /blog - deliberately not a server round
  * trip: this site's post count is small enough that filtering an
  * already-fetched list in the browser is both simpler and faster than a new
  * API route or a Postgres full-text index. A title match ranks well above a
  * body-text-only match rather than treating every field equally, so the most
- * relevant post — not just the first one alphabetically/by-date — leads.
+ * relevant post - not just the first one alphabetically/by-date - leads.
  */
 export function searchBlogPosts(posts: BlogPost[], rawQuery: string): BlogPost[] {
   const query = rawQuery.trim().toLowerCase()

@@ -1,7 +1,7 @@
 'use client'
 
 // src/components/blog/CopyLinkButton.tsx
-// Client Component — the one share-row control that needs `navigator.clipboard`.
+// Client Component - the one share-row control that needs `navigator.clipboard`.
 
 import { useState } from 'react'
 import { Check, Link2 } from 'lucide-react'
@@ -15,7 +15,7 @@ export function CopyLinkButton({ url }: { url: string }) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      // Clipboard API can fail (permissions, insecure context) — fail silently
+      // Clipboard API can fail (permissions, insecure context) - fail silently
       // rather than throwing in front of the visitor.
     }
   }
