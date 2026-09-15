@@ -850,9 +850,25 @@ export default function AdminEmailTemplatesPage() {
                 >
                   <ChevronLeft size={14} />
                 </button>
-                <span className="text-xs text-foreground/50">
-                  Page {emailPage} of {emailPageCount}
-                </span>
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: emailPageCount }, (_, index) => index + 1).map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setEmailPage(page)}
+                      aria-label={`Go to email page ${page}`}
+                      aria-current={emailPage === page ? 'page' : undefined}
+                      className={`h-7 min-w-7 rounded-full px-2 text-xs transition-colors ${
+                        emailPage === page
+                          ? 'text-black'
+                          : 'text-foreground/50 hover:bg-foreground/5'
+                      }`}
+                      style={emailPage === page ? { background: gold.metallic } : undefined}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   disabled={emailPage === emailPageCount}

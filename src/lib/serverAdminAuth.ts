@@ -63,7 +63,10 @@ export async function requireServerAdmin(
   try {
     service = getServiceClient()
   } catch (configurationError) {
-    console.error('[ServerAdminAuth] Service configuration error', configurationError)
+    console.error(
+      '[ServerAdminAuth] Service configuration error: SUPABASE_SERVICE_ROLE_KEY must be configured in the production server environment',
+      configurationError
+    )
     return { response: NextResponse.json({ error: 'Admin service unavailable' }, { status: 503 }) }
   }
 

@@ -87,6 +87,14 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Email Page Numbers and Production Users Diagnostics - 2026-09-15
+
+- [x] Replaced email history's `Page X of Y` control with numbered page buttons plus previous/next arrows.
+- [x] Preserved 30-email server-side pages, search, status filters, and exact total counts.
+- [x] Users-page failures now display the safe API error returned by the server.
+- [x] Production server-admin diagnostics now identify missing `SUPABASE_SERVICE_ROLE_KEY` without exposing credentials.
+- [ ] Confirm `SUPABASE_SERVICE_ROLE_KEY` is configured as a server-only production environment variable and redeploy; `/api/admin/users` cannot list Auth users without it.
+
 ### Admin Invitation Onboarding - 2026-09-15
 
 - [x] Staff invitations now redirect to `/admin/auth/accept` instead of the public website.

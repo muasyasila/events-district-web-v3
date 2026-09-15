@@ -70,7 +70,8 @@ export default function AdminUsersPage() {
     setLoading(true)
     const response = await adminFetch(`/api/admin/users?audit=${canViewAudit}`)
     if (!response.ok) {
-      toast.error('Unable to load staff accounts')
+      const result = (await response.json().catch(() => null)) as { error?: string } | null
+      toast.error(result?.error || 'Unable to load staff accounts')
       setLoading(false)
       return
     }
