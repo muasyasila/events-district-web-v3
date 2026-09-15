@@ -10,7 +10,6 @@ interface InviteBody {
 
 interface RoleUpdateBody {
   user_id: string
-  role?: AdminRole
   is_active?: boolean
 }
 
@@ -126,7 +125,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'A valid email and role are required' }, { status: 400 })
   }
 
-  const { data: invited, error: inviteError } = await service.auth.admin.inviteUserByEmail(email)
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
+  const { data: invited, error: inviteError } = await service.auth.admin.inviteUserByEmail(email, {
+    redirectTo: `${baseUrl}/admin/auth/accept`,
+  })
   if (inviteError || !invited.user) {
     console.error('[AdminUsers] Invite failed', inviteError)
     return NextResponse.json({ error: 'Unable to invite staff member' }, { status: 400 })
@@ -163,11 +165,11 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
 
-  if (!body.user_id || (body.role === undefined && body.is_active === undefined)) {
+  if (!body.user_id || body.is_active === undefined) {
     return NextResponse.json({ error: 'A user and change are required' }, { status: 400 })
   }
-  if (body.role !== undefined && !isAdminRole(body.role)) {
-    return NextResponse.json({ error: 'Invalid role' }, { status: 400 })
+  if ('role' in body) {
+    return NextResponse.json({ error: 'Staff roles cannot be changed' }, { status: 403 })
   }
   if (body.user_id === admin.user.id && body.is_active === false) {
     return NextResponse.json({ error: 'You cannot deactivate your own account' }, { status: 400 })
@@ -184,8 +186,7 @@ export async function PATCH(request: Request) {
   }
 
   const changes: Record<string, unknown> = { updated_at: new Date().toISOString() }
-  if (body.role !== undefined) changes.role = body.role
-  if (body.is_active !== undefined) changes.is_active = body.is_active
+  changes.is_active = body.is_active
 
   const { error: updateError } = await service
     .from('admin_roles')
@@ -205,7 +206,7 @@ export async function PATCH(request: Request) {
 
   await recordAudit(service, admin.user.id, 'update_access', body.user_id, {
     before: existing,
-    after: { role: body.role ?? existing.role, is_active: body.is_active ?? existing.is_active },
+    after: { role: existing.role, is_active: body.is_active },
   })
   return NextResponse.json({ success: true })
 }

@@ -166,6 +166,13 @@ export default function AdminBookingsPage() {
     loadData()
   }, [])
 
+  useEffect(() => {
+    const focus = Number(new URLSearchParams(window.location.search).get('focus'))
+    if (!Number.isFinite(focus)) return
+    const booking = bookings.find((item) => item.id === focus)
+    if (booking) openBooking(booking)
+  }, [bookings])
+
   async function openBooking(booking: Booking) {
     setSelected(booking)
     const { data, error } = await supabase

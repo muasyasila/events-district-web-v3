@@ -5,12 +5,16 @@ import { useRouter } from 'next/navigation'
 import { Bell, CheckCheck } from 'lucide-react'
 import { useGold } from '@/hooks/useGold'
 import { parseDbTimestamp } from '@/lib/timestampUtils'
-import { NOTIFICATION_TYPE_ROUTE, type AdminNotification } from '@/types/notifications'
+import {
+  getNotificationRoute,
+  type AdminNotification,
+  type NotificationId,
+} from '@/types/notifications'
 
 interface NotificationBellProps {
   notifications: AdminNotification[]
   totalUnread: number
-  onMarkRead: (id: number) => void
+  onMarkRead: (id: NotificationId) => void
   onMarkAllRead: () => void
 }
 
@@ -50,7 +54,7 @@ export function NotificationBell({
   const handleSelect = (n: AdminNotification) => {
     if (!n.read) onMarkRead(n.id)
     setOpen(false)
-    router.push(NOTIFICATION_TYPE_ROUTE[n.type])
+    router.push(getNotificationRoute(n))
   }
 
   return (

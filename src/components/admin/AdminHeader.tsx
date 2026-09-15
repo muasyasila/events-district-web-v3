@@ -5,7 +5,7 @@ import { Breadcrumbs } from './Breadcrumbs'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { NotificationBell } from './NotificationBell'
 import { useGold } from '@/hooks/useGold'
-import type { AdminNotification } from '@/types/notifications'
+import type { AdminNotification, NotificationId } from '@/types/notifications'
 
 interface AdminHeaderProps {
   onMenuClick: () => void
@@ -13,7 +13,7 @@ interface AdminHeaderProps {
   onLogout: () => void
   notifications: AdminNotification[]
   totalUnread: number
-  onMarkNotificationRead: (id: number) => void
+  onMarkNotificationRead: (id: NotificationId) => void
   onMarkAllNotificationsRead: () => void
 }
 

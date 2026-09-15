@@ -19,6 +19,8 @@ import {
   FileText,
   Inbox,
   Send as SendIcon,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 
 const gold = {
@@ -48,9 +50,13 @@ type EmailQueueItem = {
   email_type: string
   scheduled_for: string
   status: 'pending' | 'sent' | 'failed'
-  sent_at: string
+  sent_at: string | null
+  subject: string | null
+  html_content: string | null
   created_at: string
 }
+
+const EMAIL_PAGE_SIZE = 30
 
 type NewsletterSubscriber = {
   id: number
@@ -100,6 +106,9 @@ export default function AdminEmailTemplatesPage() {
   const [showTemplateModal, setShowTemplateModal] = useState(false)
   const [showComposeModal, setShowComposeModal] = useState(false)
   const [editingTemplate, setEditingTemplate] = useState<EmailTemplate | null>(null)
+  const [emailPage, setEmailPage] = useState(1)
+  const [emailTotal, setEmailTotal] = useState(0)
+  const [focusedEmail, setFocusedEmail] = useState<EmailQueueItem | null>(null)
 
   // ── Template Form ──
   const [templateForm, setTemplateForm] = useState({
@@ -126,15 +135,27 @@ export default function AdminEmailTemplatesPage() {
     fetchAllData()
   }, [])
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initialize the tab from the notification deep link
+    if (params.get('tab') === 'history') setActiveTab('history')
+    const focus = Number(params.get('focus'))
+    if (!Number.isFinite(focus)) return
+    supabase
+      .from('email_queue')
+      .select('*')
+      .eq('id', focus)
+      .maybeSingle()
+      .then(({ data }) => setFocusedEmail(data))
+  }, [])
+
+  useEffect(() => {
+    fetchEmailHistory()
+  }, [emailPage, searchTerm, selectedStatus])
+
   async function fetchAllData() {
     setLoading(true)
-    await Promise.all([
-      fetchTemplates(),
-      fetchEmailHistory(),
-      fetchSubscribers(),
-      fetchCampaigns(),
-      fetchStats(),
-    ])
+    await Promise.all([fetchTemplates(), fetchSubscribers(), fetchCampaigns(), fetchStats()])
     setLoading(false)
   }
 
@@ -147,12 +168,23 @@ export default function AdminEmailTemplatesPage() {
   }
 
   async function fetchEmailHistory() {
-    const { data, error } = await supabase
+    let query = supabase
       .from('email_queue')
-      .select('*')
+      .select('*', { count: 'exact' })
       .order('created_at', { ascending: false })
-      .limit(100)
-    if (!error && data) setEmailHistory(data)
+      .range((emailPage - 1) * EMAIL_PAGE_SIZE, emailPage * EMAIL_PAGE_SIZE - 1)
+
+    if (selectedStatus !== 'all') query = query.eq('status', selectedStatus)
+    if (searchTerm) {
+      const search = searchTerm.replace(/[%(),]/g, '')
+      query = query.or(`customer_email.ilike.%${search}%,customer_name.ilike.%${search}%`)
+    }
+
+    const { data, error, count } = await query
+    if (!error && data) {
+      setEmailHistory(data)
+      setEmailTotal(count || 0)
+    }
   }
 
   async function fetchSubscribers() {
@@ -406,17 +438,8 @@ export default function AdminEmailTemplatesPage() {
     setPreviewHtml(preview)
   }
 
-  const filteredHistory = emailHistory.filter((item) => {
-    if (selectedStatus !== 'all' && item.status !== selectedStatus) return false
-    if (searchTerm) {
-      const search = searchTerm.toLowerCase()
-      return (
-        item.customer_email.toLowerCase().includes(search) ||
-        (item.customer_name && item.customer_name.toLowerCase().includes(search))
-      )
-    }
-    return true
-  })
+  const filteredHistory = emailHistory
+  const emailPageCount = Math.max(1, Math.ceil(emailTotal / EMAIL_PAGE_SIZE))
 
   if (loading) {
     return (
@@ -648,6 +671,42 @@ export default function AdminEmailTemplatesPage() {
       {/* ─── TAB: HISTORY ─── */}
       {activeTab === 'history' && (
         <div>
+          {focusedEmail && (
+            <div
+              className="mb-4 rounded-xl border p-5"
+              style={{ borderColor: gold.border, background: gold.glow }}
+            >
+              <p className="text-[10px] uppercase tracking-wider text-foreground/40">
+                Notification source
+              </p>
+              <h3 className="mt-2 text-lg font-light text-foreground">
+                Email delivery #{focusedEmail.id}
+              </h3>
+              <div className="mt-3 grid gap-2 text-sm text-foreground/70 sm:grid-cols-2">
+                <p>
+                  <strong>Recipient:</strong> {focusedEmail.customer_email}
+                </p>
+                <p>
+                  <strong>Status:</strong> {focusedEmail.status}
+                </p>
+                <p>
+                  <strong>Type:</strong> {focusedEmail.email_type.replace(/_/g, ' ')}
+                </p>
+                <p>
+                  <strong>Subject:</strong> {focusedEmail.subject || 'Not recorded'}
+                </p>
+                <p>
+                  <strong>Created:</strong> {new Date(focusedEmail.created_at).toLocaleString()}
+                </p>
+                <p>
+                  <strong>Sent:</strong>{' '}
+                  {focusedEmail.sent_at
+                    ? new Date(focusedEmail.sent_at).toLocaleString()
+                    : 'Not sent'}
+                </p>
+              </div>
+            </div>
+          )}
           <div className="flex flex-wrap gap-3 mb-4">
             <div className="flex-1 min-w-[200px]">
               <div className="relative">
@@ -659,14 +718,20 @@ export default function AdminEmailTemplatesPage() {
                   type="text"
                   placeholder="Search by email or name..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => {
+                    setEmailPage(1)
+                    setSearchTerm(e.target.value)
+                  }}
                   className="w-full bg-transparent border-b border-foreground/20 py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
                 />
               </div>
             </div>
             <select
               value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
+              onChange={(e) => {
+                setEmailPage(1)
+                setSelectedStatus(e.target.value)
+              }}
               className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
             >
               <option value="all" className="bg-background">
@@ -725,7 +790,7 @@ export default function AdminEmailTemplatesPage() {
                 </tr>
               </thead>
               <tbody>
-                {filteredHistory.slice(0, 30).map((item, index) => (
+                {filteredHistory.map((item, index) => (
                   <tr
                     key={item.id}
                     className="border-b border-foreground/10 hover:bg-foreground/5 transition-colors"
@@ -751,7 +816,11 @@ export default function AdminEmailTemplatesPage() {
                       </span>
                     </td>
                     <td className="py-3 px-4 text-xs text-foreground/40">
-                      {new Date(item.scheduled_for).toLocaleDateString()}
+                      <p>{item.sent_at ? new Date(item.sent_at).toLocaleString() : 'Not sent'}</p>
+                      <p className="mt-1 max-w-[260px] truncate text-[10px] text-foreground/30">
+                        {item.subject ||
+                          `Scheduled ${new Date(item.scheduled_for).toLocaleDateString()}`}
+                      </p>
                     </td>
                   </tr>
                 ))}
@@ -764,6 +833,39 @@ export default function AdminEmailTemplatesPage() {
               </div>
             )}
           </div>
+          {emailPageCount > 1 && (
+            <div className="flex items-center justify-between gap-3 pt-4">
+              <p className="text-xs text-foreground/40">
+                Showing {(emailPage - 1) * EMAIL_PAGE_SIZE + 1}-
+                {Math.min(emailPage * EMAIL_PAGE_SIZE, emailTotal)} of {emailTotal} emails
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={emailPage === 1}
+                  onClick={() => setEmailPage((page) => page - 1)}
+                  className="rounded-full border p-2 disabled:opacity-30"
+                  style={{ borderColor: gold.border }}
+                  aria-label="Previous email page"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <span className="text-xs text-foreground/50">
+                  Page {emailPage} of {emailPageCount}
+                </span>
+                <button
+                  type="button"
+                  disabled={emailPage === emailPageCount}
+                  onClick={() => setEmailPage((page) => page + 1)}
+                  className="rounded-full border p-2 disabled:opacity-30"
+                  style={{ borderColor: gold.border }}
+                  aria-label="Next email page"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

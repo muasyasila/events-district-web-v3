@@ -82,6 +82,7 @@ export default function AdminFeedbackPage() {
   const [filterCategory, setFilterCategory] = useState<'all' | FeedbackCategory>('all')
   const [filterStatus, setFilterStatus] = useState<'all' | FeedbackStatus>('all')
   const [updatingId, setUpdatingId] = useState<number | null>(null)
+  const [focusedId, setFocusedId] = useState<number | null>(null)
 
   async function fetchSubmissions() {
     setLoading(true)
@@ -101,6 +102,12 @@ export default function AdminFeedbackPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount, same pattern as every other admin CRUD page (e.g. admin/items/page.tsx)
     fetchSubmissions()
+  }, [])
+
+  useEffect(() => {
+    const focus = Number(new URLSearchParams(window.location.search).get('focus'))
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initialize the focused record from the notification deep link
+    if (Number.isFinite(focus)) setFocusedId(focus)
   }, [])
 
   async function updateStatus(submission: FeedbackSubmission, status: FeedbackStatus) {
@@ -264,7 +271,7 @@ export default function AdminFeedbackPage() {
             return (
               <div
                 key={submission.id}
-                className="rounded-xl border p-5"
+                className={`rounded-xl border p-5 ${focusedId === submission.id ? 'ring-2 ring-amber-400' : ''}`}
                 style={{ borderColor: gold.colors.border, background: gold.colors.glow }}
               >
                 <div className="flex items-start justify-between gap-4">

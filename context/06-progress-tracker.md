@@ -87,6 +87,38 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Admin Invitation Onboarding - 2026-09-15
+
+- [x] Staff invitations now redirect to `/admin/auth/accept` instead of the public website.
+- [x] Added an invitation acceptance page where the invitee confirms the invitation session and creates a password.
+- [x] Verified the invitee has an active `admin_roles` record before routing to `/admin/dashboard`.
+- [x] Added expired/missing invitation handling and password confirmation validation.
+- [ ] Add `https://eventsdistrict.co.ke/admin/auth/accept` and the local development equivalent to Supabase Auth URL Configuration > Redirect URLs before sending production invitations.
+
+### Admin Access, Email History, and Notification Deep Links - 2026-09-15
+
+- [x] Removed staff role editing from the Users UI and rejected role changes at the admin API boundary; role selection remains available only when inviting a new account.
+- [x] Added server-side email history pagination in pages of 30 with exact totals, status/search filtering, sent timestamps, and subject tracking.
+- [x] Notification links now carry the source record ID and open the relevant dashboard modal, booking detail/history, feedback record, or focused email delivery history panel.
+- [x] Focused validation, all 71 unit tests, and the production build pass; repository lint has warnings only in the touched slice and pre-existing dashboard warnings.
+
+### Admin Items Catalog Export and Layout - 2026-09-15
+
+- [x] Stabilized paginated item presentation with consistent desktop row heights and bounded mobile card content.
+- [x] Added an admin-only PDF export for the complete catalog, grouped by service and category.
+- [x] Included item names, descriptions, KES pricing, unit types, tiers, quantity rules, capacities, status, popularity, and package memberships; excluded photos and image URLs.
+- [x] Added `pdf-lib` for server-side PDF generation and protected the export route with `requireAdmin()` plus the authenticated admin client.
+- [x] Focused TypeScript and ESLint validation passes; existing image and hook warnings remain unchanged.
+
+### Admin Operational Notifications - 2026-09-15
+
+- [x] Expanded the admin notification feed beyond the persisted notification rows to include recent open quotes, custom quote requests, consultations, quote requests, feedback, bookings, booking status changes, incoming emails, failed queued emails, and scheduled/failed newsletter campaigns.
+- [x] Added deep links and sidebar unread indicators for bookings and email operations.
+- [x] Added a 60-second refresh so the bell reflects new operational activity without a full page reload.
+- [x] Preserved the existing per-admin database read state for persisted notifications and added browser-local read state for live activity records, avoiding an unverified schema migration.
+- [x] Focused notification lint, repository typecheck, and all 71 unit tests pass.
+- [ ] Full repository lint remains blocked by 9 pre-existing errors and 194 warnings outside the notification files; authenticated browser verification still needs to be completed in the admin workspace.
+
 ### Decorative Title Lines Removed - 2026-09-15
 
 - [x] Removed decorative horizontal rules placed before page titles and quote/service section labels.

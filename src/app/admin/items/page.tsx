@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Download, Plus, Package as PackageIcon, Search, X } from 'lucide-react'
+import { adminFetch } from '@/lib/adminFetch'
+import { Download, FileText, Plus, Package as PackageIcon, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
@@ -40,6 +41,7 @@ export default function AdminItemsPage() {
   const [showImportPanel, setShowImportPanel] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | null>(null)
   const [page, setPage] = useState(1)
+  const [exporting, setExporting] = useState(false)
 
   // ─── Search and Filter States ──────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
@@ -290,6 +292,26 @@ export default function AdminItemsPage() {
     setFilterPackage('all')
   }
 
+  async function exportItemsPdf() {
+    setExporting(true)
+    try {
+      const response = await adminFetch('/api/admin/items/export')
+      if (!response.ok) throw new Error('Export failed')
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `eventsdistrict-items-${new Date().toISOString().slice(0, 10)}.pdf`
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.success('Items PDF downloaded')
+    } catch {
+      toast.error('Could not download the items PDF')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   if (loading) {
     return <ItemsSkeleton />
   }
@@ -314,6 +336,15 @@ export default function AdminItemsPage() {
                 <Download size={14} /> Import Items
               </button>
             )}
+          <button
+            onClick={exportItemsPdf}
+            disabled={exporting}
+            className="flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border shrink-0 disabled:opacity-50"
+            style={{ borderColor: gold.colors.border }}
+            title="Download the complete catalog without photos"
+          >
+            <FileText size={14} /> {exporting ? 'Preparing PDF...' : 'Download PDF'}
+          </button>
           <button
             onClick={openCreateModal}
             className="flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black shrink-0"

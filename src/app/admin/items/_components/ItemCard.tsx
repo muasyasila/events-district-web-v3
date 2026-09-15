@@ -16,13 +16,15 @@ export function ItemCard({ item, onToggleActive, onEdit, onDelete }: ItemCardPro
 
   return (
     <div
-      className="rounded-xl border p-5"
+      className="min-h-[190px] rounded-xl border p-5"
       style={{ borderColor: gold.colors.border, background: gold.colors.glow }}
     >
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 flex-wrap">
-            <h3 className="text-lg font-light text-foreground">{item.name}</h3>
+            <h3 className="text-lg font-light text-foreground" title={item.name}>
+              {item.name}
+            </h3>
             <span
               className={`text-[9px] px-2 py-0.5 rounded-full ${
                 item.is_active ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'
@@ -31,15 +33,30 @@ export function ItemCard({ item, onToggleActive, onEdit, onDelete }: ItemCardPro
               {item.is_active ? 'Active' : 'Inactive'}
             </span>
             {item.popular && (
-              <span className="text-[9px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-500">🔥 Popular</span>
+              <span className="text-[9px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-500">
+                🔥 Popular
+              </span>
             )}
-            <span className="text-[9px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-500">{item.tierLabel}</span>
-            <span className="text-[9px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-500">{item.unitLabel}</span>
-            <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-500">{item.ruleLabel}</span>
+            <span className="text-[9px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-500">
+              {item.tierLabel}
+            </span>
+            <span className="text-[9px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-500">
+              {item.unitLabel}
+            </span>
+            <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-500">
+              {item.ruleLabel}
+            </span>
           </div>
-          <p className="text-foreground/40 text-xs mt-1">Category: {item.categoryName}</p>
+          <p
+            className="text-foreground/40 text-xs mt-1 truncate"
+            title={`Category: ${item.categoryName}`}
+          >
+            Category: {item.categoryName}
+          </p>
           {item.description && (
-            <p className="text-foreground/60 text-sm mt-2">{item.description}</p>
+            <p className="text-foreground/60 text-sm mt-2 line-clamp-2" title={item.description}>
+              {item.description}
+            </p>
           )}
           <div className="flex items-center gap-4 mt-2 flex-wrap">
             <p className="text-sm font-medium" style={{ color: gold.colors.light }}>
@@ -74,7 +91,11 @@ export function ItemCard({ item, onToggleActive, onEdit, onDelete }: ItemCardPro
             className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
             title={item.is_active ? 'Deactivate' : 'Activate'}
           >
-            {item.is_active ? <EyeOff size={16} className="text-foreground/40" /> : <Eye size={16} className="text-foreground/40" />}
+            {item.is_active ? (
+              <EyeOff size={16} className="text-foreground/40" />
+            ) : (
+              <Eye size={16} className="text-foreground/40" />
+            )}
           </button>
           <button
             onClick={() => onEdit(item)}

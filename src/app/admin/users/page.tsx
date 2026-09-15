@@ -17,8 +17,8 @@ import { adminFetch } from '@/lib/adminFetch'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useGold } from '@/hooks/useGold'
 
-const roles = ['owner', 'admin', 'editor', 'viewer'] as const
-type AdminRole = (typeof roles)[number]
+const inviteRoles = ['admin', 'editor', 'viewer'] as const
+type AdminRole = 'owner' | (typeof inviteRoles)[number]
 
 interface StaffUser {
   id: string
@@ -105,7 +105,7 @@ export default function AdminUsersPage() {
     loadUsers()
   }
 
-  async function updateAccess(user: StaffUser, changes: { role?: AdminRole; is_active?: boolean }) {
+  async function updateAccess(user: StaffUser, changes: { is_active: boolean }) {
     setBusyId(user.id)
     const response = await adminFetch('/api/admin/users', {
       method: 'PATCH',
@@ -201,7 +201,7 @@ export default function AdminUsersPage() {
           <div>
             <h2 className="text-lg font-light text-foreground">Staff directory</h2>
             <p className="text-xs text-foreground/40">
-              Roles are enforced by Supabase policies and database triggers.
+              Roles are fixed after account creation. Owners can only activate or remove accounts.
             </p>
           </div>
           <input
@@ -241,23 +241,7 @@ export default function AdminUsersPage() {
                       </p>
                     </td>
                     <td className="px-5 py-4">
-                      {canManage ? (
-                        <select
-                          value={user.role}
-                          disabled={busyId === user.id}
-                          onChange={(event) =>
-                            updateAccess(user, { role: event.target.value as AdminRole })
-                          }
-                          className="rounded-full border border-foreground/15 bg-background px-3 py-1.5 text-xs capitalize text-foreground"
-                        >
-                          <option value="owner">Owner</option>
-                          <option value="admin">Admin</option>
-                          <option value="editor">Editor</option>
-                          <option value="viewer">Viewer</option>
-                        </select>
-                      ) : (
-                        <span className="capitalize text-foreground/70">{user.role}</span>
-                      )}
+                      <span className="capitalize text-foreground/70">{user.role}</span>
                     </td>
                     <td className="px-5 py-4">
                       <span className={user.is_active ? 'text-emerald-600' : 'text-foreground/40'}>
@@ -363,13 +347,11 @@ export default function AdminUsersPage() {
                 onChange={(event) => setRole(event.target.value as AdminRole)}
                 className="mt-2 w-full rounded-lg border border-foreground/15 bg-background px-3 py-3 text-sm capitalize text-foreground"
               >
-                {roles
-                  .filter((item) => item !== 'owner')
-                  .map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
+                {inviteRoles.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
               </select>
             </label>
             <div className="mt-7 flex justify-end gap-3">

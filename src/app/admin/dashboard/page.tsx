@@ -260,6 +260,21 @@ export default function AdminDashboard() {
     }
   }, [])
 
+  useEffect(() => {
+    const focus = new URLSearchParams(window.location.search).get('focus')
+    if (!focus) return
+    const focusedId = Number(focus)
+    if (!Number.isFinite(focusedId)) return
+    if (activeTab === 'quotes')
+      setSelectedQuote(quotes.find((item) => item.id === focusedId) || null)
+    if (activeTab === 'custom')
+      setSelectedRequest(customRequests.find((item) => item.id === focusedId) || null)
+    if (activeTab === 'consultations')
+      setSelectedConsultation(consultationRequests.find((item) => item.id === focusedId) || null)
+    if (activeTab === 'quote_requests')
+      setSelectedQuoteRequest(quoteRequests.find((item) => item.id === focusedId) || null)
+  }, [activeTab, quotes, customRequests, consultationRequests, quoteRequests])
+
   // ─── Selected Items for Modals ─────────────────────────────────────────────
   const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null)
   const [selectedRequest, setSelectedRequest] = useState<CustomRequest | null>(null)
