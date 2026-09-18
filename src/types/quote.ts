@@ -149,11 +149,20 @@ export interface ItemRow {
 // RPCs - the shape `save-quote`, `process-emails`, and the quote-build page all
 // read from an `as any`-cast RPC result today.
 export interface QuoteRow {
+  id?: number
   token: string
   status?: string
+  client_id?: string | null
+  created_by_type?: 'customer' | 'admin'
+  source?: string
   customer_name?: string
   customer_email: string
   customer_phone?: string
+  event_date?: string | null
+  client_note?: string | null
+  prepared_by_name?: string | null
+  automation_profile?: 'one_time' | 'assisted' | 'full_nurture'
+  automation_status?: 'active' | 'paused' | 'cancelled' | 'completed'
   guest_count?: number
   total_price?: number
   items_snapshot?: CartItem[]

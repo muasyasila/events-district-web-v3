@@ -72,7 +72,9 @@ export default function AdminItemsPage() {
       (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
 
     const matchesCategory =
-      filterCategory === 'all' || item.category_id === parseInt(filterCategory)
+      filterCategory === 'all' ||
+      (filterCategory === 'uncategorised' && item.category_id === null) ||
+      item.category_id === parseInt(filterCategory)
     const matchesTier = filterTier === 'all' || item.source_tier === filterTier
     const matchesStatus =
       filterStatus === 'all' ||
@@ -250,7 +252,7 @@ export default function AdminItemsPage() {
     setEditingItem(null)
     setFormData({
       service_id: selectedServiceId || 1,
-      category_id: categories[0]?.id || 0,
+      category_id: categories[0]?.id || null,
       name: '',
       description: '',
       base_price: 0,
@@ -396,6 +398,7 @@ export default function AdminItemsPage() {
             className="bg-transparent border-b border-foreground/20 py-2 px-2 sm:px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
           >
             <option value="all">All Categories</option>
+            <option value="uncategorised">Uncategorised</option>
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
                 {cat.name}

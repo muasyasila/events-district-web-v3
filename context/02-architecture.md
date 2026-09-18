@@ -249,6 +249,16 @@ Any future anonymous write path (a new public form, say) should follow this same
 
 There is no tenant/business scoping anywhere in this schema. Every table belongs to the one business. Do not introduce a `business_id`/tenant column or design a feature as if this were a platform other companies would use - see `context/00-product-vision.md`'s explicit "What We Are NOT Building."
 
+## 6. Admin-Assisted Quotes and Client Continuity
+
+Admin-created quotes use the authenticated admin CRUD boundary for catalog, client, quote, and
+activity writes. Resend delivery remains behind a `requireAdmin()` route, while future follow-up
+messages use the existing cron-safe quote queue RPC. `clients` is a lightweight email-normalized
+identity table, not a general CRM or customer-account system. `quote_activity` records operational
+events such as quote creation, email delivery, automation changes, and engagement. The public token
+page remains token-scoped and may show only client-facing quote fields; internal notes, consent
+metadata, and automation state stay admin-only.
+
 ---
 
 # Folder Ownership

@@ -87,6 +87,29 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Admin-Assisted Quotes Foundation - 2026-09-18
+
+- [x] Added `specs/admin-assisted-quotes.md` covering admin-built proposals, client identity, consent, automation profiles, personalization, and deferred scope.
+- [x] Added `20260918_130000_admin_assisted_quotes.sql` for lightweight clients, quote ownership/source metadata, event-date and client-facing fields, quote activity, queue relationships, RLS, and queue enrichment.
+- [x] Added `/admin/quotes` for staff to build a quote from the live catalog, link/create a client, add event details and a personal note, and choose one-time, assisted, or full nurture delivery.
+- [x] Added `/api/admin/quotes/send`, protected by `requireAdmin()`, for personalized proposal delivery through Resend and the existing queue RPC.
+- [x] Added `/admin/clients` with client search, quote history, email counts, activity timeline, and pause/resume/cancel automation controls.
+- [x] Personalized `/quote/build/[token]` for named greetings, admin-prepared attribution, event dates, and client-facing notes while preserving existing public/localStorage fallbacks.
+- [x] Updated navigation, quote types, architecture documentation, and schema inventory.
+- [x] Defined immutable quote revisions: catalog prices refresh only during intentional editing or reactivation, while the original sent snapshot remains historical.
+- [x] Added `/admin/quotes/[id]/edit` with price comparison, draft/approval actions, explicit one-time updated delivery, and paused automation.
+- [x] Added a 48-hour admin-opened client edit window and `/quote/build/[token]/edit` with clear review-only messaging and a narrow submission RPC.
+- [x] Added client-facing token-page messaging for open editing, pending review, updated versions, and expired-quote reactivation.
+- [ ] Apply `20260918_150000_quote_revisions_and_client_editing.sql` after a fresh backup, verify the two new RPCs, and update the remote `get_quote_by_token` contract if the production response is later consolidated.
+- [ ] Apply the migration after a fresh backup and verify the remote `get_quote_by_token` RPC returns the new quote fields; do not treat the migration file as deployed.
+- [ ] Browser-verify admin quote creation, immediate proposal delivery, follow-up queue rows, automation controls, client history, and personalized active/expired token pages.
+
+### Catalog Category Deletion - 2026-09-18
+
+- [x] Category deletion now preserves its items by setting `items.category_id` to null.
+- [x] Admin item filtering and editing now expose the `Uncategorised` state for repair.
+- [ ] Apply and verify `20260918_120000_items_uncategorised_on_category_delete.sql` in Supabase after a fresh backup.
+
 ### Email Page Numbers and Production Users Diagnostics - 2026-09-15
 
 - [x] Replaced email history's `Page X of Y` control with numbered page buttons plus previous/next arrows.

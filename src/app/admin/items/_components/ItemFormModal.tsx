@@ -4,7 +4,15 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check, X } from 'lucide-react'
 import { useGold } from '@/hooks/useGold'
 import { ImageUpload } from '@/components/admin/ImageUpload'
-import { Category, Item, ItemFormData, quantityRules, Service, sourceTiers, unitTypes } from './types'
+import {
+  Category,
+  Item,
+  ItemFormData,
+  quantityRules,
+  Service,
+  sourceTiers,
+  unitTypes,
+} from './types'
 
 interface ItemFormModalProps {
   open: boolean
@@ -47,7 +55,10 @@ export function ItemFormModal({
             style={{ borderColor: gold.colors.border }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="border-b p-4 flex items-center justify-between shrink-0" style={{ borderColor: gold.colors.border }}>
+            <div
+              className="border-b p-4 flex items-center justify-between shrink-0"
+              style={{ borderColor: gold.colors.border }}
+            >
               <h2 className="text-lg font-light text-foreground">
                 {editingItem ? 'Edit Item' : 'New Item'}
               </h2>
@@ -56,31 +67,46 @@ export function ItemFormModal({
               </button>
             </div>
 
-            <form onSubmit={onSubmit} className="p-5 space-y-4 flex-1 overflow-y-auto sm:max-h-[70vh]">
+            <form
+              onSubmit={onSubmit}
+              className="p-5 space-y-4 flex-1 overflow-y-auto sm:max-h-[70vh]"
+            >
               <div>
                 <label className="text-xs text-foreground/50 mb-1 block">Service *</label>
                 <select
                   value={formData.service_id}
-                  onChange={(e) => setFormData({ ...formData, service_id: parseInt(e.target.value) })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, service_id: parseInt(e.target.value) })
+                  }
                   className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                 >
                   {services.map((service) => (
-                    <option key={service.id} value={service.id} className="bg-background">{service.name}</option>
+                    <option key={service.id} value={service.id} className="bg-background">
+                      {service.name}
+                    </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="text-xs text-foreground/50 mb-1 block">Category *</label>
+                <label className="text-xs text-foreground/50 mb-1 block">Category</label>
                 <select
-                  value={formData.category_id}
-                  onChange={(e) => setFormData({ ...formData, category_id: parseInt(e.target.value) })}
+                  value={formData.category_id ?? ''}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      category_id: e.target.value ? parseInt(e.target.value) : null,
+                    })
+                  }
                   className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
-                  required
                 >
-                  <option value={0} className="bg-background">Select category</option>
+                  <option value="" className="bg-background">
+                    Uncategorised
+                  </option>
                   {categories.map((category) => (
-                    <option key={category.id} value={category.id} className="bg-background">{category.name}</option>
+                    <option key={category.id} value={category.id} className="bg-background">
+                      {category.name}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -111,7 +137,9 @@ export function ItemFormModal({
                 <input
                   type="number"
                   value={formData.base_price}
-                  onChange={(e) => setFormData({ ...formData, base_price: parseInt(e.target.value) })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, base_price: parseInt(e.target.value) })
+                  }
                   className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                   required
                 />
@@ -125,7 +153,9 @@ export function ItemFormModal({
                   className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                 >
                   {unitTypes.map((unit) => (
-                    <option key={unit.value} value={unit.value} className="bg-background">{unit.label}</option>
+                    <option key={unit.value} value={unit.value} className="bg-background">
+                      {unit.label}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -138,7 +168,9 @@ export function ItemFormModal({
                   className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                 >
                   {sourceTiers.map((tier) => (
-                    <option key={tier.value} value={tier.value} className="bg-background">{tier.label}</option>
+                    <option key={tier.value} value={tier.value} className="bg-background">
+                      {tier.label}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -160,18 +192,24 @@ export function ItemFormModal({
                   className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                 >
                   {quantityRules.map((rule) => (
-                    <option key={rule.value} value={rule.value} className="bg-background">{rule.label}</option>
+                    <option key={rule.value} value={rule.value} className="bg-background">
+                      {rule.label}
+                    </option>
                   ))}
                 </select>
               </div>
 
               {formData.quantity_rule === 'per_capacity' && (
                 <div>
-                  <label className="text-xs text-foreground/50 mb-1 block">Max Capacity (guests per item)</label>
+                  <label className="text-xs text-foreground/50 mb-1 block">
+                    Max Capacity (guests per item)
+                  </label>
                   <input
                     type="number"
                     value={formData.max_capacity}
-                    onChange={(e) => setFormData({ ...formData, max_capacity: parseInt(e.target.value) || 0 })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, max_capacity: parseInt(e.target.value) || 0 })
+                    }
                     placeholder="e.g., 100 for a 100-guest tent"
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                   />

@@ -10,6 +10,10 @@ interface EmailTemplateProps {
   quoteToken: string
   expiresAt: string
   customerEmail?: string
+  preparedByName?: string
+  eventDate?: string
+  clientNote?: string
+  adminPrepared?: boolean
 }
 
 interface NewsletterTemplateProps {
@@ -24,26 +28,39 @@ export function getQuoteReadyEmail({
   privateLink,
   quoteToken,
   expiresAt,
+  preparedByName,
+  eventDate,
+  clientNote,
+  adminPrepared,
 }: EmailTemplateProps): { subject: string; html: string } {
   const safeCustomerName = escapeHtml(customerName || 'there')
   const safePrivateLink = escapeHtml(privateLink)
+  const safePreparedByName = escapeHtml(preparedByName || 'Events District')
+  const safeEventDate = eventDate ? escapeHtml(formatDate(eventDate)) : ''
+  const safeClientNote = clientNote ? escapeHtml(clientNote) : ''
+  const introduction = adminPrepared
+    ? `We've prepared a thoughtful proposal for your event, with the details gathered around your vision.`
+    : `We've taken your selections and put together a personalised breakdown just for you.`
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${safeCustomerName},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      We've calculated the numbers! Your custom quote is waiting for you. 
-      Let's make this event happen.
+      ${adminPrepared ? 'Your event proposal is ready to review.' : "We've calculated the numbers! Your custom quote is waiting for you."}
     </p>
 
     <p style="font-size: 16px; color: #555; line-height: 1.8; margin-top: 10px;">
-      We've taken your selections and put together a personalised breakdown just for you. 
+      ${introduction}
       Take a look at the total and the items included - and remember, you can always make adjustments.
     </p>
+
+    ${adminPrepared ? `<p style="font-size: 14px; color: #666; line-height: 1.7;">Prepared for you by <strong>${safePreparedByName}</strong>.</p>` : ''}
+    ${safeClientNote ? `<div style="background: #fff8e1; border-radius: 12px; padding: 16px; margin: 20px 0; border-left: 4px solid ${brand.gold};"><p style="margin: 0; color: #555; line-height: 1.7;"><strong>A note for you:</strong><br>${safeClientNote}</p></div>` : ''}
 
     <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid ${brand.gold}; text-align: center;">
       <p style="margin: 0; color: #888; font-size: 14px;">Your Quote Total</p>
       <div style="font-size: 32px; font-weight: 300; color: ${brand.gold}; margin: 10px 0;">${formatCurrency(quoteTotal)}</div>
       <p style="margin: 0; font-size: 12px; color: #888;">Valid until ${formatDate(expiresAt)}</p>
+      ${safeEventDate ? `<p style="margin: 8px 0 0; font-size: 12px; color: #888;">Event date: ${safeEventDate}</p>` : ''}
     </div>
 
     <div style="text-align: center; margin: 30px 0;">
@@ -56,7 +73,9 @@ export function getQuoteReadyEmail({
   `
 
   return {
-    subject: `Your event quote is ready, ${customerName || 'there'}!`,
+    subject: adminPrepared
+      ? `Your event proposal is ready, ${customerName || 'there'}`
+      : `Your event quote is ready, ${customerName || 'there'}!`,
     html: wrapInEmailTemplate(content, 'Your Event Quote is Ready'),
   }
 }

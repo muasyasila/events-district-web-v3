@@ -7,6 +7,7 @@ import {
   CalendarClock,
   Mail,
   Users,
+  FileText,
   UserCog,
   SettingsIcon,
   MessageSquare,
@@ -24,6 +25,8 @@ export type AdminNavItem = {
 
 export const adminNavItems: AdminNavItem[] = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/quotes', label: 'Build Quote', icon: FileText },
+  { href: '/admin/clients', label: 'Clients', icon: Users },
   { href: '/admin/bookings', label: 'Bookings', icon: CalendarClock },
   { href: '/admin/services', label: 'Services', icon: Tag },
   { href: '/admin/categories', label: 'Categories', icon: Layers },
@@ -43,6 +46,7 @@ export const adminNavItems: AdminNavItem[] = [
 const ROUTE_LABELS: Record<string, string> = {
   admin: 'Admin',
   dashboard: 'Dashboard',
+  quotes: 'Build Quote',
   bookings: 'Bookings',
   services: 'Services',
   categories: 'Categories',

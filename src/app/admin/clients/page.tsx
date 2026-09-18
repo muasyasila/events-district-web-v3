@@ -1,0 +1,691 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import {
+  Activity,
+  ChevronRight,
+  Clock3,
+  Mail,
+  Pencil,
+  Phone,
+  Search,
+  UserRound,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { supabase } from '@/lib/supabase'
+import { adminFetch } from '@/lib/adminFetch'
+import { useGold } from '@/hooks/useGold'
+import type { CartItem } from '@/types/quote'
+
+interface Client {
+  id: string
+  name: string | null
+  email: string
+  phone: string | null
+  preferred_channel: string
+  marketing_consent: boolean
+  quote_followup_opt_out: boolean
+  first_seen_at: string
+  last_activity_at: string
+}
+
+interface Quote {
+  id: number
+  token: string
+  customer_name: string | null
+  total_price: number
+  status: string
+  source: string
+  created_at: string
+  expires_at: string
+  event_date: string | null
+  client_note: string | null
+  prepared_by_name: string | null
+  automation_profile: 'one_time' | 'assisted' | 'full_nurture'
+  automation_status: 'active' | 'paused' | 'cancelled' | 'completed'
+  client_edit_status: 'closed' | 'open' | 'pending_review'
+  client_edit_expires_at: string | null
+  service_id: number
+  items_snapshot: CartItem[]
+}
+
+interface ActivityRow {
+  id: number
+  activity_type: string
+  metadata: Record<string, string>
+  created_at: string
+}
+
+interface EmailRow {
+  id: number
+  quote_id: number | null
+  email_type: string
+  customer_email: string
+  subject: string | null
+  scheduled_for: string
+  sent_at: string | null
+  status: 'pending' | 'sent' | 'failed' | 'paused' | 'cancelled'
+  failure_reason: string | null
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(value))
+}
+
+function formatCurrency(value: number) {
+  return `KES ${value.toLocaleString('en-KE')}`
+}
+
+function activityLabel(type: string) {
+  return type.replaceAll('_', ' ')
+}
+
+function emailStatusLabel(status: EmailRow['status']) {
+  return status === 'pending' ? 'scheduled' : status
+}
+
+export default function AdminClientsPage() {
+  const goldTheme = useGold()
+  const gold = {
+    light: goldTheme.colors.light,
+    border: goldTheme.colors.border,
+  }
+  const [clients, setClients] = useState<Client[]>([])
+  const [selected, setSelected] = useState<Client | null>(null)
+  const [quotes, setQuotes] = useState<Quote[]>([])
+  const [activities, setActivities] = useState<ActivityRow[]>([])
+  const [emails, setEmails] = useState<EmailRow[]>([])
+  const [emailCount, setEmailCount] = useState(0)
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  const filteredClients = clients.filter((client) => {
+    const value = search.toLowerCase()
+    return (
+      !value ||
+      client.name?.toLowerCase().includes(value) ||
+      client.email.toLowerCase().includes(value) ||
+      client.phone?.toLowerCase().includes(value)
+    )
+  })
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/immutability -- load-on-mount helper
+    void loadClients()
+  }, [])
+
+  async function loadClients() {
+    setLoading(true)
+    const { data, error } = await supabase
+      .from('clients')
+      .select('*')
+      .order('last_activity_at', { ascending: false })
+    if (error) {
+      toast.error('Apply the admin-assisted quotes migration before using client history.')
+    } else {
+      setClients((data || []) as Client[])
+    }
+    setLoading(false)
+  }
+
+  async function openClient(client: Client) {
+    setSelected(client)
+    const [quoteResult, activityResult, emailResult] = await Promise.all([
+      supabase
+        .from('quotes')
+        .select(
+          'id, token, customer_name, total_price, status, source, created_at, expires_at, event_date, client_note, prepared_by_name, automation_profile, automation_status, client_edit_status, client_edit_expires_at, service_id, items_snapshot'
+        )
+        .eq('client_id', client.id)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('quote_activity')
+        .select('id, activity_type, metadata, created_at')
+        .eq('client_id', client.id)
+        .order('created_at', { ascending: false })
+        .limit(100),
+      supabase
+        .from('email_queue')
+        .select(
+          'id, quote_id, email_type, customer_email, subject, scheduled_for, sent_at, status, failure_reason'
+        )
+        .eq('client_id', client.id)
+        .order('scheduled_for', { ascending: false })
+        .limit(100),
+    ])
+    if (quoteResult.error || activityResult.error || emailResult.error) {
+      toast.error('Unable to load this client history')
+      return
+    }
+    setQuotes((quoteResult.data || []) as Quote[])
+    setActivities((activityResult.data || []) as ActivityRow[])
+    setEmails((emailResult.data || []) as EmailRow[])
+    setEmailCount(emailResult.data?.length || 0)
+  }
+
+  async function updateAutomation(quote: Quote, status: 'active' | 'paused' | 'cancelled') {
+    const { error: quoteError } = await supabase
+      .from('quotes')
+      .update({ automation_status: status })
+      .eq('id', quote.id)
+    if (quoteError) {
+      toast.error('Unable to update quote automation')
+      return
+    }
+
+    if (status === 'paused') {
+      await supabase
+        .from('email_queue')
+        .update({ status: 'paused' })
+        .eq('quote_id', quote.id)
+        .eq('status', 'pending')
+    } else if (status === 'active') {
+      await supabase
+        .from('email_queue')
+        .update({ status: 'pending' })
+        .eq('quote_id', quote.id)
+        .eq('status', 'paused')
+    } else {
+      await supabase
+        .from('email_queue')
+        .update({ status: 'cancelled' })
+        .eq('quote_id', quote.id)
+        .in('status', ['pending', 'paused'])
+    }
+
+    await supabase.from('quote_activity').insert({
+      quote_id: quote.id,
+      client_id: selected?.id,
+      activity_type: `automation_${status}`,
+      metadata: { automation_status: status },
+    })
+    setQuotes((previous) =>
+      previous.map((item) => (item.id === quote.id ? { ...item, automation_status: status } : item))
+    )
+    setActivities((previous) => [
+      {
+        id: Date.now(),
+        activity_type: `automation_${status}`,
+        metadata: { automation_status: status },
+        created_at: new Date().toISOString(),
+      },
+      ...previous,
+    ])
+    toast.success(`Quote automation ${status}`)
+  }
+
+  async function openClientEditing(quote: Quote) {
+    if (!selected) return
+    const expiresAtDate = new Date()
+    expiresAtDate.setHours(expiresAtDate.getHours() + 48)
+    const expiresAt = expiresAtDate.toISOString()
+    const { error: quoteError } = await supabase
+      .from('quotes')
+      .update({
+        automation_status: 'paused',
+        client_edit_status: 'open',
+        client_edit_expires_at: expiresAt,
+        client_edit_opened_at: new Date().toISOString(),
+      })
+      .eq('id', quote.id)
+    if (quoteError) {
+      toast.error('Unable to open client editing. Apply the quote revision migration first.')
+      return
+    }
+    await supabase
+      .from('email_queue')
+      .update({ status: 'paused' })
+      .eq('quote_id', quote.id)
+      .eq('status', 'pending')
+    await supabase.from('quote_activity').insert({
+      quote_id: quote.id,
+      client_id: selected.id,
+      activity_type: 'client_edit_opened',
+      metadata: { expires_at: expiresAt, automation_status: 'paused' },
+    })
+    setQuotes((previous) =>
+      previous.map((item) =>
+        item.id === quote.id
+          ? {
+              ...item,
+              automation_status: 'paused',
+              client_edit_status: 'open',
+              client_edit_expires_at: expiresAt,
+            }
+          : item
+      )
+    )
+    toast.success('Client editing is open for 48 hours. Future follow-ups are paused.')
+    await openClient(selected)
+  }
+
+  async function closeClientEditing(quote: Quote) {
+    if (!selected) return
+    const { error } = await supabase
+      .from('quotes')
+      .update({ client_edit_status: 'closed', client_edit_expires_at: null })
+      .eq('id', quote.id)
+    if (error) {
+      toast.error('Unable to close client editing')
+      return
+    }
+    await supabase.from('quote_activity').insert({
+      quote_id: quote.id,
+      client_id: selected.id,
+      activity_type: 'client_edit_closed',
+      metadata: {},
+    })
+    toast.success('Client editing closed')
+    await openClient(selected)
+  }
+
+  async function retryQuoteEmail(quote: Quote) {
+    if (!selected) return
+    const response = await adminFetch('/api/admin/quotes/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: quote.token,
+        quoteId: quote.id,
+        clientId: selected.id,
+        customerName: selected.name || quote.customer_name || 'there',
+        customerEmail: selected.email,
+        quoteTotal: quote.total_price,
+        expiresAt: quote.expires_at,
+        eventDate: quote.event_date,
+        clientNote: quote.client_note,
+        preparedByName: quote.prepared_by_name || 'Events District',
+        automationProfile: quote.automation_profile,
+      }),
+    })
+    const result = (await response.json()) as { error?: string }
+    if (!response.ok) {
+      const failureReason = result.error || 'Quote email delivery failed'
+      await supabase.from('email_queue').insert({
+        quote_id: quote.id,
+        client_id: selected.id,
+        quote_token: quote.token,
+        customer_email: selected.email,
+        customer_name: selected.name || quote.customer_name || 'there',
+        email_type: 'quote_ready',
+        scheduled_for: new Date().toISOString(),
+        status: 'failed',
+        failure_reason: failureReason,
+        sequence_key: 'admin_quote',
+        sequence_step: 0,
+      })
+      await supabase.from('quote_activity').insert({
+        quote_id: quote.id,
+        client_id: selected.id,
+        activity_type: 'email_failed',
+        metadata: { email_type: 'quote_ready', reason: failureReason, retry: true },
+      })
+      toast.error(failureReason)
+      await openClient(selected)
+      return
+    }
+
+    const sentAt = new Date().toISOString()
+    await supabase.from('email_queue').insert({
+      quote_id: quote.id,
+      client_id: selected.id,
+      quote_token: quote.token,
+      customer_email: selected.email,
+      customer_name: selected.name || quote.customer_name || 'there',
+      email_type: 'quote_ready',
+      scheduled_for: sentAt,
+      sent_at: sentAt,
+      status: 'sent',
+      sequence_key: 'admin_quote',
+      sequence_step: 0,
+    })
+    await supabase.from('quote_activity').insert({
+      quote_id: quote.id,
+      client_id: selected.id,
+      activity_type: 'email_sent',
+      metadata: { email_type: 'quote_ready', retry: true },
+    })
+    toast.success('Quote email sent successfully')
+    await openClient(selected)
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Activity className="animate-pulse" style={{ color: gold.light }} />
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <div className="mb-6">
+        <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: gold.light }}>
+          Relationship history
+        </p>
+        <h1 className="mt-1 text-2xl font-light text-foreground">Clients</h1>
+        <p className="mt-1 text-sm text-foreground/40">
+          Quotes, delivery, and follow-up in one calm view.
+        </p>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
+        <section className="rounded-xl border" style={{ borderColor: gold.border }}>
+          <div className="border-b p-4" style={{ borderColor: gold.border }}>
+            <div className="relative">
+              <Search
+                size={14}
+                className="absolute left-2 top-1/2 -translate-y-1/2 text-foreground/30"
+              />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search clients"
+                className="w-full border-b border-foreground/20 bg-transparent py-2 pl-8 text-sm text-foreground outline-none"
+              />
+            </div>
+          </div>
+          <div className="max-h-[620px] overflow-y-auto">
+            {filteredClients.length === 0 ? (
+              <p className="p-6 text-center text-sm text-foreground/40">No clients found.</p>
+            ) : (
+              filteredClients.map((client) => (
+                <button
+                  key={client.id}
+                  onClick={() => void openClient(client)}
+                  className={`flex w-full items-center justify-between border-b p-4 text-left transition-colors hover:bg-foreground/5 ${selected?.id === client.id ? 'bg-foreground/5' : ''}`}
+                  style={{ borderColor: gold.border }}
+                >
+                  <span>
+                    <span className="block text-sm text-foreground">
+                      {client.name || 'Unnamed client'}
+                    </span>
+                    <span className="block text-xs text-foreground/40">{client.email}</span>
+                  </span>
+                  <ChevronRight size={14} className="text-foreground/30" />
+                </button>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
+          {!selected ? (
+            <div className="flex min-h-[420px] flex-col items-center justify-center text-center text-foreground/40">
+              <UserRound size={28} className="mb-3" />
+              <p className="text-sm">Select a client to view their history.</p>
+            </div>
+          ) : (
+            <>
+              <div
+                className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-start sm:justify-between"
+                style={{ borderColor: gold.border }}
+              >
+                <div>
+                  <h2 className="text-xl font-light text-foreground">
+                    {selected.name || 'Unnamed client'}
+                  </h2>
+                  <div className="mt-2 flex flex-wrap gap-3 text-xs text-foreground/50">
+                    <span className="flex items-center gap-1">
+                      <Mail size={13} />
+                      {selected.email}
+                    </span>
+                    {selected.phone && (
+                      <span className="flex items-center gap-1">
+                        <Phone size={13} />
+                        {selected.phone}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="text-left text-xs text-foreground/50 sm:text-right">
+                  <p>First seen {formatDate(selected.first_seen_at)}</p>
+                  <p>Last activity {formatDate(selected.last_activity_at)}</p>
+                  <p className="mt-1" style={{ color: gold.light }}>
+                    {selected.marketing_consent ? 'Marketing opted in' : 'Transactional only'}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-lg border p-3" style={{ borderColor: gold.border }}>
+                  <p className="text-2xl font-light" style={{ color: gold.light }}>
+                    {quotes.length}
+                  </p>
+                  <p className="text-[10px] uppercase tracking-wider text-foreground/40">Quotes</p>
+                </div>
+                <div className="rounded-lg border p-3" style={{ borderColor: gold.border }}>
+                  <p className="text-2xl font-light" style={{ color: gold.light }}>
+                    {emailCount}
+                  </p>
+                  <p className="text-[10px] uppercase tracking-wider text-foreground/40">Emails</p>
+                </div>
+                <div className="rounded-lg border p-3" style={{ borderColor: gold.border }}>
+                  <p className="text-2xl font-light" style={{ color: gold.light }}>
+                    {activities.length}
+                  </p>
+                  <p className="text-[10px] uppercase tracking-wider text-foreground/40">
+                    Activities
+                  </p>
+                </div>
+              </div>
+              <div className="mt-6 grid gap-6 lg:grid-cols-2">
+                <div>
+                  <h3 className="mb-3 text-[10px] uppercase tracking-wider text-foreground/40">
+                    Quote history
+                  </h3>
+                  <div className="space-y-2">
+                    {quotes.length === 0 ? (
+                      <p className="text-sm text-foreground/40">No quotes yet.</p>
+                    ) : (
+                      quotes.map((quote) => (
+                        <div
+                          key={quote.id}
+                          className="rounded-lg border p-3"
+                          style={{ borderColor: gold.border }}
+                        >
+                          <a
+                            href={`/quote/build/${quote.token}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block transition-colors hover:opacity-80"
+                          >
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-sm text-foreground">
+                                {formatCurrency(quote.total_price)}
+                              </span>
+                              <span className="text-[10px] capitalize text-foreground/40">
+                                {quote.status}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-[10px] text-foreground/40">
+                              {formatDate(quote.created_at)} · {quote.source.replaceAll('_', ' ')}
+                            </p>
+                            {quote.event_date && (
+                              <p className="mt-1 text-[10px] text-foreground/50">
+                                Event date: {formatDate(`${quote.event_date}T12:00:00`)}
+                              </p>
+                            )}
+                          </a>
+                          <div
+                            className="mt-3 flex items-center justify-between gap-2 border-t pt-2"
+                            style={{ borderColor: gold.border }}
+                          >
+                            <span className="text-[10px] capitalize text-foreground/40">
+                              Automation: {quote.automation_status}
+                            </span>
+                            <div className="flex flex-wrap justify-end gap-2">
+                              <a
+                                href={`/admin/quotes/${quote.id}/edit`}
+                                className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider"
+                                style={{ color: gold.light }}
+                              >
+                                <Pencil size={11} /> Edit quote
+                              </a>
+                              {quote.client_edit_status === 'open' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void closeClientEditing(quote)}
+                                  className="text-[10px] uppercase tracking-wider"
+                                  style={{ color: gold.light }}
+                                >
+                                  Close client editing
+                                </button>
+                              ) : (
+                                quote.client_edit_status !== 'pending_review' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void openClientEditing(quote)}
+                                    className="text-[10px] uppercase tracking-wider"
+                                    style={{ color: gold.light }}
+                                  >
+                                    Open client editing
+                                  </button>
+                                )
+                              )}
+                              {emails.some(
+                                (email) => email.quote_id === quote.id && email.status === 'failed'
+                              ) && (
+                                <button
+                                  type="button"
+                                  onClick={() => void retryQuoteEmail(quote)}
+                                  className="text-[10px] uppercase tracking-wider"
+                                  style={{ color: gold.light }}
+                                >
+                                  Retry email
+                                </button>
+                              )}
+                              {quote.automation_status === 'active' && (
+                                <button
+                                  type="button"
+                                  onClick={() => void updateAutomation(quote, 'paused')}
+                                  className="text-[10px] uppercase tracking-wider"
+                                  style={{ color: gold.light }}
+                                >
+                                  Pause
+                                </button>
+                              )}
+                              {quote.automation_status === 'paused' && (
+                                <button
+                                  type="button"
+                                  onClick={() => void updateAutomation(quote, 'active')}
+                                  className="text-[10px] uppercase tracking-wider"
+                                  style={{ color: gold.light }}
+                                >
+                                  Resume
+                                </button>
+                              )}
+                              {quote.automation_status !== 'cancelled' && (
+                                <button
+                                  type="button"
+                                  onClick={() => void updateAutomation(quote, 'cancelled')}
+                                  className="text-[10px] uppercase tracking-wider text-danger"
+                                >
+                                  Cancel
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <h3 className="mb-3 text-[10px] uppercase tracking-wider text-foreground/40">
+                    Activity timeline
+                  </h3>
+                  <div className="space-y-3">
+                    {activities.length === 0 ? (
+                      <p className="text-sm text-foreground/40">No activity yet.</p>
+                    ) : (
+                      activities.map((activity) => (
+                        <div
+                          key={activity.id}
+                          className="flex gap-3 border-l pl-3"
+                          style={{ borderColor: gold.border }}
+                        >
+                          <div>
+                            <p className="text-sm capitalize text-foreground">
+                              {activityLabel(activity.activity_type)}
+                            </p>
+                            <p className="text-[10px] text-foreground/40">
+                              {formatDate(activity.created_at)}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="mt-6 border-t pt-6" style={{ borderColor: gold.border }}>
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-[10px] uppercase tracking-wider text-foreground/40">
+                    Email operations
+                  </h3>
+                  <span className="text-[10px] text-foreground/40">
+                    {emails.filter((email) => email.status === 'sent').length} sent ·{' '}
+                    {emails.filter((email) => email.status === 'pending').length} scheduled
+                  </span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr
+                        className="border-b text-[10px] uppercase tracking-wider text-foreground/35"
+                        style={{ borderColor: gold.border }}
+                      >
+                        <th className="py-2 pr-3">Message</th>
+                        <th className="py-2 pr-3">Status</th>
+                        <th className="py-2 pr-3">Scheduled</th>
+                        <th className="py-2">Sent</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {emails.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="py-5 text-center text-foreground/40">
+                            No email records for this client.
+                          </td>
+                        </tr>
+                      ) : (
+                        emails.map((email) => (
+                          <tr key={email.id} className="border-b border-foreground/10">
+                            <td className="py-3 pr-3">
+                              <p className="capitalize text-foreground">
+                                {email.email_type.replaceAll('_', ' ')}
+                              </p>
+                              <p className="mt-0.5 max-w-[260px] truncate text-[10px] text-foreground/40">
+                                {email.subject || 'Subject pending'}
+                              </p>
+                            </td>
+                            <td className="py-3 pr-3">
+                              <span className="inline-flex items-center gap-1 capitalize text-foreground/60">
+                                <Clock3 size={12} />
+                                {emailStatusLabel(email.status)}
+                              </span>
+                              {email.failure_reason && (
+                                <p className="mt-1 text-[10px] text-danger">
+                                  {email.failure_reason}
+                                </p>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap py-3 pr-3 text-foreground/50">
+                              {formatDate(email.scheduled_for)}
+                            </td>
+                            <td className="whitespace-nowrap py-3 text-foreground/50">
+                              {email.sent_at ? formatDate(email.sent_at) : '-'}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}

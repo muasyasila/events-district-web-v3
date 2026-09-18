@@ -39,7 +39,7 @@ export default function AdminCategoriesPage() {
     name: '',
     icon: '',
     display_order: 0,
-    is_active: true
+    is_active: true,
   })
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export default function AdminCategoriesPage() {
       .select('id, name')
       .eq('is_active', true)
       .order('display_order')
-    
+
     if (!error && data && data.length > 0) {
       setServices(data)
       setSelectedServiceId(data[0].id)
@@ -73,7 +73,7 @@ export default function AdminCategoriesPage() {
       .select('*')
       .eq('service_id', selectedServiceId)
       .order('display_order')
-    
+
     if (!error && data) {
       setCategories(data)
     }
@@ -81,13 +81,13 @@ export default function AdminCategoriesPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    
+
     if (editingCategory) {
       const { error } = await supabase
         .from('categories')
         .update(formData)
         .eq('id', editingCategory.id)
-      
+
       if (!error) {
         alert('Category updated successfully')
         setShowModal(false)
@@ -96,10 +96,8 @@ export default function AdminCategoriesPage() {
         alert('Error updating category: ' + error.message)
       }
     } else {
-      const { error } = await supabase
-        .from('categories')
-        .insert([formData])
-      
+      const { error } = await supabase.from('categories').insert([formData])
+
       if (!error) {
         alert('Category created successfully')
         setShowModal(false)
@@ -115,19 +113,16 @@ export default function AdminCategoriesPage() {
       .from('categories')
       .update({ is_active: !category.is_active })
       .eq('id', category.id)
-    
+
     if (!error) {
       fetchCategories()
     }
   }
 
   async function deleteCategory(id: number) {
-    if (confirm('Are you sure? This will delete all items in this category.')) {
-      const { error } = await supabase
-        .from('categories')
-        .delete()
-        .eq('id', id)
-      
+    if (confirm('Are you sure? Items in this category will be kept as Uncategorised.')) {
+      const { error } = await supabase.from('categories').delete().eq('id', id)
+
       if (!error) {
         alert('Category deleted')
         fetchCategories()
@@ -144,7 +139,7 @@ export default function AdminCategoriesPage() {
       name: '',
       icon: '',
       display_order: categories.length,
-      is_active: true
+      is_active: true,
     })
     setShowModal(true)
   }
@@ -156,7 +151,7 @@ export default function AdminCategoriesPage() {
       name: category.name,
       icon: category.icon || '',
       display_order: category.display_order,
-      is_active: category.is_active
+      is_active: category.is_active,
     })
     setShowModal(true)
   }
@@ -214,9 +209,13 @@ export default function AdminCategoriesPage() {
               <div className="flex items-center gap-3">
                 <span className="text-2xl">{category.icon || '📁'}</span>
                 <h3 className="text-lg font-light text-foreground">{category.name}</h3>
-                <span className={`text-[9px] px-2 py-0.5 rounded-full ${
-                  category.is_active ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'
-                }`}>
+                <span
+                  className={`text-[9px] px-2 py-0.5 rounded-full ${
+                    category.is_active
+                      ? 'bg-green-500/20 text-green-500'
+                      : 'bg-red-500/20 text-red-500'
+                  }`}
+                >
                   {category.is_active ? 'Active' : 'Inactive'}
                 </span>
               </div>
@@ -227,7 +226,11 @@ export default function AdminCategoriesPage() {
                 onClick={() => toggleActive(category)}
                 className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
               >
-                {category.is_active ? <EyeOff size={16} className="text-foreground/40" /> : <Eye size={16} className="text-foreground/40" />}
+                {category.is_active ? (
+                  <EyeOff size={16} className="text-foreground/40" />
+                ) : (
+                  <Eye size={16} className="text-foreground/40" />
+                )}
               </button>
               <button
                 onClick={() => openEditModal(category)}
@@ -248,7 +251,9 @@ export default function AdminCategoriesPage() {
 
       {categories.length === 0 && (
         <div className="text-center py-12">
-          <p className="text-foreground/40">No categories yet. Click "Add Category" to create one.</p>
+          <p className="text-foreground/40">
+            No categories yet. Click &quot;Add Category&quot; to create one.
+          </p>
         </div>
       )}
 
@@ -268,31 +273,41 @@ export default function AdminCategoriesPage() {
               exit={{ scale: 0.95, opacity: 0 }}
               className="w-full max-w-md rounded-2xl bg-background border"
               style={{ borderColor: gold.border }}
-              onClick={e => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
             >
-              <div className="border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
+              <div
+                className="border-b p-4 flex items-center justify-between"
+                style={{ borderColor: gold.border }}
+              >
                 <h2 className="text-lg font-light text-foreground">
                   {editingCategory ? 'Edit Category' : 'New Category'}
                 </h2>
-                <button onClick={() => setShowModal(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                <button
+                  onClick={() => setShowModal(false)}
+                  className="p-1 rounded-full hover:bg-foreground/10"
+                >
                   <X size={18} className="text-foreground/50" />
                 </button>
               </div>
-              
+
               <form onSubmit={handleSubmit} className="p-5 space-y-4">
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Service</label>
                   <select
                     value={formData.service_id}
-                    onChange={(e) => setFormData({ ...formData, service_id: parseInt(e.target.value) })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, service_id: parseInt(e.target.value) })
+                    }
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                   >
                     {services.map((service) => (
-                      <option key={service.id} value={service.id} className="bg-background">{service.name}</option>
+                      <option key={service.id} value={service.id} className="bg-background">
+                        {service.name}
+                      </option>
                     ))}
                   </select>
                 </div>
-                
+
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Category Name *</label>
                   <input
@@ -303,7 +318,7 @@ export default function AdminCategoriesPage() {
                     required
                   />
                 </div>
-                
+
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Icon (emoji)</label>
                   <input
@@ -314,17 +329,19 @@ export default function AdminCategoriesPage() {
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                   />
                 </div>
-                
+
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Display Order</label>
                   <input
                     type="number"
                     value={formData.display_order}
-                    onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, display_order: parseInt(e.target.value) })
+                    }
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                   />
                 </div>
-                
+
                 <div className="flex gap-3 pt-4">
                   <button
                     type="button"

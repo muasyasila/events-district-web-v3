@@ -19,7 +19,7 @@ export type Package = {
 export type Item = {
   id: number
   service_id: number
-  category_id: number
+  category_id: number | null
   name: string
   description: string
   base_price: number
@@ -41,7 +41,7 @@ export type PackageItem = {
 
 export type ItemFormData = {
   service_id: number
-  category_id: number
+  category_id: number | null
   name: string
   description: string
   base_price: number
@@ -104,7 +104,7 @@ export function enrichItem(
 
   return {
     ...item,
-    categoryName: category?.name || 'Unknown',
+    categoryName: category?.name || 'Uncategorised',
     tierLabel,
     unitLabel,
     ruleLabel,

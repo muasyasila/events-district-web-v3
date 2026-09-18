@@ -40,6 +40,13 @@ interface ViewableQuote {
   customer_email?: string
   customerEmail?: string
   customer_phone?: string
+  event_date?: string
+  client_note?: string
+  prepared_by_name?: string
+  created_by_type?: string
+  client_edit_status?: 'closed' | 'open' | 'pending_review'
+  client_edit_expires_at?: string | null
+  current_revision_id?: number | null
   guest_count?: number
   guestCount?: number
   created_at?: string
@@ -75,6 +82,13 @@ export default function ViewBuildQuotePage() {
           .rpc('get_quote_by_token', { p_token: token })
           .single()
         const dbQuote = data as ViewableQuote
+
+        if (dbQuote) {
+          const { data: editState } = await supabase.rpc('get_quote_edit_state', { p_token: token })
+          if (editState && typeof editState === 'object') {
+            Object.assign(dbQuote, editState as Partial<ViewableQuote>)
+          }
+        }
 
         if (dbQuote) {
           const isExpired = isQuoteExpired(dbQuote)
@@ -296,9 +310,16 @@ Quote Token: ${fullToken}`
   const customerName = quote.customer_name || quote.customerName
   const customerEmail = quote.customer_email || quote.customerEmail
   const customerPhone = quote.customer_phone || null
+  const eventDate = quote.event_date
+  const clientNote = quote.client_note
+  const preparedByName = quote.prepared_by_name || 'Events District'
+  const isAdminPrepared = quote.created_by_type === 'admin'
   const createdAt = quote.created_at || quote.createdAt
   const expiresAt = quote.expires_at || quote.expiresAt
   const fullToken = quote.token || token || ''
+  const clientEditIsOpen =
+    quote.client_edit_status === 'open' && Boolean(quote.client_edit_expires_at)
+  const clientEditIsPending = quote.client_edit_status === 'pending_review'
 
   return (
     <div className="min-h-screen bg-background">
@@ -333,25 +354,96 @@ Quote Token: ${fullToken}`
           className="rounded-2xl border p-6 md:p-8"
           style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.03)' }}
         >
-          {/* Header */}
-          <div
-            className="flex items-center gap-3 mb-6 pb-6 border-b"
-            style={{ borderColor: gold.border }}
-          >
-            <div
-              className="w-12 h-12 rounded-full flex items-center justify-center"
-              style={{ background: gold.metallic }}
+          <div className="mb-7 border-b pb-7" style={{ borderColor: gold.border }}>
+            <p
+              className="mb-3 text-[10px] uppercase tracking-[0.3em]"
+              style={{ color: gold.light }}
             >
-              <Package size={20} className="text-black" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-light text-foreground">Your Custom Quote</h1>
-              <p className="text-xs text-foreground/40">
-                Created for {customerName || customerEmail}
-                {createdAt && <> • {new Date(createdAt).toLocaleDateString()}</>}
-              </p>
+              Your Events District plan
+            </p>
+            <h1 className="max-w-2xl text-4xl font-light leading-tight text-foreground md:text-5xl">
+              {customerName ? `${customerName}, this is your event.` : 'This is your event plan.'}
+            </h1>
+            <p className="mt-4 max-w-2xl text-base leading-7 text-foreground/60">
+              {isAdminPrepared
+                ? `${preparedByName} prepared these details around your vision. Everything here is yours to review, refine, and make real.`
+                : 'Your selections, your priorities, and your way of bringing the day together, saved in one place.'}
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-foreground/45">
+              <span className="inline-flex items-center gap-2">
+                <Package size={13} style={{ color: gold.light }} />
+                Personal proposal
+              </span>
+              {eventDate && (
+                <span className="inline-flex items-center gap-2">
+                  <Calendar size={13} style={{ color: gold.light }} />
+                  {new Date(`${eventDate}T12:00:00`).toLocaleDateString()}
+                </span>
+              )}
+              {createdAt && <span>Created {new Date(createdAt).toLocaleDateString()}</span>}
             </div>
           </div>
+
+          <div
+            className="mb-6 rounded-xl border p-4"
+            style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.05)' }}
+          >
+            <p className="text-[10px] uppercase tracking-[0.25em]" style={{ color: gold.light }}>
+              Made for your moment
+            </p>
+            <p className="mt-2 text-sm leading-6 text-foreground/60">
+              {isAdminPrepared
+                ? 'Take your time with the details. When something needs changing, we are ready to shape it with you.'
+                : 'You can return to this plan whenever you are ready. Your selections will be waiting for you.'}
+            </p>
+            {eventDate && (
+              <p className="mt-3 flex items-center gap-2 text-xs text-foreground/60">
+                <Calendar size={13} style={{ color: gold.light }} />
+                Event date: {new Date(`${eventDate}T12:00:00`).toLocaleDateString()}
+              </p>
+            )}
+            {clientNote && (
+              <p
+                className="mt-3 border-t pt-3 text-sm leading-6 text-foreground/70"
+                style={{ borderColor: gold.border }}
+              >
+                {clientNote}
+              </p>
+            )}
+          </div>
+
+          {(clientEditIsOpen || clientEditIsPending) && (
+            <div
+              className="mb-6 rounded-xl border p-4"
+              style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.05)' }}
+            >
+              <p className="text-[10px] uppercase tracking-[0.25em]" style={{ color: gold.light }}>
+                {clientEditIsPending
+                  ? 'Your requested changes are under review'
+                  : 'You can shape this plan with us'}
+              </p>
+              <p className="mt-2 text-sm leading-6 text-foreground/60">
+                {clientEditIsPending
+                  ? 'The Events District team is reviewing your requested changes. Your current approved quote remains the active version until we confirm and send an update.'
+                  : 'You can adjust the items, quantities, guest count, event date, and note before the window closes. We will review the request and send any updated price only after confirmation.'}
+              </p>
+              {clientEditIsOpen && quote.client_edit_expires_at && (
+                <p className="mt-3 text-xs text-foreground/50">
+                  Editing closes {new Date(quote.client_edit_expires_at).toLocaleString()}.
+                  Submitting changes does not send an email automatically.
+                </p>
+              )}
+              {clientEditIsOpen && (
+                <Link
+                  href={`/quote/build/${fullToken}/edit`}
+                  className="mt-4 inline-flex rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-black"
+                  style={{ background: gold.metallic }}
+                >
+                  Edit this plan
+                </Link>
+              )}
+            </div>
+          )}
 
           {/* Items List */}
           <div className="mb-6">
