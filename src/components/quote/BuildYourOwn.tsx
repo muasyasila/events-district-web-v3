@@ -39,6 +39,7 @@ import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { getTableSize } from '@/lib/settings'
 // ─── Add this import for the no-photo item fallback ───
 import { ItemThumbnail } from './ItemThumbnail'
+import { AssistedQuoteRequest } from './AssistedQuoteRequest'
 // ─── Add this import for quote calculations ───
 import {
   calculateItemQuantity,
@@ -1386,6 +1387,34 @@ export function BuildYourOwn({
                   >
                     Email Me This Quote
                   </button>
+                  <div
+                    className="mt-4 rounded-2xl border p-4 text-left"
+                    style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.04)' }}
+                  >
+                    <p
+                      className="text-[10px] uppercase tracking-[0.25em]"
+                      style={{ color: gold.light }}
+                    >
+                      Need help?
+                    </p>
+                    <p className="mt-2 text-sm font-light text-foreground">
+                      Let our team build the first version for you.
+                    </p>
+                    <p className="mt-2 text-xs leading-5 text-foreground/55">
+                      We can review what you&apos;ve selected and create a quote around your plan.
+                    </p>
+                    <div className="mt-4">
+                      <AssistedQuoteRequest
+                        eventType={serviceName}
+                        serviceId={serviceId}
+                        guestCount={guestCount}
+                        requestedItems={cart}
+                        buttonLabel="Request a custom quote"
+                        compact
+                        emphasis="strong"
+                      />
+                    </div>
+                  </div>
                 </div>
               </>
             )}

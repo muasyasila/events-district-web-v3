@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Calendar, Check, FileText, Loader2, Mail, Plus, Search, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { calculateItemQuantity } from '@/lib/quoteCalculations'
@@ -53,6 +54,20 @@ interface ClientRow {
   marketing_consent: boolean
 }
 
+interface AssistedRequest {
+  id: number
+  service_id: number | null
+  customer_name: string
+  customer_email: string
+  customer_phone: string
+  event_type: string | null
+  event_date: string | null
+  guest_count: number | null
+  budget_range: string | null
+  message: string | null
+  requested_items_snapshot: CartItem[]
+}
+
 const AUTOMATION_OPTIONS = [
   {
     value: 'assisted',
@@ -85,20 +100,33 @@ function formatCurrency(value: number) {
 }
 
 function toSnapshotItem(item: DraftCartItem): CartItem {
+  const basePrice = typeof item.basePrice === 'number' ? item.basePrice : item.unitPrice
+  const negotiatedPrice =
+    typeof item.negotiatedPrice === 'number' && Number.isFinite(item.negotiatedPrice)
+      ? item.negotiatedPrice
+      : undefined
+  const effectivePrice = negotiatedPrice ?? item.unitPrice ?? basePrice
   return {
     itemId: item.itemId,
     name: item.name,
     quantity: item.quantity,
     manualQuantity: item.manualQuantity,
     isManual: item.isManual,
-    unitPrice: item.unitPrice,
-    total: item.total,
+    unitPrice: effectivePrice,
+    total: effectivePrice * item.quantity,
     sourceTier: item.sourceTier,
     unitType: item.unitType,
+    basePrice,
+    negotiatedPrice,
+    discountAmount: negotiatedPrice ? Math.max(0, basePrice - negotiatedPrice) : 0,
+    discountReason: item.discountReason || '',
+    imageUrl: item.imageUrl || null,
   }
 }
 
 export default function AdminQuotesPage() {
+  const searchParams = useSearchParams()
+  const requestId = searchParams.get('requestId')
   const [services, setServices] = useState<Service[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [items, setItems] = useState<BuilderItem[]>([])
@@ -118,6 +146,8 @@ export default function AdminQuotesPage() {
     clientNote: '',
     preparedByName: 'Events District',
   })
+  const [assistedRequest, setAssistedRequest] = useState<AssistedRequest | null>(null)
+  const [prefilledRequestId, setPrefilledRequestId] = useState<number | null>(null)
 
   const filteredItems = items.filter((item) => {
     const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase())
@@ -137,6 +167,85 @@ export default function AdminQuotesPage() {
     // eslint-disable-next-line react-hooks/immutability -- reload catalog when service changes
     void loadCatalog(serviceId)
   }, [serviceId])
+
+  useEffect(() => {
+    if (!requestId) return
+    const id = Number(requestId)
+    if (!Number.isInteger(id)) return
+    async function loadAssistedRequest() {
+      const { data, error } = await supabase
+        .from('custom_quote_requests')
+        .select(
+          'id, service_id, customer_name, customer_email, customer_phone, event_type, event_date, guest_count, budget_range, message, requested_items_snapshot'
+        )
+        .eq('id', id)
+        .single()
+      if (error || !data) {
+        toast.error('Unable to load the assisted quote request')
+        return
+      }
+      const request = data as AssistedRequest
+      setAssistedRequest(request)
+      setClient({
+        name: request.customer_name || '',
+        email: request.customer_email || '',
+        phone: request.customer_phone || '',
+      })
+      setQuoteDetails((previous) => ({
+        ...previous,
+        guestCount: String(request.guest_count || previous.guestCount),
+        eventDate: request.event_date || '',
+        clientNote: request.message || '',
+      }))
+      setSendNow(false)
+      if (request.service_id) setServiceId(request.service_id)
+      await supabase
+        .from('custom_quote_requests')
+        .update({ status: 'building', contacted_at: new Date().toISOString() })
+        .eq('id', request.id)
+    }
+    void loadAssistedRequest()
+  }, [requestId])
+
+  useEffect(() => {
+    if (
+      !assistedRequest ||
+      !serviceId ||
+      assistedRequest.service_id !== serviceId ||
+      prefilledRequestId === assistedRequest.id ||
+      items.length === 0 ||
+      cart.length > 0
+    )
+      return
+    const requestedItems = assistedRequest.requested_items_snapshot || []
+    const catalogById = new Map(items.map((item) => [item.id, item]))
+    const prefilledCart = requestedItems.flatMap((savedItem) => {
+      const catalogItem = catalogById.get(savedItem.itemId)
+      if (!catalogItem) return []
+      const quantity = Math.max(1, savedItem.quantity || 1)
+      return [
+        {
+          itemId: catalogItem.id,
+          catalogItemId: catalogItem.id,
+          name: catalogItem.name,
+          quantity,
+          manualQuantity: quantity,
+          isManual: true,
+          unitPrice: catalogItem.base_price,
+          total: catalogItem.base_price * quantity,
+          sourceTier: catalogItem.source_tier,
+          unitType: catalogItem.unit_type,
+          categoryName: catalogItem.categoryName,
+          quantityRule: catalogItem.quantity_rule,
+          maxCapacity: catalogItem.max_capacity,
+          defaultAutoCalculate: catalogItem.default_auto_calculate,
+        },
+      ]
+    })
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate the builder from an external request record
+    if (prefilledCart.length > 0) setCart(prefilledCart)
+    setPrefilledRequestId(assistedRequest.id)
+  }, [assistedRequest, cart.length, items, prefilledRequestId, serviceId])
 
   async function loadServices() {
     const { data, error } = await supabase
@@ -212,6 +321,11 @@ export default function AdminQuotesPage() {
         quantityRule: item.quantity_rule,
         maxCapacity: item.max_capacity,
         defaultAutoCalculate: item.default_auto_calculate,
+        basePrice: item.base_price,
+        negotiatedPrice: item.base_price,
+        discountAmount: 0,
+        discountReason: '',
+        imageUrl: item.image_url || null,
       },
     ])
   }
@@ -226,10 +340,30 @@ export default function AdminQuotesPage() {
               quantity: safeQuantity,
               manualQuantity: safeQuantity,
               isManual: true,
-              total: item.unitPrice * safeQuantity,
+              total: (item.negotiatedPrice ?? item.basePrice ?? item.unitPrice) * safeQuantity,
             }
           : item
       )
+    )
+  }
+
+  function updateNegotiatedPrice(itemId: number, value: string) {
+    const numericValue = Number(value)
+    const safeValue = Number.isFinite(numericValue) ? Math.max(0, numericValue) : 0
+    setCart((previous) =>
+      previous.map((item) => {
+        if (item.catalogItemId !== itemId) return item
+        const basePrice = item.basePrice ?? item.unitPrice
+        const negotiatedPrice = safeValue > 0 ? safeValue : undefined
+        const effectivePrice = negotiatedPrice ?? basePrice
+        return {
+          ...item,
+          negotiatedPrice,
+          unitPrice: effectivePrice,
+          total: effectivePrice * item.quantity,
+          discountAmount: negotiatedPrice ? Math.max(0, basePrice - negotiatedPrice) : 0,
+        }
+      })
     )
   }
 
@@ -396,6 +530,17 @@ export default function AdminQuotesPage() {
           activity_type: 'email_sent',
           metadata: { email_type: 'quote_ready', automation_profile: automationProfile },
         })
+      }
+
+      if (assistedRequest) {
+        await supabase
+          .from('custom_quote_requests')
+          .update({
+            linked_quote_id: quote.id,
+            status: sendNow ? 'sent' : 'quote_ready',
+            contacted_at: new Date().toISOString(),
+          })
+          .eq('id', assistedRequest.id)
       }
 
       toast.success(sendNow ? 'Quote saved and sent to the client' : 'Quote saved as a draft')
@@ -578,8 +723,13 @@ export default function AdminQuotesPage() {
                         <FileText size={16} className="text-foreground/25" />
                       )}
                     </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm text-foreground">{item.name}</span>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        title={item.name}
+                        className="block min-w-0 max-w-[12rem] truncate text-sm text-foreground"
+                      >
+                        {item.name}
+                      </span>
                       <span className="block text-[10px] text-foreground/40">
                         {item.categoryName} · {item.source_tier}
                       </span>
@@ -648,7 +798,7 @@ export default function AdminQuotesPage() {
                     key={item.catalogItemId}
                     className="flex items-start justify-between gap-3 border-b border-foreground/10 pb-3"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                       <span
                         className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-foreground/5"
                         style={{ borderColor: gold.border }}
@@ -667,33 +817,52 @@ export default function AdminQuotesPage() {
                           <FileText size={14} className="text-foreground/25" />
                         )}
                       </span>
-                      <div>
-                        <p className="truncate text-sm text-foreground">{item.name}</p>
+                      <div className="min-w-0 flex-1 overflow-hidden">
+                        <p
+                          title={item.name}
+                          className="min-w-0 max-w-[10rem] truncate text-sm text-foreground"
+                        >
+                          {item.name}
+                        </p>
                         <p className="text-[10px] text-foreground/40">
                           {formatCurrency(item.unitPrice)} each
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        aria-label={`Quantity for ${item.name}`}
-                        type="number"
-                        min="1"
-                        max="1000"
-                        value={item.quantity}
-                        onChange={(event) =>
-                          updateCartItem(item.catalogItemId, Number(event.target.value))
-                        }
-                        className="w-14 border-b border-foreground/20 bg-transparent py-1 text-center text-sm text-foreground outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.catalogItemId)}
-                        title={`Remove ${item.name}`}
-                        className="text-foreground/40 hover:text-foreground"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                    <div className="flex shrink-0 flex-col items-end gap-2">
+                      <div className="flex items-center gap-2">
+                        <input
+                          aria-label={`Quantity for ${item.name}`}
+                          type="number"
+                          min="1"
+                          max="1000"
+                          value={item.quantity}
+                          onChange={(event) =>
+                            updateCartItem(item.catalogItemId, Number(event.target.value))
+                          }
+                          className="w-14 border-b border-foreground/20 bg-transparent py-1 text-center text-sm text-foreground outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.catalogItemId)}
+                          title={`Remove ${item.name}`}
+                          className="text-foreground/40 hover:text-foreground"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                      <label className="text-[9px] uppercase tracking-[0.2em] text-foreground/40">
+                        Client price
+                        <input
+                          type="number"
+                          min="0"
+                          value={item.negotiatedPrice ?? item.basePrice ?? item.unitPrice}
+                          onChange={(event) =>
+                            updateNegotiatedPrice(item.catalogItemId, event.target.value)
+                          }
+                          className="mt-1 w-24 border-b border-foreground/20 bg-transparent py-1 text-right text-[11px] text-foreground outline-none"
+                        />
+                      </label>
                     </div>
                   </div>
                 ))

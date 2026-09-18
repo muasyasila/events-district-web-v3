@@ -12,6 +12,7 @@ import {
   Sparkles,
   Trees,
 } from 'lucide-react'
+import { AssistedQuoteRequest } from './AssistedQuoteRequest'
 
 type EventOption = {
   id: string
@@ -167,6 +168,29 @@ export function QuoteStartSelector() {
                   ? 'Choose your options, adjust quantities, and see your estimate update in real time.'
                   : 'We support many more event styles through a personal consultation.'}
               </span>
+            </div>
+            <div
+              className="mt-7 rounded-2xl border p-4"
+              style={{ borderColor: 'var(--gold-border)', background: 'rgba(212,175,55,0.04)' }}
+            >
+              <p className="text-[10px] uppercase tracking-[0.25em] text-[var(--gold-light)]">
+                Need help?
+              </p>
+              <p className="mt-2 text-sm font-light text-foreground">
+                Let our team build the first version for you.
+              </p>
+              <p className="mt-2 text-xs leading-5 text-foreground/55">
+                Share the basics, event details, and your priorities. We will review it and confirm
+                the next step with you.
+              </p>
+              <div className="mt-4">
+                <AssistedQuoteRequest
+                  eventType={selectedEvent.name}
+                  buttonLabel="Request a custom quote"
+                  compact
+                  emphasis="strong"
+                />
+              </div>
             </div>
           </aside>
         </div>

@@ -2,17 +2,31 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Loader2, Send, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Eye,
+  Loader2,
+  Minus,
+  Plus,
+  Search,
+  Send,
+  ShoppingCart,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useGold } from '@/hooks/useGold'
+import { calculateItemQuantity } from '@/lib/quoteCalculations'
+import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
 import type { CartItem } from '@/types/quote'
 
 interface QuoteData {
   token: string
   customer_name?: string | null
   guest_count?: number
+  total_price?: number
   items_snapshot?: CartItem[]
   event_date?: string | null
   client_note?: string | null
@@ -27,6 +41,30 @@ interface CatalogItem {
   base_price: number
   unit_type: string
   source_tier: string
+  quantity_rule: string
+  max_capacity: number
+  default_auto_calculate: boolean
+  image_url?: string | null
+  description?: string | null
+  category_id?: number | null
+  category_name?: string
+}
+
+interface Category {
+  id: number
+  name: string
+}
+
+function getItemImage(item: CatalogItem | CartItem) {
+  return 'quantity_rule' in item ? item.image_url || undefined : item.imageUrl || undefined
+}
+
+function getItemCategory(item: CatalogItem | CartItem) {
+  return 'quantity_rule' in item ? item.category_name : item.categoryName
+}
+
+function getItemBasePrice(item: CatalogItem | CartItem) {
+  return 'quantity_rule' in item ? item.base_price : item.unitPrice
 }
 
 const gold = {
@@ -42,12 +80,20 @@ export default function ClientQuoteEditPage() {
   const goldTheme = useGold()
   const [quote, setQuote] = useState<QuoteData | null>(null)
   const [catalog, setCatalog] = useState<CatalogItem[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
   const [items, setItems] = useState<CartItem[]>([])
   const [guestCount, setGuestCount] = useState('')
   const [eventDate, setEventDate] = useState('')
   const [clientNote, setClientNote] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState<'all' | number>('all')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [expandedItem, setExpandedItem] = useState<CatalogItem | CartItem | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+
+  const reviewTotal = items.reduce((sum, item) => sum + item.total, 0)
+  const savedTotal = quote?.total_price || 0
+  const priceDifference = reviewTotal - savedTotal
 
   useEffect(() => {
     async function load() {
@@ -67,17 +113,57 @@ export default function ClientQuoteEditPage() {
         return
       }
       const serviceId = Number(editState.service_id || baseQuote.service_id || 0)
-      const catalogResult = serviceId
-        ? await supabase
-            .from('items')
-            .select('id, name, base_price, unit_type, source_tier')
-            .eq('service_id', serviceId)
-            .eq('is_active', true)
-            .order('name')
-        : { data: [], error: null }
+      const [catalogResult, categoryResult] = serviceId
+        ? await Promise.all([
+            supabase
+              .from('items')
+              .select(
+                'id, name, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, image_url, description, category_id'
+              )
+              .eq('service_id', serviceId)
+              .eq('is_active', true)
+              .order('name'),
+            supabase
+              .from('categories')
+              .select('id, name')
+              .eq('service_id', serviceId)
+              .eq('is_active', true)
+              .order('display_order'),
+          ])
+        : [
+            { data: [], error: null },
+            { data: [], error: null },
+          ]
+      if (catalogResult.error || categoryResult.error) {
+        toast.error('The current catalog could not be loaded')
+        setLoading(false)
+        return
+      }
+      const categoryRows = (categoryResult.data || []) as Category[]
+      const categoryNames = new Map(categoryRows.map((category) => [category.id, category.name]))
+      const currentCatalog = ((catalogResult.data || []) as CatalogItem[]).map((item) => ({
+        ...item,
+        category_name: categoryNames.get(item.category_id || 0) || 'Uncategorised',
+      }))
+      const catalogById = new Map(currentCatalog.map((item) => [item.id, item]))
+      const savedItems = (baseQuote.items_snapshot || []).map((savedItem) => {
+        const current = catalogById.get(savedItem.itemId)
+        const unitPrice = current?.base_price ?? savedItem.unitPrice
+        return {
+          ...savedItem,
+          name: current?.name || savedItem.name,
+          unitPrice,
+          total: unitPrice * savedItem.quantity,
+          imageUrl: current?.image_url || savedItem.imageUrl || null,
+          categoryName: current?.category_name || savedItem.categoryName || 'Uncategorised',
+          description: current?.description || savedItem.description || null,
+          basePrice: current?.base_price ?? savedItem.basePrice ?? savedItem.unitPrice,
+        }
+      })
       setQuote({ ...baseQuote, ...editState })
-      setCatalog((catalogResult.data || []) as CatalogItem[])
-      setItems(baseQuote.items_snapshot || [])
+      setCatalog(currentCatalog)
+      setCategories(categoryRows)
+      setItems(savedItems)
       setGuestCount(String(baseQuote.guest_count || 1))
       setEventDate(baseQuote.event_date || '')
       setClientNote(baseQuote.client_note || '')
@@ -103,23 +189,51 @@ export default function ClientQuoteEditPage() {
     )
   }
 
-  function addItem(item: CatalogItem) {
+  async function addItem(item: CatalogItem) {
     if (items.some((selected) => selected.itemId === item.id)) return
+    const guests = Math.max(1, Number(guestCount) || 1)
+    const quantity = await calculateItemQuantity({
+      guestCount: guests,
+      tableCount: Math.ceil(guests / 9),
+      item: {
+        id: item.id,
+        name: item.name,
+        quantity_rule: item.quantity_rule,
+        max_capacity: item.max_capacity,
+        default_auto_calculate: item.default_auto_calculate,
+      },
+    })
     setItems((previous) => [
       ...previous,
       {
         itemId: item.id,
         name: item.name,
-        quantity: 1,
-        manualQuantity: 1,
-        isManual: true,
+        quantity,
+        manualQuantity: quantity,
+        isManual: false,
         unitPrice: item.base_price,
-        total: item.base_price,
+        total: item.base_price * quantity,
         sourceTier: item.source_tier,
         unitType: item.unit_type,
+        categoryName: item.category_name || 'Uncategorised',
+        basePrice: item.base_price,
+        imageUrl: item.image_url || null,
       },
     ])
   }
+
+  const availableCatalog = catalog.filter((item) => {
+    const matchesCategory = selectedCategory === 'all' || item.category_id === selectedCategory
+    const search = searchTerm.trim().toLowerCase()
+    const matchesSearch =
+      !search ||
+      item.name.toLowerCase().includes(search) ||
+      item.description?.toLowerCase().includes(search) ||
+      item.category_name?.toLowerCase().includes(search)
+    return (
+      matchesCategory && matchesSearch && !items.some((selected) => selected.itemId === item.id)
+    )
+  })
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -156,7 +270,7 @@ export default function ClientQuoteEditPage() {
   return (
     <form onSubmit={submit} className="min-h-screen bg-background">
       <div className="h-px w-full" style={{ background: gold.metallic }} />
-      <div className="mx-auto max-w-4xl px-4 py-12">
+      <div className="mx-auto max-w-6xl px-4 py-12">
         <Link
           href={`/quote/build/${token}`}
           className="mb-8 inline-flex items-center gap-2 text-xs text-foreground/50"
@@ -183,7 +297,7 @@ export default function ClientQuoteEditPage() {
             </p>
           )}
         </div>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
             <div className="mb-5 grid gap-4 sm:grid-cols-2">
               <label className="text-xs text-foreground/50">
@@ -217,65 +331,201 @@ export default function ClientQuoteEditPage() {
                 className="mt-1 w-full rounded-lg border border-foreground/20 bg-transparent p-3 text-sm text-foreground outline-none"
               />
             </label>
+            <div
+              className="mb-4 flex items-center justify-between border-b pb-3"
+              style={{ borderColor: gold.border }}
+            >
+              <div className="flex items-center gap-2">
+                <ShoppingCart size={15} className="text-foreground/50" />
+                <h2 className="text-sm font-medium text-foreground">Your plan</h2>
+              </div>
+              <span className="text-[10px] text-foreground/40">{items.length} items</span>
+            </div>
             <div className="space-y-3">
               {items.map((item) => (
                 <div
                   key={item.itemId}
-                  className="flex items-center gap-3 border-b pb-3"
+                  className="flex flex-col gap-3 rounded-xl border p-3"
                   style={{ borderColor: gold.border }}
                 >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-foreground">{item.name}</p>
-                    <p className="text-xs text-foreground/40">
-                      Current saved price: KES {item.unitPrice.toLocaleString()}
-                    </p>
+                  <div className="flex items-start gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedItem(item)}
+                      className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg"
+                      aria-label={`View details for ${item.name}`}
+                    >
+                      <ItemThumbnail
+                        src={item.imageUrl || undefined}
+                        alt={item.name}
+                        category={item.categoryName}
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity hover:opacity-100">
+                        <Eye size={14} className="text-white" />
+                      </span>
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] uppercase tracking-[0.18em] text-foreground/40">
+                        {item.categoryName || 'Uncategorised'} · {item.sourceTier}
+                      </p>
+                      <p title={item.name} className="mt-1 truncate text-sm text-foreground">
+                        {item.name}
+                      </p>
+                      <p className="text-xs text-foreground/45">
+                        KES {item.unitPrice.toLocaleString()}{' '}
+                        {item.unitType === 'per_guest' ? 'per guest' : 'each'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setItems((previous) =>
+                          previous.filter((selected) => selected.itemId !== item.itemId)
+                        )
+                      }
+                      className="shrink-0 text-foreground/35 hover:text-danger"
+                      aria-label={`Remove ${item.name}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
-                  <input
-                    aria-label={`Quantity for ${item.name}`}
-                    type="number"
-                    min="1"
-                    max="1000"
-                    value={item.quantity}
-                    onChange={(event) => updateQuantity(item.itemId, event.target.value)}
-                    className="w-16 border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setItems((previous) =>
-                        previous.filter((selected) => selected.itemId !== item.itemId)
-                      )
-                    }
-                    className="text-foreground/40 hover:text-danger"
-                    aria-label={`Remove ${item.name}`}
+                  <div
+                    className="flex items-center justify-between gap-3 border-t pt-3"
+                    style={{ borderColor: gold.border }}
                   >
-                    <Trash2 size={14} />
-                  </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(item.itemId, String(item.quantity - 1))}
+                        className="flex h-7 w-7 items-center justify-center rounded-full border"
+                        style={{ borderColor: gold.border }}
+                        aria-label={`Decrease ${item.name} quantity`}
+                      >
+                        <Minus size={12} />
+                      </button>
+                      <input
+                        aria-label={`Quantity for ${item.name}`}
+                        type="number"
+                        min="1"
+                        max="1000"
+                        value={item.quantity}
+                        onChange={(event) => updateQuantity(item.itemId, event.target.value)}
+                        className="w-12 border-b border-foreground/20 bg-transparent py-1 text-center text-sm text-foreground outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(item.itemId, String(item.quantity + 1))}
+                        className="flex h-7 w-7 items-center justify-center rounded-full border"
+                        style={{ borderColor: gold.border }}
+                        aria-label={`Increase ${item.name} quantity`}
+                      >
+                        <Plus size={12} />
+                      </button>
+                    </div>
+                    <span className="text-sm font-medium" style={{ color: gold.light }}>
+                      KES {item.total.toLocaleString()}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
           </section>
           <aside className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
-            <h2 className="text-sm font-medium text-foreground">Add something else</h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-medium text-foreground">Add something else</h2>
+              <span className="text-[10px] text-foreground/40">Current catalog</span>
+            </div>
             <p className="mt-2 text-xs leading-5 text-foreground/50">
-              Available items are shown from the current catalog. The team will confirm the final
-              price.
+              Continue from your original plan. The team will confirm the final price after review.
             </p>
-            <div className="mt-4 max-h-80 space-y-2 overflow-y-auto">
-              {catalog
-                .filter((item) => !items.some((selected) => selected.itemId === item.id))
-                .map((item) => (
-                  <button
-                    type="button"
-                    key={item.id}
-                    onClick={() => addItem(item)}
-                    className="block w-full border-b py-2 text-left text-xs text-foreground/70"
-                    style={{ borderColor: gold.border }}
-                  >
-                    {item.name}
-                    <span className="mt-1 block text-[10px] text-foreground/40">Add to review</span>
-                  </button>
-                ))}
+            <div className="relative mt-4">
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30"
+              />
+              <input
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Search items"
+                className="w-full rounded-lg border bg-transparent py-2 pl-9 pr-3 text-xs text-foreground outline-none"
+                style={{ borderColor: gold.border }}
+              />
+            </div>
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('all')}
+                className="shrink-0 rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-wider"
+                style={{
+                  borderColor: selectedCategory === 'all' ? gold.light : gold.border,
+                  color: selectedCategory === 'all' ? gold.light : undefined,
+                }}
+              >
+                All
+              </button>
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(category.id)}
+                  className="shrink-0 rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-wider"
+                  style={{
+                    borderColor: selectedCategory === category.id ? gold.light : gold.border,
+                    color: selectedCategory === category.id ? gold.light : undefined,
+                  }}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 max-h-[430px] space-y-2 overflow-y-auto">
+              {availableCatalog.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  onClick={() => void addItem(item)}
+                  className="flex w-full items-center gap-3 rounded-lg border p-2 text-left transition-colors hover:bg-foreground/5"
+                  style={{ borderColor: gold.border }}
+                >
+                  <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg">
+                    <ItemThumbnail
+                      src={item.image_url || undefined}
+                      alt={item.name}
+                      category={item.category_name}
+                    />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span title={item.name} className="block truncate text-xs text-foreground">
+                      {item.name}
+                    </span>
+                    <span className="mt-1 block truncate text-[10px] text-foreground/40">
+                      {item.category_name} · KES {item.base_price.toLocaleString()}
+                    </span>
+                  </span>
+                  <Plus size={14} className="shrink-0" style={{ color: gold.light }} />
+                </button>
+              ))}
+              {availableCatalog.length === 0 && (
+                <p className="py-6 text-center text-xs text-foreground/40">No matching items.</p>
+              )}
+            </div>
+            <div className="mt-5 border-t pt-4" style={{ borderColor: gold.border }}>
+              <div className="flex items-center justify-between text-xs text-foreground/50">
+                <span>Current saved total</span>
+                <span>{savedTotal ? `KES ${savedTotal.toLocaleString()}` : 'To be confirmed'}</span>
+              </div>
+              <div className="mt-2 flex items-center justify-between">
+                <span className="text-sm text-foreground/70">Requested total</span>
+                <span className="text-xl font-light" style={{ color: gold.light }}>
+                  KES {reviewTotal.toLocaleString()}
+                </span>
+              </div>
+              {priceDifference !== 0 && (
+                <p className="mt-2 text-[10px] text-foreground/45">
+                  Difference from saved quote: {priceDifference > 0 ? '+' : ''}KES{' '}
+                  {priceDifference.toLocaleString()}
+                </p>
+              )}
             </div>
             <button
               disabled={submitting || items.length === 0}
@@ -288,6 +538,52 @@ export default function ClientQuoteEditPage() {
           </aside>
         </div>
       </div>
+      {expandedItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          onClick={() => setExpandedItem(null)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-2xl border bg-background"
+            style={{ borderColor: gold.border }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="relative aspect-[4/3]">
+              <ItemThumbnail
+                src={getItemImage(expandedItem)}
+                alt={expandedItem.name}
+                category={getItemCategory(expandedItem)}
+              />
+              <button
+                type="button"
+                onClick={() => setExpandedItem(null)}
+                className="absolute right-3 top-3 rounded-full bg-black/50 p-2 text-white"
+                aria-label="Close item details"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="space-y-3 p-5">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-foreground/40">
+                {getItemCategory(expandedItem)}
+              </p>
+              <h2 className="text-xl font-light text-foreground">{expandedItem.name}</h2>
+              {'description' in expandedItem && expandedItem.description && (
+                <p className="text-sm leading-6 text-foreground/60">{expandedItem.description}</p>
+              )}
+              <div
+                className="flex items-center justify-between border-t pt-3 text-sm"
+                style={{ borderColor: gold.border }}
+              >
+                <span className="text-foreground/50">Price</span>
+                <span style={{ color: gold.light }}>
+                  KES {getItemBasePrice(expandedItem).toLocaleString()}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   )
 }

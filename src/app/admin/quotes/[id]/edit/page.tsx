@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Check, Loader2, Mail, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, Download, Loader2, Mail, Plus, Save, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
@@ -38,6 +38,10 @@ interface CatalogItem {
   quantity_rule: string
   max_capacity: number
   default_auto_calculate: boolean
+  image_url?: string | null
+  category_id?: number | null
+  description?: string | null
+  category_name?: string
 }
 
 interface PendingRevision {
@@ -75,6 +79,13 @@ function stripDraftMetadata(item: DraftItem): CartItem {
     total: item.total,
     sourceTier: item.sourceTier,
     unitType: item.unitType,
+    categoryName: item.categoryName,
+    description: item.description || null,
+    basePrice: item.basePrice ?? item.originalUnitPrice ?? item.unitPrice,
+    negotiatedPrice: item.negotiatedPrice,
+    discountAmount: item.discountAmount ?? 0,
+    discountReason: item.discountReason || '',
+    imageUrl: item.imageUrl || null,
   }
 }
 
@@ -123,21 +134,37 @@ export default function EditAdminQuotePage() {
         .order('revision_number', { ascending: false })
         .limit(1)
         .maybeSingle()
-      const catalogResult = await supabase
-        .from('items')
-        .select(
-          'id, name, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate'
-        )
-        .eq('service_id', row.service_id)
-        .eq('is_active', true)
-        .order('name')
-      if (catalogResult.error) {
+      const [catalogResult, categoryResult] = await Promise.all([
+        supabase
+          .from('items')
+          .select(
+            'id, name, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, image_url, category_id, description'
+          )
+          .eq('service_id', row.service_id)
+          .eq('is_active', true)
+          .order('name'),
+        supabase
+          .from('categories')
+          .select('id, name')
+          .eq('service_id', row.service_id)
+          .eq('is_active', true)
+          .order('display_order'),
+      ])
+      if (catalogResult.error || categoryResult.error) {
         toast.error('Unable to load the current catalog')
         setLoading(false)
         return
       }
       const currentCatalog = (catalogResult.data || []) as CatalogItem[]
-      const byId = new Map(currentCatalog.map((item) => [item.id, item]))
+      const categoryNames = new Map(
+        (categoryResult.data || []).map((category) => [category.id, category.name])
+      )
+      const byId = new Map(
+        currentCatalog.map((item) => [
+          item.id,
+          { ...item, category_name: categoryNames.get(item.category_id || 0) || 'Uncategorised' },
+        ])
+      )
       const sourceRevision = pendingRevision as PendingRevision | null
       const sourceItems = sourceRevision?.items_snapshot || row.items_snapshot || []
       const draftItems = sourceItems.map((savedItem) => {
@@ -150,6 +177,13 @@ export default function EditAdminQuotePage() {
           total: unitPrice * savedItem.quantity,
           catalogAvailable: Boolean(current),
           originalUnitPrice: savedItem.unitPrice,
+          imageUrl: current?.image_url || savedItem.imageUrl || null,
+          categoryName: current?.category_name || savedItem.categoryName || 'Uncategorised',
+          description: current?.description || savedItem.description || null,
+          basePrice: current?.base_price ?? savedItem.basePrice ?? savedItem.unitPrice,
+          discountAmount: savedItem.discountAmount ?? 0,
+          discountReason: savedItem.discountReason || '',
+          negotiatedPrice: savedItem.negotiatedPrice,
         }
       })
       setQuote(row)
@@ -173,10 +207,30 @@ export default function EditAdminQuotePage() {
               quantity,
               manualQuantity: quantity,
               isManual: true,
-              total: item.unitPrice * quantity,
+              total: (item.negotiatedPrice ?? item.unitPrice) * quantity,
             }
           : item
       )
+    )
+  }
+
+  function updateNegotiatedPrice(itemId: number, value: string) {
+    const numericValue = Number(value)
+    const safeValue = Number.isFinite(numericValue) ? Math.max(0, numericValue) : 0
+    setItems((previous) =>
+      previous.map((item) => {
+        if (item.itemId !== itemId) return item
+        const resolvedBase = item.originalUnitPrice || item.unitPrice
+        const negotiatedPrice = safeValue > 0 ? safeValue : undefined
+        const effectivePrice = negotiatedPrice ?? resolvedBase
+        return {
+          ...item,
+          negotiatedPrice,
+          unitPrice: effectivePrice,
+          total: effectivePrice * item.quantity,
+          originalUnitPrice: resolvedBase,
+        }
+      })
     )
   }
 
@@ -211,8 +265,43 @@ export default function EditAdminQuotePage() {
         unitType: item.unit_type,
         catalogAvailable: true,
         originalUnitPrice: item.base_price,
+        imageUrl: item.image_url || null,
+        categoryName: item.category_name || 'Uncategorised',
+        description: item.description || null,
+        basePrice: item.base_price,
+        discountAmount: 0,
+        discountReason: '',
       },
     ])
+  }
+
+  async function exportQuote(format: 'pdf' | 'doc' | 'xlsx') {
+    if (!quote) return
+    const response = await adminFetch(
+      `/api/admin/quotes/export?format=${format}&quoteId=${quote.id}`,
+      {
+        method: 'GET',
+      }
+    )
+
+    if (!response.ok) {
+      const result = (await response.json().catch(() => ({ error: 'Unable to export quote' }))) as {
+        error?: string
+      }
+      toast.error(result.error || 'Unable to export quote')
+      return
+    }
+
+    const blob = await response.blob()
+    const url = window.URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `quote-${quote.id}.${format === 'pdf' ? 'pdf' : format === 'doc' ? 'doc' : 'xlsx'}`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    window.URL.revokeObjectURL(url)
+    toast.success(`Quote exported as ${format.toUpperCase()}`)
   }
 
   async function saveRevision(status: 'draft' | 'approved'): Promise<string | null> {
@@ -338,14 +427,12 @@ export default function EditAdminQuotePage() {
       })
       const result = (await response.json()) as { error?: string }
       if (!response.ok) throw new Error(result.error || 'Updated quote delivery failed')
-      await supabase
-        .from('quote_activity')
-        .insert({
-          quote_id: quote.id,
-          client_id: quote.client_id,
-          activity_type: 'quote_revision_sent',
-          metadata: { delivery: 'one_time' },
-        })
+      await supabase.from('quote_activity').insert({
+        quote_id: quote.id,
+        client_id: quote.client_id,
+        activity_type: 'quote_revision_sent',
+        metadata: { delivery: 'one_time' },
+      })
       toast.success('Updated quote sent. Follow-up remains paused.')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Updated quote delivery failed')
@@ -383,16 +470,41 @@ export default function EditAdminQuotePage() {
             action.
           </p>
         </div>
-        <div className="text-right text-xs text-foreground/50">
-          <p>Original: {formatCurrency(quote.total_price)}</p>
-          <p
-            className={
-              priceDifference === 0 ? '' : priceDifference > 0 ? 'text-danger' : 'text-green-600'
-            }
-          >
-            Current: {formatCurrency(total)} ({priceDifference >= 0 ? '+' : ''}
-            {formatCurrency(priceDifference)})
-          </p>
+        <div className="flex flex-col items-end gap-2 text-right text-xs text-foreground/50">
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => void exportQuote('pdf')}
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5"
+            >
+              <Download size={12} /> PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => void exportQuote('doc')}
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5"
+            >
+              <Download size={12} /> Word
+            </button>
+            <button
+              type="button"
+              onClick={() => void exportQuote('xlsx')}
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5"
+            >
+              <Download size={12} /> Excel
+            </button>
+          </div>
+          <div>
+            <p>Original: {formatCurrency(quote.total_price)}</p>
+            <p
+              className={
+                priceDifference === 0 ? '' : priceDifference > 0 ? 'text-danger' : 'text-green-600'
+              }
+            >
+              Current: {formatCurrency(total)} ({priceDifference >= 0 ? '+' : ''}
+              {formatCurrency(priceDifference)})
+            </p>
+          </div>
         </div>
       </div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -432,15 +544,48 @@ export default function EditAdminQuotePage() {
             {items.map((item) => (
               <div
                 key={item.itemId}
-                className="flex flex-wrap items-center gap-3 border-b pb-3"
+                className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
                 style={{ borderColor: goldColors.border }}
               >
-                <div className="min-w-[180px] flex-1">
-                  <p className="text-sm text-foreground">{item.name}</p>
-                  <p className="text-xs text-foreground/40">
-                    {formatCurrency(item.unitPrice)} each{' '}
-                    {item.catalogAvailable ? '' : '· no longer active'}
+                <div
+                  className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-foreground/5"
+                  style={{ borderColor: goldColors.border }}
+                >
+                  {item.imageUrl ? (
+                    <img
+                      src={item.imageUrl}
+                      alt={item.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="text-[9px] uppercase tracking-[0.2em] text-foreground/30">
+                      {item.categoryName?.slice(0, 2) || 'IT'}
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-foreground/40">
+                    {item.categoryName || 'Uncategorised'} · {item.sourceTier || 'standalone'}
                   </p>
+                  <p
+                    title={item.name}
+                    className="mt-1 min-w-0 max-w-[14rem] truncate text-sm text-foreground"
+                  >
+                    {item.name}
+                  </p>
+                  <p className="text-xs text-foreground/40">
+                    Base {formatCurrency(item.basePrice ?? item.originalUnitPrice)} · Effective{' '}
+                    {formatCurrency(item.unitPrice)}
+                    {item.catalogAvailable ? '' : ' · no longer active'}
+                  </p>
+                  {item.description && (
+                    <p
+                      title={item.description}
+                      className="mt-1 max-w-[24rem] truncate text-[11px] text-foreground/45"
+                    >
+                      {item.description}
+                    </p>
+                  )}
                 </div>
                 <input
                   aria-label={`Quantity for ${item.name}`}
@@ -449,9 +594,12 @@ export default function EditAdminQuotePage() {
                   max="1000"
                   value={item.quantity}
                   onChange={(event) => updateQuantity(item.itemId, event.target.value)}
-                  className="w-20 border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                  className="w-20 shrink-0 border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
                 />
-                <span className="w-28 text-right text-sm" style={{ color: goldColors.light }}>
+                <span
+                  className="w-28 shrink-0 text-right text-sm"
+                  style={{ color: goldColors.light }}
+                >
                   {formatCurrency(item.total)}
                 </span>
                 <button
@@ -469,22 +617,48 @@ export default function EditAdminQuotePage() {
         <aside className="space-y-4">
           <section className="rounded-xl border p-5" style={{ borderColor: goldColors.border }}>
             <h2 className="mb-3 text-sm font-medium text-foreground">Add current catalog items</h2>
-            <div className="max-h-64 space-y-2 overflow-y-auto">
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
               {availableToAdd.map((item) => (
                 <button
                   type="button"
                   key={item.id}
                   onClick={() => void addCatalogItem(item)}
-                  className="flex w-full items-center justify-between gap-2 border-b py-2 text-left text-xs"
+                  className="flex w-full items-center justify-between gap-3 rounded-lg border p-2 text-left transition-colors hover:bg-foreground/5"
                   style={{ borderColor: goldColors.border }}
                 >
-                  <span className="text-foreground/70">
-                    {item.name}
-                    <span className="block text-[10px] text-foreground/40">
-                      {formatCurrency(item.base_price)}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span
+                      className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-foreground/5"
+                      style={{ borderColor: goldColors.border }}
+                    >
+                      {item.image_url ? (
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-[9px] uppercase tracking-[0.2em] text-foreground/30">
+                          {item.category_name?.slice(0, 2) || 'IT'}
+                        </span>
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        title={item.name}
+                        className="block min-w-0 max-w-[11rem] truncate text-sm text-foreground"
+                      >
+                        {item.name}
+                      </span>
+                      <span className="block text-[10px] text-foreground/40">
+                        {item.category_name || 'Uncategorised'} · {item.source_tier}
+                      </span>
                     </span>
                   </span>
-                  <Plus size={13} style={{ color: goldColors.light }} />
+                  <span className="flex shrink-0 items-center gap-2 text-xs text-foreground/70">
+                    {formatCurrency(item.base_price)}
+                    <Plus size={13} style={{ color: goldColors.light }} />
+                  </span>
                 </button>
               ))}
             </div>

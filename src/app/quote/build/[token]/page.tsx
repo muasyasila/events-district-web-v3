@@ -21,6 +21,7 @@ import {
 import { supabase } from '@/lib/supabase'
 import { ExpirationTimer } from '@/components/ui/ExpirationTimer'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
+import { AssistedQuoteRequest } from '@/components/quote/AssistedQuoteRequest'
 import { getEffectiveQuoteStatus, isQuoteExpired } from '@/lib/quoteExpiry'
 import type { CartItem, SavedQuote } from '@/types/quote'
 
@@ -44,6 +45,7 @@ interface ViewableQuote {
   client_note?: string
   prepared_by_name?: string
   created_by_type?: string
+  service_id?: number | null
   client_edit_status?: 'closed' | 'open' | 'pending_review'
   client_edit_expires_at?: string | null
   current_revision_id?: number | null
@@ -305,8 +307,13 @@ Quote Token: ${fullToken}`
 
   // Parse items from snapshot
   const items = quote.items_snapshot || quote.items || []
-  const total = quote.total_price || quote.total
-  const guestCount = quote.guest_count || quote.guestCount
+  const total = quote.total_price ?? quote.total ?? 0
+  const guestCount =
+    quote.guest_count != null
+      ? quote.guest_count
+      : quote.guestCount != null
+        ? quote.guestCount
+        : undefined
   const customerName = quote.customer_name || quote.customerName
   const customerEmail = quote.customer_email || quote.customerEmail
   const customerPhone = quote.customer_phone || null
@@ -444,6 +451,26 @@ Quote Token: ${fullToken}`
               )}
             </div>
           )}
+
+          <div className="mb-6 rounded-xl border p-4" style={{ borderColor: gold.border }}>
+            <p className="text-[10px] uppercase tracking-[0.25em]" style={{ color: gold.light }}>
+              Prefer a personal hand?
+            </p>
+            <p className="mt-2 text-sm leading-6 text-foreground/60">
+              Ask Events District to review these selections and build the next version with you.
+            </p>
+            <div className="mt-4">
+              <AssistedQuoteRequest
+                eventType="Saved quote"
+                serviceId={quote.service_id ?? undefined}
+                guestCount={guestCount}
+                quoteToken={fullToken}
+                requestedItems={items}
+                buttonLabel="Ask us to build this with you"
+                compact
+              />
+            </div>
+          </div>
 
           {/* Items List */}
           <div className="mb-6">

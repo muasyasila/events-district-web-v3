@@ -25,13 +25,20 @@ export interface BuildableItem {
 export interface CartItem {
   itemId: number
   name: string
-  quantity: number // ← Final calculated quantity
-  manualQuantity: number // ← NEW: Admin-set quantity
-  isManual: boolean // ← NEW: True if manually overridden
-  unitPrice: number
+  quantity: number // Final calculated quantity
+  manualQuantity: number // Admin-set quantity
+  isManual: boolean // True if manually overridden
+  unitPrice: number // Effective quote price used for this quote
   total: number
   sourceTier: string
   unitType: string
+  categoryName?: string
+  description?: string | null
+  basePrice?: number
+  negotiatedPrice?: number
+  discountAmount?: number
+  discountReason?: string
+  imageUrl?: string | null
 }
 
 // Saved quote (for localStorage and database)

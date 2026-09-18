@@ -198,6 +198,26 @@ export function formatPriceShort(price: number): string {
   return `${Math.floor(price / 1000)}K`
 }
 
+export function getEffectiveItemPrice(basePrice: number, negotiatedPrice?: number): number {
+  if (
+    typeof negotiatedPrice === 'number' &&
+    Number.isFinite(negotiatedPrice) &&
+    negotiatedPrice >= 0
+  ) {
+    return negotiatedPrice
+  }
+  return basePrice
+}
+
+export function calculateOverrideTotal(
+  basePrice: number,
+  negotiatedPrice: number | undefined,
+  quantity: number
+): number {
+  const effective = getEffectiveItemPrice(basePrice, negotiatedPrice)
+  return effective * Math.max(1, quantity || 1)
+}
+
 // ─── NEW: Package-tier item cost calculator ──────────────────────────────────
 /**
  * Shape of a package/tier item as needed to compute its total cost, matching

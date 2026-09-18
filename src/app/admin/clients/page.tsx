@@ -84,6 +84,15 @@ function emailStatusLabel(status: EmailRow['status']) {
   return status === 'pending' ? 'scheduled' : status
 }
 
+function emailPreviewSummary(email: EmailRow) {
+  if (email.subject && email.subject.trim()) return email.subject
+  if (email.email_type === 'quote_ready') return 'Quote proposal ready for delivery'
+  if (email.email_type === 'quote_reminder') return 'Quote reminder for the client'
+  if (email.email_type === 'follow_up') return 'Follow-up message after the initial quote'
+  if (email.email_type === 'quote_expired') return 'Expired quote notice'
+  return `${email.email_type.replaceAll('_', ' ')} message`
+}
+
 export default function AdminClientsPage() {
   const goldTheme = useGold()
   const gold = {
@@ -506,49 +515,70 @@ export default function AdminClientsPage() {
                             )}
                           </a>
                           <div
-                            className="mt-3 flex items-center justify-between gap-2 border-t pt-2"
+                            className="mt-3 flex flex-col gap-3 border-t pt-3"
                             style={{ borderColor: gold.border }}
                           >
-                            <span className="text-[10px] capitalize text-foreground/40">
-                              Automation: {quote.automation_status}
-                            </span>
+                            <div className="flex items-center justify-between gap-3 text-[10px] text-foreground/50">
+                              <span className="capitalize">
+                                {quote.source.replaceAll('_', ' ')} · {quote.automation_status}
+                              </span>
+                              <span className="capitalize">
+                                {quote.client_edit_status === 'open'
+                                  ? 'Client editing open'
+                                  : 'Client editing closed'}
+                              </span>
+                            </div>
+                            <div className="space-y-2 text-[10px] text-foreground/50">
+                              {quote.event_date && (
+                                <p>Event date: {formatDate(`${quote.event_date}T12:00:00`)}</p>
+                              )}
+                              <p>Items: {quote.items_snapshot?.length || 0}</p>
+                              {quote.client_note && (
+                                <p className="line-clamp-2 text-foreground/60">
+                                  Note: {quote.client_note}
+                                </p>
+                              )}
+                            </div>
                             <div className="flex flex-wrap justify-end gap-2">
                               <a
                                 href={`/admin/quotes/${quote.id}/edit`}
-                                className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider"
-                                style={{ color: gold.light }}
+                                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
+                                style={{ borderColor: gold.border, color: gold.light }}
                               >
                                 <Pencil size={11} /> Edit quote
                               </a>
-                              {quote.client_edit_status === 'open' ? (
-                                <button
-                                  type="button"
-                                  onClick={() => void closeClientEditing(quote)}
-                                  className="text-[10px] uppercase tracking-wider"
-                                  style={{ color: gold.light }}
-                                >
-                                  Close client editing
-                                </button>
-                              ) : (
-                                quote.client_edit_status !== 'pending_review' && (
+                              <div
+                                className="inline-flex items-center gap-2 rounded-full border px-2 py-1 text-[10px] uppercase tracking-wider"
+                                style={{ borderColor: gold.border }}
+                              >
+                                {quote.client_edit_status === 'open' ? (
                                   <button
                                     type="button"
-                                    onClick={() => void openClientEditing(quote)}
-                                    className="text-[10px] uppercase tracking-wider"
-                                    style={{ color: gold.light }}
+                                    onClick={() => void closeClientEditing(quote)}
+                                    className="text-foreground"
                                   >
-                                    Open client editing
+                                    Close client editing
                                   </button>
-                                )
-                              )}
+                                ) : (
+                                  quote.client_edit_status !== 'pending_review' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => void openClientEditing(quote)}
+                                      className="text-foreground"
+                                    >
+                                      Open client editing
+                                    </button>
+                                  )
+                                )}
+                              </div>
                               {emails.some(
                                 (email) => email.quote_id === quote.id && email.status === 'failed'
                               ) && (
                                 <button
                                   type="button"
                                   onClick={() => void retryQuoteEmail(quote)}
-                                  className="text-[10px] uppercase tracking-wider"
-                                  style={{ color: gold.light }}
+                                  className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
+                                  style={{ borderColor: gold.border, color: gold.light }}
                                 >
                                   Retry email
                                 </button>
@@ -557,8 +587,8 @@ export default function AdminClientsPage() {
                                 <button
                                   type="button"
                                   onClick={() => void updateAutomation(quote, 'paused')}
-                                  className="text-[10px] uppercase tracking-wider"
-                                  style={{ color: gold.light }}
+                                  className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
+                                  style={{ borderColor: gold.border, color: gold.light }}
                                 >
                                   Pause
                                 </button>
@@ -567,8 +597,8 @@ export default function AdminClientsPage() {
                                 <button
                                   type="button"
                                   onClick={() => void updateAutomation(quote, 'active')}
-                                  className="text-[10px] uppercase tracking-wider"
-                                  style={{ color: gold.light }}
+                                  className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
+                                  style={{ borderColor: gold.border, color: gold.light }}
                                 >
                                   Resume
                                 </button>
@@ -577,7 +607,8 @@ export default function AdminClientsPage() {
                                 <button
                                   type="button"
                                   onClick={() => void updateAutomation(quote, 'cancelled')}
-                                  className="text-[10px] uppercase tracking-wider text-danger"
+                                  className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-danger"
+                                  style={{ borderColor: 'rgba(239,68,68,0.35)' }}
                                 >
                                   Cancel
                                 </button>
@@ -627,59 +658,49 @@ export default function AdminClientsPage() {
                     {emails.filter((email) => email.status === 'pending').length} scheduled
                   </span>
                 </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr
-                        className="border-b text-[10px] uppercase tracking-wider text-foreground/35"
+                <div className="space-y-3">
+                  {emails.length === 0 ? (
+                    <p className="text-sm text-foreground/40">No email records for this client.</p>
+                  ) : (
+                    emails.map((email) => (
+                      <div
+                        key={email.id}
+                        className="rounded-lg border p-3"
                         style={{ borderColor: gold.border }}
                       >
-                        <th className="py-2 pr-3">Message</th>
-                        <th className="py-2 pr-3">Status</th>
-                        <th className="py-2 pr-3">Scheduled</th>
-                        <th className="py-2">Sent</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {emails.length === 0 ? (
-                        <tr>
-                          <td colSpan={4} className="py-5 text-center text-foreground/40">
-                            No email records for this client.
-                          </td>
-                        </tr>
-                      ) : (
-                        emails.map((email) => (
-                          <tr key={email.id} className="border-b border-foreground/10">
-                            <td className="py-3 pr-3">
-                              <p className="capitalize text-foreground">
-                                {email.email_type.replaceAll('_', ' ')}
-                              </p>
-                              <p className="mt-0.5 max-w-[260px] truncate text-[10px] text-foreground/40">
-                                {email.subject || 'Subject pending'}
-                              </p>
-                            </td>
-                            <td className="py-3 pr-3">
-                              <span className="inline-flex items-center gap-1 capitalize text-foreground/60">
-                                <Clock3 size={12} />
-                                {emailStatusLabel(email.status)}
-                              </span>
-                              {email.failure_reason && (
-                                <p className="mt-1 text-[10px] text-danger">
-                                  {email.failure_reason}
-                                </p>
-                              )}
-                            </td>
-                            <td className="whitespace-nowrap py-3 pr-3 text-foreground/50">
-                              {formatDate(email.scheduled_for)}
-                            </td>
-                            <td className="whitespace-nowrap py-3 text-foreground/50">
-                              {email.sent_at ? formatDate(email.sent_at) : '-'}
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[10px] uppercase tracking-[0.2em] text-foreground/40">
+                              {email.email_type.replaceAll('_', ' ')}
+                            </p>
+                            <p className="mt-1 text-sm text-foreground">
+                              {email.subject || 'Subject pending'}
+                            </p>
+                            <p className="mt-1 text-[10px] text-foreground/50">
+                              {emailPreviewSummary(email)}
+                            </p>
+                          </div>
+                          <span
+                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-[10px] uppercase tracking-wider text-foreground/60"
+                            style={{ borderColor: gold.border }}
+                          >
+                            <Clock3 size={11} />
+                            {emailStatusLabel(email.status)}
+                          </span>
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-3 text-[10px] text-foreground/45">
+                          <span>Scheduled: {formatDate(email.scheduled_for)}</span>
+                          <span>Sent: {email.sent_at ? formatDate(email.sent_at) : 'Pending'}</span>
+                          {email.customer_email && <span>To: {email.customer_email}</span>}
+                        </div>
+                        {email.failure_reason && (
+                          <p className="mt-3 rounded-md border border-red-500/20 bg-red-500/5 px-2 py-1 text-[10px] text-danger">
+                            {email.failure_reason}
+                          </p>
+                        )}
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </>

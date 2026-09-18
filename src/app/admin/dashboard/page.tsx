@@ -110,6 +110,10 @@ type CustomRequest = {
   budget_range?: string
   event_date?: string
   contacted_at?: string
+  request_kind?: 'custom_quote' | 'assisted_quote'
+  source?: string
+  quote_token?: string | null
+  linked_quote_id?: number | null
 }
 
 type ConsultationRequest = {
@@ -1363,6 +1367,15 @@ export default function AdminDashboard() {
                           >
                             <Mail size={14} className="text-foreground/40" />
                           </a>
+                          {request.request_kind === 'assisted_quote' && (
+                            <Link
+                              href={`/admin/quotes?requestId=${request.id}`}
+                              className="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[9px] uppercase tracking-wider"
+                              style={{ borderColor: gold.border, color: gold.light }}
+                            >
+                              <FileText size={11} /> Build quote
+                            </Link>
+                          )}
                           <button
                             onClick={() => openEditModal(request, 'custom')}
                             className="p-1 rounded hover:bg-foreground/10 transition-colors"
@@ -2282,6 +2295,28 @@ Thank you!`
                         {selectedRequest.message}
                       </p>
                     </div>
+                  </div>
+                )}
+
+                {selectedRequest.request_kind === 'assisted_quote' && (
+                  <div className="flex flex-wrap gap-3 pt-4" style={{ borderColor: gold.border }}>
+                    <Link
+                      href={`/admin/quotes?requestId=${selectedRequest.id}`}
+                      className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-black"
+                      style={{ background: gold.metallic }}
+                    >
+                      <FileText size={12} /> Build quote from request
+                    </Link>
+                    {selectedRequest.quote_token && (
+                      <Link
+                        href={`/quote/build/${selectedRequest.quote_token}`}
+                        target="_blank"
+                        className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[10px] uppercase tracking-widest"
+                        style={{ borderColor: gold.border }}
+                      >
+                        Open saved quote
+                      </Link>
+                    )}
                   </div>
                 )}
 

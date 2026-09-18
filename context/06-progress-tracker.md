@@ -100,9 +100,10 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Added `/admin/quotes/[id]/edit` with price comparison, draft/approval actions, explicit one-time updated delivery, and paused automation.
 - [x] Added a 48-hour admin-opened client edit window and `/quote/build/[token]/edit` with clear review-only messaging and a narrow submission RPC.
 - [x] Added client-facing token-page messaging for open editing, pending review, updated versions, and expired-quote reactivation.
-- [ ] Apply `20260918_150000_quote_revisions_and_client_editing.sql` after a fresh backup, verify the two new RPCs, and update the remote `get_quote_by_token` contract if the production response is later consolidated.
-- [ ] Apply the migration after a fresh backup and verify the remote `get_quote_by_token` RPC returns the new quote fields; do not treat the migration file as deployed.
-- [ ] Browser-verify admin quote creation, immediate proposal delivery, follow-up queue rows, automation controls, client history, and personalized active/expired token pages.
+- [x] Final code-level verification completed for the admin-assisted quote and assisted-request flow: tests, TypeScript, and the production build all pass in this repo.
+- [x] Client and admin quote editing now continue the Build Your Own experience with catalog images, descriptions, categories, quantity controls, item detail views, line totals, saved-versus-requested totals, and searchable category-filtered catalog additions.
+- [ ] Live Supabase apply + contract verification is blocked in this environment because the project has no attached live DB connection / project credentials; apply `20260918_150000_quote_revisions_and_client_editing.sql` and `20260918_160000_assisted_quote_requests.sql` in the production Supabase project after a fresh backup and confirm the real functions/policies match the repository contract.
+- [ ] Browser-verify admin quote creation, immediate proposal delivery, follow-up queue rows, automation controls, client history, and personalized active/expired token pages in the running app once the live project is reachable from the environment.
 
 ### Catalog Category Deletion - 2026-09-18
 
