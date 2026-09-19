@@ -9,6 +9,7 @@ import {
   Pencil,
   Phone,
   Search,
+  Send,
   UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -47,6 +48,15 @@ interface Quote {
   client_edit_expires_at: string | null
   service_id: number
   items_snapshot: CartItem[]
+  approved_revision_number?: number
+  approved_revision_awaiting_send?: boolean
+}
+
+interface RevisionStatusRow {
+  quote_id: number
+  revision_number: number
+  status: string
+  sent_at: string | null
 }
 
 interface ActivityRow {
@@ -91,6 +101,12 @@ function emailPreviewSummary(email: EmailRow) {
   if (email.email_type === 'follow_up') return 'Follow-up message after the initial quote'
   if (email.email_type === 'quote_expired') return 'Expired quote notice'
   return `${email.email_type.replaceAll('_', ' ')} message`
+}
+
+function clientEditLabel(status: Quote['client_edit_status'] | null | undefined) {
+  if (status === 'open') return 'Client editing open'
+  if (status === 'pending_review') return 'Client changes awaiting review'
+  return 'Client editing closed'
 }
 
 export default function AdminClientsPage() {
@@ -166,7 +182,41 @@ export default function AdminClientsPage() {
       toast.error('Unable to load this client history')
       return
     }
-    setQuotes((quoteResult.data || []) as Quote[])
+    const quoteRows = (quoteResult.data || []) as Quote[]
+    const quoteIds = quoteRows.map((quote) => quote.id)
+    let revisionRows: RevisionStatusRow[] = []
+    if (quoteIds.length > 0) {
+      const { data: revisions, error: revisionError } = await supabase
+        .from('quote_revisions')
+        .select('quote_id, revision_number, status, sent_at')
+        .in('quote_id', quoteIds)
+        .order('revision_number', { ascending: false })
+      if (revisionError) {
+        toast.error('Unable to load quote delivery status')
+      } else {
+        revisionRows = (revisions || []) as RevisionStatusRow[]
+      }
+    }
+    const latestApprovedUnsent = new Map<number, RevisionStatusRow>()
+    revisionRows.forEach((revision) => {
+      if (
+        revision.status === 'approved' &&
+        !revision.sent_at &&
+        !latestApprovedUnsent.has(revision.quote_id)
+      ) {
+        latestApprovedUnsent.set(revision.quote_id, revision)
+      }
+    })
+    setQuotes(
+      quoteRows.map((quote) => {
+        const unsent = latestApprovedUnsent.get(quote.id)
+        return {
+          ...quote,
+          approved_revision_number: unsent?.revision_number,
+          approved_revision_awaiting_send: Boolean(unsent),
+        }
+      })
+    )
     setActivities((activityResult.data || []) as ActivityRow[])
     setEmails((emailResult.data || []) as EmailRow[])
     setEmailCount(emailResult.data?.length || 0)
@@ -522,12 +572,48 @@ export default function AdminClientsPage() {
                               <span className="capitalize">
                                 {quote.source.replaceAll('_', ' ')} · {quote.automation_status}
                               </span>
-                              <span className="capitalize">
-                                {quote.client_edit_status === 'open'
-                                  ? 'Client editing open'
-                                  : 'Client editing closed'}
+                              <span
+                                className={
+                                  quote.client_edit_status === 'pending_review'
+                                    ? 'font-medium text-amber-500'
+                                    : ''
+                                }
+                              >
+                                {clientEditLabel(quote.client_edit_status)}
                               </span>
                             </div>
+                            {quote.client_edit_status === 'pending_review' && (
+                              <div
+                                className="flex flex-col gap-2 rounded-lg border px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
+                                style={{ borderColor: gold.border, background: 'var(--gold-glow)' }}
+                              >
+                                <span className="text-foreground/70">
+                                  This client has submitted requested changes. Review the pending
+                                  revision before sending a new version.
+                                </span>
+                                <a
+                                  href={`/admin/quotes/${quote.id}/edit`}
+                                  className="inline-flex shrink-0 items-center gap-1 font-medium"
+                                  style={{ color: gold.light }}
+                                >
+                                  <Pencil size={12} /> Review request
+                                </a>
+                              </div>
+                            )}
+                            {quote.approved_revision_awaiting_send && (
+                              <div className="flex flex-col gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between">
+                                <span className="text-foreground/75">
+                                  Approved revision {quote.approved_revision_number} has not been
+                                  sent to the client.
+                                </span>
+                                <a
+                                  href={`/admin/quotes/${quote.id}/edit`}
+                                  className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-500"
+                                >
+                                  <Mail size={12} /> Review &amp; send
+                                </a>
+                              </div>
+                            )}
                             <div className="space-y-2 text-[10px] text-foreground/50">
                               {quote.event_date && (
                                 <p>Event date: {formatDate(`${quote.event_date}T12:00:00`)}</p>
@@ -545,32 +631,32 @@ export default function AdminClientsPage() {
                                 className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
                                 style={{ borderColor: gold.border, color: gold.light }}
                               >
-                                <Pencil size={11} /> Edit quote
+                                <Pencil size={11} />
+                                {quote.approved_revision_awaiting_send
+                                  ? 'Send approved update'
+                                  : quote.client_edit_status === 'pending_review'
+                                    ? 'Review client request'
+                                    : 'Edit quote'}
                               </a>
-                              <div
-                                className="inline-flex items-center gap-2 rounded-full border px-2 py-1 text-[10px] uppercase tracking-wider"
-                                style={{ borderColor: gold.border }}
-                              >
-                                {quote.client_edit_status === 'open' ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => void closeClientEditing(quote)}
-                                    className="text-foreground"
-                                  >
-                                    Close client editing
-                                  </button>
-                                ) : (
-                                  quote.client_edit_status !== 'pending_review' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => void openClientEditing(quote)}
-                                      className="text-foreground"
-                                    >
-                                      Open client editing
-                                    </button>
-                                  )
-                                )}
-                              </div>
+                              {quote.client_edit_status === 'open' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void closeClientEditing(quote)}
+                                  className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-foreground"
+                                  style={{ borderColor: gold.border }}
+                                >
+                                  Close client editing
+                                </button>
+                              ) : quote.client_edit_status !== 'pending_review' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void openClientEditing(quote)}
+                                  className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-wider"
+                                  style={{ borderColor: gold.light, color: gold.light }}
+                                >
+                                  <Send size={11} /> Open editing for client
+                                </button>
+                              ) : null}
                               {emails.some(
                                 (email) => email.quote_id === quote.id && email.status === 'failed'
                               ) && (

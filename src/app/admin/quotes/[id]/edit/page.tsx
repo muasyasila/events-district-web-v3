@@ -46,16 +46,40 @@ interface CatalogItem {
 
 interface PendingRevision {
   id: number
+  revision_number: number
   status: 'draft' | 'pending_review' | 'approved' | 'sent' | 'rejected' | 'superseded'
   items_snapshot: CartItem[]
   guest_count: number
   event_date: string | null
   client_note: string | null
+  sent_at: string | null
 }
 
 interface DraftItem extends CartItem {
   catalogAvailable: boolean
   originalUnitPrice: number
+}
+
+interface RevisionComparison {
+  revisionId: number
+  revisionNumber: number
+  beforeItems: CartItem[]
+  afterItems: CartItem[]
+  beforeGuestCount: number
+  afterGuestCount: number
+  beforeEventDate: string | null
+  afterEventDate: string | null
+  beforeClientNote: string | null
+  afterClientNote: string | null
+}
+
+type ItemChangeType = 'added' | 'removed' | 'changed' | 'unchanged'
+
+interface ItemChange {
+  type: ItemChangeType
+  before: CartItem | null
+  after: CartItem | null
+  details: string[]
 }
 
 const gold = {
@@ -66,6 +90,57 @@ const gold = {
 
 function formatCurrency(value: number) {
   return `KES ${value.toLocaleString('en-KE')}`
+}
+
+function getComparablePrice(item: CartItem) {
+  return item.negotiatedPrice ?? item.unitPrice
+}
+
+function getItemChanges(beforeItems: CartItem[], afterItems: CartItem[]): ItemChange[] {
+  const beforeById = new Map(beforeItems.map((item) => [item.itemId, item]))
+  const afterById = new Map(afterItems.map((item) => [item.itemId, item]))
+  const itemIds = Array.from(new Set([...beforeById.keys(), ...afterById.keys()]))
+
+  return itemIds.map((itemId) => {
+    const before = beforeById.get(itemId) || null
+    const after = afterById.get(itemId) || null
+    if (!before && after) {
+      return {
+        type: 'added',
+        before,
+        after,
+        details: [`Added at ${after.quantity} × ${formatCurrency(getComparablePrice(after))}`],
+      }
+    }
+    if (before && !after) {
+      return { type: 'removed', before, after, details: [`Removed from the requested revision`] }
+    }
+    if (!before || !after) return { type: 'unchanged', before, after, details: [] }
+
+    const details: string[] = []
+    if (before.name !== after.name) {
+      details.push(`Item ${before.name} → ${after.name}`)
+    }
+    if (before.quantity !== after.quantity) {
+      details.push(`Quantity ${before.quantity} → ${after.quantity}`)
+    }
+    if (getComparablePrice(before) !== getComparablePrice(after)) {
+      details.push(
+        `Price ${formatCurrency(getComparablePrice(before))} → ${formatCurrency(getComparablePrice(after))}`
+      )
+    }
+    if (before.total !== after.total) {
+      details.push(`Line total ${formatCurrency(before.total)} → ${formatCurrency(after.total)}`)
+    }
+    return { type: details.length > 0 ? 'changed' : 'unchanged', before, after, details }
+  })
+}
+
+function formatRevisionDate(value: string | null) {
+  if (!value) return 'Not set'
+  return new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(
+    new Date(`${value}T12:00:00`)
+  )
 }
 
 function stripDraftMetadata(item: DraftItem): CartItem {
@@ -99,6 +174,9 @@ export default function EditAdminQuotePage() {
   const [guestCount, setGuestCount] = useState('')
   const [eventDate, setEventDate] = useState('')
   const [clientNote, setClientNote] = useState('')
+  const [isReviewingClientRevision, setIsReviewingClientRevision] = useState(false)
+  const [approvedRevisionAwaitingSend, setApprovedRevisionAwaitingSend] = useState(false)
+  const [revisionComparison, setRevisionComparison] = useState<RevisionComparison | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [sending, setSending] = useState(false)
@@ -109,6 +187,23 @@ export default function EditAdminQuotePage() {
   const availableToAdd = catalog.filter(
     (item) => !items.some((selected) => selected.itemId === item.id)
   )
+  const revisionChanges = revisionComparison
+    ? getItemChanges(revisionComparison.beforeItems, revisionComparison.afterItems)
+    : []
+  const changedItems = revisionChanges.filter((change) => change.type !== 'unchanged')
+  const beforeRevisionTotal =
+    revisionComparison?.beforeItems.reduce((sum, item) => sum + item.total, 0) || 0
+  const afterRevisionTotal =
+    revisionComparison?.afterItems.reduce((sum, item) => sum + item.total, 0) || 0
+  const guestCountChanged = revisionComparison
+    ? revisionComparison.beforeGuestCount !== revisionComparison.afterGuestCount
+    : false
+  const eventDateChanged = revisionComparison
+    ? revisionComparison.beforeEventDate !== revisionComparison.afterEventDate
+    : false
+  const clientNoteChanged = revisionComparison
+    ? revisionComparison.beforeClientNote !== revisionComparison.afterClientNote
+    : false
 
   useEffect(() => {
     async function load() {
@@ -126,14 +221,14 @@ export default function EditAdminQuotePage() {
         return
       }
       const row = data as QuoteRow
-      const { data: pendingRevision } = await supabase
+      const { data: revisions } = await supabase
         .from('quote_revisions')
-        .select('id, status, items_snapshot, guest_count, event_date, client_note')
+        .select(
+          'id, revision_number, status, items_snapshot, guest_count, event_date, client_note, sent_at'
+        )
         .eq('quote_id', row.id)
-        .eq('status', 'pending_review')
         .order('revision_number', { ascending: false })
-        .limit(1)
-        .maybeSingle()
+        .limit(20)
       const [catalogResult, categoryResult] = await Promise.all([
         supabase
           .from('items')
@@ -165,7 +260,11 @@ export default function EditAdminQuotePage() {
           { ...item, category_name: categoryNames.get(item.category_id || 0) || 'Uncategorised' },
         ])
       )
-      const sourceRevision = pendingRevision as PendingRevision | null
+      const revisionRows = (revisions || []) as PendingRevision[]
+      const sourceRevision =
+        revisionRows.find((revision) => revision.status === 'pending_review') ||
+        revisionRows.find((revision) => revision.status === 'approved' && !revision.sent_at) ||
+        null
       const sourceItems = sourceRevision?.items_snapshot || row.items_snapshot || []
       const draftItems = sourceItems.map((savedItem) => {
         const current = byId.get(savedItem.itemId)
@@ -189,6 +288,26 @@ export default function EditAdminQuotePage() {
       setQuote(row)
       setCatalog(currentCatalog)
       setItems(draftItems)
+      setIsReviewingClientRevision(sourceRevision?.status === 'pending_review')
+      setApprovedRevisionAwaitingSend(
+        sourceRevision?.status === 'approved' && !sourceRevision.sent_at
+      )
+      setRevisionComparison(
+        sourceRevision?.status === 'pending_review'
+          ? {
+              revisionId: sourceRevision.id,
+              revisionNumber: sourceRevision.revision_number,
+              beforeItems: row.items_snapshot || [],
+              afterItems: sourceRevision.items_snapshot || [],
+              beforeGuestCount: row.guest_count,
+              afterGuestCount: sourceRevision.guest_count,
+              beforeEventDate: row.event_date,
+              afterEventDate: sourceRevision.event_date,
+              beforeClientNote: row.client_note,
+              afterClientNote: sourceRevision.client_note,
+            }
+          : null
+      )
       setGuestCount(String(sourceRevision?.guest_count || row.guest_count))
       setEventDate(sourceRevision?.event_date || row.event_date || '')
       setClientNote(sourceRevision?.client_note || row.client_note || '')
@@ -304,7 +423,9 @@ export default function EditAdminQuotePage() {
     toast.success(`Quote exported as ${format.toUpperCase()}`)
   }
 
-  async function saveRevision(status: 'draft' | 'approved'): Promise<string | null> {
+  async function saveRevision(
+    status: 'draft' | 'approved'
+  ): Promise<{ expiresAt: string; revisionId: number } | null> {
     if (!quote) return null
     const guests = Number(guestCount)
     if (!Number.isInteger(guests) || guests < 1 || guests > 500 || items.length === 0) {
@@ -343,11 +464,13 @@ export default function EditAdminQuotePage() {
       if (revisionError || !revision)
         throw revisionError || new Error('Revision could not be saved')
 
+      setApprovedRevisionAwaitingSend(status === 'approved')
+
       await supabase
         .from('quote_revisions')
         .update({ status: 'superseded' })
         .eq('quote_id', quote.id)
-        .eq('status', 'pending_review')
+        .in('status', ['pending_review', 'approved'])
         .neq('id', revision.id)
 
       const quoteUpdate: Record<string, unknown> = {
@@ -392,7 +515,7 @@ export default function EditAdminQuotePage() {
           ? 'Revision approved. Send it when you are ready.'
           : 'Draft revision saved'
       )
-      return expiresAt.toISOString()
+      return { expiresAt: expiresAt.toISOString(), revisionId: revision.id }
     } catch (error) {
       console.error('[AdminQuoteEdit] Failed to save revision:', error)
       toast.error('Unable to save revision. Apply the quote revision migration first.')
@@ -404,8 +527,8 @@ export default function EditAdminQuotePage() {
 
   async function sendUpdatedQuote() {
     if (!quote) return
-    const approvedExpiry = await saveRevision('approved')
-    if (!approvedExpiry) return
+    const approvedRevision = await saveRevision('approved')
+    if (!approvedRevision) return
     setSending(true)
     try {
       const response = await adminFetch('/api/admin/quotes/send', {
@@ -418,7 +541,7 @@ export default function EditAdminQuotePage() {
           customerName: quote.customer_name || 'there',
           customerEmail: quote.customer_email,
           quoteTotal: total,
-          expiresAt: approvedExpiry,
+          expiresAt: approvedRevision.expiresAt,
           eventDate: eventDate || null,
           clientNote: clientNote.trim() || null,
           preparedByName: quote.prepared_by_name || 'Events District',
@@ -427,6 +550,18 @@ export default function EditAdminQuotePage() {
       })
       const result = (await response.json()) as { error?: string }
       if (!response.ok) throw new Error(result.error || 'Updated quote delivery failed')
+      if (approvedRevision.revisionId) {
+        const { error: revisionStatusError } = await supabase
+          .from('quote_revisions')
+          .update({ status: 'sent', sent_at: new Date().toISOString() })
+          .eq('id', approvedRevision.revisionId)
+        if (revisionStatusError) {
+          toast.error(
+            'The email was sent, but the revision status could not be updated. Check this quote again.'
+          )
+        }
+      }
+      setApprovedRevisionAwaitingSend(false)
       await supabase.from('quote_activity').insert({
         quote_id: quote.id,
         client_id: quote.client_id,
@@ -469,6 +604,35 @@ export default function EditAdminQuotePage() {
             Catalog prices are refreshed intentionally here. Nothing is sent until you choose an
             action.
           </p>
+          {isReviewingClientRevision && (
+            <div
+              className="mt-3 max-w-2xl rounded-lg border px-3 py-2 text-xs text-foreground/70"
+              style={{ borderColor: goldColors.border, background: 'var(--gold-glow)' }}
+            >
+              This is a client-submitted change request. Review the requested items and quantities,
+              confirm the total, then approve or send a new version.
+            </div>
+          )}
+          {approvedRevisionAwaitingSend && (
+            <div
+              className="mt-3 flex max-w-2xl flex-col gap-3 rounded-lg border px-3 py-3 text-xs text-foreground/70 sm:flex-row sm:items-center sm:justify-between"
+              style={{ borderColor: goldColors.border, background: 'var(--gold-glow)' }}
+            >
+              <span>
+                This revision is approved but has not been sent to the client yet. The client has
+                not received this update by email.
+              </span>
+              <button
+                type="button"
+                disabled={saving || sending}
+                onClick={() => void sendUpdatedQuote()}
+                className="inline-flex shrink-0 items-center justify-center rounded-full px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-black disabled:opacity-50"
+                style={{ background: gold.metallic }}
+              >
+                <Mail size={12} className="mr-1" /> Send update
+              </button>
+            </div>
+          )}
         </div>
         <div className="flex flex-col items-end gap-2 text-right text-xs text-foreground/50">
           <div className="flex gap-2">
@@ -507,6 +671,164 @@ export default function EditAdminQuotePage() {
           </div>
         </div>
       </div>
+      {revisionComparison && (
+        <section
+          className="rounded-xl border p-5"
+          style={{ borderColor: goldColors.border, background: 'var(--gold-glow)' }}
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p
+                className="text-[10px] uppercase tracking-[0.25em]"
+                style={{ color: goldColors.light }}
+              >
+                Client revision {revisionComparison.revisionNumber}
+              </p>
+              <h2 className="mt-1 text-lg font-light text-foreground">Before and after</h2>
+              <p className="mt-1 text-xs text-foreground/50">
+                The left side is the last approved quote. The requested changes are listed below.
+              </p>
+            </div>
+            <span
+              className="rounded-full border px-3 py-1 text-[10px] uppercase tracking-wider"
+              style={{ borderColor: goldColors.border }}
+            >
+              {changedItems.length} item {changedItems.length === 1 ? 'change' : 'changes'}
+            </span>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div
+              className="rounded-lg border bg-background/40 p-3"
+              style={{ borderColor: goldColors.border }}
+            >
+              <p className="text-[10px] uppercase tracking-wider text-foreground/40">Quote total</p>
+              <p className="mt-1 text-sm text-foreground">
+                {formatCurrency(beforeRevisionTotal)} <span className="text-foreground/35">→</span>{' '}
+                <span style={{ color: goldColors.light }}>
+                  {formatCurrency(afterRevisionTotal)}
+                </span>
+              </p>
+            </div>
+            <div
+              className="rounded-lg border bg-background/40 p-3"
+              style={{ borderColor: goldColors.border }}
+            >
+              <p className="text-[10px] uppercase tracking-wider text-foreground/40">Guests</p>
+              <p className="mt-1 text-sm text-foreground">
+                {revisionComparison.beforeGuestCount} <span className="text-foreground/35">→</span>{' '}
+                <span
+                  className={guestCountChanged ? 'font-medium' : ''}
+                  style={guestCountChanged ? { color: goldColors.light } : undefined}
+                >
+                  {revisionComparison.afterGuestCount}
+                </span>
+              </p>
+            </div>
+            <div
+              className="rounded-lg border bg-background/40 p-3"
+              style={{ borderColor: goldColors.border }}
+            >
+              <p className="text-[10px] uppercase tracking-wider text-foreground/40">Event date</p>
+              <p className="mt-1 text-sm text-foreground">
+                {formatRevisionDate(revisionComparison.beforeEventDate)}{' '}
+                <span className="text-foreground/35">→</span>{' '}
+                <span
+                  className={eventDateChanged ? 'font-medium' : ''}
+                  style={eventDateChanged ? { color: goldColors.light } : undefined}
+                >
+                  {formatRevisionDate(revisionComparison.afterEventDate)}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div
+            className="mt-4 overflow-hidden rounded-lg border"
+            style={{ borderColor: goldColors.border }}
+          >
+            <div
+              className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-3 border-b px-3 py-2 text-[10px] uppercase tracking-wider text-foreground/40 sm:grid"
+              style={{ borderColor: goldColors.border }}
+            >
+              <span>Before</span>
+              <span>After</span>
+              <span>What changed</span>
+            </div>
+            {revisionChanges
+              .filter((change) => change.type !== 'unchanged')
+              .map((change) => {
+                const name = change.after?.name || change.before?.name || 'Unnamed item'
+                const beforeSummary = change.before
+                  ? `${change.before.quantity} × ${formatCurrency(getComparablePrice(change.before))}`
+                  : 'Not in approved quote'
+                const afterSummary = change.after
+                  ? `${change.after.quantity} × ${formatCurrency(getComparablePrice(change.after))}`
+                  : 'Removed'
+                const statusLabel =
+                  change.type === 'added'
+                    ? 'Added'
+                    : change.type === 'removed'
+                      ? 'Removed'
+                      : 'Changed'
+                return (
+                  <div
+                    key={change.after?.itemId || change.before?.itemId}
+                    className="grid gap-2 border-b px-3 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)] sm:gap-3"
+                    style={{ borderColor: goldColors.border }}
+                  >
+                    <div className="min-w-0">
+                      <p className="break-words text-xs font-medium text-foreground">{name}</p>
+                      <p className="mt-1 text-[10px] text-foreground/50 sm:hidden">Before</p>
+                      <p className="text-xs text-foreground/60">{beforeSummary}</p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="mt-1 text-[10px] text-foreground/50 sm:hidden">After</p>
+                      <p className="break-words text-xs text-foreground/60">{afterSummary}</p>
+                    </div>
+                    <div className="min-w-0">
+                      <span
+                        className="inline-flex rounded-full border px-2 py-1 text-[10px] uppercase tracking-wider"
+                        style={{ borderColor: goldColors.border, color: goldColors.light }}
+                      >
+                        {statusLabel}
+                      </span>
+                      {change.details.map((detail) => (
+                        <p key={detail} className="mt-1 break-words text-[10px] text-foreground/55">
+                          {detail}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
+            {changedItems.length === 0 && (
+              <p className="p-4 text-sm text-foreground/50">No item changes were submitted.</p>
+            )}
+          </div>
+
+          {clientNoteChanged && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border p-3" style={{ borderColor: goldColors.border }}>
+                <p className="text-[10px] uppercase tracking-wider text-foreground/40">
+                  Previous note
+                </p>
+                <p className="mt-2 whitespace-pre-wrap text-xs text-foreground/65">
+                  {revisionComparison.beforeClientNote || 'No note'}
+                </p>
+              </div>
+              <div className="rounded-lg border p-3" style={{ borderColor: goldColors.border }}>
+                <p className="text-[10px] uppercase tracking-wider text-foreground/40">
+                  Client&apos;s new note
+                </p>
+                <p className="mt-2 whitespace-pre-wrap text-xs text-foreground/65">
+                  {revisionComparison.afterClientNote || 'No note'}
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="rounded-xl border p-5" style={{ borderColor: goldColors.border }}>
           <div className="mb-4 grid gap-4 sm:grid-cols-2">

@@ -70,6 +70,7 @@ function getItemBasePrice(item: CatalogItem | CartItem) {
 const gold = {
   light: 'var(--gold-light)',
   metallic: 'var(--gold-metallic)',
+  glow: 'var(--gold-glow)',
   border: 'var(--gold-border)',
 }
 
@@ -284,7 +285,7 @@ export default function ClientQuoteEditPage() {
           >
             Shape your plan
           </p>
-          <h1 className="mt-2 text-4xl font-light text-foreground">
+          <h1 className="mt-2 text-3xl font-light leading-tight text-foreground sm:text-4xl">
             Make the changes you would like us to review.
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-foreground/60">
@@ -297,8 +298,11 @@ export default function ClientQuoteEditPage() {
             </p>
           )}
         </div>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
+        <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <section
+            className="min-w-0 rounded-xl border p-4 sm:p-5"
+            style={{ borderColor: gold.border }}
+          >
             <div className="mb-5 grid gap-4 sm:grid-cols-2">
               <label className="text-xs text-foreground/50">
                 Guests
@@ -365,13 +369,13 @@ export default function ClientQuoteEditPage() {
                       </span>
                     </button>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-foreground/40">
+                      <p className="break-words text-[10px] uppercase tracking-[0.14em] text-foreground/40">
                         {item.categoryName || 'Uncategorised'} · {item.sourceTier}
                       </p>
-                      <p title={item.name} className="mt-1 truncate text-sm text-foreground">
+                      <p title={item.name} className="mt-1 break-words text-sm text-foreground">
                         {item.name}
                       </p>
-                      <p className="text-xs text-foreground/45">
+                      <p className="break-words text-xs text-foreground/45">
                         KES {item.unitPrice.toLocaleString()}{' '}
                         {item.unitType === 'per_guest' ? 'per guest' : 'each'}
                       </p>
@@ -422,7 +426,10 @@ export default function ClientQuoteEditPage() {
                         <Plus size={12} />
                       </button>
                     </div>
-                    <span className="text-sm font-medium" style={{ color: gold.light }}>
+                    <span
+                      className="shrink-0 text-right text-sm font-medium"
+                      style={{ color: gold.light }}
+                    >
                       KES {item.total.toLocaleString()}
                     </span>
                   </div>
@@ -430,7 +437,10 @@ export default function ClientQuoteEditPage() {
               ))}
             </div>
           </section>
-          <aside className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
+          <aside
+            className="min-w-0 rounded-xl border p-4 sm:p-5"
+            style={{ borderColor: gold.border }}
+          >
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-sm font-medium text-foreground">Add something else</h2>
               <span className="text-[10px] text-foreground/40">Current catalog</span>
@@ -451,32 +461,42 @@ export default function ClientQuoteEditPage() {
                 style={{ borderColor: gold.border }}
               />
             </div>
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-              <button
-                type="button"
-                onClick={() => setSelectedCategory('all')}
-                className="shrink-0 rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-wider"
-                style={{
-                  borderColor: selectedCategory === 'all' ? gold.light : gold.border,
-                  color: selectedCategory === 'all' ? gold.light : undefined,
-                }}
-              >
-                All
-              </button>
-              {categories.map((category) => (
+            <div className="mt-4 border-y py-3" style={{ borderColor: gold.border }}>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-foreground/60">
+                  Browse by category
+                </p>
+                <span className="text-[10px] text-foreground/40">Tap to filter</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
                 <button
-                  key={category.id}
                   type="button"
-                  onClick={() => setSelectedCategory(category.id)}
-                  className="shrink-0 rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-wider"
+                  onClick={() => setSelectedCategory('all')}
+                  className="min-h-10 rounded-lg border px-2 py-2 text-left text-[10px] font-medium uppercase leading-tight tracking-wider transition-colors"
                   style={{
-                    borderColor: selectedCategory === category.id ? gold.light : gold.border,
-                    color: selectedCategory === category.id ? gold.light : undefined,
+                    borderColor: selectedCategory === 'all' ? gold.light : gold.border,
+                    color: selectedCategory === 'all' ? gold.light : 'var(--foreground)',
+                    background: selectedCategory === 'all' ? gold.glow : 'transparent',
                   }}
                 >
-                  {category.name}
+                  All items
                 </button>
-              ))}
+                {categories.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(category.id)}
+                    className="min-h-10 rounded-lg border px-2 py-2 text-left text-[10px] font-medium leading-tight tracking-wide transition-colors"
+                    style={{
+                      borderColor: selectedCategory === category.id ? gold.light : gold.border,
+                      color: selectedCategory === category.id ? gold.light : 'var(--foreground)',
+                      background: selectedCategory === category.id ? gold.glow : 'transparent',
+                    }}
+                  >
+                    <span className="line-clamp-2">{category.name}</span>
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="mt-4 max-h-[430px] space-y-2 overflow-y-auto">
               {availableCatalog.map((item) => (
@@ -495,10 +515,13 @@ export default function ClientQuoteEditPage() {
                     />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span title={item.name} className="block truncate text-xs text-foreground">
+                    <span
+                      title={item.name}
+                      className="block break-words text-xs leading-tight text-foreground"
+                    >
                       {item.name}
                     </span>
-                    <span className="mt-1 block truncate text-[10px] text-foreground/40">
+                    <span className="mt-1 block break-words text-[10px] leading-tight text-foreground/40">
                       {item.category_name} · KES {item.base_price.toLocaleString()}
                     </span>
                   </span>
