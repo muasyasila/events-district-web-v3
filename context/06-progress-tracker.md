@@ -10,6 +10,14 @@ Where a build date for existing functionality isn't knowable (no changelog or co
 
 ## Project Status Overview
 
+## ✅ Public Brand Lockup - 2026-09-19
+
+- [x] Centralized the public Events District wordmark for the desktop navigation, mobile navigation, and footer.
+- [x] Added the right-aligned parent-brand line “By Shakeys Cakes & Events” beneath the wordmark.
+- [x] Styled the parent-brand line with the existing Playfair Display italic font and balanced responsive sizing for mobile.
+- [x] Confirmed the lockup renders without horizontal overflow at a 390px mobile viewport.
+- [x] Applied the same lockup to both shared transactional email header implementations with email-safe fallback typography.
+
 ## ✅ UI Improvement: Admin Navigation Restructure - 2026-09-19
 
 - [x] Grouped the admin sidebar into clearer operational sections instead of one flat list.
@@ -19,7 +27,7 @@ Where a build date for existing functionality isn't knowable (no changelog or co
 - [x] Added self-service pinning so each admin can favorite their own daily-use pages instead of relying on a generic default list.
 - [x] Kept the full grouped navigation permanent when pins are empty; pinning now changes shortcuts only and never hides core admin pages.
 - [x] Confirmed the earlier “todo tracker” issue was not a live widget in the app; the stale checklist was documentation-level state, not a functional dashboard panel.
-- [x] Added a confirmed Clear all action to the notification panel, showing only active unread items after clearing.
+- [x] Added a Mark all read action to the notification panel without deleting notification records from the database.
 - [x] Removed notification horizontal overflow, enabled natural text wrapping, and added hover details for long notification content.
 - [x] Split the shared email footer phone and WhatsApp details onto separate break-safe lines for narrow mobile email clients.
 

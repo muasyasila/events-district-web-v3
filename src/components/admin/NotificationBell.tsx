@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Bell, CheckCheck } from 'lucide-react'
 import { useGold } from '@/hooks/useGold'
-import { useConfirm } from '@/hooks/useConfirm'
 import { parseDbTimestamp } from '@/lib/timestampUtils'
 import {
   getNotificationRoute,
@@ -40,7 +39,6 @@ export function NotificationBell({
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
-  const { confirm, dialog } = useConfirm()
 
   useEffect(() => {
     if (!open) return
@@ -57,16 +55,6 @@ export function NotificationBell({
     if (!n.read) onMarkRead(n.id)
     setOpen(false)
     router.push(getNotificationRoute(n))
-  }
-
-  const handleClearAll = async () => {
-    const confirmed = await confirm({
-      title: 'Clear notifications?',
-      description: 'This will mark all current notifications as read for your account.',
-      confirmLabel: 'Clear all',
-      variant: 'danger',
-    })
-    if (confirmed) onMarkAllRead()
   }
 
   const unreadNotifications = notifications.filter((notification) => !notification.read)
@@ -98,13 +86,13 @@ export function NotificationBell({
             <span className="text-sm font-medium text-foreground">Notifications</span>
             {unreadNotifications.length > 0 && (
               <button
-                onClick={() => void handleClearAll()}
+                onClick={() => void onMarkAllRead()}
                 className="flex items-center gap-1 text-xs text-foreground/50 transition-colors hover:text-foreground"
-                aria-label="Clear all notifications"
-                title="Clear all notifications"
+                aria-label="Mark all notifications as read"
+                title="Mark all notifications as read"
               >
                 <CheckCheck size={12} />
-                Clear all
+                Mark all read
               </button>
             )}
           </div>
@@ -143,7 +131,6 @@ export function NotificationBell({
           </div>
         </div>
       )}
-      {dialog}
     </div>
   )
 }

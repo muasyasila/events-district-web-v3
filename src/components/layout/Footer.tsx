@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Mail, Phone, MapPin, Send, Heart, ArrowRight, CheckCircle, User } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import BrandLogo from './BrandLogo'
 
 // Gold colors now use CSS variables - NO hardcoded values
 const gold = {
@@ -236,16 +237,8 @@ export default function LuxuryFooter() {
       <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-14 md:py-20">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12 mb-12 md:mb-16">
           <div className="space-y-5">
-            <Link href="/" className="group inline-flex items-baseline gap-0.5">
-              <span className="text-lg font-light tracking-[0.15em] uppercase text-foreground">
-                Events
-              </span>
-              <span
-                className="text-lg font-bold tracking-[0.15em] uppercase bg-clip-text text-transparent"
-                style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}
-              >
-                District
-              </span>
+            <Link href="/" className="group inline-flex">
+              <BrandLogo />
             </Link>
 
             <p className="text-sm text-foreground/50 font-light leading-relaxed">

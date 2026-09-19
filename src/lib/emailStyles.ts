@@ -21,8 +21,13 @@ export const brand = {
 export function getEmailHeader() {
   return `
     <div style="text-align: center; padding: 30px 20px; background: linear-gradient(135deg, #0D0D0D 0%, #1a1a1a 100%); border-bottom: 2px solid ${brand.gold};">
-      <div style="font-size: 28px; font-weight: 300; letter-spacing: 4px; color: ${brand.white};">
-        Events<span style="color: ${brand.gold}; font-weight: 700;">District</span>
+      <div style="display: inline-block; text-align: right; line-height: 1;">
+        <div style="font-size: 28px; font-weight: 300; letter-spacing: 4px; color: ${brand.white};">
+          Events<span style="color: ${brand.gold}; font-weight: 700;">District</span>
+        </div>
+        <div style="margin-top: 4px; color: #c5c5c5; font-family: Georgia, 'Times New Roman', serif; font-size: 13px; font-style: italic; line-height: 1.2; letter-spacing: 0; white-space: nowrap;">
+          By Shakeys Cakes &amp; Events
+        </div>
       </div>
     </div>
   `
@@ -161,8 +166,10 @@ export function wrapInEmailTemplate(content: string, subject: string): string {
         }
         .button:hover { opacity: 0.9; }
         .header { text-align: center; padding: 30px 20px; background: linear-gradient(135deg, #0D0D0D 0%, #1a1a1a 100%); border-bottom: 2px solid ${brand.gold}; }
+        .logo-lockup { display: inline-block; text-align: right; line-height: 1; }
         .logo { font-size: 28px; font-weight: 300; letter-spacing: 4px; color: ${brand.white}; }
         .logo span { color: ${brand.gold}; font-weight: 700; }
+        .logo-subtitle { margin-top: 4px; color: #c5c5c5; font-family: Georgia, 'Times New Roman', serif; font-size: 13px; font-style: italic; line-height: 1.2; letter-spacing: 0; white-space: nowrap; }
         .content { padding: 30px 20px; }
         .footer { text-align: center; padding: 20px; font-size: 12px; color: #888; border-top: 1px solid ${brand.border}; margin-top: 20px; }
         .gold-text { color: ${brand.gold}; }
@@ -173,7 +180,10 @@ export function wrapInEmailTemplate(content: string, subject: string): string {
     <body>
       <div class="container">
         <div class="header">
-  <div class="logo">Events<span>District</span></div>
+  <div class="logo-lockup">
+    <div class="logo">Events<span>District</span></div>
+    <div class="logo-subtitle">By Shakeys Cakes &amp; Events</div>
+  </div>
 </div>
         <div class="content">
           ${content}

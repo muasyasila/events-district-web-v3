@@ -30,6 +30,7 @@ import {
 import { useTheme } from 'next-themes'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import BrandLogo from './BrandLogo'
 
 interface ServiceLink {
   name: string
@@ -375,19 +376,9 @@ export default function Navigation() {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6 }}
-              className="flex items-baseline gap-0.5 relative"
+              className="relative"
             >
-              <span
-                className={`text-lg md:text-xl lg:text-2xl font-light tracking-[0.15em] uppercase ${isDark ? 'text-white' : 'text-black'}`}
-              >
-                Events
-              </span>
-              <span
-                className="text-lg md:text-xl lg:text-2xl font-bold tracking-[0.15em] uppercase bg-clip-text text-transparent"
-                style={{ backgroundImage: goldColors.metallic, WebkitBackgroundClip: 'text' }}
-              >
-                District
-              </span>
+              <BrandLogo dark={isDark} />
               <motion.div
                 className="absolute -bottom-1 left-0 w-full h-px origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300"
                 style={{ background: goldColors.metallic }}
@@ -750,22 +741,8 @@ export default function Navigation() {
             <div
               className={`flex justify-between items-center px-6 h-16 flex-shrink-0 border-b ${isDark ? 'border-white/5' : 'border-black/5'}`}
             >
-              <Link
-                href="/"
-                onClick={() => setIsOpen(false)}
-                className="flex items-baseline gap-0.5"
-              >
-                <span
-                  className={`text-xl font-light tracking-[0.15em] uppercase ${isDark ? 'text-white' : 'text-black'}`}
-                >
-                  Events
-                </span>
-                <span
-                  className="text-xl font-bold tracking-[0.15em] uppercase bg-clip-text text-transparent"
-                  style={{ backgroundImage: goldColors.metallic, WebkitBackgroundClip: 'text' }}
-                >
-                  District
-                </span>
+              <Link href="/" onClick={() => setIsOpen(false)} className="relative">
+                <BrandLogo dark={isDark} mobile />
               </Link>
               <button
                 onClick={() => setIsOpen(false)}
