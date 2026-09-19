@@ -676,6 +676,8 @@ export function BuildYourOwn({
     return cart.reduce((sum, item) => sum + item.total, 0)
   }, [cart])
 
+  const grandTotal = cartTotal
+
   // Generate unique token for saved quote
   const generateToken = () => {
     return 'qt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10)
@@ -694,7 +696,7 @@ export function BuildYourOwn({
         customerName: customerName,
         items: cart,
         guestCount: guestCount,
-        total: cartTotal,
+        total: grandTotal,
         viewedCount: 0,
         pdfDownloaded: false,
       }
@@ -707,7 +709,7 @@ export function BuildYourOwn({
 
       return { token, privateLink, quoteData }
     },
-    [cart, cartTotal, guestCount]
+    [cart, grandTotal, guestCount]
   )
 
   // Handle email send - Now saves to database with setup_type
@@ -742,9 +744,14 @@ export function BuildYourOwn({
           quote_type: 'build_your_own',
           guest_count: guestCount,
           items_snapshot: cart,
-          total_price: cartTotal,
+          total_price: grandTotal,
           expires_at: expiresAt,
           setup_type: localSetupType,
+          transport: {
+            status: 'not_included',
+            amount: 0,
+            note: '',
+          },
         }),
       })
 
@@ -768,9 +775,9 @@ export function BuildYourOwn({
         customerName: name,
         items: cart,
         guestCount: guestCount,
-        total: cartTotal,
+        total: grandTotal,
         viewedCount: 0,
-        pdfDownloaded: false, // ← FIXED: Changed from 0 to false
+        pdfDownloaded: false,
       }
 
       const savedQuotes = JSON.parse(localStorage.getItem('savedBuildQuotes') || '[]')
@@ -833,6 +840,22 @@ export function BuildYourOwn({
       </AnimatePresence>
 
       {/* Header */}
+      <div
+        className="mb-6 rounded-xl border p-4"
+        style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.04)' }}
+      >
+        <div
+          className="flex items-center gap-2 text-[10px] uppercase tracking-[0.25em]"
+          style={{ color: gold.light }}
+        >
+          <Info size={12} /> Transport policy
+        </div>
+        <p className="mt-2 text-sm leading-6 text-foreground/60">
+          Transport is not included in self-service quotes. After the venue and delivery details are
+          confirmed, our team will prepare a separate transport quote.
+        </p>
+      </div>
+
       <div
         className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b"
         style={{ borderColor: gold.border }}

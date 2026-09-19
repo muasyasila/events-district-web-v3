@@ -10,6 +10,21 @@ Where a build date for existing functionality isn't knowable (no changelog or co
 
 ## Project Status Overview
 
+## ✅ UI Improvement: Admin Navigation Restructure - 2026-09-19
+
+- [x] Grouped the admin sidebar into clearer operational sections instead of one flat list.
+- [x] Kept the desktop sidebar as the primary pattern while preserving the mobile drawer behavior.
+- [x] Tightened spacing and hierarchy so the admin feels calmer to scan and easier to use as it scales.
+- [x] Kept the navigation collapsed/expanded pattern so desktop space stays efficient.
+- [x] Added self-service pinning so each admin can favorite their own daily-use pages instead of relying on a generic default list.
+- [x] Kept the full grouped navigation permanent when pins are empty; pinning now changes shortcuts only and never hides core admin pages.
+- [x] Confirmed the earlier “todo tracker” issue was not a live widget in the app; the stale checklist was documentation-level state, not a functional dashboard panel.
+- [x] Added a confirmed Clear all action to the notification panel, showing only active unread items after clearing.
+- [x] Removed notification horizontal overflow, enabled natural text wrapping, and added hover details for long notification content.
+- [x] Split the shared email footer phone and WhatsApp details onto separate break-safe lines for narrow mobile email clients.
+
+The resolved product pattern is: admin staff pin their own shortcuts in the sidebar, while the remaining grouped sections stay as stable workspace navigation. This keeps the layout useful without turning the sidebar into a crowded, generic list.
+
 Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 | Phase                                                 | Status                                                                                 | Progress |
@@ -26,6 +41,16 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 2. **Finish the remaining Phase 1 verification** - complete the pending live checks for feedback, newsletter, blog, portfolio, consultation flows, and quote drip emails; remove or document any QA records left in Supabase.
 3. **Start Phase 2 with a written specification** - inspect Supabase for an existing bookings-shaped table, then define the minimal booking model and admin status workflow before implementing `/admin/bookings`.
 4. **Defer Phase 3 until Phase 2 has a reliable booking record** - post-event follow-up, reviews, referrals, win-back, and repeat-client history depend on that foundation.
+
+## ✅ Dashboard Power Hub Refresh - 2026-09-19
+
+- [x] Reframed the admin dashboard around the real business lifecycle instead of raw quote counts.
+- [x] Moved the KPI layer to confirmed and completed bookings so numbers only reflect events that were actually won and/or delivered.
+- [x] Added an explicit event lifecycle in the booking detail workflow: Lead → Date Hold → Confirmed → In Preparation → Completed → Cancelled.
+- [x] Clarified the business rule in the UI: Confirmed means the team has the job; Completed means the event was delivered and closed.
+- [x] Added the full power-hub section structure: Overview, Quote performance, Bookings, Marketing analytics, Client history, Action queue.
+- [x] Made every Action Queue row clickable: expired quotes and pending follow-ups open their dashboard tabs, while newsletter audience and live campaigns open the matching newsletter tabs.
+- [x] Kept the dashboard aligned with the real Operations model for a premium event business rather than a generic SaaS vanity-metrics view.
 
 ## Phase 2 Booking System - 2026-09-14
 
@@ -88,6 +113,17 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 ## Completed
 
 ### Admin-Assisted Quotes Foundation - 2026-09-18
+
+- [x] Added explicit transport disclosure to the self-serve and admin quote flows so clients see a clear status instead of hidden or vague transport wording.
+- [x] Included transport metadata in quote payloads, saved quote records, and follow-up emails so the same treatment is carried through the proposal and reminder workflow.
+- [x] Added a central transport summary/disclosure helper and protected the quote builder/admin quote UI with explicit transport selection, amount entry, and notes.
+- [x] Updated the client-facing token page to show transport policy status on the quote, clearly stating when transport is not included, pending, quoted, or included.
+- [x] Verified the app builds successfully with the transport changes in place.
+- [x] Added `20260919_120000_quote_transport_transparency.sql` for the quote transport columns, constraints, index, and documentation.
+- [ ] Apply the transport migration in Supabase after a fresh backup, then verify that `create_quote()` preserves transport fields and `get_quote_by_token()` returns them to the client-facing quote page.
+- [x] Added `20260919_130000_quote_revision_delivery_guard.sql` with atomic `sending`, `sent`, and `failed` states for revision and original admin quote email delivery.
+- [x] Updated the protected admin send route and editor/client history UI so duplicate sends are rejected and admins can see what was sent, is sending, or was not sent.
+- [ ] Apply the quote delivery guard migration in Supabase after a fresh backup, then test two concurrent admin send attempts and verify the losing request receives a conflict instead of sending a duplicate.
 
 - [x] Added `specs/admin-assisted-quotes.md` covering admin-built proposals, client identity, consent, automation profiles, personalization, and deferred scope.
 - [x] Added `20260918_130000_admin_assisted_quotes.sql` for lightweight clients, quote ownership/source metadata, event-date and client-facing fields, quote activity, queue relationships, RLS, and queue enrichment.

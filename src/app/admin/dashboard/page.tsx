@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useAdminNotifications } from '@/hooks/useAdminNotifications'
-import { getEffectiveQuoteStatus, isQuoteExpired } from '@/lib/quoteExpiry'
+import { getEffectiveQuoteStatus } from '@/lib/quoteExpiry'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Users,
@@ -12,58 +12,28 @@ import {
   Package,
   Calendar,
   Eye,
-  Download,
   Mail,
   Phone,
-  CheckCircle,
   Clock,
-  AlertCircle,
   LogOut,
   TrendingUp,
-  Star,
-  ArrowRight,
-  ChevronDown,
-  Filter,
+  CheckCircle,
   X,
   User,
   Calendar as CalendarIcon,
   DollarSign,
-  Hash,
   FileText,
   ExternalLink,
-  BookOpen,
   BarChart,
-  PieChart,
-  Activity,
   Zap,
-  Award,
   Target,
   Layers,
   Search,
   Edit2,
   RefreshCw,
-  MoreVertical,
   Copy,
-  Send,
-  Printer,
   FileDown,
-  Loader2,
   ShieldCheck,
-  Crown,
-  Settings,
-  Smartphone,
-  Globe,
-  Award as AwardIcon,
-  Sparkles,
-  Monitor,
-  PenTool,
-  Share2,
-  Link2,
-  Database,
-  Zap as ZapIcon,
-  Wifi,
-  Cloud,
-  Cpu,
   RefreshCw as RefreshIcon,
   MessageCircle,
 } from 'lucide-react'
@@ -147,6 +117,41 @@ type QuoteRequest = {
   created_at: string
 }
 
+type BookingRow = {
+  id: number
+  event_name?: string
+  customer_name?: string
+  status?: string
+  event_date?: string
+  total_value?: number
+  quoted_total?: number
+  created_at?: string
+}
+
+type ServiceRow = {
+  id?: number
+  name?: string
+  display_name?: string
+  is_active?: boolean
+}
+
+type CampaignRow = {
+  id?: number
+  name?: string
+  subject?: string
+  status?: string
+  created_at?: string
+  scheduled_for?: string
+  sent_at?: string
+}
+
+type SubscriberRow = {
+  id?: number
+  email?: string
+  status?: string
+  created_at?: string
+}
+
 // Any one of the four record kinds the edit/bulk-action/export UI operates on.
 type EditableRecord = Quote | CustomRequest | ConsultationRequest | QuoteRequest
 
@@ -186,6 +191,10 @@ const getStatusColor = (status: string) => {
       return 'bg-gray-500/20 text-gray-500'
   }
 }
+
+const isClosedBooking = (status?: string | null) => status === 'completed'
+const isBookedBooking = (status?: string | null) =>
+  ['confirmed', 'in_preparation', 'completed'].includes(String(status ?? ''))
 
 // ─── Helper: Format Date ────────────────────────────────────────────────────
 const formatDate = (date: string) => {
@@ -235,6 +244,10 @@ export default function AdminDashboard() {
   const [consultationRequests, setConsultationRequests] = useState<ConsultationRequest[]>([])
   const [quoteRequests, setQuoteRequests] = useState<QuoteRequest[]>([])
   const [expiredQuotes, setExpiredQuotes] = useState<Quote[]>([])
+  const [bookings, setBookings] = useState<BookingRow[]>([])
+  const [services, setServices] = useState<ServiceRow[]>([])
+  const [campaigns, setCampaigns] = useState<CampaignRow[]>([])
+  const [subscribers, setSubscribers] = useState<SubscriberRow[]>([])
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<
     'quotes' | 'custom' | 'consultations' | 'quote_requests' | 'expired'
@@ -290,7 +303,6 @@ export default function AdminDashboard() {
   const [showEditModal, setShowEditModal] = useState(false)
   const [editingItem, setEditingItem] = useState<EditableRecord | null>(null)
   const [editingType, setEditingType] = useState<string>('')
-  const [showBulkActionModal, setShowBulkActionModal] = useState(false)
   const [selectedIds, setSelectedIds] = useState<number[]>([])
 
   // ─── Filter States ─────────────────────────────────────────────────────────
@@ -373,17 +385,59 @@ export default function AdminDashboard() {
         console.log('[Admin] Quote requests table not found yet, continuing...')
       }
 
+      // ─── 7. Fetch operational and marketing overview data ──────────────────
+      const [bookingsResult, servicesResult, campaignsResult, subscribersResult] =
+        await Promise.all([
+          supabase.from('bookings').select('*').order('event_date', { ascending: true }).limit(8),
+          supabase.from('services').select('*').order('id', { ascending: true }),
+          supabase
+            .from('newsletter_campaigns')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(5),
+          supabase.from('newsletter_subscribers').select('*').limit(200),
+        ])
+
+      if (bookingsResult.error) {
+        console.log('[Admin] Bookings table not available yet, continuing...')
+      }
+
+      if (servicesResult.error) {
+        console.log('[Admin] Services table not available yet, continuing...')
+      }
+
+      if (campaignsResult.error) {
+        console.log('[Admin] Campaigns table not available yet, continuing...')
+      }
+
+      if (subscribersResult.error) {
+        console.log('[Admin] Subscribers table not available yet, continuing...')
+      }
+
       setCustomRequests(customData || [])
       setConsultationRequests(consultationData || [])
       setQuoteRequests(quoteRequestData || [])
+      setBookings((bookingsResult.data as BookingRow[] | null) || [])
+      setServices((servicesResult.data as ServiceRow[] | null) || [])
+      setCampaigns((campaignsResult.data as CampaignRow[] | null) || [])
+      setSubscribers((subscribersResult.data as SubscriberRow[] | null) || [])
 
-      // ─── Calculate Stats ──────────────────────────────────────────────────
-      const totalQuotes = normalizedQuotes?.length || 0
-      const totalRevenue = normalizedQuotes?.reduce((sum, q) => sum + (q.total_price || 0), 0) || 0
+      // ─── Calculate Stats from confirmed and completed jobs only ───────────
+      const confirmedBookings = (bookingsResult.data || []).filter((booking) =>
+        ['confirmed', 'in_preparation', 'completed'].includes(String(booking.status || ''))
+      )
+      const completedBookings = (bookingsResult.data || []).filter((booking) =>
+        isClosedBooking(String(booking.status || ''))
+      )
+      const securedRevenue = confirmedBookings.reduce(
+        (sum, booking) => sum + Number(booking.total_value || booking.quoted_total || 0),
+        0
+      )
+      const totalQuotes = confirmedBookings.length + completedBookings.length
       const pendingRequests = customData?.filter((r) => r.status === 'pending').length || 0
-      const averageQuoteValue = totalQuotes > 0 ? totalRevenue / totalQuotes : 0
-      const activeQuoteCount = normalizedQuotes?.filter((q) => q.status === 'active').length || 0
-      const contactedQuotes = normalizedQuotes?.filter((q) => q.status === 'contacted').length || 0
+      const averageQuoteValue = totalQuotes > 0 ? securedRevenue / totalQuotes : 0
+      const activeQuoteCount = confirmedBookings.length
+      const contactedQuotes = completedBookings.length
       const expiredCount = normalizedQuotes?.filter((q) => q.status === 'expired').length || 0
       const totalConsultations = consultationData?.length || 0
       const totalQuoteRequests = quoteRequestData?.length || 0
@@ -411,7 +465,7 @@ export default function AdminDashboard() {
 
       setStats({
         totalQuotes,
-        totalRevenue,
+        totalRevenue: securedRevenue,
         pendingRequests,
         averageQuoteValue,
         activeQuotes: activeQuoteCount,
@@ -453,23 +507,6 @@ export default function AdminDashboard() {
 
     if (!error) {
       fetchData()
-    }
-  }
-
-  async function updateQuoteField(
-    quoteId: number,
-    field: string,
-    value: string | number | boolean | null
-  ) {
-    const { error } = await supabase
-      .from('quotes')
-      .update({ [field]: value })
-      .eq('id', quoteId)
-
-    if (!error) {
-      fetchData()
-      setShowEditModal(false)
-      setEditingItem(null)
     }
   }
 
@@ -537,7 +574,6 @@ export default function AdminDashboard() {
         await updateQuoteStatus(id, action)
       }
       setSelectedIds([])
-      setShowBulkActionModal(false)
       alert(`✅ ${selectedIds.length} items updated to "${action}"`)
       fetchData()
     } catch (error) {
@@ -558,6 +594,92 @@ export default function AdminDashboard() {
       setSelectedIds(items.map((item) => item.id))
     }
   }
+
+  // ─── Executive Overview / Power Hub Metrics ───────────────────────────────
+  const servicePerformance = (() => {
+    const counts: Record<number, number> = {}
+
+    quotes.forEach((quote) => {
+      const serviceId = quote.service_id || 1
+      counts[serviceId] = (counts[serviceId] || 0) + 1
+    })
+
+    return Object.entries(counts)
+      .map(([serviceId, total]) => {
+        const service = services.find((item) => Number(item.id) === Number(serviceId))
+        const label = service?.name || service?.display_name || `Service ${serviceId}`
+        return { label, total }
+      })
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 4)
+  })()
+
+  const upcomingBookings = [...bookings]
+    .filter((booking) => {
+      if (!booking.event_date) return false
+      const bookingDate = new Date(booking.event_date)
+      return !Number.isNaN(bookingDate.getTime()) && bookingDate >= new Date()
+    })
+    .sort((a, b) => {
+      const aDate = a.event_date ? new Date(a.event_date).getTime() : 0
+      const bDate = b.event_date ? new Date(b.event_date).getTime() : 0
+      return aDate - bDate
+    })
+    .slice(0, 4)
+
+  const actionQueue = [
+    {
+      label: 'Expired quotes',
+      value: expiredQuotes.length,
+      detail: 'Need reactivation',
+      tone: 'amber',
+      href: '/admin/dashboard?tab=expired',
+    },
+    {
+      label: 'Pending follow-ups',
+      value: customRequests.filter((request) => request.status === 'pending').length,
+      detail: 'Custom quote requests',
+      tone: 'blue',
+      href: '/admin/dashboard?tab=custom',
+    },
+    {
+      label: 'Newsletter audience',
+      value: subscribers.length,
+      detail: 'Subscribers active',
+      tone: 'green',
+      href: '/admin/newsletter?tab=subscribers',
+    },
+    {
+      label: 'Campaigns live',
+      value: campaigns.filter(
+        (campaign) => campaign.status === 'draft' || campaign.status === 'scheduled'
+      ).length,
+      detail: 'Ready to send',
+      tone: 'gold',
+      href: '/admin/newsletter?tab=campaigns',
+    },
+  ]
+
+  const quoteFunnel = [
+    {
+      label: 'Leads',
+      value: Math.max(
+        customRequests.length + consultationRequests.length + quoteRequests.length,
+        0
+      ),
+      color: 'bg-blue-500/15 text-blue-500',
+    },
+    {
+      label: 'Quotes',
+      value: quotes.length,
+      color: 'bg-amber-500/15 text-amber-500',
+    },
+    {
+      label: 'Booked',
+      value: bookings.length,
+      color: 'bg-green-500/15 text-green-500',
+    },
+  ]
 
   // ─── Filter Logic ──────────────────────────────────────────────────────────
   const getFilteredQuotes = () => {
@@ -801,6 +923,310 @@ export default function AdminDashboard() {
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="mb-8 space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p
+                className="text-[10px] uppercase tracking-[0.35em] mb-2"
+                style={{ color: 'var(--gold-light)' }}
+              >
+                Overview
+              </p>
+              <h2 className="text-2xl md:text-3xl font-light text-foreground">
+                Business command center
+              </h2>
+            </div>
+            <button
+              onClick={fetchData}
+              className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
+              style={{ borderColor: gold.border }}
+            >
+              <RefreshCw size={12} /> Refresh data
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div
+              className="rounded-2xl border p-4"
+              style={{ borderColor: gold.border, background: gold.glow }}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] uppercase tracking-wider text-foreground/40">
+                  Confirmed jobs
+                </span>
+                <TrendingUp size={15} className="text-foreground/40" />
+              </div>
+              <div className="text-2xl font-light" style={{ color: gold.light }}>
+                {bookings.filter((booking) => isBookedBooking(booking.status)).length}
+              </div>
+              <p className="mt-2 text-[10px] text-foreground/45">
+                Booked, confirmed, or in progress
+              </p>
+            </div>
+
+            <div
+              className="rounded-2xl border p-4"
+              style={{ borderColor: gold.border, background: gold.glow }}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] uppercase tracking-wider text-foreground/40">
+                  Revenue secured
+                </span>
+                <DollarSign size={15} className="text-foreground/40" />
+              </div>
+              <div className="text-2xl font-light" style={{ color: gold.light }}>
+                {formatCurrency(
+                  bookings
+                    .filter((booking) => isBookedBooking(booking.status))
+                    .reduce(
+                      (sum, booking) =>
+                        sum + Number(booking.total_value || booking.quoted_total || 0),
+                      0
+                    )
+                )}
+              </div>
+              <p className="mt-2 text-[10px] text-foreground/45">
+                Only from confirmed and done jobs
+              </p>
+            </div>
+
+            <div
+              className="rounded-2xl border p-4"
+              style={{ borderColor: gold.border, background: gold.glow }}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] uppercase tracking-wider text-foreground/40">
+                  Upcoming confirmed
+                </span>
+                <CalendarIcon size={15} className="text-foreground/40" />
+              </div>
+              <div className="text-2xl font-light" style={{ color: gold.light }}>
+                {bookings.filter((booking) => booking.status === 'confirmed').length}
+              </div>
+              <p className="mt-2 text-[10px] text-foreground/45">
+                We have the job and booked the date
+              </p>
+            </div>
+
+            <div
+              className="rounded-2xl border p-4"
+              style={{ borderColor: gold.border, background: gold.glow }}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] uppercase tracking-wider text-foreground/40">
+                  Completed jobs
+                </span>
+                <Users size={15} className="text-foreground/40" />
+              </div>
+              <div className="text-2xl font-light" style={{ color: gold.light }}>
+                {bookings.filter((booking) => isClosedBooking(booking.status)).length}
+              </div>
+              <p className="mt-2 text-[10px] text-foreground/45">Events delivered and closed</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-8">
+          <div
+            className="rounded-2xl border p-4"
+            style={{ borderColor: gold.border, background: 'rgba(255,255,255,0.02)' }}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-foreground/40">
+                  Quote funnel
+                </p>
+                <h3 className="text-lg font-light text-foreground">Sales pipeline</h3>
+              </div>
+              <Target size={16} className="text-foreground/40" />
+            </div>
+            <div className="space-y-3">
+              {quoteFunnel.map((entry) => (
+                <div key={entry.label}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-sm text-foreground/70">{entry.label}</span>
+                    <span className={`text-[9px] px-2 py-0.5 rounded-full ${entry.color}`}>
+                      {entry.value}
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full overflow-hidden bg-foreground/5">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.min((entry.value / Math.max(quoteFunnel[0].value || 1, 1)) * 100, 100)}%`,
+                        background: gold.metallic,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div
+            className="rounded-2xl border p-4"
+            style={{ borderColor: gold.border, background: 'rgba(255,255,255,0.02)' }}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-foreground/40">
+                  Service demand
+                </p>
+                <h3 className="text-lg font-light text-foreground">Top services</h3>
+              </div>
+              <Layers size={16} className="text-foreground/40" />
+            </div>
+            <div className="space-y-3">
+              {servicePerformance.length > 0 ? (
+                servicePerformance.map((service, index) => (
+                  <div key={`${service.label}-${index}`} className="space-y-1">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-foreground/70">{service.label}</span>
+                      <span className="text-foreground/50">{service.total}</span>
+                    </div>
+                    <div className="h-2 rounded-full overflow-hidden bg-foreground/5">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.min((service.total / Math.max(servicePerformance[0]?.total || 1, 1)) * 100, 100)}%`,
+                          background: gold.metallic,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-foreground/40">No service activity yet.</p>
+              )}
+            </div>
+          </div>
+
+          <div
+            className="rounded-2xl border p-4"
+            style={{ borderColor: gold.border, background: 'rgba(255,255,255,0.02)' }}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-foreground/40">
+                  Action queue
+                </p>
+                <h3 className="text-lg font-light text-foreground">Needs attention</h3>
+              </div>
+              <Zap size={16} className="text-foreground/40" />
+            </div>
+            <div className="space-y-3">
+              {actionQueue.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  aria-label={`Open ${item.label}`}
+                  className="flex items-center justify-between rounded-xl border px-3 py-2"
+                  style={{ borderColor: gold.border }}
+                >
+                  <div>
+                    <p className="text-sm text-foreground/80">{item.label}</p>
+                    <p className="text-[10px] text-foreground/40">{item.detail}</p>
+                  </div>
+                  <span
+                    className={`text-[9px] px-2 py-1 rounded-full ${
+                      item.tone === 'amber'
+                        ? 'bg-amber-500/15 text-amber-500'
+                        : item.tone === 'blue'
+                          ? 'bg-blue-500/15 text-blue-500'
+                          : item.tone === 'green'
+                            ? 'bg-green-500/15 text-green-500'
+                            : 'bg-gold-500/15 text-gold-500'
+                    }`}
+                  >
+                    {item.value}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-8">
+          <div
+            className="rounded-2xl border p-4"
+            style={{ borderColor: gold.border, background: 'rgba(255,255,255,0.02)' }}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-foreground/40">
+                  Operations
+                </p>
+                <h3 className="text-lg font-light text-foreground">Upcoming bookings</h3>
+              </div>
+              <Calendar size={16} className="text-foreground/40" />
+            </div>
+            <div className="space-y-3">
+              {upcomingBookings.length > 0 ? (
+                upcomingBookings.map((booking) => (
+                  <div
+                    key={booking.id}
+                    className="flex items-center justify-between rounded-xl border px-3 py-2"
+                    style={{ borderColor: gold.border }}
+                  >
+                    <div>
+                      <p className="text-sm text-foreground/80">
+                        {booking.event_name || 'Event booking'}
+                      </p>
+                      <p className="text-[10px] text-foreground/40">
+                        {booking.customer_name || 'Guest'} •{' '}
+                        {booking.event_date ? formatDate(booking.event_date) : 'Date pending'}
+                      </p>
+                    </div>
+                    <span className="text-[9px] px-2 py-1 rounded-full bg-green-500/15 text-green-500">
+                      {booking.status || 'scheduled'}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-foreground/40">No upcoming bookings yet.</p>
+              )}
+            </div>
+          </div>
+
+          <div
+            className="rounded-2xl border p-4"
+            style={{ borderColor: gold.border, background: 'rgba(255,255,255,0.02)' }}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-foreground/40">Marketing</p>
+                <h3 className="text-lg font-light text-foreground">Campaign momentum</h3>
+              </div>
+              <BarChart size={16} className="text-foreground/40" />
+            </div>
+            <div className="space-y-3">
+              {campaigns.length > 0 ? (
+                campaigns.slice(0, 4).map((campaign) => (
+                  <div
+                    key={campaign.id ?? `${campaign.name}-${campaign.created_at}`}
+                    className="rounded-xl border px-3 py-2"
+                    style={{ borderColor: gold.border }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm text-foreground/80">
+                        {campaign.name || campaign.subject || 'Campaign'}
+                      </p>
+                      <span className="text-[9px] px-2 py-1 rounded-full bg-amber-500/15 text-amber-500">
+                        {campaign.status || 'draft'}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-foreground/40 mt-1">
+                      {campaign.created_at ? formatDate(campaign.created_at) : 'No date'}
+                    </p>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-foreground/40">No campaigns yet.</p>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* ─── STATS CARDS ─── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div

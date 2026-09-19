@@ -47,12 +47,22 @@ interface CatalogItem {
 interface PendingRevision {
   id: number
   revision_number: number
-  status: 'draft' | 'pending_review' | 'approved' | 'sent' | 'rejected' | 'superseded'
+  status:
+    | 'draft'
+    | 'pending_review'
+    | 'approved'
+    | 'sending'
+    | 'sent'
+    | 'failed'
+    | 'rejected'
+    | 'superseded'
   items_snapshot: CartItem[]
   guest_count: number
   event_date: string | null
   client_note: string | null
   sent_at: string | null
+  send_started_at?: string | null
+  send_error?: string | null
 }
 
 interface DraftItem extends CartItem {
@@ -176,6 +186,8 @@ export default function EditAdminQuotePage() {
   const [clientNote, setClientNote] = useState('')
   const [isReviewingClientRevision, setIsReviewingClientRevision] = useState(false)
   const [approvedRevisionAwaitingSend, setApprovedRevisionAwaitingSend] = useState(false)
+  const [approvedRevisionId, setApprovedRevisionId] = useState<number | null>(null)
+  const [latestRevision, setLatestRevision] = useState<PendingRevision | null>(null)
   const [revisionComparison, setRevisionComparison] = useState<RevisionComparison | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -261,6 +273,7 @@ export default function EditAdminQuotePage() {
         ])
       )
       const revisionRows = (revisions || []) as PendingRevision[]
+      setLatestRevision(revisionRows[0] || null)
       const sourceRevision =
         revisionRows.find((revision) => revision.status === 'pending_review') ||
         revisionRows.find((revision) => revision.status === 'approved' && !revision.sent_at) ||
@@ -291,6 +304,9 @@ export default function EditAdminQuotePage() {
       setIsReviewingClientRevision(sourceRevision?.status === 'pending_review')
       setApprovedRevisionAwaitingSend(
         sourceRevision?.status === 'approved' && !sourceRevision.sent_at
+      )
+      setApprovedRevisionId(
+        sourceRevision?.status === 'approved' && !sourceRevision.sent_at ? sourceRevision.id : null
       )
       setRevisionComparison(
         sourceRevision?.status === 'pending_review'
@@ -465,6 +481,17 @@ export default function EditAdminQuotePage() {
         throw revisionError || new Error('Revision could not be saved')
 
       setApprovedRevisionAwaitingSend(status === 'approved')
+      setApprovedRevisionId(status === 'approved' ? revision.id : null)
+      setLatestRevision({
+        id: revision.id,
+        revision_number: revisionNumber,
+        status,
+        items_snapshot: items.map(stripDraftMetadata),
+        guest_count: guests,
+        event_date: eventDate || null,
+        client_note: clientNote.trim() || null,
+        sent_at: null,
+      })
 
       await supabase
         .from('quote_revisions')
@@ -527,7 +554,10 @@ export default function EditAdminQuotePage() {
 
   async function sendUpdatedQuote() {
     if (!quote) return
-    const approvedRevision = await saveRevision('approved')
+    const approvedRevision =
+      approvedRevisionAwaitingSend && approvedRevisionId
+        ? { expiresAt: quote.expires_at, revisionId: approvedRevisionId }
+        : await saveRevision('approved')
     if (!approvedRevision) return
     setSending(true)
     try {
@@ -538,6 +568,7 @@ export default function EditAdminQuotePage() {
           token: quote.token,
           quoteId: quote.id,
           clientId: quote.client_id,
+          revisionId: approvedRevision.revisionId,
           customerName: quote.customer_name || 'there',
           customerEmail: quote.customer_email,
           quoteTotal: total,
@@ -550,24 +581,13 @@ export default function EditAdminQuotePage() {
       })
       const result = (await response.json()) as { error?: string }
       if (!response.ok) throw new Error(result.error || 'Updated quote delivery failed')
-      if (approvedRevision.revisionId) {
-        const { error: revisionStatusError } = await supabase
-          .from('quote_revisions')
-          .update({ status: 'sent', sent_at: new Date().toISOString() })
-          .eq('id', approvedRevision.revisionId)
-        if (revisionStatusError) {
-          toast.error(
-            'The email was sent, but the revision status could not be updated. Check this quote again.'
-          )
-        }
-      }
       setApprovedRevisionAwaitingSend(false)
-      await supabase.from('quote_activity').insert({
-        quote_id: quote.id,
-        client_id: quote.client_id,
-        activity_type: 'quote_revision_sent',
-        metadata: { delivery: 'one_time' },
-      })
+      setApprovedRevisionId(null)
+      setLatestRevision((previous) =>
+        previous
+          ? { ...previous, status: 'sent', sent_at: new Date().toISOString(), send_error: null }
+          : previous
+      )
       toast.success('Updated quote sent. Follow-up remains paused.')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Updated quote delivery failed')
@@ -631,6 +651,21 @@ export default function EditAdminQuotePage() {
               >
                 <Mail size={12} className="mr-1" /> Send update
               </button>
+            </div>
+          )}
+          {latestRevision && latestRevision.status !== 'approved' && (
+            <div
+              className="mt-3 max-w-2xl rounded-lg border px-3 py-2 text-xs text-foreground/70"
+              style={{ borderColor: goldColors.border }}
+            >
+              Revision {latestRevision.revision_number}:{' '}
+              {latestRevision.status === 'sent'
+                ? `sent to the client${latestRevision.sent_at ? ` on ${new Date(latestRevision.sent_at).toLocaleString('en-KE')}` : ''}.`
+                : latestRevision.status === 'sending'
+                  ? 'is currently being sent by another admin. Refresh before trying again.'
+                  : latestRevision.status === 'failed'
+                    ? `was not sent${latestRevision.send_error ? `: ${latestRevision.send_error}` : '.'} You can retry delivery.`
+                    : latestRevision.status.replaceAll('_', ' ') + '.'}
             </div>
           )}
         </div>

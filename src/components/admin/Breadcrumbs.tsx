@@ -10,16 +10,19 @@ export function Breadcrumbs() {
   const trail = getBreadcrumbTrail(pathname || '')
 
   return (
-    <nav className="flex items-center gap-1.5 text-xs min-w-0 overflow-hidden">
+    <nav className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] tracking-[0.14em] uppercase">
       {trail.map((item, i) => {
         const isLast = i === trail.length - 1
         return (
-          <span key={item.href} className="flex items-center gap-1.5 min-w-0">
-            {i > 0 && <ChevronRight size={12} className="text-foreground/25 shrink-0" />}
+          <span key={item.href} className="flex min-w-0 items-center gap-1.5">
+            {i > 0 && <ChevronRight size={11} className="shrink-0 text-foreground/25" />}
             {isLast ? (
-              <span className="text-foreground truncate">{item.label}</span>
+              <span className="truncate text-foreground/80">{item.label}</span>
             ) : (
-              <Link href={item.href} className="text-foreground/40 hover:text-foreground transition-colors truncate">
+              <Link
+                href={item.href}
+                className="truncate text-foreground/40 transition-colors hover:text-foreground"
+              >
                 {item.label}
               </Link>
             )}

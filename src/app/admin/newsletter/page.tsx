@@ -22,6 +22,14 @@ export default function AdminNewsletterPage() {
   const [stats, setStats] = useState<NewsletterStats | null>(null)
 
   useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab')
+    if (tab === 'campaigns' || tab === 'subscribers') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- initialize the tab from a dashboard deep link
+      setActiveTab(tab)
+    }
+  }, [])
+
+  useEffect(() => {
     async function fetchStats() {
       try {
         const res = await adminFetch('/api/newsletter/stats')

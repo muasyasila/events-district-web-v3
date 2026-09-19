@@ -9,7 +9,6 @@ import {
   Pencil,
   Phone,
   Search,
-  Send,
   UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -50,6 +49,10 @@ interface Quote {
   items_snapshot: CartItem[]
   approved_revision_number?: number
   approved_revision_awaiting_send?: boolean
+  latest_revision_number?: number
+  latest_revision_status?: string
+  latest_revision_sent_at?: string | null
+  latest_revision_send_error?: string | null
 }
 
 interface RevisionStatusRow {
@@ -198,7 +201,9 @@ export default function AdminClientsPage() {
       }
     }
     const latestApprovedUnsent = new Map<number, RevisionStatusRow>()
+    const latestRevision = new Map<number, RevisionStatusRow>()
     revisionRows.forEach((revision) => {
+      if (!latestRevision.has(revision.quote_id)) latestRevision.set(revision.quote_id, revision)
       if (
         revision.status === 'approved' &&
         !revision.sent_at &&
@@ -210,10 +215,14 @@ export default function AdminClientsPage() {
     setQuotes(
       quoteRows.map((quote) => {
         const unsent = latestApprovedUnsent.get(quote.id)
+        const latest = latestRevision.get(quote.id)
         return {
           ...quote,
           approved_revision_number: unsent?.revision_number,
           approved_revision_awaiting_send: Boolean(unsent),
+          latest_revision_number: latest?.revision_number,
+          latest_revision_status: latest?.status,
+          latest_revision_sent_at: latest?.sent_at,
         }
       })
     )
@@ -582,6 +591,30 @@ export default function AdminClientsPage() {
                                 {clientEditLabel(quote.client_edit_status)}
                               </span>
                             </div>
+                            {quote.latest_revision_status && (
+                              <div className="flex items-center justify-between gap-3 text-[10px] text-foreground/50">
+                                <span>Latest revision {quote.latest_revision_number}</span>
+                                <span
+                                  className={
+                                    quote.latest_revision_status === 'sent'
+                                      ? 'font-medium text-green-600'
+                                      : quote.latest_revision_status === 'failed'
+                                        ? 'font-medium text-danger'
+                                        : quote.latest_revision_status === 'sending'
+                                          ? 'font-medium text-amber-500'
+                                          : ''
+                                  }
+                                >
+                                  {quote.latest_revision_status === 'sent'
+                                    ? `Sent${quote.latest_revision_sent_at ? ` ${formatDate(quote.latest_revision_sent_at)}` : ''}`
+                                    : quote.latest_revision_status === 'sending'
+                                      ? 'Sending now'
+                                      : quote.latest_revision_status === 'failed'
+                                        ? 'Not sent - delivery failed'
+                                        : quote.latest_revision_status.replaceAll('_', ' ')}
+                                </span>
+                              </div>
+                            )}
                             {quote.client_edit_status === 'pending_review' && (
                               <div
                                 className="flex flex-col gap-2 rounded-lg border px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
@@ -631,7 +664,11 @@ export default function AdminClientsPage() {
                                 className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
                                 style={{ borderColor: gold.border, color: gold.light }}
                               >
-                                <Pencil size={11} />
+                                {quote.approved_revision_awaiting_send ? (
+                                  <Mail size={11} />
+                                ) : (
+                                  <Pencil size={11} />
+                                )}
                                 {quote.approved_revision_awaiting_send
                                   ? 'Send approved update'
                                   : quote.client_edit_status === 'pending_review'
@@ -654,7 +691,7 @@ export default function AdminClientsPage() {
                                   className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-wider"
                                   style={{ borderColor: gold.light, color: gold.light }}
                                 >
-                                  <Send size={11} /> Open editing for client
+                                  <Pencil size={11} /> Open editing for client
                                 </button>
                               ) : null}
                               {emails.some(

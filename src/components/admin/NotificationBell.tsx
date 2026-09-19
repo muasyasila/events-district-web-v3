@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Bell, CheckCheck } from 'lucide-react'
 import { useGold } from '@/hooks/useGold'
+import { useConfirm } from '@/hooks/useConfirm'
 import { parseDbTimestamp } from '@/lib/timestampUtils'
 import {
   getNotificationRoute,
@@ -39,6 +40,7 @@ export function NotificationBell({
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const { confirm, dialog } = useConfirm()
 
   useEffect(() => {
     if (!open) return
@@ -57,6 +59,18 @@ export function NotificationBell({
     router.push(getNotificationRoute(n))
   }
 
+  const handleClearAll = async () => {
+    const confirmed = await confirm({
+      title: 'Clear notifications?',
+      description: 'This will mark all current notifications as read for your account.',
+      confirmLabel: 'Clear all',
+      variant: 'danger',
+    })
+    if (confirmed) onMarkAllRead()
+  }
+
+  const unreadNotifications = notifications.filter((notification) => !notification.read)
+
   return (
     <div className="relative" ref={containerRef}>
       <button
@@ -74,48 +88,51 @@ export function NotificationBell({
 
       {open && (
         <div
-          className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border bg-background shadow-lg z-50 overflow-hidden"
+          className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border bg-background/95 shadow-[0_20px_40px_rgba(0,0,0,0.12)] backdrop-blur-sm"
           style={{ borderColor: gold.colors.border }}
         >
           <div
-            className="flex items-center justify-between px-4 py-3 border-b"
+            className="flex items-center justify-between border-b px-4 py-3"
             style={{ borderColor: gold.colors.border }}
           >
             <span className="text-sm font-medium text-foreground">Notifications</span>
-            {totalUnread > 0 && (
+            {unreadNotifications.length > 0 && (
               <button
-                onClick={onMarkAllRead}
-                className="flex items-center gap-1 text-xs text-foreground/50 hover:text-foreground transition-colors"
+                onClick={() => void handleClearAll()}
+                className="flex items-center gap-1 text-xs text-foreground/50 transition-colors hover:text-foreground"
+                aria-label="Clear all notifications"
+                title="Clear all notifications"
               >
                 <CheckCheck size={12} />
-                Mark all read
+                Clear all
               </button>
             )}
           </div>
 
-          <div className="max-h-96 overflow-y-auto">
-            {notifications.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-center text-foreground/40">No activity yet</p>
+          <div className="max-h-96 overflow-x-hidden overflow-y-auto">
+            {unreadNotifications.length === 0 ? (
+              <p className="px-4 py-6 text-center text-sm text-foreground/40">No activity yet</p>
             ) : (
-              notifications.map((n) => (
+              unreadNotifications.map((n) => (
                 <button
                   key={n.id}
                   onClick={() => handleSelect(n)}
-                  className={`w-full text-left px-4 py-3 border-b last:border-b-0 hover:bg-foreground/5 transition-colors ${
-                    n.read ? 'opacity-60' : ''
-                  }`}
+                  className="block w-full min-w-0 border-b px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-foreground/5"
                   style={{ borderColor: gold.colors.border }}
+                  title={[n.title, n.summary].filter(Boolean).join(' - ')}
                 >
-                  <div className="flex items-start gap-2">
-                    {!n.read && (
-                      <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-danger shrink-0" />
-                    )}
-                    <div className={n.read ? 'pl-3.5' : ''}>
-                      <p className="text-sm text-foreground">{n.title}</p>
+                  <div className="flex min-w-0 items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
+                    <div className="min-w-0 flex-1">
+                      <p className="whitespace-normal break-words text-sm text-foreground">
+                        {n.title}
+                      </p>
                       {n.summary && (
-                        <p className="text-xs text-foreground/50 truncate">{n.summary}</p>
+                        <p className="whitespace-normal break-words text-xs text-foreground/50">
+                          {n.summary}
+                        </p>
                       )}
-                      <p className="text-[11px] text-foreground/30 mt-0.5">
+                      <p className="mt-0.5 text-[11px] text-foreground/30">
                         {timeAgo(n.created_at)}
                       </p>
                     </div>
@@ -126,6 +143,7 @@ export function NotificationBell({
           </div>
         </div>
       )}
+      {dialog}
     </div>
   )
 }

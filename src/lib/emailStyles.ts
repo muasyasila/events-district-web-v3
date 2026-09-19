@@ -38,8 +38,9 @@ export function getEmailFooter() {
         &nbsp;·&nbsp;
         <a href="mailto:hello@eventsdistrict.co.ke" style="color: ${brand.gold}; text-decoration: none;">hello@eventsdistrict.co.ke</a>
       </p>
-      <p style="margin: 6px 0 0 0; font-size: 10px; color: #999;">
-        +254 768 842 000 &nbsp;·&nbsp; WhatsApp: +254 768 842 000
+      <p style="margin: 6px 0 0 0; font-size: 10px; color: #999; overflow-wrap: anywhere; word-break: break-word;">
+        <span style="display: block;">+254 768 842 000</span>
+        <span style="display: block; margin-top: 3px;">WhatsApp: +254 768 842 000</span>
       </p>
     </div>
   `
@@ -180,7 +181,10 @@ export function wrapInEmailTemplate(content: string, subject: string): string {
         <div class="footer">
           <p>© ${new Date().getFullYear()} Events District. All rights reserved.</p>
           <p><a href="https://eventsdistrict.co.ke" style="color: ${brand.gold}; text-decoration: none;">eventsdistrict.co.ke</a></p>
-          <p style="font-size: 11px; color: #999;">+254 768 842 000 &nbsp;·&nbsp; WhatsApp: +254 768 842 000</p>
+          <p style="font-size: 11px; color: #999; overflow-wrap: anywhere; word-break: break-word;">
+            <span style="display: block;">+254 768 842 000</span>
+            <span style="display: block; margin-top: 3px;">WhatsApp: +254 768 842 000</span>
+          </p>
         </div>
       </div>
     </body>

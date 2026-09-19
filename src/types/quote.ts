@@ -172,6 +172,9 @@ export interface QuoteRow {
   automation_status?: 'active' | 'paused' | 'cancelled' | 'completed'
   guest_count?: number
   total_price?: number
+  transport_status?: 'not_included' | 'pending' | 'quoted' | 'included'
+  transport_amount?: number | null
+  transport_note?: string | null
   items_snapshot?: CartItem[]
   created_at?: string
   expires_at: string

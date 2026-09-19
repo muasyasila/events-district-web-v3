@@ -13,6 +13,7 @@ interface EmailTemplateProps {
   preparedByName?: string
   eventDate?: string
   clientNote?: string
+  transportSummary?: string
   adminPrepared?: boolean
 }
 
@@ -31,6 +32,7 @@ export function getQuoteReadyEmail({
   preparedByName,
   eventDate,
   clientNote,
+  transportSummary,
   adminPrepared,
 }: EmailTemplateProps): { subject: string; html: string } {
   const safeCustomerName = escapeHtml(customerName || 'there')
@@ -62,6 +64,8 @@ export function getQuoteReadyEmail({
       <p style="margin: 0; font-size: 12px; color: #888;">Valid until ${formatDate(expiresAt)}</p>
       ${safeEventDate ? `<p style="margin: 8px 0 0; font-size: 12px; color: #888;">Event date: ${safeEventDate}</p>` : ''}
     </div>
+
+    ${transportSummary ? `<div style="background: #fff8e1; border-radius: 12px; padding: 16px; margin: 20px 0; border-left: 4px solid ${brand.gold};"><p style="margin: 0; color: #444; font-size: 14px; line-height: 1.7;"><strong>Transport:</strong> ${escapeHtml(transportSummary)}</p></div>` : ''}
 
     <div style="text-align: center; margin: 30px 0;">
       <a href="${safePrivateLink}" class="button">View My Quote</a>

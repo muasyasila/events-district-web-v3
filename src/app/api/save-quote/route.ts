@@ -51,6 +51,7 @@ export async function POST(request: Request) {
       items_snapshot,
       total_price,
       expires_at,
+      transport,
     } = body
 
     // ─── Validate required fields ──────────────────────────────────────────
@@ -84,6 +85,18 @@ export async function POST(request: Request) {
     const safeCustomerName = validateText(customer_name, 120)
     const safeCustomerPhone = validateText(customer_phone, 40)
     const safeServiceId = Number(service_id || 1)
+    const transportStatus =
+      transport && typeof transport === 'object' && 'status' in transport
+        ? String(transport.status)
+        : 'not_included'
+    const transportAmount =
+      transport && typeof transport === 'object' && 'amount' in transport
+        ? Number(transport.amount || 0)
+        : 0
+    const transportNote =
+      transport && typeof transport === 'object' && 'note' in transport
+        ? validateText(String(transport.note || ''), 500)
+        : ''
 
     if (!Number.isInteger(safeServiceId) || safeServiceId < 1) {
       return NextResponse.json({ error: 'Invalid service' }, { status: 400 })
@@ -184,6 +197,14 @@ export async function POST(request: Request) {
           guest_count,
           items_snapshot: normalizedItems,
           total_price: calculatedTotal,
+          transport_status: ['not_included', 'pending', 'quoted', 'included'].includes(
+            transportStatus
+          )
+            ? transportStatus
+            : 'not_included',
+          transport_amount:
+            transportStatus === 'quoted' || transportStatus === 'included' ? transportAmount : 0,
+          transport_note: transportNote || null,
           setup_type: body.setup_type || 'theater',
           expires_at: safeExpiry,
         },
@@ -210,6 +231,10 @@ export async function POST(request: Request) {
           privateLink: privateLink,
           quoteToken: data.token,
           expiresAt: data.expires_at,
+          transportSummary:
+            data.transport_status && data.transport_status !== 'not_included'
+              ? `Transport ${data.transport_status === 'quoted' ? `quoted at ${new Intl.NumberFormat('en-KE', { maximumFractionDigits: 0 }).format(Number(data.transport_amount || 0))}` : 'is included'}${data.transport_note ? ` • ${data.transport_note}` : ''}`
+              : 'Transport is not included. A separate transport quote will be prepared after venue confirmation.',
         })
 
         // Send immediately

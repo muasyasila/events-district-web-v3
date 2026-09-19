@@ -44,6 +44,9 @@ interface ViewableQuote {
   event_date?: string
   client_note?: string
   prepared_by_name?: string
+  transport_status?: 'not_included' | 'pending' | 'quoted' | 'included'
+  transport_amount?: number | null
+  transport_note?: string | null
   created_by_type?: string
   service_id?: number | null
   client_edit_status?: 'closed' | 'open' | 'pending_review'
@@ -320,6 +323,9 @@ Quote Token: ${fullToken}`
   const eventDate = quote.event_date
   const clientNote = quote.client_note
   const preparedByName = quote.prepared_by_name || 'Events District'
+  const transportStatus = quote.transport_status || 'not_included'
+  const transportAmount = Number(quote.transport_amount || 0)
+  const transportNote = quote.transport_note || ''
   const isAdminPrepared = quote.created_by_type === 'admin'
   const createdAt = quote.created_at || quote.createdAt
   const expiresAt = quote.expires_at || quote.expiresAt
@@ -503,6 +509,29 @@ Quote Token: ${fullToken}`
           </div>
 
           {/* Total */}
+          {(transportStatus === 'quoted' || transportStatus === 'included') && (
+            <div
+              className="mt-4 rounded-xl border p-3"
+              style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.04)' }}
+            >
+              <p className="text-[10px] uppercase tracking-[0.25em]" style={{ color: gold.light }}>
+                Transport
+              </p>
+              <div className="mt-2 flex items-center justify-between text-sm text-foreground/70">
+                <span>{transportStatus === 'quoted' ? 'Quoted separately' : 'Included'}</span>
+                <strong style={{ color: gold.light }}>
+                  KES {transportAmount.toLocaleString()}
+                </strong>
+              </div>
+              {transportNote && <p className="mt-2 text-xs text-foreground/50">{transportNote}</p>}
+            </div>
+          )}
+          {transportStatus === 'not_included' && (
+            <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-400">
+              Transport is not included in this quote. A separate transport quote will be prepared
+              after venue confirmation.
+            </div>
+          )}
           <div
             className="flex justify-between items-center pt-4 border-t"
             style={{ borderColor: gold.border }}

@@ -30,46 +30,48 @@ export function AdminHeader({
 
   return (
     <header
-      className="sticky top-0 z-30 flex items-center gap-3 border-b bg-background/80 backdrop-blur-sm px-4 sm:px-6 py-3"
+      className="sticky top-0 z-30 flex items-center gap-3 border-b bg-background/80 px-4 py-3 backdrop-blur-sm sm:px-6"
       style={{ borderColor: gold.colors.border }}
     >
       <button
         onClick={onMenuClick}
-        className="lg:hidden p-2 -ml-2 rounded-full hover:bg-foreground/5 transition-colors"
+        className="-ml-2 rounded-full p-2 transition-colors hover:bg-foreground/5 lg:hidden"
         aria-label="Open menu"
       >
         <Menu size={18} className="text-foreground/60" />
       </button>
 
-      <Breadcrumbs />
+      <div className="min-w-0 flex-1">
+        <Breadcrumbs />
+      </div>
 
-      <div className="flex-1" />
+      <div className="flex items-center gap-2 sm:gap-3">
+        <NotificationBell
+          notifications={notifications}
+          totalUnread={totalUnread}
+          onMarkRead={onMarkNotificationRead}
+          onMarkAllRead={onMarkAllNotificationsRead}
+        />
 
-      <NotificationBell
-        notifications={notifications}
-        totalUnread={totalUnread}
-        onMarkRead={onMarkNotificationRead}
-        onMarkAllRead={onMarkAllNotificationsRead}
-      />
+        <ThemeToggle
+          className="text-foreground/50 hover:text-foreground hover:bg-foreground/5"
+          iconClassName="text-foreground/60"
+        />
 
-      <ThemeToggle
-        className="text-foreground/50 hover:text-foreground hover:bg-foreground/5"
-        iconClassName="text-foreground/60"
-      />
+        {userEmail && (
+          <span className="hidden max-w-[160px] truncate text-[11px] uppercase tracking-[0.14em] text-foreground/40 sm:inline">
+            {userEmail}
+          </span>
+        )}
 
-      {userEmail && (
-        <span className="hidden sm:inline text-xs text-foreground/40 max-w-[160px] truncate">
-          {userEmail}
-        </span>
-      )}
-
-      <button
-        onClick={onLogout}
-        className="p-2 rounded-full hover:bg-foreground/5 transition-colors text-foreground/50 hover:text-foreground"
-        aria-label="Logout"
-      >
-        <LogOut size={16} />
-      </button>
+        <button
+          onClick={onLogout}
+          className="rounded-full p-2 text-foreground/50 transition-colors hover:bg-foreground/5 hover:text-foreground"
+          aria-label="Logout"
+        >
+          <LogOut size={16} />
+        </button>
+      </div>
     </header>
   )
 }

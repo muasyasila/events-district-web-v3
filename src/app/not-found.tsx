@@ -143,12 +143,12 @@ export default function NotFound() {
                 style={{ backgroundColor: 'var(--gold-border)' }}
               />
               <a
-                href="tel:+254700000000"
+                href="tel:+254768842000"
                 className="flex items-center gap-2 text-sm hover:opacity-70 transition-opacity"
                 style={{ color: 'var(--gold-light)' }}
               >
                 <Phone size={16} />
-                +254 700 000 000
+                +254 768 842 000
               </a>
             </div>
           </div>

@@ -114,7 +114,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               onMarkAllNotificationsRead={markAllRead}
             />
             <main className="flex-1">
-              <div className="p-4 sm:p-6 lg:p-8">{children}</div>
+              <div className="p-4 sm:p-5 lg:p-6 xl:p-8">{children}</div>
             </main>
           </div>
         </div>

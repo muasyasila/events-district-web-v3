@@ -5,6 +5,7 @@ import { getQuoteReadyEmail } from '@/lib/emailTemplates'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { validateText } from '@/lib/security'
 import { supabase } from '@/lib/supabase'
+import { createClient } from '@supabase/supabase-js'
 
 type AutomationProfile = 'one_time' | 'assisted' | 'full_nurture'
 
@@ -20,6 +21,27 @@ interface SendQuoteBody {
   automationProfile: AutomationProfile
   quoteId: number
   clientId: string
+  revisionId?: number
+  transport?: {
+    status?: 'not_included' | 'pending' | 'quoted' | 'included'
+    amount?: number
+    note?: string
+  }
+}
+
+function getAuthenticatedSupabase(request: Request) {
+  const authorization = request.headers.get('authorization') || ''
+  const accessToken = authorization.startsWith('Bearer ')
+    ? authorization.slice('Bearer '.length)
+    : ''
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    }
+  )
 }
 
 function isAutomationProfile(value: unknown): value is AutomationProfile {
@@ -54,6 +76,15 @@ export async function POST(request: Request) {
 
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
     const privateLink = `${baseUrl}/quote/build/${encodeURIComponent(token)}`
+    const transportStatus = body.transport?.status || 'not_included'
+    const transportSummary =
+      transportStatus === 'quoted'
+        ? `Transport quoted separately at KES ${Number(body.transport?.amount || 0).toLocaleString('en-KE')}`
+        : transportStatus === 'included'
+          ? 'Transport is included in this quote.'
+          : transportStatus === 'pending'
+            ? 'Transport is pending and will be quoted after venue confirmation.'
+            : 'Transport is not included in this quote. A separate transport quote will be prepared after venue confirmation.'
     const content = getQuoteReadyEmail({
       customerName,
       customerEmail: emailValidation.formattedEmail,
@@ -63,13 +94,122 @@ export async function POST(request: Request) {
       expiresAt: body.expiresAt,
       eventDate: body.eventDate || undefined,
       clientNote: clientNote || undefined,
+      transportSummary: body.transport?.note
+        ? `${transportSummary} • ${body.transport.note}`
+        : transportSummary,
       preparedByName,
       adminPrepared: true,
     })
 
+    const authenticatedSupabase = getAuthenticatedSupabase(request)
+    let claimedRevisionId: number | null = null
+    let claimedQuoteId: number | null = null
+    if (Number.isInteger(body.revisionId)) {
+      const { data: claimedRevision, error: claimError } = await authenticatedSupabase
+        .from('quote_revisions')
+        .update({
+          status: 'sending',
+          send_started_at: new Date().toISOString(),
+          send_error: null,
+        })
+        .eq('id', body.revisionId as number)
+        .eq('quote_id', body.quoteId as number)
+        .in('status', ['approved', 'failed'])
+        .is('sent_at', null)
+        .select('id')
+        .maybeSingle()
+
+      if (claimError) {
+        console.error('[AdminQuoteSend] Revision claim failed:', claimError)
+        return NextResponse.json(
+          {
+            error:
+              'Revision delivery protection is not ready. Apply the quote delivery migration first.',
+          },
+          { status: 503 }
+        )
+      }
+      if (!claimedRevision) {
+        const { data: currentRevision } = await authenticatedSupabase
+          .from('quote_revisions')
+          .select('status, sent_at')
+          .eq('id', body.revisionId as number)
+          .maybeSingle()
+        const alreadySent = currentRevision?.status === 'sent' || Boolean(currentRevision?.sent_at)
+        return NextResponse.json(
+          {
+            error: alreadySent
+              ? 'This approved revision has already been sent to the client.'
+              : 'This revision is already being sent by another admin. Refresh the quote before trying again.',
+            code: alreadySent ? 'revision_already_sent' : 'revision_send_in_progress',
+          },
+          { status: 409 }
+        )
+      }
+      claimedRevisionId = claimedRevision.id
+    } else {
+      const { data: claimedQuote, error: quoteClaimError } = await authenticatedSupabase
+        .from('quotes')
+        .update({
+          admin_email_status: 'sending',
+          admin_email_started_at: new Date().toISOString(),
+          admin_email_error: null,
+        })
+        .eq('id', body.quoteId as number)
+        .in('admin_email_status', ['not_sent', 'failed'])
+        .select('id')
+        .maybeSingle()
+
+      if (quoteClaimError) {
+        console.error('[AdminQuoteSend] Quote claim failed:', quoteClaimError)
+        return NextResponse.json(
+          {
+            error:
+              'Quote delivery protection is not ready. Apply the quote delivery migration first.',
+          },
+          { status: 503 }
+        )
+      }
+      if (!claimedQuote) {
+        const { data: currentQuote } = await authenticatedSupabase
+          .from('quotes')
+          .select('admin_email_status')
+          .eq('id', body.quoteId as number)
+          .maybeSingle()
+        const alreadySent = currentQuote?.admin_email_status === 'sent'
+        return NextResponse.json(
+          {
+            error: alreadySent
+              ? 'This quote email has already been sent to the client.'
+              : 'This quote email is already being sent by another admin. Refresh before trying again.',
+            code: alreadySent ? 'quote_already_sent' : 'quote_send_in_progress',
+          },
+          { status: 409 }
+        )
+      }
+      claimedQuoteId = claimedQuote.id
+    }
+
     const result = await sendEmail(emailValidation.formattedEmail, content.subject, content.html)
 
     if (!result.success) {
+      if (claimedRevisionId) {
+        await authenticatedSupabase
+          .from('quote_revisions')
+          .update({ status: 'failed', send_error: 'The email provider rejected this recipient.' })
+          .eq('id', claimedRevisionId)
+          .eq('status', 'sending')
+      }
+      if (claimedQuoteId) {
+        await authenticatedSupabase
+          .from('quotes')
+          .update({
+            admin_email_status: 'failed',
+            admin_email_error: 'The email provider rejected this recipient.',
+          })
+          .eq('id', claimedQuoteId)
+          .eq('admin_email_status', 'sending')
+      }
       return NextResponse.json(
         {
           error:
@@ -78,6 +218,51 @@ export async function POST(request: Request) {
         },
         { status: 502 }
       )
+    }
+
+    if (claimedRevisionId) {
+      const { error: sentUpdateError } = await authenticatedSupabase
+        .from('quote_revisions')
+        .update({ status: 'sent', sent_at: new Date().toISOString(), send_error: null })
+        .eq('id', claimedRevisionId)
+        .eq('status', 'sending')
+      if (sentUpdateError) {
+        console.error('[AdminQuoteSend] Revision sent-state update failed:', sentUpdateError)
+        return NextResponse.json(
+          {
+            error:
+              'The email was sent, but the revision status could not be recorded. Refresh before retrying.',
+          },
+          { status: 500 }
+        )
+      }
+      await authenticatedSupabase.from('quote_activity').insert({
+        quote_id: body.quoteId,
+        client_id: body.clientId,
+        activity_type: 'quote_revision_sent',
+        metadata: { delivery: 'one_time', revision_id: claimedRevisionId },
+      })
+    }
+    if (claimedQuoteId) {
+      const { error: sentUpdateError } = await authenticatedSupabase
+        .from('quotes')
+        .update({
+          admin_email_status: 'sent',
+          admin_email_sent_at: new Date().toISOString(),
+          admin_email_error: null,
+        })
+        .eq('id', claimedQuoteId)
+        .eq('admin_email_status', 'sending')
+      if (sentUpdateError) {
+        console.error('[AdminQuoteSend] Quote sent-state update failed:', sentUpdateError)
+        return NextResponse.json(
+          {
+            error:
+              'The email was sent, but its delivery status could not be recorded. Refresh before retrying.',
+          },
+          { status: 500 }
+        )
+      }
     }
 
     const followUpDays =

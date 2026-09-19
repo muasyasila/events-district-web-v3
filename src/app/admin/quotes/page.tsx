@@ -139,6 +139,11 @@ export default function AdminQuotesPage() {
   const [sendNow, setSendNow] = useState(true)
   const [marketingConsent, setMarketingConsent] = useState(false)
   const [automationProfile, setAutomationProfile] = useState<AutomationProfile>('assisted')
+  const [transportStatus, setTransportStatus] = useState<
+    'not_included' | 'pending' | 'quoted' | 'included'
+  >('not_included')
+  const [transportAmount, setTransportAmount] = useState(0)
+  const [transportNote, setTransportNote] = useState('')
   const [client, setClient] = useState({ name: '', email: '', phone: '' })
   const [quoteDetails, setQuoteDetails] = useState({
     guestCount: '50',
@@ -155,7 +160,10 @@ export default function AdminQuotesPage() {
     const alreadyAdded = cart.some((cartItem) => cartItem.catalogItemId === item.id)
     return matchesSearch && matchesCategory && !alreadyAdded
   })
-  const total = cart.reduce((sum, item) => sum + item.total, 0)
+  const baseTotal = cart.reduce((sum, item) => sum + item.total, 0)
+  const effectiveTransportAmount =
+    transportStatus === 'quoted' || transportStatus === 'included' ? transportAmount : 0
+  const total = baseTotal + effectiveTransportAmount
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/immutability -- load-on-mount helper
@@ -448,6 +456,9 @@ export default function AdminQuotesPage() {
           guest_count: guestCount,
           items_snapshot: cart.map(toSnapshotItem),
           total_price: total,
+          transport_status: transportStatus,
+          transport_amount: effectiveTransportAmount,
+          transport_note: transportNote.trim() || null,
           setup_type: 'theater',
           event_date: quoteDetails.eventDate || null,
           client_note: quoteDetails.clientNote.trim() || null,
@@ -484,6 +495,11 @@ export default function AdminQuotesPage() {
             clientNote: quoteDetails.clientNote.trim() || null,
             preparedByName: quoteDetails.preparedByName.trim() || 'Events District',
             automationProfile,
+            transport: {
+              status: transportStatus,
+              amount: effectiveTransportAmount,
+              note: transportNote.trim(),
+            },
           }),
         })
         const deliveryResult = (await response.json()) as { error?: string }
@@ -587,6 +603,40 @@ export default function AdminQuotesPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
+          <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
+            <h2 className="mb-4 text-sm font-medium text-foreground">Transport</h2>
+            <div className="grid gap-3 md:grid-cols-[1fr_170px]">
+              <select
+                value={transportStatus}
+                onChange={(event) =>
+                  setTransportStatus(event.target.value as typeof transportStatus)
+                }
+                className="w-full rounded-lg border border-foreground/15 bg-transparent px-3 py-2 text-sm text-foreground outline-none"
+              >
+                <option value="not_included">Not included</option>
+                <option value="pending">Pending quote</option>
+                <option value="quoted">Quoted separately</option>
+                <option value="included">Included</option>
+              </select>
+              <input
+                type="number"
+                min="0"
+                step="100"
+                value={transportAmount}
+                onChange={(event) =>
+                  setTransportAmount(Math.max(0, Number(event.target.value || 0)))
+                }
+                className="w-full rounded-lg border border-foreground/15 bg-transparent px-3 py-2 text-sm text-foreground outline-none"
+              />
+            </div>
+            <textarea
+              value={transportNote}
+              onChange={(event) => setTransportNote(event.target.value)}
+              placeholder="Venue distance, loading notes, or transport guidance"
+              className="mt-3 min-h-20 w-full rounded-lg border border-foreground/15 bg-transparent p-3 text-sm text-foreground outline-none"
+            />
+          </section>
+
           <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
             <h2 className="mb-4 text-sm font-medium text-foreground">Client details</h2>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -868,6 +918,16 @@ export default function AdminQuotesPage() {
                 ))
               )}
             </div>
+            {(transportStatus === 'quoted' || transportStatus === 'included') && (
+              <div className="mt-3 border-t border-foreground/15 pt-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-foreground/50">Transport</span>
+                  <strong style={{ color: gold.light }}>
+                    {formatCurrency(effectiveTransportAmount)}
+                  </strong>
+                </div>
+              </div>
+            )}
             <div className="mt-5 border-t border-foreground/15 pt-4">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-foreground/50">Total</span>

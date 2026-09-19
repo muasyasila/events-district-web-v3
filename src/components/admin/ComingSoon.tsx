@@ -15,18 +15,18 @@ export function ComingSoon({ icon: Icon, title, description }: ComingSoonProps) 
 
   return (
     <div
-      className="rounded-2xl border py-20 px-6 text-center"
-      style={{ borderColor: gold.colors.border, background: gold.colors.glow }}
+      className="rounded-2xl border bg-background/80 px-6 py-20 text-center shadow-[0_10px_30px_rgba(0,0,0,0.04)]"
+      style={{ borderColor: gold.colors.border }}
     >
       <div
-        className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5"
+        className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full shadow-sm"
         style={gold.getMetallicStyle()}
       >
         <Icon size={26} className="text-black" />
       </div>
       <GoldBadge className="mb-3 inline-block">Coming Soon</GoldBadge>
-      <h2 className="text-xl font-light text-foreground mt-2">{title}</h2>
-      <p className="text-foreground/40 text-sm mt-2 max-w-md mx-auto">{description}</p>
+      <h2 className="mt-2 text-xl font-light text-foreground">{title}</h2>
+      <p className="mx-auto mt-2 max-w-md text-sm text-foreground/40">{description}</p>
     </div>
   )
 }
