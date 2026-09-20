@@ -120,6 +120,13 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Admin Image Upload Reliability - 2026-09-20
+
+- [x] Portfolio hero and gallery uploads now use the same optimization presets as catalog images.
+- [x] Large browser-selected images are normalized to WebP before upload so multipart requests stay below the deployment request limit.
+- [x] Upload clients now show a useful message when a platform returns a plain-text 413 response instead of throwing a JSON parse error.
+- [x] Added the missing `newsletter` upload folder to the server allowlist and passed explicit presets from all admin upload callers.
+
 ### Admin-Assisted Quotes Foundation - 2026-09-18
 
 - [x] Added explicit transport disclosure to the self-serve and admin quote flows so clients see a clear status instead of hidden or vague transport wording.

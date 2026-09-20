@@ -382,6 +382,7 @@ export default function AdminPortfolioProjectPage() {
                 images={galleryImages}
                 onChange={setGalleryImages}
                 folder="portfolio"
+                preset="content"
               />
             </div>
           </div>
@@ -444,6 +445,7 @@ export default function AdminPortfolioProjectPage() {
                     existingImage={form.hero_image_url}
                     onImageUploaded={(url) => setForm({ ...form, hero_image_url: url })}
                     folder="portfolio"
+                    preset="hero"
                   />
                 </div>
               </div>

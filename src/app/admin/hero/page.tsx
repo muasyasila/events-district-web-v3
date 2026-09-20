@@ -5,6 +5,7 @@ import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react'
 import { Check, ImageUp, Link as LinkIcon, Loader2, RotateCcw, Save, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { adminFetch } from '@/lib/adminFetch'
+import { prepareImageForUpload, readImageUploadResponse } from '@/lib/imageUpload'
 import { supabase } from '@/lib/supabase'
 import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
@@ -231,12 +232,13 @@ export default function AdminHeroPage() {
   }
 
   async function uploadImage(file: File, preset: 'hero') {
+    const preparedFile = await prepareImageForUpload(file, preset)
     const body = new FormData()
-    body.append('file', file)
+    body.append('file', preparedFile)
     body.append('folder', 'hero')
     body.append('preset', preset)
     const response = await adminFetch('/api/upload', { method: 'POST', body })
-    const result = (await response.json()) as { success?: boolean; url?: string; error?: string }
+    const result = await readImageUploadResponse(response)
     if (!response.ok || !result.success || !result.url)
       throw new Error(result.error || 'Image upload failed')
     return result.url

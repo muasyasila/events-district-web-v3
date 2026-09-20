@@ -5,6 +5,11 @@ import Image from 'next/image'
 import { X, Loader2, Image as ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { adminFetch } from '@/lib/adminFetch'
+import {
+  prepareImageForUpload,
+  readImageUploadResponse,
+  type ImageUploadPreset,
+} from '@/lib/imageUpload'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -16,7 +21,7 @@ interface ImageUploadProps {
   onImageUploaded: (url: string) => void
   existingImage?: string
   folder?: string
-  preset?: 'hero' | 'content' | 'card' | 'avatar' | 'icon'
+  preset?: ImageUploadPreset
 }
 
 export function ImageUpload({
@@ -49,19 +54,13 @@ export function ImageUpload({
       return
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Image must be less than 5MB')
-      toast.error('Image must be less than 5MB')
-      return
-    }
-
     setUploading(true)
     setError(null)
 
     try {
+      const preparedFile = await prepareImageForUpload(file, preset)
       const formData = new FormData()
-      formData.append('file', file)
+      formData.append('file', preparedFile)
       formData.append('folder', folder)
       formData.append('preset', preset)
 
@@ -72,9 +71,9 @@ export function ImageUpload({
         body: formData,
       })
 
-      const result = await res.json()
+      const result = await readImageUploadResponse(res)
 
-      if (!res.ok || !result.success) {
+      if (!res.ok || !result.success || !result.url) {
         console.error('❌ Upload error:', result.error)
         throw new Error(result.error || 'Failed to upload image')
       }

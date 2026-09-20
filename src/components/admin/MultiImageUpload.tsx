@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { adminFetch } from '@/lib/adminFetch'
+import { prepareImageForUpload, readImageUploadResponse } from '@/lib/imageUpload'
 import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
 import { reorderArray } from '@/lib/reorderArray'
@@ -19,12 +20,14 @@ interface MultiImageUploadProps {
   images: string[]
   onChange: (images: string[]) => void
   folder?: string
+  preset?: 'hero' | 'content' | 'card' | 'avatar' | 'icon'
 }
 
 export function MultiImageUpload({
   images,
   onChange,
   folder = 'portfolio',
+  preset = 'content',
 }: MultiImageUploadProps) {
   const gold = useGold()
   const { confirm, dialog } = useConfirm()
@@ -39,10 +42,6 @@ export function MultiImageUpload({
         toast.error(`${file.name} is not an image; skipped`)
         return false
       }
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error(`${file.name} is over 5MB; skipped`)
-        return false
-      }
       return true
     })
 
@@ -55,14 +54,16 @@ export function MultiImageUpload({
 
     for (const file of validFiles) {
       try {
+        const preparedFile = await prepareImageForUpload(file, preset)
         const formData = new FormData()
-        formData.append('file', file)
+        formData.append('file', preparedFile)
         formData.append('folder', folder)
+        formData.append('preset', preset)
 
         const res = await adminFetch('/api/upload', { method: 'POST', body: formData })
-        const result = await res.json()
+        const result = await readImageUploadResponse(res)
 
-        if (!res.ok || !result.success) {
+        if (!res.ok || !result.success || !result.url) {
           throw new Error(result.error || 'Upload failed')
         }
 

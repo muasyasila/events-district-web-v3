@@ -24,6 +24,7 @@ import {
   Loader2,
 } from 'lucide-react'
 import { adminFetch } from '@/lib/adminFetch'
+import { prepareImageForUpload, readImageUploadResponse } from '@/lib/imageUpload'
 import { useGold } from '@/hooks/useGold'
 import { sanitizeBlogHtml } from '@/lib/sanitizeHtml'
 import { autoEmbedYouTube } from '@/lib/blogEmbeds'
@@ -117,21 +118,18 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
       toast.error('Please select an image file')
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image must be less than 5MB')
-      return
-    }
-
     setUploadingImage(true)
     try {
+      const preparedFile = await prepareImageForUpload(file, 'content')
       const formData = new FormData()
-      formData.append('file', file)
+      formData.append('file', preparedFile)
       formData.append('folder', 'blog')
+      formData.append('preset', 'content')
 
       const res = await adminFetch('/api/upload', { method: 'POST', body: formData })
-      const result = await res.json()
+      const result = await readImageUploadResponse(res)
 
-      if (!res.ok || !result.success) {
+      if (!res.ok || !result.success || !result.url) {
         throw new Error(result.error || 'Failed to upload image')
       }
 
