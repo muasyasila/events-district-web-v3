@@ -37,10 +37,10 @@ export function BlogPostsTable({
 
   return (
     <div
-      className="hidden md:block rounded-xl border overflow-hidden"
+      className="hidden overflow-x-auto rounded-xl border lg:block"
       style={{ borderColor: gold.colors.border }}
     >
-      <table className="w-full text-sm">
+      <table className="w-full min-w-[760px] text-sm">
         <thead>
           <tr
             className="border-b text-left"

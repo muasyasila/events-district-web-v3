@@ -102,7 +102,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           />
 
           <div
-            className={`flex min-h-screen flex-col transition-[padding] duration-200 ${sidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}
+            className={`flex min-h-screen min-w-0 flex-col transition-[padding] duration-200 ${sidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}
           >
             <AdminHeader
               onMenuClick={() => setMobileNavOpen(true)}
@@ -113,7 +113,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               onMarkNotificationRead={markRead}
               onMarkAllNotificationsRead={markAllRead}
             />
-            <main className="flex-1">
+            <main className="min-w-0 flex-1">
               <div className="p-4 sm:p-5 lg:p-6 xl:p-8">{children}</div>
             </main>
           </div>

@@ -12,11 +12,13 @@ import { Pagination } from '@/components/admin/Pagination'
 import { ItemCard } from './_components/ItemCard'
 import { ItemsTable } from './_components/ItemsTable'
 import { ItemFormModal } from './_components/ItemFormModal'
+import { ItemDetailsModal } from './_components/ItemDetailsModal'
 import { ItemsSkeleton } from './_components/ItemsSkeleton'
 import { ImportItemsPanel } from './_components/ImportItemsPanel'
 import {
   Category,
   enrichItem,
+  EnrichedItem,
   Item,
   ItemFormData,
   Package,
@@ -40,6 +42,7 @@ export default function AdminItemsPage() {
   const [showModal, setShowModal] = useState(false)
   const [showImportPanel, setShowImportPanel] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | null>(null)
+  const [viewingItem, setViewingItem] = useState<EnrichedItem | null>(null)
   const [page, setPage] = useState(1)
   const [exporting, setExporting] = useState(false)
 
@@ -319,7 +322,7 @@ export default function AdminItemsPage() {
   }
 
   return (
-    <div>
+    <div className="min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-3">
         <div>
           <h1 className="text-2xl font-light text-foreground">Items</h1>
@@ -484,7 +487,7 @@ export default function AdminItemsPage() {
         />
       ) : (
         <>
-          <div className="md:hidden grid gap-4">
+          <div className="grid gap-4 lg:hidden">
             {pagedItems.map((item) => (
               <ItemCard
                 key={item.id}
@@ -492,6 +495,7 @@ export default function AdminItemsPage() {
                 onToggleActive={toggleActive}
                 onEdit={openEditModal}
                 onDelete={deleteItem}
+                onView={setViewingItem}
               />
             ))}
           </div>
@@ -500,6 +504,7 @@ export default function AdminItemsPage() {
             onToggleActive={toggleActive}
             onEdit={openEditModal}
             onDelete={deleteItem}
+            onView={setViewingItem}
           />
 
           <Pagination
@@ -520,6 +525,15 @@ export default function AdminItemsPage() {
         categories={categories}
         onSubmit={handleSubmit}
         onClose={() => setShowModal(false)}
+      />
+
+      <ItemDetailsModal
+        item={viewingItem}
+        onClose={() => setViewingItem(null)}
+        onEdit={(item) => {
+          setViewingItem(null)
+          openEditModal(item)
+        }}
       />
 
       {birthdayService && graduationService && selectedServiceId === birthdayService.id && (

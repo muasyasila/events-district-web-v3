@@ -147,11 +147,11 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
   return (
     <div>
       <div
-        className="rounded-xl border overflow-hidden"
+        className="min-w-0 overflow-hidden rounded-xl border"
         style={{ borderColor: gold.colors.border }}
       >
         <div
-          className="flex items-center gap-0.5 p-1.5 border-b flex-wrap"
+          className="flex flex-wrap items-center gap-0.5 border-b p-1.5"
           style={{ borderColor: gold.colors.border }}
         >
           <ToolbarButton
@@ -217,7 +217,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
               <ImageIcon size={14} />
             )}
           </ToolbarButton>
-          <div className="flex-1" />
+          <div className="min-w-0 flex-1" />
           <ToolbarButton onClick={() => editor?.chain().focus().undo().run()} label="Undo">
             <Undo2 size={14} />
           </ToolbarButton>
@@ -236,7 +236,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
 
         <EditorContent
           editor={editor}
-          className="p-4 min-h-[320px] max-h-[640px] overflow-y-auto text-sm text-foreground"
+          className="min-h-[320px] max-h-[640px] overflow-y-auto p-3 text-sm text-foreground sm:p-4"
         />
       </div>
 
@@ -265,8 +265,8 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
               className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white p-0"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between p-4 border-b sticky top-0 bg-white z-10">
-                <h3 className="text-sm font-medium text-black">
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-white p-4">
+                <h3 className="min-w-0 text-sm font-medium leading-snug text-black">
                   Preview - as the sanitized HTML will render on the public post
                 </h3>
                 <button
@@ -277,7 +277,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
                 </button>
               </div>
               <div
-                className="p-6 text-black blog-preview-content"
+                className="blog-preview-content p-4 text-black sm:p-6"
                 dangerouslySetInnerHTML={{ __html: previewHtml }}
               />
             </motion.div>
@@ -286,7 +286,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
       </AnimatePresence>
 
       <style>{`
-        .blog-editor-content { outline: none; }
+        .blog-editor-content { outline: none; overflow-wrap: anywhere; }
         .blog-editor-content p { margin: 0 0 0.75em 0; }
         .blog-editor-content h1, .blog-editor-content h2, .blog-editor-content h3 {
           font-weight: 600; margin: 0.5em 0;
@@ -295,6 +295,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
         .blog-editor-content a { color: var(--gold-light); text-decoration: underline; }
         .blog-editor-content img { max-width: 100%; border-radius: 8px; margin: 0.5em 0; }
         .blog-editor-content blockquote { border-left: 3px solid var(--gold-border); padding-left: 1em; margin: 0.5em 0; opacity: 0.8; }
+        .blog-preview-content { overflow-wrap: anywhere; }
         .blog-preview-content p { margin: 0 0 1em 0; }
         .blog-preview-content h1, .blog-preview-content h2, .blog-preview-content h3 {
           font-weight: 600; margin: 0.75em 0;

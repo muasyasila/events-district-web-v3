@@ -224,7 +224,7 @@ export default function AdminBlogPage() {
   }
 
   return (
-    <div>
+    <div className="min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-3">
         <div>
           <h1 className="text-2xl font-light text-foreground">Blog</h1>
@@ -314,7 +314,7 @@ export default function AdminBlogPage() {
             </p>
           </div>
           <div
-            className="rounded-2xl border-2 p-4 flex items-center gap-4"
+            className="flex flex-col gap-4 rounded-2xl border-2 p-4 sm:flex-row sm:items-center"
             style={{ borderColor: gold.colors.metallic, background: gold.colors.glow }}
           >
             {pinnedPost.cover_image_url ? (
@@ -346,10 +346,10 @@ export default function AdminBlogPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex w-full items-center gap-1.5 sm:w-auto sm:shrink-0">
               <Link
                 href={`/admin/blog/${pinnedPost.id}`}
-                className="p-2 rounded-full border hover:bg-foreground/5 transition-colors"
+                className="rounded-full border p-2 transition-colors hover:bg-foreground/5"
                 style={{ borderColor: gold.colors.border }}
                 title="Edit"
               >
@@ -357,7 +357,7 @@ export default function AdminBlogPage() {
               </Link>
               <button
                 onClick={() => handleTogglePin(pinnedPost)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-full text-[10px] uppercase tracking-wider border hover:bg-foreground/5 transition-colors"
+                className="flex items-center gap-1.5 rounded-full border px-3 py-2 text-[10px] uppercase tracking-wider transition-colors hover:bg-foreground/5"
                 style={{ borderColor: gold.colors.border }}
               >
                 <PinOff size={12} /> Unpin
@@ -399,7 +399,7 @@ export default function AdminBlogPage() {
         <select
           value={sortBy}
           onChange={(e) => changeSort(e.target.value as SortBy)}
-          className="text-xs uppercase tracking-wider bg-transparent border rounded-full px-3 py-2 text-foreground/70 focus:outline-none shrink-0"
+          className="w-full shrink-0 rounded-full border bg-transparent px-3 py-2 text-xs uppercase tracking-wider text-foreground/70 focus:outline-none sm:w-auto"
           style={{ borderColor: gold.colors.border }}
         >
           {SORT_OPTIONS.map(([value, label]) => (
@@ -441,7 +441,7 @@ export default function AdminBlogPage() {
         />
       ) : (
         <>
-          <div className="md:hidden grid gap-4">
+          <div className="grid gap-4 lg:hidden">
             {pagedPosts.map((post) => (
               <BlogPostCard
                 key={post.id}

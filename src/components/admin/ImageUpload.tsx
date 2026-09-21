@@ -22,6 +22,7 @@ interface ImageUploadProps {
   existingImage?: string
   folder?: string
   preset?: ImageUploadPreset
+  square?: boolean
 }
 
 export function ImageUpload({
@@ -29,6 +30,7 @@ export function ImageUpload({
   existingImage,
   folder = 'items',
   preset = 'content',
+  square = false,
 }: ImageUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState<string | null>(existingImage || null)
@@ -112,13 +114,15 @@ export function ImageUpload({
   return (
     <div className="space-y-3">
       {preview ? (
-        <div className="relative h-40">
+        <div
+          className={`${square ? 'aspect-square' : 'h-40'} relative w-full max-w-sm overflow-hidden rounded-xl border`}
+        >
           <Image
             src={preview}
             alt="Preview"
             fill
             sizes="(max-width: 768px) 100vw, 420px"
-            className="w-full h-40 object-cover rounded-xl border"
+            className="object-cover"
             style={{ borderColor: gold.border }}
             onError={(e) => {
               console.error('❌ Image failed to load:', preview)
@@ -136,7 +140,7 @@ export function ImageUpload({
         </div>
       ) : (
         <div
-          className="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer hover:bg-foreground/5 transition-colors"
+          className={`${square ? 'aspect-square' : 'h-40'} flex w-full max-w-sm cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-colors hover:bg-foreground/5`}
           style={{ borderColor: gold.border }}
           onClick={() => fileInputRef.current?.click()}
         >

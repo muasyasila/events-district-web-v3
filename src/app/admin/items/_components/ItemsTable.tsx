@@ -9,14 +9,18 @@ interface ItemsTableProps {
   onToggleActive: (item: EnrichedItem) => void
   onEdit: (item: EnrichedItem) => void
   onDelete: (item: EnrichedItem) => void
+  onView: (item: EnrichedItem) => void
 }
 
-export function ItemsTable({ items, onToggleActive, onEdit, onDelete }: ItemsTableProps) {
+export function ItemsTable({ items, onToggleActive, onEdit, onDelete, onView }: ItemsTableProps) {
   const gold = useGold()
 
   return (
-    <div className="hidden md:block rounded-xl border" style={{ borderColor: gold.colors.border }}>
-      <table className="w-full text-sm">
+    <div
+      className="hidden overflow-x-auto rounded-xl border lg:block"
+      style={{ borderColor: gold.colors.border }}
+    >
+      <table className="w-full min-w-[760px] text-sm">
         <thead>
           <tr
             className="border-b text-left"
@@ -40,18 +44,26 @@ export function ItemsTable({ items, onToggleActive, onEdit, onDelete }: ItemsTab
               <td className="relative px-4 py-3 align-middle group/item">
                 <div className="flex items-center gap-3">
                   {item.image_url ? (
-                    <img
-                      src={item.image_url}
-                      alt={item.name}
-                      className="w-9 h-9 rounded-lg object-cover shrink-0"
-                    />
+                    <button
+                      type="button"
+                      onClick={() => onView(item)}
+                      className="h-9 w-9 shrink-0 overflow-hidden rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+                      aria-label={`View details for ${item.name}`}
+                    >
+                      <img src={item.image_url} alt="" className="h-full w-full object-cover" />
+                    </button>
                   ) : (
                     <div className="w-9 h-9 rounded-lg bg-foreground/5 shrink-0" />
                   )}
                   <div className="min-w-0">
-                    <p className="text-foreground truncate max-w-[220px]" title={item.name}>
+                    <button
+                      type="button"
+                      onClick={() => onView(item)}
+                      className="block max-w-[220px] truncate text-left text-foreground hover:underline focus:outline-none focus:underline"
+                      title={`View details for ${item.name}`}
+                    >
                       {item.name}
-                    </p>
+                    </button>
                     {item.itemPackages.length > 0 && (
                       <p
                         className="text-[10px] text-foreground/30 truncate max-w-[220px]"

@@ -120,6 +120,23 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Admin Items Responsive Catalog - 2026-09-21
+
+- [x] Replaced the mobile/tablet horizontal table layout with responsive item cards through the `lg` breakpoint.
+- [x] Added a read-only item details dialog opened by clicking an item title or image, including pricing, category, tier, quantity rules, capacity, status, and package membership.
+- [x] Preserved separate edit, activate/deactivate, and delete controls, with an edit action available from the details dialog.
+- [x] Added an item-specific square uploader preview using the card upload preset and `object-cover`, matching the front-end item image treatment.
+- [x] Kept the shared uploader's existing rectangular behavior for blog and portfolio callers.
+- [x] TypeScript and the production build pass; focused lint has only non-blocking existing warnings.
+
+### Admin Blog Responsive Layout - 2026-09-21
+
+- [x] Blog list switches to compact cards through tablet widths instead of forcing a dense table at `md`.
+- [x] Blog editor stays single-column until wide desktop, with contained long text and a responsive preview modal.
+- [x] Blog list header, pinned-post actions, tags screen, and shared admin content wrapper can shrink and wrap without horizontal page overflow.
+- [x] Dense desktop blog tables retain intentional horizontal scrolling inside the table container.
+- [x] Focused lint, TypeScript validation, and the production build pass.
+
 ### Admin Image Upload Reliability - 2026-09-20
 
 - [x] Portfolio hero and gallery uploads now use the same optimization presets as catalog images.

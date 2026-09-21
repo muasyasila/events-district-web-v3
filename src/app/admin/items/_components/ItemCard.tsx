@@ -1,6 +1,13 @@
 'use client'
 
-import { Edit2, Eye, EyeOff, Package as PackageIcon, Trash2 } from 'lucide-react'
+import {
+  Edit2,
+  Eye,
+  EyeOff,
+  Image as ImageIcon,
+  Package as PackageIcon,
+  Trash2,
+} from 'lucide-react'
 import { useGold } from '@/hooks/useGold'
 import { EnrichedItem } from './types'
 
@@ -9,22 +16,28 @@ interface ItemCardProps {
   onToggleActive: (item: EnrichedItem) => void
   onEdit: (item: EnrichedItem) => void
   onDelete: (item: EnrichedItem) => void
+  onView: (item: EnrichedItem) => void
 }
 
-export function ItemCard({ item, onToggleActive, onEdit, onDelete }: ItemCardProps) {
+export function ItemCard({ item, onToggleActive, onEdit, onDelete, onView }: ItemCardProps) {
   const gold = useGold()
 
   return (
     <div
-      className="min-h-[190px] rounded-xl border p-5"
+      className="min-w-0 rounded-xl border p-4 sm:p-5"
       style={{ borderColor: gold.colors.border, background: gold.colors.glow }}
     >
       <div className="flex items-start justify-between">
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-3 flex-wrap">
-            <h3 className="text-lg font-light text-foreground" title={item.name}>
+            <button
+              type="button"
+              onClick={() => onView(item)}
+              className="text-left text-lg font-light text-foreground hover:underline focus:outline-none focus:underline"
+              title={`View details for ${item.name}`}
+            >
               {item.name}
-            </h3>
+            </button>
             <span
               className={`text-[9px] px-2 py-0.5 rounded-full ${
                 item.is_active ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'
@@ -65,10 +78,23 @@ export function ItemCard({ item, onToggleActive, onEdit, onDelete }: ItemCardPro
             {item.quantity_rule === 'per_capacity' && item.max_capacity > 0 && (
               <p className="text-xs text-foreground/40">Max Capacity: {item.max_capacity} guests</p>
             )}
-            {item.image_url && (
-              <img src={item.image_url} alt={item.name} className="w-8 h-8 rounded object-cover" />
-            )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => onView(item)}
+            className="relative mt-3 block aspect-square w-full max-w-[10rem] overflow-hidden rounded-xl border bg-foreground/5 text-left focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+            style={{ borderColor: gold.colors.border }}
+            aria-label={`View details for ${item.name}`}
+          >
+            {item.image_url ? (
+              <img src={item.image_url} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <span className="flex h-full items-center justify-center">
+                <ImageIcon size={28} className="text-foreground/20" />
+              </span>
+            )}
+          </button>
 
           {item.itemPackages.length > 0 && (
             <div className="flex items-center gap-2 mt-2 flex-wrap">

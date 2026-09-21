@@ -181,6 +181,8 @@ export function ItemFormModal({
                   onImageUploaded={(url) => setFormData({ ...formData, image_url: url })}
                   existingImage={formData.image_url}
                   folder="items"
+                  preset="card"
+                  square
                 />
               </div>
 

@@ -350,7 +350,7 @@ export default function AdminBlogPostPage() {
   const isSaving = saving !== null
 
   return (
-    <div className="max-w-6xl">
+    <div className="min-w-0 max-w-6xl">
       <Link
         href="/admin/blog"
         className="inline-flex items-center gap-1.5 text-xs text-foreground/40 hover:text-foreground/70 mb-4"
@@ -402,8 +402,8 @@ export default function AdminBlogPostPage() {
         )}
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6 lg:gap-10">
-        <div className="lg:col-span-2 space-y-6">
+      <div className="grid gap-6 xl:grid-cols-3 xl:gap-10">
+        <div className="space-y-6 xl:col-span-2">
           <div>
             <label className="text-xs text-foreground/50 mb-1 block">Title *</label>
             <input
@@ -484,8 +484,8 @@ export default function AdminBlogPostPage() {
           />
         </div>
 
-        <div className="lg:col-span-1">
-          <div className="lg:sticky lg:top-6 space-y-6">
+        <div className="xl:col-span-1">
+          <div className="space-y-6 xl:sticky xl:top-6">
             <div>
               <label className="text-xs text-foreground/50 mb-2 block">Cover Image</label>
               <ImageUpload
