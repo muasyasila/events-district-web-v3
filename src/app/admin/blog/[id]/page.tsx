@@ -350,7 +350,7 @@ export default function AdminBlogPostPage() {
   const isSaving = saving !== null
 
   return (
-    <div className="min-w-0 max-w-6xl">
+    <div className="min-w-0 max-w-6xl overflow-x-hidden">
       <Link
         href="/admin/blog"
         className="inline-flex items-center gap-1.5 text-xs text-foreground/40 hover:text-foreground/70 mb-4"
@@ -358,7 +358,7 @@ export default function AdminBlogPostPage() {
         <ArrowLeft size={14} /> Back to Blog
       </Link>
 
-      <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
+      <div className="mb-6 flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-light text-foreground">
             {isNew ? 'New Post' : 'Edit Post'}
@@ -370,12 +370,12 @@ export default function AdminBlogPostPage() {
           )}
         </div>
         {!isNew && (
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={handleTogglePin}
               disabled={togglingPin}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] uppercase tracking-wider border disabled:opacity-50 transition-colors"
+              className="flex w-full items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-wider transition-colors disabled:opacity-50 sm:w-auto"
               style={
                 isPinned
                   ? { background: gold.colors.metallic, color: '#000', borderColor: 'transparent' }
@@ -393,7 +393,7 @@ export default function AdminBlogPostPage() {
             <button
               type="button"
               onClick={handleDelete}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] uppercase tracking-wider border hover:bg-danger/10 transition-colors"
+              className="flex w-full items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-wider transition-colors hover:bg-danger/10 sm:w-auto"
               style={{ borderColor: gold.colors.border }}
             >
               <Trash2 size={12} className="text-danger/70" /> Delete Post
@@ -402,8 +402,8 @@ export default function AdminBlogPostPage() {
         )}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3 xl:gap-10">
-        <div className="space-y-6 xl:col-span-2">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-3 xl:gap-10">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
           <div>
             <label className="text-xs text-foreground/50 mb-1 block">Title *</label>
             <input
@@ -484,7 +484,7 @@ export default function AdminBlogPostPage() {
           />
         </div>
 
-        <div className="xl:col-span-1">
+        <div className="min-w-0 xl:col-span-1">
           <div className="space-y-6 xl:sticky xl:top-6">
             <div>
               <label className="text-xs text-foreground/50 mb-2 block">Cover Image</label>

@@ -112,10 +112,10 @@ export function ImageUpload({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 max-w-full space-y-3">
       {preview ? (
         <div
-          className={`${square ? 'aspect-square' : 'h-40'} relative w-full max-w-sm overflow-hidden rounded-xl border`}
+          className={`${square ? 'aspect-square' : 'h-40'} relative w-full max-w-full overflow-hidden rounded-xl border sm:max-w-sm`}
         >
           <Image
             src={preview}
@@ -140,7 +140,7 @@ export function ImageUpload({
         </div>
       ) : (
         <div
-          className={`${square ? 'aspect-square' : 'h-40'} flex w-full max-w-sm cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-colors hover:bg-foreground/5`}
+          className={`${square ? 'aspect-square' : 'h-40'} flex w-full max-w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-colors hover:bg-foreground/5 sm:max-w-sm`}
           style={{ borderColor: gold.border }}
           onClick={() => fileInputRef.current?.click()}
         >

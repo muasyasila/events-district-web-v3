@@ -145,13 +145,13 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
   const previewHtml = editor ? sanitizeBlogHtml(autoEmbedYouTube(editor.getHTML())) : ''
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <div
         className="min-w-0 overflow-hidden rounded-xl border"
         style={{ borderColor: gold.colors.border }}
       >
         <div
-          className="flex flex-wrap items-center gap-0.5 border-b p-1.5"
+          className="flex min-w-0 flex-wrap items-center gap-0.5 border-b p-1.5"
           style={{ borderColor: gold.colors.border }}
         >
           <ToolbarButton
@@ -236,7 +236,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
 
         <EditorContent
           editor={editor}
-          className="min-h-[320px] max-h-[640px] overflow-y-auto p-3 text-sm text-foreground sm:p-4"
+          className="min-h-[320px] max-h-[640px] max-w-full overflow-x-hidden overflow-y-auto p-3 text-sm text-foreground sm:p-4"
         />
       </div>
 

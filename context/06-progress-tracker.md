@@ -120,6 +120,28 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Admin Blog Card Rendering Fix - 2026-09-21
+
+- [x] Made narrow blog post cards explicit full-width, single-column surfaces so parent overflow cannot cut them in half.
+- [x] Added shrink boundaries to card content and wrapped long titles and slugs instead of allowing them to widen the page.
+- [x] Preserved the desktop table breakpoint and existing post actions.
+- [x] TypeScript and the production build pass; focused lint has no errors.
+
+### Admin Blog List Viewport Fix - 2026-09-21
+
+- [x] Removed horizontal scrolling from the blog status filter tabs on `sm` and `md` screens by allowing the controls to wrap.
+- [x] Added route-level width containment so long post content, labels, and controls cannot widen `/admin/blog`.
+- [x] Kept the desktop table behavior intact while mobile and tablet continue using the responsive post cards.
+- [x] Focused lint, TypeScript validation, and the production build pass.
+
+### Admin Blog Narrow Viewport Refinement - 2026-09-21
+
+- [x] Contained blog editor, SEO panel, upload preview, and rich-text content so `sm` and `md` screens no longer create page-level horizontal scrolling.
+- [x] Stacked the edit-page pin/delete actions on narrow screens while preserving the inline desktop layout.
+- [x] Added explicit shrink and overflow boundaries around nested editor/grid children and long pasted content.
+- [x] Confirmed the shared image uploader remains compatible with blog and portfolio callers.
+- [x] TypeScript and the production build pass; focused lint has no errors.
+
 ### Admin Items Responsive Catalog - 2026-09-21
 
 - [x] Replaced the mobile/tablet horizontal table layout with responsive item cards through the `lg` breakpoint.

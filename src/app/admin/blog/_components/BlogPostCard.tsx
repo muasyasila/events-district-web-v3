@@ -48,13 +48,13 @@ export function BlogPostCard({
         setDragOver(false)
         onReorder(draggedId, post.id)
       }}
-      className="rounded-xl border p-4"
+      className="w-full min-w-0 overflow-visible rounded-xl border p-4"
       style={{
         borderColor: gold.colors.border,
         background: dragOver ? gold.colors.glow : undefined,
       }}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex min-w-0 items-start gap-3">
         {draggable && (
           <span className="mt-1 cursor-grab active:cursor-grabbing text-foreground/25 shrink-0">
             <GripVertical size={14} />
@@ -73,7 +73,7 @@ export function BlogPostCard({
           <div className="mb-1">
             <BlogStatusBadge post={post} />
           </div>
-          <p className="text-sm text-foreground truncate flex items-center gap-1.5">
+          <p className="flex min-w-0 items-start gap-1.5 text-sm text-foreground">
             {post.is_pinned && (
               <Pin
                 size={11}
@@ -82,14 +82,14 @@ export function BlogPostCard({
                 aria-label="Pinned"
               />
             )}
-            <span className="truncate">{post.title}</span>
+            <span className="min-w-0 break-words">{post.title}</span>
           </p>
-          <p className="text-[10px] text-foreground/30 truncate">/blog/{post.slug}</p>
+          <p className="break-all text-[10px] text-foreground/30">/blog/{post.slug}</p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between mt-3 text-[10px] text-foreground/40">
-        <span className="flex items-center gap-1">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-3 text-[10px] text-foreground/40">
+        <span className="flex min-w-0 items-center gap-1">
           <Eye size={11} /> {post.view_count.toLocaleString()} views
         </span>
         <span>{dateValue ? parseDbTimestamp(dateValue).toLocaleDateString() : '-'}</span>

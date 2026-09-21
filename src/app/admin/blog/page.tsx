@@ -224,7 +224,7 @@ export default function AdminBlogPage() {
   }
 
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 max-w-full overflow-x-hidden">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-3">
         <div>
           <h1 className="text-2xl font-light text-foreground">Blog</h1>
@@ -378,7 +378,7 @@ export default function AdminBlogPage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div
-          className="flex gap-2 border-b overflow-x-auto"
+          className="flex min-w-0 flex-wrap gap-x-1 border-b"
           style={{ borderColor: gold.colors.border, opacity: sortBy === 'manual' ? 0.4 : 1 }}
         >
           {TABS.map(([value, label]) => (
@@ -386,7 +386,7 @@ export default function AdminBlogPage() {
               key={value}
               onClick={() => changeTab(value)}
               disabled={sortBy === 'manual'}
-              className={`px-4 py-2 text-xs uppercase tracking-wider transition-colors border-b-2 -mb-px whitespace-nowrap disabled:cursor-not-allowed ${
+              className={`px-2 py-2 text-[10px] uppercase tracking-wider transition-colors border-b-2 -mb-px whitespace-nowrap disabled:cursor-not-allowed sm:px-4 sm:text-xs ${
                 tab === value ? 'text-foreground' : 'text-foreground/40 hover:text-foreground/70'
               }`}
               style={{ borderColor: tab === value ? gold.colors.metallic : 'transparent' }}
@@ -441,7 +441,7 @@ export default function AdminBlogPage() {
         />
       ) : (
         <>
-          <div className="grid gap-4 lg:hidden">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-4 lg:hidden">
             {pagedPosts.map((post) => (
               <BlogPostCard
                 key={post.id}

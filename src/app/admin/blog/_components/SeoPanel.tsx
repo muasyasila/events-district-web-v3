@@ -58,7 +58,10 @@ export function SeoPanel({
   const domain = SITE_URL.replace(/^https?:\/\//, '')
 
   return (
-    <div className="rounded-xl border p-5 space-y-5" style={{ borderColor: gold.colors.border }}>
+    <div
+      className="min-w-0 max-w-full space-y-5 rounded-xl border p-4 sm:p-5"
+      style={{ borderColor: gold.colors.border }}
+    >
       <div>
         <h3 className="text-sm text-foreground mb-1">SEO</h3>
         <p className="text-[10px] text-foreground/40">
