@@ -9,7 +9,7 @@ const resend = new Resend(process.env.RESEND_API_KEY)
 // ─── THIS IS THE KEY: All emails come from this address ───
 const DEFAULT_FROM = 'Events District <hello@eventsdistrict.co.ke>'
 const DEFAULT_CC_RECIPIENTS = [
-  'curtis.muasya@eventsdistrict.co.ke',
+  'curtis.sila@eventsdistrict.co.ke',
   'rodah.sila@eventsdistrict.co.ke',
 ]
 

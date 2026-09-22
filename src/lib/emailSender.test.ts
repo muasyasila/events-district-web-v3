@@ -13,7 +13,7 @@ describe('getDefaultCcRecipients', () => {
     delete process.env.EMAIL_CC_RECIPIENTS
 
     expect(getDefaultCcRecipients('client@example.com')).toEqual([
-      'curtis.muasya@eventsdistrict.co.ke',
+      'curtis.sila@eventsdistrict.co.ke',
       'rodah.sila@eventsdistrict.co.ke',
     ])
   })
@@ -21,7 +21,7 @@ describe('getDefaultCcRecipients', () => {
   it('does not duplicate an admin inbox when it is the main recipient', () => {
     delete process.env.EMAIL_CC_RECIPIENTS
 
-    expect(getDefaultCcRecipients('curtis.muasya@eventsdistrict.co.ke')).toEqual([
+    expect(getDefaultCcRecipients('curtis.sila@eventsdistrict.co.ke')).toEqual([
       'rodah.sila@eventsdistrict.co.ke',
     ])
   })
