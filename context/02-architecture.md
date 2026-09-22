@@ -259,6 +259,30 @@ events such as quote creation, email delivery, automation changes, and engagemen
 page remains token-scoped and may show only client-facing quote fields; internal notes, consent
 metadata, and automation state stay admin-only.
 
+## 7. Client Email Conversations and Event-Aware Automation
+
+Outbound and inbound email communication is represented separately from the delivery queue. The
+queue remains responsible for scheduling and delivery state, while `client_conversations` and
+`conversation_messages` retain the full admin-only communication record. Verified inbound Resend
+webhooks use `ingest_incoming_email()` to deduplicate events, match a sender to a client and
+recent quote when possible, and create an inbound conversation message. Message HTML is sanitized
+before admin rendering.
+
+Quote follow-up planning is pure application logic in `src/lib/quoteFollowupSchedule.ts`. It keeps
+the normal profile offsets when the quote has enough time, compresses the sequence before an
+earlier event date, and skips future messages when no meaningful window remains. The effective
+deadline is the earlier of quote expiry and the event date in `Africa/Nairobi`. Admin pause,
+resume, and cancel operations use the atomic `set_quote_automation_status()` RPC so queue state and
+the quote activity timeline cannot drift apart.
+
+Every outbound message sent through `src/lib/emailSender.ts` includes a visible CC to the two
+operational inboxes configured by `EMAIL_CC_RECIPIENTS`. The default is
+`curtis.muasya@eventsdistrict.co.ke,rodah.sila@eventsdistrict.co.ke`; production may override this
+with a comma-separated server-only environment variable. This is intentionally CC, not BCC, so the
+client can see who is included and reply-all when appropriate. Because this exposes internal inbox
+addresses to newsletter subscribers, changing the policy to BCC or segmenting newsletter CC is a
+future privacy decision, not an accidental behavior.
+
 ---
 
 # Folder Ownership

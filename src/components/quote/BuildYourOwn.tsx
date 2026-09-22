@@ -538,6 +538,7 @@ export function BuildYourOwn({
             total: item.basePrice * quantity,
             sourceTier: item.sourceTier,
             unitType: item.unitType,
+            imageUrl: item.image || null,
           },
         ])
       }
@@ -801,6 +802,10 @@ export function BuildYourOwn({
     setShowSuccess(false)
     setEmail('')
     setName('')
+    setSearchTerm('')
+    setSelectedCategory(serviceCategories[0]?.id || 'tents')
+    setLocalSetupType('theater')
+    onGuestCountChange(50)
     if (onClose) onClose()
   }
 

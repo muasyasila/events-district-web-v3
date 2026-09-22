@@ -2,7 +2,7 @@
 
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
-import { sendEmail } from '@/lib/emailSender'
+import { getDefaultCcRecipients, sendEmail } from '@/lib/emailSender'
 import {
   getQuoteReadyEmail,
   getCheckInEmail,
@@ -221,6 +221,21 @@ export async function GET(request: Request) {
             p_subject: finalSubject,
             p_html_content: finalHtml,
           })
+          if (!email.message_id) {
+            await supabase.rpc('record_outbound_email_message', {
+              p_client_id: email.client_id || null,
+              p_quote_id: email.quote_id || null,
+              p_email_queue_id: email.id || null,
+              p_customer_email: email.customer_email,
+              p_cc_emails: getDefaultCcRecipients(email.customer_email),
+              p_subject: finalSubject,
+              p_html_body: finalHtml,
+              p_text_body: null,
+              p_status: 'sent',
+              p_provider_message_id: result.data?.id || null,
+              p_sent_at: new Date().toISOString(),
+            })
+          }
           processed++
           console.log(`[ProcessEmails] ✅ Sent ${email.email_type} to ${email.customer_email}`)
 
@@ -239,6 +254,20 @@ export async function GET(request: Request) {
             p_subject: finalSubject,
             p_html_content: finalHtml,
           })
+          if (!email.message_id) {
+            await supabase.rpc('record_outbound_email_message', {
+              p_client_id: email.client_id || null,
+              p_quote_id: email.quote_id || null,
+              p_email_queue_id: email.id || null,
+              p_customer_email: email.customer_email,
+              p_cc_emails: getDefaultCcRecipients(email.customer_email),
+              p_subject: finalSubject,
+              p_html_body: finalHtml,
+              p_text_body: null,
+              p_status: 'failed',
+              p_sent_at: null,
+            })
+          }
           failed++
 
           if (email.email_type === 'newsletter' && email.campaign_id && email.subscriber_id) {

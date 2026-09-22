@@ -5,6 +5,9 @@ import { supabase } from './supabase'
 // ─── Types ──────────────────────────────────────────────────────────────────────
 export interface QueuedEmail {
   id?: string
+  quote_id?: number | null
+  client_id?: string | null
+  message_id?: number | null
   quote_token?: string
   customer_email: string
   customer_name: string

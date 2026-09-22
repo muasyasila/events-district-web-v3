@@ -189,6 +189,7 @@ export default function EditAdminQuotePage() {
   const [approvedRevisionId, setApprovedRevisionId] = useState<number | null>(null)
   const [latestRevision, setLatestRevision] = useState<PendingRevision | null>(null)
   const [revisionComparison, setRevisionComparison] = useState<RevisionComparison | null>(null)
+  const [priceDrafts, setPriceDrafts] = useState<Record<number, string>>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [sending, setSending] = useState(false)
@@ -281,7 +282,7 @@ export default function EditAdminQuotePage() {
       const sourceItems = sourceRevision?.items_snapshot || row.items_snapshot || []
       const draftItems = sourceItems.map((savedItem) => {
         const current = byId.get(savedItem.itemId)
-        const unitPrice = current?.base_price ?? savedItem.unitPrice
+        const unitPrice = savedItem.negotiatedPrice ?? current?.base_price ?? savedItem.unitPrice
         return {
           ...savedItem,
           name: current?.name || savedItem.name,
@@ -350,6 +351,7 @@ export default function EditAdminQuotePage() {
   }
 
   function updateNegotiatedPrice(itemId: number, value: string) {
+    setPriceDrafts((previous) => ({ ...previous, [itemId]: value }))
     const numericValue = Number(value)
     const safeValue = Number.isFinite(numericValue) ? Math.max(0, numericValue) : 0
     setItems((previous) =>
@@ -367,6 +369,14 @@ export default function EditAdminQuotePage() {
         }
       })
     )
+  }
+
+  function commitNegotiatedPrice(itemId: number) {
+    setPriceDrafts((previous) => {
+      const next = { ...previous }
+      delete next[itemId]
+      return next
+    })
   }
 
   function removeItem(itemId: number) {
@@ -953,6 +963,28 @@ export default function EditAdminQuotePage() {
                   onChange={(event) => updateQuantity(item.itemId, event.target.value)}
                   className="w-20 shrink-0 border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
                 />
+                <label className="flex shrink-0 flex-col text-[9px] uppercase tracking-[0.2em] text-foreground/40">
+                  Client price
+                  <input
+                    aria-label={`Client price for ${item.name}`}
+                    type="number"
+                    min="0"
+                    value={
+                      priceDrafts[item.itemId] ??
+                      String(item.negotiatedPrice ?? item.basePrice ?? item.unitPrice)
+                    }
+                    onFocus={(event) => {
+                      setPriceDrafts((previous) => ({
+                        ...previous,
+                        [item.itemId]: event.currentTarget.value,
+                      }))
+                      event.currentTarget.select()
+                    }}
+                    onChange={(event) => updateNegotiatedPrice(item.itemId, event.target.value)}
+                    onBlur={() => commitNegotiatedPrice(item.itemId)}
+                    className="mt-1 w-24 border-b border-foreground/20 bg-transparent py-1 text-right text-[11px] text-foreground outline-none"
+                  />
+                </label>
                 <span
                   className="w-28 shrink-0 text-right text-sm"
                   style={{ color: goldColors.light }}

@@ -2,12 +2,13 @@
 
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
-import { sendEmail, sendAdminNotification } from '@/lib/emailSender'
+import { getDefaultCcRecipients, sendEmail, sendAdminNotification } from '@/lib/emailSender'
 import { getQuoteReadyEmail } from '@/lib/emailTemplates'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import type { QuoteRow } from '@/types/quote'
 import { getClientIp, isRateLimited, validateText } from '@/lib/security'
 import { getTableSize } from '@/lib/settings'
+import { getQuoteEventDeadline, planQuoteFollowups } from '@/lib/quoteFollowupSchedule'
 
 interface SubmittedQuoteItem {
   itemId: number
@@ -49,7 +50,6 @@ export async function POST(request: Request) {
       quote_type,
       guest_count,
       items_snapshot,
-      total_price,
       expires_at,
       transport,
     } = body
@@ -241,6 +241,19 @@ export async function POST(request: Request) {
         const result = await sendEmail(data.customer_email, emailContent.subject, emailContent.html)
 
         if (result.success) {
+          await supabase.rpc('record_outbound_email_message', {
+            p_client_id: data.client_id || null,
+            p_quote_id: data.id || null,
+            p_email_queue_id: null,
+            p_customer_email: data.customer_email,
+            p_cc_emails: getDefaultCcRecipients(data.customer_email),
+            p_subject: emailContent.subject,
+            p_html_body: emailContent.html,
+            p_text_body: null,
+            p_status: 'sent',
+            p_provider_message_id: result.data?.id || null,
+            p_sent_at: new Date().toISOString(),
+          })
           console.log(`[SaveQuote] ✅ Quote ready email sent to ${data.customer_email}`)
         } else {
           console.error(`[SaveQuote] ❌ Failed to send quote ready email:`, result.error)
@@ -268,7 +281,8 @@ export async function POST(request: Request) {
         data.token,
         data.customer_email,
         data.customer_name || '',
-        data.expires_at
+        data.expires_at,
+        body.event_date || null
       )
     }
 
@@ -284,41 +298,31 @@ async function scheduleFutureQuoteEmails(
   quoteToken: string,
   customerEmail: string,
   customerName: string,
-  expiresAt: string
+  expiresAt: string,
+  eventDate: string | null
 ) {
   try {
     const now = new Date()
     const expiryDate = new Date(expiresAt)
-    const daysUntilExpiry = Math.ceil(
-      (expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-    )
-
-    // Only schedule if quote is valid for 15+ days
-    if (daysUntilExpiry < 15) {
-      console.log(`[SaveQuote] Quote expires in ${daysUntilExpiry} days - skipping future emails`)
-      return
-    }
-
-    const emailTypes = [
-      { type: 'check_in', days: 3 },
-      { type: 'halfway_reminder', days: 7 },
-      { type: 'nudge', days: 9 },
-      { type: 'reminder', days: 12 },
-      { type: 'final_warning', days: 14 },
-      { type: 'expired', days: 15 },
-    ]
-
-    const rows = emailTypes.map(({ type, days }) => {
-      const date = new Date(now)
-      date.setDate(date.getDate() + days)
+    const plans = planQuoteFollowups({
+      now,
+      expiresAt: expiryDate,
+      eventDate,
+      profile: 'full_nurture',
+    })
+    const rows = plans.map((plan) => {
       return {
         quote_token: quoteToken,
         customer_email: customerEmail,
         customer_name: customerName || 'there',
-        email_type: type,
-        scheduled_for: date.toISOString(),
+        email_type: plan.emailType,
+        scheduled_for: plan.scheduledFor.toISOString(),
+        sequence_step: plan.sequenceStep,
+        event_deadline: eventDate ? getQuoteEventDeadline(eventDate)?.toISOString() : null,
       }
     })
+
+    if (rows.length === 0) return
 
     // A direct anon insert into email_queue is rejected by RLS (42501)
     // regardless of row shape - goes through a SECURITY DEFINER RPC instead,
@@ -331,7 +335,7 @@ async function scheduleFutureQuoteEmails(
       return
     }
 
-    console.log(`[SaveQuote] ✅ Scheduled 6 future emails for ${customerEmail}`)
+    console.log(`[SaveQuote] ✅ Scheduled ${rows.length} future emails for ${customerEmail}`)
   } catch (error) {
     console.error('[SaveQuote] Error scheduling future emails:', error)
   }

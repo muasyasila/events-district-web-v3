@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
-import { sendEmail } from '@/lib/emailSender'
+import { getDefaultCcRecipients, sendEmail } from '@/lib/emailSender'
 import { getQuoteReadyEmail } from '@/lib/emailTemplates'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { validateText } from '@/lib/security'
 import { supabase } from '@/lib/supabase'
 import { createClient } from '@supabase/supabase-js'
+import { getQuoteEventDeadline, planQuoteFollowups } from '@/lib/quoteFollowupSchedule'
 
 type AutomationProfile = 'one_time' | 'assisted' | 'full_nurture'
 
@@ -220,6 +221,20 @@ export async function POST(request: Request) {
       )
     }
 
+    await authenticatedSupabase.rpc('record_outbound_email_message', {
+      p_client_id: body.clientId,
+      p_quote_id: body.quoteId,
+      p_email_queue_id: null,
+      p_customer_email: emailValidation.formattedEmail,
+      p_cc_emails: getDefaultCcRecipients(emailValidation.formattedEmail),
+      p_subject: content.subject,
+      p_html_body: content.html,
+      p_text_body: null,
+      p_status: 'sent',
+      p_provider_message_id: result.data?.id || null,
+      p_sent_at: new Date().toISOString(),
+    })
+
     if (claimedRevisionId) {
       const { error: sentUpdateError } = await authenticatedSupabase
         .from('quote_revisions')
@@ -265,25 +280,26 @@ export async function POST(request: Request) {
       }
     }
 
-    const followUpDays =
-      body.automationProfile === 'one_time'
-        ? []
-        : body.automationProfile === 'assisted'
-          ? [3, 7, 14]
-          : [3, 7, 9, 12, 14, 15]
-    const rows = followUpDays.map((days, index) => {
-      const scheduled = new Date()
-      scheduled.setDate(scheduled.getDate() + days)
+    const plans = planQuoteFollowups({
+      now: new Date(),
+      expiresAt: new Date(body.expiresAt),
+      eventDate: body.eventDate || null,
+      profile: body.automationProfile,
+    })
+    const rows = plans.map((plan) => {
       return {
         quote_id: body.quoteId,
         client_id: body.clientId,
         quote_token: token,
         customer_email: emailValidation.formattedEmail,
         customer_name: customerName,
-        email_type: days === 15 ? 'expired' : days === 14 ? 'final_warning' : 'check_in',
-        scheduled_for: scheduled.toISOString(),
+        email_type: plan.emailType,
+        scheduled_for: plan.scheduledFor.toISOString(),
         sequence_key: 'admin_quote',
-        sequence_step: index + 1,
+        sequence_step: plan.sequenceStep,
+        event_deadline: body.eventDate
+          ? getQuoteEventDeadline(body.eventDate)?.toISOString()
+          : null,
       }
     })
 

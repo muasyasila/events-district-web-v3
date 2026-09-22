@@ -8,6 +8,19 @@ const resend = new Resend(process.env.RESEND_API_KEY)
 
 // ─── THIS IS THE KEY: All emails come from this address ───
 const DEFAULT_FROM = 'Events District <hello@eventsdistrict.co.ke>'
+const DEFAULT_CC_RECIPIENTS = [
+  'curtis.muasya@eventsdistrict.co.ke',
+  'rodah.sila@eventsdistrict.co.ke',
+]
+
+export function getDefaultCcRecipients(recipient: string): string[] {
+  const configured = process.env.EMAIL_CC_RECIPIENTS?.split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+  const ccRecipients = configured && configured.length > 0 ? configured : DEFAULT_CC_RECIPIENTS
+  const normalizedRecipient = recipient.trim().toLowerCase()
+  return ccRecipients.filter((email) => email !== normalizedRecipient)
+}
 
 // Rate limiting configuration
 const RESEND_RATE_LIMIT = 100 // emails per second
@@ -56,6 +69,7 @@ export async function sendEmail(
 
   // ─── ALWAYS USE hello@eventsdistrict.co.ke ───
   const fromAddress = from || DEFAULT_FROM
+  const ccRecipients = getDefaultCcRecipients(to)
 
   // If no API key, log and return mock success (for development)
   if (!process.env.RESEND_API_KEY) {
@@ -63,6 +77,7 @@ export async function sendEmail(
     console.log('📧 [Mock Email] Recipient domain:', to.split('@')[1] || 'unknown')
     console.log('📧 [Mock Email] Subject length:', subject.length)
     console.log('📧 [Mock Email] HTML length:', html.length)
+    console.log('📧 [Mock Email] CC count:', ccRecipients.length)
     return {
       success: true,
       data: { id: 'mock_' + Date.now() },
@@ -75,6 +90,7 @@ export async function sendEmail(
     const { data, error } = await resend.emails.send({
       from: fromAddress, // ← ALWAYS hello@eventsdistrict.co.ke
       to: [to.trim()],
+      cc: ccRecipients,
       subject: subject.trim(),
       html: html,
     })

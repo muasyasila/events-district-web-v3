@@ -16,6 +16,8 @@ import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { useGold } from '@/hooks/useGold'
 import type { CartItem } from '@/types/quote'
+import { sanitizeEmailHtml } from '@/lib/sanitizeHtml'
+import type { ClientConversation, ConversationMessage } from '@/types/conversation'
 
 interface Client {
   id: string
@@ -123,6 +125,8 @@ export default function AdminClientsPage() {
   const [quotes, setQuotes] = useState<Quote[]>([])
   const [activities, setActivities] = useState<ActivityRow[]>([])
   const [emails, setEmails] = useState<EmailRow[]>([])
+  const [conversations, setConversations] = useState<ClientConversation[]>([])
+  const [messages, setMessages] = useState<ConversationMessage[]>([])
   const [emailCount, setEmailCount] = useState(0)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
@@ -158,7 +162,7 @@ export default function AdminClientsPage() {
 
   async function openClient(client: Client) {
     setSelected(client)
-    const [quoteResult, activityResult, emailResult] = await Promise.all([
+    const [quoteResult, activityResult, emailResult, conversationResult] = await Promise.all([
       supabase
         .from('quotes')
         .select(
@@ -180,8 +184,18 @@ export default function AdminClientsPage() {
         .eq('client_id', client.id)
         .order('scheduled_for', { ascending: false })
         .limit(100),
+      supabase
+        .from('client_conversations')
+        .select('*')
+        .eq('client_id', client.id)
+        .order('last_message_at', { ascending: false }),
     ])
-    if (quoteResult.error || activityResult.error || emailResult.error) {
+    if (
+      quoteResult.error ||
+      activityResult.error ||
+      emailResult.error ||
+      conversationResult.error
+    ) {
       toast.error('Unable to load this client history')
       return
     }
@@ -229,36 +243,35 @@ export default function AdminClientsPage() {
     setActivities((activityResult.data || []) as ActivityRow[])
     setEmails((emailResult.data || []) as EmailRow[])
     setEmailCount(emailResult.data?.length || 0)
+    const conversationRows = (conversationResult.data || []) as ClientConversation[]
+    setConversations(conversationRows)
+    if (conversationRows.length > 0) {
+      const { data: messageRows, error: messageError } = await supabase
+        .from('conversation_messages')
+        .select('*')
+        .in(
+          'conversation_id',
+          conversationRows.map((conversation) => conversation.id)
+        )
+        .order('created_at', { ascending: true })
+      if (messageError) {
+        toast.error('Unable to load client conversations')
+        return
+      }
+      setMessages((messageRows || []) as ConversationMessage[])
+    } else {
+      setMessages([])
+    }
   }
 
   async function updateAutomation(quote: Quote, status: 'active' | 'paused' | 'cancelled') {
-    const { error: quoteError } = await supabase
-      .from('quotes')
-      .update({ automation_status: status })
-      .eq('id', quote.id)
-    if (quoteError) {
+    const { error: automationError } = await supabase.rpc('set_quote_automation_status', {
+      p_quote_id: quote.id,
+      p_status: status,
+    })
+    if (automationError) {
       toast.error('Unable to update quote automation')
       return
-    }
-
-    if (status === 'paused') {
-      await supabase
-        .from('email_queue')
-        .update({ status: 'paused' })
-        .eq('quote_id', quote.id)
-        .eq('status', 'pending')
-    } else if (status === 'active') {
-      await supabase
-        .from('email_queue')
-        .update({ status: 'pending' })
-        .eq('quote_id', quote.id)
-        .eq('status', 'paused')
-    } else {
-      await supabase
-        .from('email_queue')
-        .update({ status: 'cancelled' })
-        .eq('quote_id', quote.id)
-        .in('status', ['pending', 'paused'])
     }
 
     await supabase.from('quote_activity').insert({
@@ -535,6 +548,83 @@ export default function AdminClientsPage() {
                   </p>
                 </div>
               </div>
+              <section className="mt-6 rounded-xl border p-4" style={{ borderColor: gold.border }}>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-[10px] uppercase tracking-wider text-foreground/40">
+                      Full email conversations
+                    </h3>
+                    <p className="mt-1 text-xs text-foreground/45">
+                      Complete sent messages and client replies, in chronological order.
+                    </p>
+                  </div>
+                  <span className="text-[10px] text-foreground/40">
+                    {conversations.length} conversation{conversations.length === 1 ? '' : 's'} ·{' '}
+                    {messages.length} message{messages.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+                {messages.length === 0 ? (
+                  <p className="text-sm text-foreground/40">
+                    No full conversation messages have been recorded yet.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {messages.map((message) => (
+                      <article
+                        key={message.id}
+                        className="rounded-lg border p-4"
+                        style={{
+                          borderColor: gold.border,
+                          background:
+                            message.direction === 'inbound'
+                              ? 'rgba(212,175,55,0.04)'
+                              : 'transparent',
+                        }}
+                      >
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.2em] text-foreground/40">
+                              {message.direction === 'inbound'
+                                ? 'Client reply'
+                                : 'Sent by Events District'}
+                            </p>
+                            <h4 className="mt-1 text-sm text-foreground">
+                              {message.subject || '(No subject)'}
+                            </h4>
+                            <p className="mt-1 text-[10px] text-foreground/45">
+                              {message.from_email} → {message.to_email}
+                            </p>
+                            {message.cc_emails.length > 0 && (
+                              <p className="mt-1 text-[10px] text-foreground/45">
+                                CC: {message.cc_emails.join(', ')}
+                              </p>
+                            )}
+                          </div>
+                          <span className="text-[10px] text-foreground/45">
+                            {formatDate(
+                              message.sent_at || message.received_at || message.created_at
+                            )}
+                          </span>
+                        </div>
+                        <div className="mt-4 border-t pt-4" style={{ borderColor: gold.border }}>
+                          {message.html_body ? (
+                            <div
+                              className="prose prose-sm max-w-none text-foreground/75"
+                              dangerouslySetInnerHTML={{
+                                __html: sanitizeEmailHtml(message.html_body),
+                              }}
+                            />
+                          ) : (
+                            <p className="whitespace-pre-wrap text-sm leading-6 text-foreground/70">
+                              {message.text_body || 'No message body recorded.'}
+                            </p>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
               <div className="mt-6 grid gap-6 lg:grid-cols-2">
                 <div>
                   <h3 className="mb-3 text-[10px] uppercase tracking-wider text-foreground/40">

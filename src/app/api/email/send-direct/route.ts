@@ -2,7 +2,7 @@
 
 import { supabase } from '@/lib/supabase'
 import { NextResponse } from 'next/server'
-import { sendEmail } from '@/lib/emailSender'
+import { getDefaultCcRecipients, sendEmail } from '@/lib/emailSender'
 import { wrapInEmailTemplate } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { requireAdmin } from '@/lib/adminAuth'
@@ -90,6 +90,18 @@ export async function POST(request: Request) {
         )
       }
 
+      await supabase.rpc('record_outbound_email_message', {
+        p_client_id: null,
+        p_quote_id: null,
+        p_email_queue_id: queueData.id,
+        p_customer_email: formattedEmail,
+        p_cc_emails: getDefaultCcRecipients(formattedEmail),
+        p_subject: processedSubject,
+        p_html_body: processedHtml,
+        p_text_body: null,
+        p_status: 'queued',
+      })
+
       console.log(`[SendDirect] ✅ Email scheduled with ID: ${queueData.id}`)
 
       return NextResponse.json({
@@ -121,15 +133,32 @@ export async function POST(request: Request) {
     }
 
     // ─── Log to queue history ──────────────────────────────────────────────
-    await supabase.from('email_queue').insert({
-      customer_email: formattedEmail,
-      customer_name: safeName,
-      email_type: 'direct',
-      scheduled_for: new Date().toISOString(),
-      status: 'sent',
-      sent_at: new Date().toISOString(),
-      subject: processedSubject,
-      html_content: processedHtml,
+    const { data: queueData } = await supabase
+      .from('email_queue')
+      .insert({
+        customer_email: formattedEmail,
+        customer_name: safeName,
+        email_type: 'direct',
+        scheduled_for: new Date().toISOString(),
+        status: 'sent',
+        sent_at: new Date().toISOString(),
+        subject: processedSubject,
+        html_content: processedHtml,
+      })
+      .select('id')
+      .single()
+
+    await supabase.rpc('record_outbound_email_message', {
+      p_client_id: null,
+      p_quote_id: null,
+      p_email_queue_id: queueData?.id || null,
+      p_customer_email: formattedEmail,
+      p_cc_emails: getDefaultCcRecipients(formattedEmail),
+      p_subject: processedSubject,
+      p_html_body: wrappedHtml,
+      p_text_body: null,
+      p_status: 'sent',
+      p_sent_at: new Date().toISOString(),
     })
 
     return NextResponse.json({

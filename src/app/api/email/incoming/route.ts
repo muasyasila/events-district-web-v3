@@ -7,8 +7,6 @@ import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
 import { Webhook } from 'svix'
 import { escapeHtml } from '@/lib/security'
 
-const recentWebhookIds = new Map<string, number>()
-
 // Resend inbound-webhook attachment entry - only filename/size are read here.
 interface ResendAttachment {
   filename?: string
@@ -74,16 +72,6 @@ export async function POST(request: Request) {
     }
 
     const webhookId = request.headers.get('svix-id')
-    if (webhookId) {
-      const now = Date.now()
-      for (const [id, expiresAt] of recentWebhookIds) {
-        if (expiresAt <= now) recentWebhookIds.delete(id)
-      }
-      if (recentWebhookIds.has(webhookId)) {
-        return NextResponse.json({ success: true, message: 'Already processed' })
-      }
-      recentWebhookIds.set(webhookId, now + 24 * 60 * 60 * 1000)
-    }
 
     console.log('[Incoming Email] Received verified webhook')
 
@@ -98,6 +86,7 @@ export async function POST(request: Request) {
     const subject = asString(emailData.subject || body.subject, '(No Subject)')
     const email_id = asString(emailData.email_id || emailData.id || body.id, '')
     const created_at = asString(emailData.created_at || body.created_at, new Date().toISOString())
+    const inReplyTo = asString(emailData.in_reply_to || emailData.inReplyTo, '')
     const attachments = Array.isArray(emailData.attachments)
       ? (emailData.attachments as ResendAttachment[])
       : []
@@ -160,23 +149,18 @@ export async function POST(request: Request) {
     console.log('[Incoming Email] 📝 Final HTML length:', fullHtml.length)
 
     // ─── Save to database ───
-    const { data, error } = await supabase
-      .from('incoming_emails')
-      .insert([
-        {
-          from_email: from,
-          to_email: to,
-          subject: subject || '(No Subject)',
-          html_content: fullHtml,
-          text_content: textContent || '',
-          headers: {},
-          resend_email_id: email_id,
-          received_at: created_at || new Date().toISOString(),
-          status: 'new',
-        },
-      ])
-      .select()
-      .single()
+    const { data: ingestion, error } = await supabase.rpc('ingest_incoming_email', {
+      p_from_email: from,
+      p_to_email: to,
+      p_subject: subject || '(No Subject)',
+      p_html_body: fullHtml,
+      p_text_body: textContent || '',
+      p_received_at: created_at || new Date().toISOString(),
+      p_provider_message_id: email_id || null,
+      p_webhook_event_id: webhookId || null,
+      p_in_reply_to: inReplyTo || null,
+      p_raw_event: body,
+    })
 
     if (error) {
       console.error('[Incoming Email] ❌ Database error:', error)
@@ -186,7 +170,7 @@ export async function POST(request: Request) {
       )
     }
 
-    console.log('[Incoming Email] ✅ Saved to database ID:', data.id)
+    console.log('[Incoming Email] ✅ Saved to database ID:', ingestion?.id)
 
     // ─── Forward to Gmail with FULL content ───
     try {
@@ -224,7 +208,9 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       message: 'Email processed',
-      id: data?.id,
+      id: ingestion?.id,
+      duplicate: ingestion?.duplicate || false,
+      conversationId: ingestion?.conversation_id || null,
     })
   } catch (error) {
     console.error('[Incoming Email] ❌ Error:', error)

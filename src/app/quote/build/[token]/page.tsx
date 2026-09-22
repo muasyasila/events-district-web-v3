@@ -93,6 +93,23 @@ export default function ViewBuildQuotePage() {
           if (editState && typeof editState === 'object') {
             Object.assign(dbQuote, editState as Partial<ViewableQuote>)
           }
+
+          const snapshotItems = dbQuote.items_snapshot || []
+          if (dbQuote.service_id && snapshotItems.length > 0) {
+            const { data: catalogItems } = await supabase
+              .from('items')
+              .select('id, image_url, category_id')
+              .eq('service_id', dbQuote.service_id)
+              .in(
+                'id',
+                snapshotItems.map((item) => item.itemId)
+              )
+            const catalogById = new Map((catalogItems || []).map((item) => [item.id, item]))
+            dbQuote.items_snapshot = snapshotItems.map((item) => ({
+              ...item,
+              imageUrl: item.imageUrl || catalogById.get(item.itemId)?.image_url || null,
+            }))
+          }
         }
 
         if (dbQuote) {
@@ -159,7 +176,7 @@ export default function ViewBuildQuotePage() {
             The quote you&apos;re looking for doesn&apos;t exist or has been removed.
           </p>
           <Link
-            href="/quote/wedding"
+            href="/quote"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-medium"
             style={{ background: gold.metallic, color: 'black' }}
           >
@@ -341,7 +358,7 @@ Quote Token: ${fullToken}`
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
           <Link
-            href="/quote/wedding"
+            href="/quote"
             className="text-xs text-foreground/40 hover:text-foreground flex items-center gap-1"
           >
             <ArrowLeft size={12} /> Back to Quote Builder
@@ -492,7 +509,12 @@ Quote Token: ${fullToken}`
                     <div className="flex items-center gap-3 flex-1">
                       {/* Thumbnail */}
                       <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
-                        <ItemThumbnail alt={item.name} iconClassName="w-1/2 h-1/2" />
+                        <ItemThumbnail
+                          src={item.imageUrl || undefined}
+                          alt={item.name}
+                          category={item.categoryName}
+                          iconClassName="w-1/2 h-1/2"
+                        />
                       </div>
                       <div>
                         <span className="text-sm text-foreground">{item.name}</span>
@@ -552,7 +574,7 @@ Quote Token: ${fullToken}`
           {/* Quick Actions */}
           <div className="flex flex-col sm:flex-row gap-3 mt-8">
             <Link
-              href="/quote/wedding"
+              href="/quote"
               className="flex-1 py-3 text-center rounded-full text-[10px] uppercase tracking-widest font-medium border transition-all hover:bg-foreground/5"
               style={{ borderColor: gold.border }}
             >

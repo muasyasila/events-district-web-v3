@@ -120,6 +120,36 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Outbound Email CC Visibility - 2026-09-22
+
+- [x] Added a centralized visible CC policy to every Resend delivery path: public quotes, admin quotes, follow-ups, direct email, and newsletter campaigns.
+- [x] Defaults to `curtis.muasya@eventsdistrict.co.ke` and `rodah.sila@eventsdistrict.co.ke`, with `EMAIL_CC_RECIPIENTS` available as a server-only comma-separated override.
+- [x] Stored the exact CC list with outbound conversation messages and displayed it in the admin client timeline.
+- [x] Added regression tests for defaults, duplicate-recipient filtering, and configuration overrides.
+- [ ] Deploy with the migration applied and confirm Resend accepts visible CC for the production sending domain.
+
+### Client Email Conversations and Event-Aware Follow-Up - 2026-09-22
+
+- [x] Added a tested follow-up planner that keeps normal quote sequences, compresses reminders before near-term event dates, and skips future reminders when there is no meaningful time.
+- [x] Added additive SQL for admin-only client conversations, full inbound/outbound message bodies, durable inbound webhook deduplication, message links, and atomic pause/resume/cancel automation.
+- [x] Recorded rendered outbound quote, direct, scheduled, and cron-processed email bodies in the conversation model.
+- [x] Added inbound email matching by normalized client address and conversation message creation through a security-definer ingestion RPC.
+- [x] Added a sanitized full conversation timeline to the admin client history page.
+- [x] Routed client quote automation controls through the atomic status RPC and stored Nairobi event deadlines on scheduled rows.
+- [x] `npm test` passes with 78 tests; focused TypeScript and ESLint checks pass.
+- [x] Production build passes; repository-wide lint was run and still reports unrelated pre-existing errors outside this feature.
+- [ ] Apply and remotely verify `scripts/sql/migrations/20260922_120000_client_email_conversations.sql` after a fresh database backup, then configure and browser-test Resend inbound webhook delivery.
+
+### Admin Quote Price Editing Fix - 2026-09-22
+
+- [x] Kept client-price input text in a temporary draft while typing so staff can clear and replace the full amount without the numeric state restoring the previous value.
+- [x] Selects the existing client price on focus for faster replacement and commits the edited value on blur.
+- [x] Applied the same editable price behavior to the full admin quote revision editor.
+- [x] Reset the complete admin quote builder state after saving or sending so client, transport, filters, pricing drafts, and delivery settings do not leak into the next quote.
+- [x] Preserved catalog image URLs in quote snapshots and rendered them on private token pages.
+- [x] Changed token-page new-quote actions to open the service selector at `/quote` instead of routing every client to wedding quotes.
+- [x] Focused ESLint and TypeScript validation pass.
+
 ### Admin Blog Card Rendering Fix - 2026-09-21
 
 - [x] Made narrow blog post cards explicit full-width, single-column surfaces so parent overflow cannot cut them in half.

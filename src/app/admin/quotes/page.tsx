@@ -131,6 +131,7 @@ export default function AdminQuotesPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [items, setItems] = useState<BuilderItem[]>([])
   const [cart, setCart] = useState<DraftCartItem[]>([])
+  const [priceDrafts, setPriceDrafts] = useState<Record<number, string>>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState('')
@@ -247,6 +248,7 @@ export default function AdminQuotesPage() {
           quantityRule: catalogItem.quantity_rule,
           maxCapacity: catalogItem.max_capacity,
           defaultAutoCalculate: catalogItem.default_auto_calculate,
+          imageUrl: catalogItem.image_url || null,
         },
       ]
     })
@@ -356,6 +358,7 @@ export default function AdminQuotesPage() {
   }
 
   function updateNegotiatedPrice(itemId: number, value: string) {
+    setPriceDrafts((previous) => ({ ...previous, [itemId]: value }))
     const numericValue = Number(value)
     const safeValue = Number.isFinite(numericValue) ? Math.max(0, numericValue) : 0
     setCart((previous) =>
@@ -373,6 +376,14 @@ export default function AdminQuotesPage() {
         }
       })
     )
+  }
+
+  function commitNegotiatedPrice(itemId: number) {
+    setPriceDrafts((previous) => {
+      const next = { ...previous }
+      delete next[itemId]
+      return next
+    })
   }
 
   function removeItem(itemId: number) {
@@ -561,6 +572,7 @@ export default function AdminQuotesPage() {
 
       toast.success(sendNow ? 'Quote saved and sent to the client' : 'Quote saved as a draft')
       setCart([])
+      setPriceDrafts({})
       setClient({ name: '', email: '', phone: '' })
       setQuoteDetails({
         guestCount: '50',
@@ -568,6 +580,17 @@ export default function AdminQuotesPage() {
         clientNote: '',
         preparedByName: 'Events District',
       })
+      setSearch('')
+      setCategoryId('all')
+      setMarketingConsent(false)
+      setSendNow(true)
+      setAutomationProfile('assisted')
+      setTransportStatus('not_included')
+      setTransportAmount(0)
+      setTransportNote('')
+      setAssistedRequest(null)
+      setPrefilledRequestId(null)
+      setServiceId(services[0]?.id || null)
     } catch (error) {
       console.error('[AdminQuotes] Failed to save quote:', error)
       toast.error(error instanceof Error ? error.message : 'Failed to save quote')
@@ -906,10 +929,21 @@ export default function AdminQuotesPage() {
                         <input
                           type="number"
                           min="0"
-                          value={item.negotiatedPrice ?? item.basePrice ?? item.unitPrice}
+                          value={
+                            priceDrafts[item.catalogItemId] ??
+                            String(item.negotiatedPrice ?? item.basePrice ?? item.unitPrice)
+                          }
+                          onFocus={(event) => {
+                            setPriceDrafts((previous) => ({
+                              ...previous,
+                              [item.catalogItemId]: event.currentTarget.value,
+                            }))
+                            event.currentTarget.select()
+                          }}
                           onChange={(event) =>
                             updateNegotiatedPrice(item.catalogItemId, event.target.value)
                           }
+                          onBlur={() => commitNegotiatedPrice(item.catalogItemId)}
                           className="mt-1 w-24 border-b border-foreground/20 bg-transparent py-1 text-right text-[11px] text-foreground outline-none"
                         />
                       </label>
