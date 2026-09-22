@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
   Calendar,
   ArrowLeft,
@@ -17,6 +17,7 @@ import {
   Clock,
   RefreshCw,
   Copy,
+  X,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { ExpirationTimer } from '@/components/ui/ExpirationTimer'
@@ -74,6 +75,17 @@ export default function ViewBuildQuotePage() {
   const [loading, setLoading] = useState(true)
   const [expired, setExpired] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [selectedItem, setSelectedItem] = useState<CartItem | null>(null)
+
+  useEffect(() => {
+    document.body.style.overflow = selectedItem ? 'hidden' : ''
+    document.body.style.touchAction = selectedItem ? 'none' : ''
+
+    return () => {
+      document.body.style.overflow = ''
+      document.body.style.touchAction = ''
+    }
+  }, [selectedItem])
 
   useEffect(() => {
     async function fetchQuote() {
@@ -500,25 +512,47 @@ Quote Token: ${fullToken}`
             <h3 className="text-sm font-medium text-foreground mb-3">Items in your quote</h3>
             <div className="space-y-3">
               {items.map((item, idx: number) => {
-                const itemTotal = item.total || item.unitPrice * item.quantity
+                const itemTotal = Number(item.total || item.unitPrice * item.quantity || 0)
+                const itemPrice = Number(
+                  item.negotiatedPrice ?? item.basePrice ?? item.unitPrice ?? 0
+                )
+
                 return (
                   <div
                     key={idx}
                     className="flex items-center justify-between py-2 border-b border-foreground/10"
                   >
-                    <div className="flex items-center gap-3 flex-1">
-                      {/* Thumbnail */}
-                      <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedItem(item)}
+                        className="group relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 border border-transparent transition-colors hover:border-amber-400/40"
+                        aria-label={`Preview ${item.name}`}
+                      >
                         <ItemThumbnail
                           src={item.imageUrl || undefined}
                           alt={item.name}
                           category={item.categoryName}
                           iconClassName="w-1/2 h-1/2"
+                          className="w-full h-full object-cover"
                         />
-                      </div>
-                      <div>
-                        <span className="text-sm text-foreground">{item.name}</span>
-                        <span className="text-xs text-foreground/40 ml-2">× {item.quantity}</span>
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                          <Eye size={14} className="text-white" />
+                        </div>
+                      </button>
+
+                      <div className="min-w-0 flex-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedItem(item)}
+                          className="text-left text-sm text-foreground transition-colors hover:text-foreground/80"
+                        >
+                          {item.name}
+                        </button>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-foreground/40">
+                          <span>× {item.quantity}</span>
+                          {itemPrice > 0 && <span>• KES {itemPrice.toLocaleString()} each</span>}
+                        </div>
                       </div>
                     </div>
                     <span className="text-sm font-medium" style={{ color: gold.light }}>
@@ -658,6 +692,172 @@ Thank you!`
           </div>
         </motion.div>
       </div>
+
+      <AnimatePresence>
+        {selectedItem && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[150] flex items-center justify-center bg-black/80 px-3 py-4 backdrop-blur-sm sm:px-4 sm:py-20"
+            onClick={() => setSelectedItem(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 14, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 14, scale: 0.96 }}
+              transition={{ duration: 0.18 }}
+              className="relative max-h-[calc(100dvh-2rem)] w-[min(92vw,22rem)] overflow-hidden rounded-2xl border bg-background shadow-2xl sm:max-h-[calc(100dvh-9rem)] sm:w-[min(94vw,42rem)] lg:w-[min(92vw,64rem)]"
+              style={{ borderColor: gold.border }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex max-h-[calc(100dvh-2rem)] flex-col md:max-h-none md:flex-row sm:max-h-[calc(100dvh-9rem)]">
+                <div
+                  className="relative mx-0 w-full shrink-0 overflow-hidden border-b bg-foreground/5 sm:mx-0 sm:w-full sm:max-w-none md:mx-0 md:w-[18rem] md:min-w-[18rem] md:max-w-none md:border-b-0 md:border-r lg:w-[24rem] lg:min-w-[24rem]"
+                  style={{ borderColor: gold.border }}
+                >
+                  <div className="relative aspect-square w-full md:h-full md:aspect-auto lg:h-auto lg:aspect-square">
+                    <ItemThumbnail
+                      src={selectedItem.imageUrl || undefined}
+                      alt={selectedItem.name}
+                      category={selectedItem.categoryName}
+                      iconClassName="w-1/4 h-1/4"
+                      className="block h-full w-full object-cover scale-[1.12] md:scale-[1.06] lg:object-contain lg:scale-100"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedItem(null)}
+                    className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/75 md:hidden"
+                    aria-label="Close item preview"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <div className="min-w-0 flex-1 p-3 pb-6 sm:p-4 sm:pb-6 md:p-5 md:pb-6 lg:p-6">
+                  <div className="mb-2 flex items-start justify-between gap-3 lg:mb-4 lg:items-center">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[8px] uppercase tracking-[0.24em] text-foreground/40 md:text-[9px]">
+                        {selectedItem.categoryName || 'Item'}
+                      </p>
+                      <h3 className="mt-1 text-base font-light text-foreground sm:text-lg md:text-xl">
+                        {selectedItem.name}
+                      </h3>
+                    </div>
+                    <div className="flex shrink-0 items-start gap-2 lg:items-center lg:gap-4">
+                      <div className="text-right">
+                        <p className="text-[8px] uppercase tracking-[0.2em] text-foreground/40 md:text-[9px]">
+                          total
+                        </p>
+                        <p
+                          className="mt-1 text-sm font-medium sm:text-base md:text-lg"
+                          style={{ color: gold.light }}
+                        >
+                          KES{' '}
+                          {Number(
+                            selectedItem.total ||
+                              selectedItem.unitPrice * selectedItem.quantity ||
+                              0
+                          ).toLocaleString()}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedItem(null)}
+                        className="hidden h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/75 md:flex"
+                        aria-label="Close item preview"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mb-3 flex flex-wrap gap-1.5 text-[9px] text-foreground/55 md:text-[10px]">
+                    <span
+                      className="rounded-full border px-1.5 py-1"
+                      style={{ borderColor: gold.border }}
+                    >
+                      Qty: {selectedItem.quantity}
+                    </span>
+                    <span
+                      className="rounded-full border px-1.5 py-1"
+                      style={{ borderColor: gold.border }}
+                    >
+                      KES{' '}
+                      {Number(
+                        selectedItem.negotiatedPrice ??
+                          selectedItem.basePrice ??
+                          selectedItem.unitPrice ??
+                          0
+                      ).toLocaleString()}{' '}
+                      each
+                    </span>
+                  </div>
+
+                  <p className="text-xs leading-5 text-foreground/70 md:text-sm md:leading-6 lg:leading-7">
+                    {selectedItem.description ||
+                      'No additional description was provided for this item.'}
+                  </p>
+
+                  <div
+                    className="mt-3 rounded-xl border p-2.5 md:p-3 lg:mt-4 lg:p-4"
+                    style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.04)' }}
+                  >
+                    <p
+                      className="text-[8px] uppercase tracking-[0.25em] md:text-[9px]"
+                      style={{ color: gold.light }}
+                    >
+                      What you need
+                    </p>
+                    <div className="mt-2 space-y-1.5 text-xs text-foreground/70 md:text-sm">
+                      <div className="flex items-center justify-between gap-3">
+                        <span>Unit price</span>
+                        <strong>
+                          KES{' '}
+                          {Number(
+                            selectedItem.negotiatedPrice ??
+                              selectedItem.basePrice ??
+                              selectedItem.unitPrice ??
+                              0
+                          ).toLocaleString()}
+                        </strong>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span>Quantity</span>
+                        <strong>{selectedItem.quantity}</strong>
+                      </div>
+                      <div
+                        className="flex items-center justify-between gap-3 border-t pt-1.5"
+                        style={{ borderColor: gold.border }}
+                      >
+                        <span>Subtotal</span>
+                        <strong style={{ color: gold.light }}>
+                          KES{' '}
+                          {Number(
+                            selectedItem.total ||
+                              selectedItem.unitPrice * selectedItem.quantity ||
+                              0
+                          ).toLocaleString()}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedItem(null)}
+                    className="hidden mt-3 w-full rounded-full border px-3 py-2 text-[9px] uppercase tracking-[0.2em] text-foreground/70 transition-colors hover:bg-foreground/5 md:mt-4 md:text-[10px] lg:block"
+                    style={{ borderColor: gold.border }}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

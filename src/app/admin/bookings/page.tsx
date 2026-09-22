@@ -166,13 +166,6 @@ export default function AdminBookingsPage() {
     loadData()
   }, [])
 
-  useEffect(() => {
-    const focus = Number(new URLSearchParams(window.location.search).get('focus'))
-    if (!Number.isFinite(focus)) return
-    const booking = bookings.find((item) => item.id === focus)
-    if (booking) openBooking(booking)
-  }, [bookings])
-
   async function openBooking(booking: Booking) {
     setSelected(booking)
     const { data, error } = await supabase
@@ -734,52 +727,6 @@ export default function AdminBookingsPage() {
                 {saving && <Loader2 size={14} className="animate-spin" />} Save booking
               </button>
             </form>
-            <div
-              className="mt-8 rounded-2xl border p-4"
-              style={{ borderColor: gold.colors.border }}
-            >
-              <h3 className="mb-3 flex items-center gap-2 text-sm text-foreground">
-                <Clock3 size={15} /> Event lifecycle
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { value: 'lead', label: 'Lead' },
-                  { value: 'date_hold', label: 'Date hold' },
-                  { value: 'confirmed', label: 'Confirmed' },
-                  { value: 'in_preparation', label: 'In prep' },
-                  { value: 'completed', label: 'Done / delivered' },
-                  { value: 'cancelled', label: 'Cancelled' },
-                ].map((status) => (
-                  <button
-                    key={status.value}
-                    type="button"
-                    onClick={async () => {
-                      const { error } = await supabase
-                        .from('bookings')
-                        .update({ status: status.value })
-                        .eq('id', selected.id)
-                      if (error) {
-                        toast.error('Unable to update booking status')
-                        return
-                      }
-                      toast.success(`Booking marked as ${status.label}`)
-                      await loadData()
-                      await openBooking({ ...selected, status: status.value as BookingStatus })
-                    }}
-                    className={`rounded-full border px-3 py-1.5 text-[9px] uppercase tracking-wider transition-colors ${
-                      selected.status === status.value
-                        ? 'border-foreground/30 bg-foreground text-background'
-                        : 'border-foreground/15 bg-transparent text-foreground/70 hover:bg-foreground/5'
-                    }`}
-                  >
-                    {status.label}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-3 text-[10px] uppercase tracking-wider text-foreground/40">
-                Confirmed = we got the job. Completed = the event was delivered.
-              </p>
-            </div>
             <div className="mt-8 border-t pt-6" style={{ borderColor: gold.colors.border }}>
               <h3 className="mb-4 flex items-center gap-2 text-sm text-foreground">
                 <Clock3 size={15} /> Status history
