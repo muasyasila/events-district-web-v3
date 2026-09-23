@@ -23,7 +23,7 @@ import {
   Code2,
   X,
   Loader2,
-  Sparkles,
+  TextQuote,
 } from 'lucide-react'
 import { adminFetch } from '@/lib/adminFetch'
 import { prepareImageForUpload, readImageUploadResponse } from '@/lib/imageUpload'
@@ -303,7 +303,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
             }
             label="Styled quote: add a designed quote box"
           >
-            <Sparkles size={14} />
+            <TextQuote size={14} />
           </ToolbarButton>
           <ToolbarButton
             onClick={() => setShowHtmlSource((prev) => !prev)}
