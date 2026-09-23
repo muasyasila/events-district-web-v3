@@ -79,6 +79,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
   const [showHtmlSource, setShowHtmlSource] = useState(false)
   const [rawHtml, setRawHtml] = useState(initialContent)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const lastEditorHtmlRef = useRef(initialContent)
 
   const editor = useEditor({
     extensions: [
@@ -100,13 +101,16 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
       attributes: { class: 'blog-editor-content' },
     },
     onUpdate: ({ editor }) => {
-      setRawHtml(editor.getHTML())
-      onChange(editor.getHTML())
+      const html = editor.getHTML()
+      lastEditorHtmlRef.current = html
+      setRawHtml(html)
+      onChange(html)
     },
   })
 
   useEffect(() => {
-    if (editor && !showHtmlSource) {
+    if (editor && !showHtmlSource && initialContent !== lastEditorHtmlRef.current) {
+      lastEditorHtmlRef.current = initialContent
       editor.commands.setContent(initialContent, { emitUpdate: false })
     }
   }, [initialContent, editor, showHtmlSource])
@@ -163,6 +167,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
   function handleHtmlSourceChange(value: string) {
     setRawHtml(value)
     if (editor) {
+      lastEditorHtmlRef.current = value
       editor.commands.setContent(value, { emitUpdate: true })
     }
     onChange(value)
