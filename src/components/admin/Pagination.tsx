@@ -22,7 +22,7 @@ export function Pagination({ page, pageSize, total, onPageChange }: PaginationPr
   const pageNumbers: number[] = []
   const windowSize = 5
   let from = Math.max(1, page - Math.floor(windowSize / 2))
-  let to = Math.min(pageCount, from + windowSize - 1)
+  const to = Math.min(pageCount, from + windowSize - 1)
   from = Math.max(1, to - windowSize + 1)
   for (let p = from; p <= to; p++) pageNumbers.push(p)
 

@@ -3,7 +3,20 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Edit2, Trash2, X, Check, Package as PackageIcon, Layers, Theater, Coffee, Eye, Search, Filter } from 'lucide-react'
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  X,
+  Check,
+  Package as PackageIcon,
+  Layers,
+  Theater,
+  Coffee,
+  Eye,
+  Search,
+  Filter,
+} from 'lucide-react'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -59,14 +72,22 @@ type PackageItem = {
 
 // Default images by category for fallback
 const defaultImages: Record<string, string> = {
-  'tents': 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=100&h=100&fit=crop',
-  'furniture': 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=100&h=100&fit=crop',
-  'decor': 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=100&h=100&fit=crop',
-  'florals': 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=100&h=100&fit=crop',
+  tents: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=100&h=100&fit=crop',
+  furniture: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=100&h=100&fit=crop',
+  decor: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=100&h=100&fit=crop',
+  florals: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=100&h=100&fit=crop',
 }
 
 // Image Modal Component
-function ImageModal({ imageUrl, itemName, onClose }: { imageUrl: string; itemName: string; onClose: () => void }) {
+function ImageModal({
+  imageUrl,
+  itemName,
+  onClose,
+}: {
+  imageUrl: string
+  itemName: string
+  onClose: () => void
+}) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -81,7 +102,7 @@ function ImageModal({ imageUrl, itemName, onClose }: { imageUrl: string; itemNam
         exit={{ scale: 0.95, opacity: 0 }}
         className="max-w-2xl w-full bg-background rounded-2xl overflow-hidden border"
         style={{ borderColor: 'rgba(212,175,55,0.3)' }}
-        onClick={e => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       >
         <div className="relative">
           <img src={imageUrl} alt={itemName} className="w-full h-80 object-cover" />
@@ -124,48 +145,47 @@ export default function AdminPackagesPage() {
   const [editIsManual, setEditIsManual] = useState<boolean>(false)
   const [editSetupType, setEditSetupType] = useState<string>('theater')
   const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
-  
+
   // ─── Search and Filter States ──────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
   const [filterCategory, setFilterCategory] = useState('all')
   const [filterPackage, setFilterPackage] = useState('all') // ← Package filter for items list
-  
+
   // ─── Refs for scrolling ──────────────────────────────────────────────────────
   const itemsContainerRef = useRef<HTMLDivElement>(null)
   const theaterItemsRef = useRef<HTMLDivElement>(null)
   const restaurantItemsRef = useRef<HTMLDivElement>(null)
-  
+
   const [formData, setFormData] = useState({
     name: '',
     description: '',
     base_price: 0,
     display_order: 0,
     is_active: true,
-    source_tier: '' as string | null
+    source_tier: '' as string | null,
   })
 
   // ─── Filtered Items ──────────────────────────────────────────────────────────
-  const filteredItems = items.filter(item => {
+  const filteredItems = items.filter((item) => {
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesCategory = filterCategory === 'all' || item.category_id === parseInt(filterCategory)
-    
+    const matchesCategory =
+      filterCategory === 'all' || item.category_id === parseInt(filterCategory)
+
     // ─── Check if item is in the selected package (for package filter) ────
     let matchesPackage = true
     if (filterPackage !== 'all') {
       const packageId = parseInt(filterPackage)
       // Check if this item is in the selected package for ANY setup type
-      matchesPackage = allPackageItems.some(pi => 
-        pi.item_id === item.id && 
-        pi.package_id === packageId
+      matchesPackage = allPackageItems.some(
+        (pi) => pi.item_id === item.id && pi.package_id === packageId
       )
     }
-    
+
     // ─── EXCLUDE items already in the CURRENT package for this setup type ───
-    const alreadyAdded = packageItems.some(pi => 
-      pi.item_id === item.id && 
-      pi.setup_type === selectedSetupType
+    const alreadyAdded = packageItems.some(
+      (pi) => pi.item_id === item.id && pi.setup_type === selectedSetupType
     )
-    
+
     return matchesSearch && matchesCategory && matchesPackage && !alreadyAdded
   })
 
@@ -182,7 +202,7 @@ export default function AdminPackagesPage() {
       .select('*')
       .eq('service_id', 1)
       .order('display_order')
-    
+
     if (!error && data) {
       setPackages(data)
     }
@@ -192,10 +212,12 @@ export default function AdminPackagesPage() {
   async function fetchItems() {
     const { data, error } = await supabase
       .from('items')
-      .select('id, name, base_price, image_url, category_id, source_tier, quantity_rule, default_auto_calculate')
+      .select(
+        'id, name, base_price, image_url, category_id, source_tier, quantity_rule, default_auto_calculate'
+      )
       .eq('service_id', 1)
       .eq('is_active', true)
-    
+
     if (!error && data) {
       setItems(data)
     }
@@ -208,7 +230,7 @@ export default function AdminPackagesPage() {
       .eq('service_id', 1)
       .eq('is_active', true)
       .order('display_order')
-    
+
     if (!error && data) {
       setCategories(data)
     }
@@ -216,10 +238,8 @@ export default function AdminPackagesPage() {
 
   // ← NEW: Fetch all package items across all packages
   async function fetchAllPackageItems() {
-    const { data, error } = await supabase
-      .from('package_items')
-      .select('*')
-    
+    const { data, error } = await supabase.from('package_items').select('*')
+
     if (!error && data) {
       setAllPackageItems(data)
     }
@@ -230,7 +250,7 @@ export default function AdminPackagesPage() {
       .from('package_items')
       .select('*')
       .eq('package_id', packageId)
-    
+
     if (!error && data) {
       setPackageItems(data)
     }
@@ -241,10 +261,7 @@ export default function AdminPackagesPage() {
     const payload = { ...formData, source_tier: formData.source_tier || null }
 
     if (editingPackage) {
-      const { error } = await supabase
-        .from('packages')
-        .update(payload)
-        .eq('id', editingPackage.id)
+      const { error } = await supabase.from('packages').update(payload).eq('id', editingPackage.id)
 
       if (!error) {
         alert('Package updated successfully')
@@ -254,9 +271,7 @@ export default function AdminPackagesPage() {
         alert('Error updating package: ' + error.message)
       }
     } else {
-      const { error } = await supabase
-        .from('packages')
-        .insert([{ ...payload, service_id: 1 }])
+      const { error } = await supabase.from('packages').insert([{ ...payload, service_id: 1 }])
 
       if (!error) {
         alert('Package created successfully')
@@ -270,11 +285,8 @@ export default function AdminPackagesPage() {
 
   async function deletePackage(id: number) {
     if (confirm('Are you sure? This will remove all items from this package.')) {
-      const { error } = await supabase
-        .from('packages')
-        .delete()
-        .eq('id', id)
-      
+      const { error } = await supabase.from('packages').delete().eq('id', id)
+
       if (!error) {
         alert('Package deleted')
         fetchPackages()
@@ -285,17 +297,17 @@ export default function AdminPackagesPage() {
   }
 
   async function addItemToPackage(itemId: number, quantity: number, setupType: string) {
-    const { error } = await supabase
-      .from('package_items')
-      .insert([{
+    const { error } = await supabase.from('package_items').insert([
+      {
         package_id: selectedPackageId,
         item_id: itemId,
         quantity_included: quantity,
         setup_type: setupType,
         is_manual_override: false,
-        manual_quantity: quantity
-      }])
-    
+        manual_quantity: quantity,
+      },
+    ])
+
     if (!error) {
       alert('Item added to package')
       fetchPackageItems(selectedPackageId!)
@@ -305,19 +317,24 @@ export default function AdminPackagesPage() {
     }
   }
 
-  async function updatePackageItem(itemId: number, quantity: number, isManual: boolean, setupType: string) {
+  async function updatePackageItem(
+    itemId: number,
+    quantity: number,
+    isManual: boolean,
+    setupType: string
+  ) {
     const { error } = await supabase
       .from('package_items')
-      .update({ 
+      .update({
         quantity_included: quantity,
         is_manual_override: isManual,
         manual_quantity: isManual ? quantity : null,
-        setup_type: setupType
+        setup_type: setupType,
       })
       .eq('package_id', selectedPackageId)
       .eq('item_id', itemId)
       .eq('setup_type', editingPackageItem?.setup_type)
-    
+
     if (!error) {
       alert('Item updated successfully')
       setShowEditItemModal(false)
@@ -336,7 +353,7 @@ export default function AdminPackagesPage() {
         .eq('package_id', selectedPackageId)
         .eq('item_id', itemId)
         .eq('setup_type', setupType)
-      
+
       if (!error) {
         alert('Item removed from package')
         fetchPackageItems(selectedPackageId!)
@@ -355,7 +372,7 @@ export default function AdminPackagesPage() {
       base_price: 0,
       display_order: packages.length,
       is_active: true,
-      source_tier: ''
+      source_tier: '',
     })
     setShowModal(true)
   }
@@ -368,7 +385,7 @@ export default function AdminPackagesPage() {
       base_price: pkg.base_price,
       display_order: pkg.display_order,
       is_active: pkg.is_active,
-      source_tier: pkg.source_tier || ''
+      source_tier: pkg.source_tier || '',
     })
     setShowModal(true)
   }
@@ -416,7 +433,9 @@ export default function AdminPackagesPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-light text-foreground">Packages</h1>
-          <p className="text-foreground/40 text-sm mt-1">Manage wedding packages (Essential, Signature, Luxury)</p>
+          <p className="text-foreground/40 text-sm mt-1">
+            Manage wedding packages (Essential, Signature, Luxury)
+          </p>
         </div>
         <button
           onClick={openCreateModal}
@@ -438,16 +457,22 @@ export default function AdminPackagesPage() {
               <div className="flex-1">
                 <div className="flex items-center gap-3">
                   <h3 className="text-lg font-light text-foreground">{pkg.name}</h3>
-                  <span className={`text-[9px] px-2 py-0.5 rounded-full ${
-                    pkg.is_active ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'
-                  }`}>
+                  <span
+                    className={`text-[9px] px-2 py-0.5 rounded-full ${
+                      pkg.is_active
+                        ? 'bg-green-500/20 text-green-500'
+                        : 'bg-red-500/20 text-red-500'
+                    }`}
+                  >
                     {pkg.is_active ? 'Active' : 'Inactive'}
                   </span>
                 </div>
                 {pkg.description && (
                   <p className="text-foreground/60 text-sm mt-2">{pkg.description}</p>
                 )}
-                <p className="text-sm font-medium mt-2" style={{ color: gold.light }}>KES {pkg.base_price.toLocaleString()}</p>
+                <p className="text-sm font-medium mt-2" style={{ color: gold.light }}>
+                  KES {pkg.base_price.toLocaleString()}
+                </p>
                 <p className="text-foreground/30 text-[10px] mt-1">Order: {pkg.display_order}</p>
               </div>
               <div className="flex gap-2">
@@ -478,7 +503,9 @@ export default function AdminPackagesPage() {
 
       {packages.length === 0 && (
         <div className="text-center py-12">
-          <p className="text-foreground/40">No packages yet. Click "Add Package" to create one.</p>
+          <p className="text-foreground/40">
+            No packages yet. Click &quot;Add Package&quot; to create one.
+          </p>
         </div>
       )}
 
@@ -498,17 +525,23 @@ export default function AdminPackagesPage() {
               exit={{ scale: 0.95, opacity: 0 }}
               className="w-full max-w-md rounded-2xl bg-background border"
               style={{ borderColor: gold.border }}
-              onClick={e => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
             >
-              <div className="border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
+              <div
+                className="border-b p-4 flex items-center justify-between"
+                style={{ borderColor: gold.border }}
+              >
                 <h2 className="text-lg font-light text-foreground">
                   {editingPackage ? 'Edit Package' : 'New Package'}
                 </h2>
-                <button onClick={() => setShowModal(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                <button
+                  onClick={() => setShowModal(false)}
+                  className="p-1 rounded-full hover:bg-foreground/10"
+                >
                   <X size={18} className="text-foreground/50" />
                 </button>
               </div>
-              
+
               <form onSubmit={handleSubmit} className="p-5 space-y-4">
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Package Name *</label>
@@ -520,7 +553,7 @@ export default function AdminPackagesPage() {
                     required
                   />
                 </div>
-                
+
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Description</label>
                   <textarea
@@ -530,18 +563,22 @@ export default function AdminPackagesPage() {
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors resize-none"
                   />
                 </div>
-                
+
                 <div>
-                  <label className="text-xs text-foreground/50 mb-1 block">Base Price (KES) *</label>
+                  <label className="text-xs text-foreground/50 mb-1 block">
+                    Base Price (KES) *
+                  </label>
                   <input
                     type="number"
                     value={formData.base_price}
-                    onChange={(e) => setFormData({ ...formData, base_price: parseInt(e.target.value) })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, base_price: parseInt(e.target.value) })
+                    }
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                     required
                   />
                 </div>
-                
+
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Source Tier</label>
                   <select
@@ -550,7 +587,9 @@ export default function AdminPackagesPage() {
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                   >
                     {sourceTiers.map((tier) => (
-                      <option key={tier.value} value={tier.value} className="bg-background">{tier.label}</option>
+                      <option key={tier.value} value={tier.value} className="bg-background">
+                        {tier.label}
+                      </option>
                     ))}
                   </select>
                   <p className="text-[9px] text-foreground/30 mt-1">
@@ -563,11 +602,13 @@ export default function AdminPackagesPage() {
                   <input
                     type="number"
                     value={formData.display_order}
-                    onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, display_order: parseInt(e.target.value) })
+                    }
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                   />
                 </div>
-                
+
                 <div className="flex gap-3 pt-4">
                   <button
                     type="button"
@@ -607,28 +648,34 @@ export default function AdminPackagesPage() {
               exit={{ scale: 0.95, opacity: 0 }}
               className="w-full max-w-3xl rounded-2xl bg-background border flex flex-col max-h-[90vh]"
               style={{ borderColor: gold.border }}
-              onClick={e => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
             >
               {/* Fixed Header */}
-              <div className="border-b p-4 flex items-center justify-between flex-shrink-0" style={{ borderColor: gold.border }}>
+              <div
+                className="border-b p-4 flex items-center justify-between flex-shrink-0"
+                style={{ borderColor: gold.border }}
+              >
                 <div>
-                  <h2 className="text-lg font-light text-foreground">
-                    Manage Package Items
-                  </h2>
+                  <h2 className="text-lg font-light text-foreground">Manage Package Items</h2>
                   <p className="text-xs text-foreground/40">
-                    {packages.find(p => p.id === selectedPackageId)?.name || 'Package'}
+                    {packages.find((p) => p.id === selectedPackageId)?.name || 'Package'}
                   </p>
                 </div>
-                <button onClick={() => setShowItemsModal(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                <button
+                  onClick={() => setShowItemsModal(false)}
+                  className="p-1 rounded-full hover:bg-foreground/10"
+                >
                   <X size={18} className="text-foreground/50" />
                 </button>
               </div>
-              
+
               {/* Scrollable Content */}
               <div className="p-5 overflow-y-auto flex-1" ref={itemsContainerRef}>
                 {/* Setup Type Selector for adding items */}
                 <div className="mb-6 flex-shrink-0">
-                  <h3 className="text-sm font-medium text-foreground mb-3">Select Setup Type for New Items</h3>
+                  <h3 className="text-sm font-medium text-foreground mb-3">
+                    Select Setup Type for New Items
+                  </h3>
                   <div className="flex gap-3">
                     <button
                       type="button"
@@ -641,11 +688,15 @@ export default function AdminPackagesPage() {
                       className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
                         selectedSetupType === 'theater' ? 'text-black' : 'text-foreground/40 border'
                       }`}
-                      style={selectedSetupType === 'theater' ? { background: gold.metallic } : { borderColor: gold.border }}
+                      style={
+                        selectedSetupType === 'theater'
+                          ? { background: gold.metallic }
+                          : { borderColor: gold.border }
+                      }
                     >
                       <Theater size={14} /> Theater Style
                       <span className="text-[8px] opacity-60">
-                        ({packageItems.filter(pi => pi.setup_type === 'theater').length})
+                        ({packageItems.filter((pi) => pi.setup_type === 'theater').length})
                       </span>
                     </button>
                     <button
@@ -657,13 +708,19 @@ export default function AdminPackagesPage() {
                         setFilterPackage('all')
                       }}
                       className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
-                        selectedSetupType === 'restaurant' ? 'text-black' : 'text-foreground/40 border'
+                        selectedSetupType === 'restaurant'
+                          ? 'text-black'
+                          : 'text-foreground/40 border'
                       }`}
-                      style={selectedSetupType === 'restaurant' ? { background: gold.metallic } : { borderColor: gold.border }}
+                      style={
+                        selectedSetupType === 'restaurant'
+                          ? { background: gold.metallic }
+                          : { borderColor: gold.border }
+                      }
                     >
                       <Coffee size={14} /> Restaurant Style
                       <span className="text-[8px] opacity-60">
-                        ({packageItems.filter(pi => pi.setup_type === 'restaurant').length})
+                        ({packageItems.filter((pi) => pi.setup_type === 'restaurant').length})
                       </span>
                     </button>
                   </div>
@@ -672,7 +729,10 @@ export default function AdminPackagesPage() {
                 {/* ─── SEARCH AND FILTERS ─── */}
                 <div className="flex flex-wrap items-center gap-3 mb-4 flex-shrink-0">
                   <div className="flex-1 min-w-[150px] relative">
-                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+                    <Search
+                      size={14}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30"
+                    />
                     <input
                       type="text"
                       placeholder="Search items by name..."
@@ -681,15 +741,17 @@ export default function AdminPackagesPage() {
                       className="w-full bg-transparent border-b border-foreground/20 py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
                     />
                   </div>
-                  
+
                   <select
                     value={filterCategory}
                     onChange={(e) => setFilterCategory(e.target.value)}
                     className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                   >
                     <option value="all">All Categories</option>
-                    {categories.map(cat => (
-                      <option key={cat.id} value={cat.id}>{cat.name}</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
                     ))}
                   </select>
 
@@ -700,11 +762,13 @@ export default function AdminPackagesPage() {
                     className="bg-transparent border-b border-foreground/20 py-2 px-3 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                   >
                     <option value="all">All Packages</option>
-                    {packages.map(pkg => (
-                      <option key={pkg.id} value={pkg.id}>{pkg.name}</option>
+                    {packages.map((pkg) => (
+                      <option key={pkg.id} value={pkg.id}>
+                        {pkg.name}
+                      </option>
                     ))}
                   </select>
-                  
+
                   {(searchTerm || filterCategory !== 'all' || filterPackage !== 'all') && (
                     <button
                       onClick={clearFilters}
@@ -720,16 +784,23 @@ export default function AdminPackagesPage() {
                 <p className="text-xs text-foreground/40 mb-3 flex-shrink-0">
                   {filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''} available
                   {searchTerm && ` matching "${searchTerm}"`}
-                  {filterPackage !== 'all' && ` in ${packages.find(p => p.id === parseInt(filterPackage))?.name || 'selected package'}`}
+                  {filterPackage !== 'all' &&
+                    ` in ${packages.find((p) => p.id === parseInt(filterPackage))?.name || 'selected package'}`}
                 </p>
 
                 {/* Add Item Section with Images */}
                 <div className="mb-8">
-                  <h3 className="text-sm font-medium text-foreground mb-3">Add Item to Package ({selectedSetupType === 'theater' ? 'Theater' : 'Restaurant'})</h3>
-                  <div className="grid gap-3 max-h-60 overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
+                  <h3 className="text-sm font-medium text-foreground mb-3">
+                    Add Item to Package (
+                    {selectedSetupType === 'theater' ? 'Theater' : 'Restaurant'})
+                  </h3>
+                  <div
+                    className="grid gap-3 max-h-60 overflow-y-auto pr-2"
+                    style={{ scrollbarWidth: 'thin' }}
+                  >
                     {filteredItems.map((item) => {
                       const itemImage = getItemImage(item)
-                      
+
                       return (
                         <div
                           key={item.id}
@@ -738,13 +809,13 @@ export default function AdminPackagesPage() {
                         >
                           <div className="flex items-center gap-3">
                             {/* Item Thumbnail with click to expand */}
-                            <div 
+                            <div
                               className="relative w-12 h-12 rounded-lg overflow-hidden cursor-pointer group flex-shrink-0"
                               onClick={() => setExpandedImage({ url: itemImage, name: item.name })}
                             >
-                              <img 
-                                src={itemImage} 
-                                alt={item.name} 
+                              <img
+                                src={itemImage}
+                                alt={item.name}
                                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                               />
                               <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -753,7 +824,10 @@ export default function AdminPackagesPage() {
                             </div>
                             <div>
                               <p className="text-sm text-foreground">{item.name}</p>
-                              <p className="text-xs text-foreground/40">KES {item.base_price.toLocaleString()} · {item.source_tier || 'Standard'}</p>
+                              <p className="text-xs text-foreground/40">
+                                KES {item.base_price.toLocaleString()} ·{' '}
+                                {item.source_tier || 'Standard'}
+                              </p>
                             </div>
                           </div>
                           <button
@@ -777,7 +851,7 @@ export default function AdminPackagesPage() {
                       <PackageIcon size={24} className="mx-auto text-foreground/20 mb-2" />
                       <p className="text-foreground/40 text-sm">
                         {searchTerm || filterCategory !== 'all' || filterPackage !== 'all'
-                          ? 'No items match your filters' 
+                          ? 'No items match your filters'
                           : 'All items already added to this setup'}
                       </p>
                       {(searchTerm || filterCategory !== 'all' || filterPackage !== 'all') && (
@@ -795,70 +869,83 @@ export default function AdminPackagesPage() {
                 {/* Current Items by Setup Type with Images */}
                 <div>
                   <h3 className="text-sm font-medium text-foreground mb-3">Items in Package</h3>
-                  
+
                   {/* Theater Items */}
                   <div className="mb-6" ref={theaterItemsRef}>
                     <div className="flex items-center gap-2 mb-3">
                       <Theater size={14} className="text-foreground/60" />
                       <h4 className="text-xs font-medium text-foreground/80">Theater Style</h4>
                       <span className="text-[9px] text-foreground/30 ml-auto">
-                        {packageItems.filter(pi => pi.setup_type === 'theater').length} items
+                        {packageItems.filter((pi) => pi.setup_type === 'theater').length} items
                       </span>
                     </div>
-                    {packageItems.filter(pi => pi.setup_type === 'theater').length === 0 ? (
+                    {packageItems.filter((pi) => pi.setup_type === 'theater').length === 0 ? (
                       <p className="text-foreground/40 text-sm pl-6">No theater items yet.</p>
                     ) : (
-                      <div className="space-y-2 pl-6 max-h-48 overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
-                        {packageItems.filter(pi => pi.setup_type === 'theater').map((pi) => {
-                          const item = items.find(i => i.id === pi.item_id)
-                          const itemImage = item ? getItemImage(item) : defaultImages['decor']
-                          return (
-                            <div
-                              key={`theater-${pi.item_id}`}
-                              className="flex items-center justify-between p-3 rounded-lg border flex-shrink-0"
-                              style={{ borderColor: gold.border }}
-                            >
-                              <div className="flex items-center gap-3">
-                                {/* Item Thumbnail with click to expand */}
-                                <div 
-                                  className="relative w-12 h-12 rounded-lg overflow-hidden cursor-pointer group flex-shrink-0"
-                                  onClick={() => item && setExpandedImage({ url: itemImage, name: item.name })}
-                                >
-                                  <img 
-                                    src={itemImage} 
-                                    alt={item?.name || 'Item'} 
-                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                                  />
-                                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                    <Eye size={14} className="text-white" />
+                      <div
+                        className="space-y-2 pl-6 max-h-48 overflow-y-auto pr-2"
+                        style={{ scrollbarWidth: 'thin' }}
+                      >
+                        {packageItems
+                          .filter((pi) => pi.setup_type === 'theater')
+                          .map((pi) => {
+                            const item = items.find((i) => i.id === pi.item_id)
+                            const itemImage = item ? getItemImage(item) : defaultImages['decor']
+                            return (
+                              <div
+                                key={`theater-${pi.item_id}`}
+                                className="flex items-center justify-between p-3 rounded-lg border flex-shrink-0"
+                                style={{ borderColor: gold.border }}
+                              >
+                                <div className="flex items-center gap-3">
+                                  {/* Item Thumbnail with click to expand */}
+                                  <div
+                                    className="relative w-12 h-12 rounded-lg overflow-hidden cursor-pointer group flex-shrink-0"
+                                    onClick={() =>
+                                      item && setExpandedImage({ url: itemImage, name: item.name })
+                                    }
+                                  >
+                                    <img
+                                      src={itemImage}
+                                      alt={item?.name || 'Item'}
+                                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                                    />
+                                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                      <Eye size={14} className="text-white" />
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm text-foreground">
+                                      {item?.name || 'Unknown'}
+                                    </p>
+                                    <p className="text-xs text-foreground/40">
+                                      Quantity: {pi.quantity_included}
+                                    </p>
+                                    {pi.is_manual_override && (
+                                      <span className="text-[8px] text-amber-500/80">
+                                        🔧 Manual override
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
-                                <div>
-                                  <p className="text-sm text-foreground">{item?.name || 'Unknown'}</p>
-                                  <p className="text-xs text-foreground/40">Quantity: {pi.quantity_included}</p>
-                                  {pi.is_manual_override && (
-                                    <span className="text-[8px] text-amber-500/80">🔧 Manual override</span>
-                                  )}
+                                <div className="flex gap-2 flex-shrink-0">
+                                  <button
+                                    onClick={() => openEditItemModal(pi)}
+                                    className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
+                                    style={{ borderColor: gold.border }}
+                                  >
+                                    <Edit2 size={10} className="inline mr-1" /> Edit
+                                  </button>
+                                  <button
+                                    onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
+                                    className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border text-red-500 border-red-500/30 hover:bg-red-500/10"
+                                  >
+                                    Remove
+                                  </button>
                                 </div>
                               </div>
-                              <div className="flex gap-2 flex-shrink-0">
-                                <button
-                                  onClick={() => openEditItemModal(pi)}
-                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
-                                  style={{ borderColor: gold.border }}
-                                >
-                                  <Edit2 size={10} className="inline mr-1" /> Edit
-                                </button>
-                                <button
-                                  onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
-                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border text-red-500 border-red-500/30 hover:bg-red-500/10"
-                                >
-                                  Remove
-                                </button>
-                              </div>
-                            </div>
-                          )
-                        })}
+                            )
+                          })}
                       </div>
                     )}
                   </div>
@@ -869,63 +956,76 @@ export default function AdminPackagesPage() {
                       <Coffee size={14} className="text-foreground/60" />
                       <h4 className="text-xs font-medium text-foreground/80">Restaurant Style</h4>
                       <span className="text-[9px] text-foreground/30 ml-auto">
-                        {packageItems.filter(pi => pi.setup_type === 'restaurant').length} items
+                        {packageItems.filter((pi) => pi.setup_type === 'restaurant').length} items
                       </span>
                     </div>
-                    {packageItems.filter(pi => pi.setup_type === 'restaurant').length === 0 ? (
+                    {packageItems.filter((pi) => pi.setup_type === 'restaurant').length === 0 ? (
                       <p className="text-foreground/40 text-sm pl-6">No restaurant items yet.</p>
                     ) : (
-                      <div className="space-y-2 pl-6 max-h-48 overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
-                        {packageItems.filter(pi => pi.setup_type === 'restaurant').map((pi) => {
-                          const item = items.find(i => i.id === pi.item_id)
-                          const itemImage = item ? getItemImage(item) : defaultImages['decor']
-                          return (
-                            <div
-                              key={`restaurant-${pi.item_id}`}
-                              className="flex items-center justify-between p-3 rounded-lg border flex-shrink-0"
-                              style={{ borderColor: gold.border }}
-                            >
-                              <div className="flex items-center gap-3">
-                                {/* Item Thumbnail with click to expand */}
-                                <div 
-                                  className="relative w-12 h-12 rounded-lg overflow-hidden cursor-pointer group flex-shrink-0"
-                                  onClick={() => item && setExpandedImage({ url: itemImage, name: item.name })}
-                                >
-                                  <img 
-                                    src={itemImage} 
-                                    alt={item?.name || 'Item'} 
-                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                                  />
-                                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                    <Eye size={14} className="text-white" />
+                      <div
+                        className="space-y-2 pl-6 max-h-48 overflow-y-auto pr-2"
+                        style={{ scrollbarWidth: 'thin' }}
+                      >
+                        {packageItems
+                          .filter((pi) => pi.setup_type === 'restaurant')
+                          .map((pi) => {
+                            const item = items.find((i) => i.id === pi.item_id)
+                            const itemImage = item ? getItemImage(item) : defaultImages['decor']
+                            return (
+                              <div
+                                key={`restaurant-${pi.item_id}`}
+                                className="flex items-center justify-between p-3 rounded-lg border flex-shrink-0"
+                                style={{ borderColor: gold.border }}
+                              >
+                                <div className="flex items-center gap-3">
+                                  {/* Item Thumbnail with click to expand */}
+                                  <div
+                                    className="relative w-12 h-12 rounded-lg overflow-hidden cursor-pointer group flex-shrink-0"
+                                    onClick={() =>
+                                      item && setExpandedImage({ url: itemImage, name: item.name })
+                                    }
+                                  >
+                                    <img
+                                      src={itemImage}
+                                      alt={item?.name || 'Item'}
+                                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                                    />
+                                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                      <Eye size={14} className="text-white" />
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm text-foreground">
+                                      {item?.name || 'Unknown'}
+                                    </p>
+                                    <p className="text-xs text-foreground/40">
+                                      Quantity: {pi.quantity_included}
+                                    </p>
+                                    {pi.is_manual_override && (
+                                      <span className="text-[8px] text-amber-500/80">
+                                        🔧 Manual override
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
-                                <div>
-                                  <p className="text-sm text-foreground">{item?.name || 'Unknown'}</p>
-                                  <p className="text-xs text-foreground/40">Quantity: {pi.quantity_included}</p>
-                                  {pi.is_manual_override && (
-                                    <span className="text-[8px] text-amber-500/80">🔧 Manual override</span>
-                                  )}
+                                <div className="flex gap-2 flex-shrink-0">
+                                  <button
+                                    onClick={() => openEditItemModal(pi)}
+                                    className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
+                                    style={{ borderColor: gold.border }}
+                                  >
+                                    <Edit2 size={10} className="inline mr-1" /> Edit
+                                  </button>
+                                  <button
+                                    onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
+                                    className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border text-red-500 border-red-500/30 hover:bg-red-500/10"
+                                  >
+                                    Remove
+                                  </button>
                                 </div>
                               </div>
-                              <div className="flex gap-2 flex-shrink-0">
-                                <button
-                                  onClick={() => openEditItemModal(pi)}
-                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
-                                  style={{ borderColor: gold.border }}
-                                >
-                                  <Edit2 size={10} className="inline mr-1" /> Edit
-                                </button>
-                                <button
-                                  onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
-                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border text-red-500 border-red-500/30 hover:bg-red-500/10"
-                                >
-                                  Remove
-                                </button>
-                              </div>
-                            </div>
-                          )
-                        })}
+                            )
+                          })}
                       </div>
                     )}
                   </div>
@@ -952,57 +1052,69 @@ export default function AdminPackagesPage() {
               exit={{ scale: 0.95, opacity: 0 }}
               className="w-full max-w-md rounded-2xl bg-background border"
               style={{ borderColor: gold.border }}
-              onClick={e => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
             >
-              <div className="border-b p-4 flex items-center justify-between" style={{ borderColor: gold.border }}>
+              <div
+                className="border-b p-4 flex items-center justify-between"
+                style={{ borderColor: gold.border }}
+              >
                 <h2 className="text-lg font-light text-foreground">Edit Item Quantity</h2>
-                <button onClick={() => setShowEditItemModal(false)} className="p-1 rounded-full hover:bg-foreground/10">
+                <button
+                  onClick={() => setShowEditItemModal(false)}
+                  className="p-1 rounded-full hover:bg-foreground/10"
+                >
                   <X size={18} className="text-foreground/50" />
                 </button>
               </div>
-              
+
               <div className="p-6">
                 <h3 className="text-lg font-light mb-4">Edit Item Quantity</h3>
-                
+
                 <div className="space-y-4">
                   {/* ─── Item Info ─── */}
                   <div>
                     <p className="text-sm text-foreground font-medium">
-                      {items.find(i => i.id === editingPackageItem.item_id)?.name || 'Unknown'}
+                      {items.find((i) => i.id === editingPackageItem.item_id)?.name || 'Unknown'}
                     </p>
                     <p className="text-xs text-foreground/40">
-                      {items.find(i => i.id === editingPackageItem.item_id)?.quantity_rule === 'fixed' 
-                        ? 'Fixed quantity' 
-                        : items.find(i => i.id === editingPackageItem.item_id)?.quantity_rule 
-                          ? 'Auto-calculated' 
+                      {items.find((i) => i.id === editingPackageItem.item_id)?.quantity_rule ===
+                      'fixed'
+                        ? 'Fixed quantity'
+                        : items.find((i) => i.id === editingPackageItem.item_id)?.quantity_rule
+                          ? 'Auto-calculated'
                           : 'Fixed quantity'}
                     </p>
                   </div>
 
                   {/* ─── Toggle: Auto vs Manual ─── */}
-                  {items.find(i => i.id === editingPackageItem.item_id)?.quantity_rule !== 'fixed' && (
+                  {items.find((i) => i.id === editingPackageItem.item_id)?.quantity_rule !==
+                    'fixed' && (
                     <div>
                       <label className="text-xs text-foreground/50 block mb-2">Quantity Mode</label>
                       <div className="flex gap-2">
                         <button
                           onClick={() => setEditIsManual(false)}
                           className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${
-                            !editIsManual 
-                              ? 'text-black' 
-                              : 'text-foreground/40 border'
+                            !editIsManual ? 'text-black' : 'text-foreground/40 border'
                           }`}
-                          style={!editIsManual ? { background: gold.metallic } : { borderColor: gold.border }}
+                          style={
+                            !editIsManual
+                              ? { background: gold.metallic }
+                              : { borderColor: gold.border }
+                          }
                         >
                           Auto-Calculate
                         </button>
                         <button
                           onClick={() => setEditIsManual(true)}
                           className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${
-                            editIsManual 
-                              ? 'text-black' 
-                              : 'text-foreground/40 border'
+                            editIsManual ? 'text-black' : 'text-foreground/40 border'
                           }`}
-                          style={editIsManual ? { background: gold.metallic } : { borderColor: gold.border }}
+                          style={
+                            editIsManual
+                              ? { background: gold.metallic }
+                              : { borderColor: gold.border }
+                          }
                         >
                           Manual Override
                         </button>
@@ -1011,7 +1123,9 @@ export default function AdminPackagesPage() {
                   )}
 
                   {/* ─── Manual Quantity Input ─── */}
-                  {(editIsManual || items.find(i => i.id === editingPackageItem.item_id)?.quantity_rule === 'fixed') && (
+                  {(editIsManual ||
+                    items.find((i) => i.id === editingPackageItem.item_id)?.quantity_rule ===
+                      'fixed') && (
                     <div>
                       <label className="text-xs text-foreground/50 block mb-2">Quantity</label>
                       <input
@@ -1022,8 +1136,8 @@ export default function AdminPackagesPage() {
                         className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                       />
                       <p className="text-[9px] text-foreground/30 mt-1">
-                        {editIsManual 
-                          ? 'Manual quantity will override auto-calculation' 
+                        {editIsManual
+                          ? 'Manual quantity will override auto-calculation'
                           : 'Fixed quantity (does not scale with guests)'}
                       </p>
                     </div>
@@ -1052,12 +1166,14 @@ export default function AdminPackagesPage() {
                       Cancel
                     </button>
                     <button
-                      onClick={() => updatePackageItem(
-                        editingPackageItem.item_id, 
-                        editQuantity, 
-                        editIsManual, 
-                        editSetupType
-                      )}
+                      onClick={() =>
+                        updatePackageItem(
+                          editingPackageItem.item_id,
+                          editQuantity,
+                          editIsManual,
+                          editSetupType
+                        )
+                      }
                       className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
                       style={{ background: gold.metallic }}
                     >

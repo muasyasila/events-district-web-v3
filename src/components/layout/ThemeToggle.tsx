@@ -14,13 +14,13 @@ export function ThemeToggle({ className = '', iconClassName }: ThemeToggleProps 
   const { theme, setTheme } = useTheme()
 
   useEffect(() => {
+    // The mounted check prevents a server/client theme-icon mismatch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true)
   }, [])
 
   if (!mounted) {
-    return (
-      <div className="w-8 h-8 rounded-full" />
-    )
+    return <div className="w-8 h-8 rounded-full" />
   }
 
   return (
@@ -30,9 +30,15 @@ export function ThemeToggle({ className = '', iconClassName }: ThemeToggleProps 
       aria-label="Toggle theme"
     >
       {theme === 'dark' ? (
-        <Sun size={18} className={iconClassName ?? 'text-white/80 hover:text-white transition-colors'} />
+        <Sun
+          size={18}
+          className={iconClassName ?? 'text-white/80 hover:text-white transition-colors'}
+        />
       ) : (
-        <Moon size={18} className={iconClassName ?? 'text-black/60 hover:text-black transition-colors'} />
+        <Moon
+          size={18}
+          className={iconClassName ?? 'text-black/60 hover:text-black transition-colors'}
+        />
       )}
     </button>
   )

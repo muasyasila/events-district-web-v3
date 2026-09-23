@@ -87,6 +87,13 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Safe Blog Rich Blocks — 2026-09-23
+
+- [x] Added a safe HTML/CSS blog authoring path with script blocking and sanitized public rendering.
+- [x] Added curated, approved blog preset blocks for split layouts, stats, and editorial quotes.
+- [x] Kept the blog editor usable for premium layouts without allowing arbitrary free-form CSS or executable scripts.
+- [x] Verified the app still builds successfully after the blog authoring updates.
+
 ### Quote Token Item Preview — 2026-09-22
 
 - [x] Added eye-hover overlay on saved quote item thumbnails.

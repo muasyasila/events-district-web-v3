@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
@@ -20,8 +20,10 @@ import {
   Undo2,
   Redo2,
   Eye,
+  Code2,
   X,
   Loader2,
+  Sparkles,
 } from 'lucide-react'
 import { adminFetch } from '@/lib/adminFetch'
 import { prepareImageForUpload, readImageUploadResponse } from '@/lib/imageUpload'
@@ -74,6 +76,8 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
   const gold = useGold()
   const [uploadingImage, setUploadingImage] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
+  const [showHtmlSource, setShowHtmlSource] = useState(false)
+  const [rawHtml, setRawHtml] = useState(initialContent)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const editor = useEditor({
@@ -95,8 +99,17 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
     editorProps: {
       attributes: { class: 'blog-editor-content' },
     },
-    onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    onUpdate: ({ editor }) => {
+      setRawHtml(editor.getHTML())
+      onChange(editor.getHTML())
+    },
   })
+
+  useEffect(() => {
+    if (editor && !showHtmlSource) {
+      editor.commands.setContent(initialContent, { emitUpdate: false })
+    }
+  }, [initialContent, editor, showHtmlSource])
 
   function toggleLink() {
     if (!editor) return
@@ -140,6 +153,19 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
       setUploadingImage(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
+  }
+
+  function insertPresetBlock(html: string) {
+    if (!editor) return
+    editor.chain().focus().insertContent(html).run()
+  }
+
+  function handleHtmlSourceChange(value: string) {
+    setRawHtml(value)
+    if (editor) {
+      editor.commands.setContent(value, { emitUpdate: true })
+    }
+    onChange(value)
   }
 
   const previewHtml = editor ? sanitizeBlogHtml(autoEmbedYouTube(editor.getHTML())) : ''
@@ -199,7 +225,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
           <ToolbarButton
             onClick={() => editor?.chain().focus().toggleBlockquote().run()}
             active={editor?.isActive('blockquote')}
-            label="Quote"
+            label="Quote: turn this paragraph into a quote"
           >
             <Quote size={14} />
           </ToolbarButton>
@@ -224,6 +250,68 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
           <ToolbarButton onClick={() => editor?.chain().focus().redo().run()} label="Redo">
             <Redo2 size={14} />
           </ToolbarButton>
+          <ToolbarButton
+            onClick={() =>
+              insertPresetBlock(`
+              <div class="blog-safe-split">
+                <div class="blog-safe-card blog-safe-spotlight">
+                  <p class="blog-safe-kicker">Design note</p>
+                  <h3>Premium detail</h3>
+                  <p>Add a short highlight here with a polished, editorial feel.</p>
+                </div>
+                <div class="blog-safe-card">
+                  <p class="blog-safe-kicker">What changes</p>
+                  <p>Use this for a supporting explanation, an example, or a quick contrast.</p>
+                </div>
+              </div>
+            `)
+            }
+            label="Split: add two boxes side by side"
+          >
+            <span className="text-[10px] font-bold">Split</span>
+          </ToolbarButton>
+          <ToolbarButton
+            onClick={() =>
+              insertPresetBlock(`
+              <div class="blog-safe-stat-grid">
+                <div class="blog-safe-card blog-safe-spotlight">
+                  <div class="blog-safe-stat">150+</div>
+                  <div class="blog-safe-label">Events styled</div>
+                </div>
+                <div class="blog-safe-card">
+                  <div class="blog-safe-stat">10+</div>
+                  <div class="blog-safe-label">Years of experience</div>
+                </div>
+                <div class="blog-safe-card">
+                  <div class="blog-safe-stat">1 team</div>
+                  <div class="blog-safe-label">From concept to final setup</div>
+                </div>
+              </div>
+            `)
+            }
+            label="Stats: add boxes for numbers or facts"
+          >
+            <span className="text-[10px] font-bold">Stats</span>
+          </ToolbarButton>
+          <ToolbarButton
+            onClick={() =>
+              insertPresetBlock(`
+              <blockquote class="blog-safe-quote">
+                &#8220;A beautifully planned event feels effortless because every detail has been considered.&#8221;
+              </blockquote>
+            `)
+            }
+            label="Styled quote: add a designed quote box"
+          >
+            <Sparkles size={14} />
+          </ToolbarButton>
+          <ToolbarButton
+            onClick={() => setShowHtmlSource((prev) => !prev)}
+            active={showHtmlSource}
+            label="Toggle HTML/CSS source"
+          >
+            <Code2 size={14} />
+          </ToolbarButton>
         </div>
 
         <input
@@ -234,10 +322,26 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
           className="hidden"
         />
 
-        <EditorContent
-          editor={editor}
-          className="min-h-[320px] max-h-[640px] max-w-full overflow-x-hidden overflow-y-auto p-3 text-sm text-foreground sm:p-4"
-        />
+        {showHtmlSource ? (
+          <div className="p-3 sm:p-4">
+            <textarea
+              value={rawHtml}
+              onChange={(event) => handleHtmlSourceChange(event.target.value)}
+              spellCheck={false}
+              className="min-h-[320px] w-full resize-y rounded-xl border bg-background p-3 font-mono text-xs text-foreground outline-none"
+              style={{ borderColor: gold.colors.border }}
+              placeholder="Paste HTML and CSS here. Scripts, event handlers, and unsafe CSS are automatically removed."
+            />
+            <p className="mt-2 text-[10px] uppercase tracking-[0.18em] text-foreground/50">
+              HTML + CSS only. Scripts are blocked.
+            </p>
+          </div>
+        ) : (
+          <EditorContent
+            editor={editor}
+            className="min-h-[320px] max-h-[640px] max-w-full overflow-x-hidden overflow-y-auto p-3 text-sm text-foreground sm:p-4"
+          />
+        )}
       </div>
 
       <button
