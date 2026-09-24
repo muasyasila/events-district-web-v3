@@ -135,6 +135,12 @@ export default function Navigation() {
         available: false,
       },
       {
+        name: 'Traditional Ceremonies',
+        href: '/contact',
+        icon: <Globe size={13} />,
+        description: 'Intimate ceremonies, recommitment celebrations',
+      },
+      {
         name: 'Engagement Parties',
         href: '/contact',
         icon: <Heart size={13} />,
@@ -157,12 +163,6 @@ export default function Navigation() {
         href: '/contact',
         icon: <Heart size={13} />,
         description: 'Milestone anniversaries, vow renewals',
-      },
-      {
-        name: 'Traditional Ceremonies',
-        href: '/contact',
-        icon: <Globe size={13} />,
-        description: 'Intimate ceremonies, recommitment celebrations',
       },
     ],
     social: [

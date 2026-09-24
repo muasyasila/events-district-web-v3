@@ -98,6 +98,17 @@ const CATEGORIES: Category[] = [
         quoteCta: 'Get Instant Quote',
       },
       {
+        name: 'Traditional Ceremonies',
+        shortDesc: 'Cultural celebrations, recommitment ceremonies',
+        fullDesc:
+          'Reaffirm your love with intimate ceremonies designed for recommitment. Elegant styling that honours your years together while creating new memories.',
+        image: '/images/services/traditional-ceremonies.webp',
+        hasPackages: false,
+        hasBuildYourOwn: false,
+        hasCustomQuote: true,
+        related: ['Wedding Decor', 'Anniversary Celebrations', 'Engagement Parties'],
+      },
+      {
         name: 'Engagement Parties',
         shortDesc: 'Romantic setups, proposal backdrops',
         fullDesc:
@@ -140,17 +151,6 @@ const CATEGORIES: Category[] = [
         hasBuildYourOwn: false,
         hasCustomQuote: true,
         related: ['Wedding Decor', 'Picnic Dates', 'Dining Experiences'],
-      },
-      {
-        name: 'Traditional Ceremonies',
-        shortDesc: 'Cultural celebrations, recommitment ceremonies',
-        fullDesc:
-          'Reaffirm your love with intimate ceremonies designed for recommitment. Elegant styling that honours your years together while creating new memories.',
-        image: '/images/services/traditional-ceremonies.webp',
-        hasPackages: false,
-        hasBuildYourOwn: false,
-        hasCustomQuote: true,
-        related: ['Wedding Decor', 'Anniversary Celebrations', 'Engagement Parties'],
       },
     ],
   },
@@ -1072,7 +1072,6 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
   const [hoveredService, setHoveredService] = useState<string | null>(null)
   const [mobileExpandedCat, setMobileExpandedCat] = useState<number | null>(0)
   const [categoryAutoplay, setCategoryAutoplay] = useState(true)
-  const [categorySectionHovered, setCategorySectionHovered] = useState(false)
 
   // Always-current mirror of `activeService`, read from inside accordion
   // onAnimationComplete callbacks. Those callbacks can fire from a stale
@@ -1089,7 +1088,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
   const activeCat = CATEGORIES[activeCatIdx]
 
   useEffect(() => {
-    if (!isInView || !categoryAutoplay || categorySectionHovered) return
+    if (!isInView || !categoryAutoplay) return
 
     const autoplayTimer = window.setInterval(() => {
       setActiveCatIdx((currentIdx) => {
@@ -1101,7 +1100,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
     }, 7000)
 
     return () => window.clearInterval(autoplayTimer)
-  }, [categoryAutoplay, categorySectionHovered, isInView])
+  }, [categoryAutoplay, isInView])
 
   const handleCategoryClick = useCallback((categoryIndex: number) => {
     setCategoryAutoplay(false)
@@ -1135,8 +1134,6 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
     <section
       ref={sectionRef}
       onClick={() => setCategoryAutoplay(false)}
-      onMouseEnter={() => setCategorySectionHovered(true)}
-      onMouseLeave={() => setCategorySectionHovered(false)}
       className="relative w-full bg-background overflow-hidden border-t"
       style={{ borderColor: gold.border }}
     >

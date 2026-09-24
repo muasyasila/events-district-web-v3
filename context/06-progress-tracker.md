@@ -51,8 +51,13 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ### Services Codex category autoplay — 2026-09-24
 
-- [x] Hovering over the Services Codex section pauses category autoplay and leaving it resumes autoplay.
+- [x] Removed the hover-pause behavior from the Services Codex so autoplay stays predictable and the section feels stable while users browse.
 - [x] Clicking anywhere in the section permanently stops autoplay for the current visit so users can explore without automatic category changes.
+
+### Blog editor reading preview — 2026-09-24
+
+- [x] Added a live public-post reading preview directly below the blog editor so the article can be tuned in-context before publishing.
+- [x] The preview mirrors the public blog-reading layout with title, tags, metadata, cover image, and post body styling.
 
 ## User Management and Access Control — 2026-09-14
 

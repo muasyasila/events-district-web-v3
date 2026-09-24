@@ -470,6 +470,95 @@ export default function AdminBlogPostPage() {
               initialContent={form.content}
               onChange={(html) => setForm((prev) => ({ ...prev, content: html }))}
             />
+
+            <div
+              className="mt-6 overflow-hidden rounded-2xl border bg-background"
+              style={{ borderColor: gold.colors.border }}
+            >
+              <div className="border-b px-4 py-3" style={{ borderColor: gold.colors.border }}>
+                <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-foreground/50">
+                  Reading preview
+                </p>
+              </div>
+
+              <div className="max-w-3xl mx-auto px-4 py-6 md:px-6 md:py-8">
+                <div className="mb-4 flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-foreground/45">
+                  <span>Journal</span>
+                </div>
+
+                {form.tags.length > 0 && (
+                  <div className="mb-4 flex flex-wrap gap-2">
+                    {form.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full px-2.5 py-1 text-[9px] uppercase tracking-[0.18em]"
+                        style={{ background: gold.colors.glow, color: gold.colors.light }}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <h2 className="text-2xl md:text-4xl lg:text-5xl font-light text-foreground leading-tight">
+                  {form.title.trim() || 'Your blog title'}
+                </h2>
+
+                <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-foreground/50">
+                  <span>{form.author_name.trim() || 'Events District Team'}</span>
+                  <span className="flex items-center gap-1.5">
+                    <Calendar size={13} />
+                    {new Date().toLocaleDateString('en-GB', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Eye size={13} />
+                    {Math.max(
+                      1,
+                      Math.ceil(
+                        (form.content
+                          .replace(/<[^>]+>/g, '')
+                          .trim()
+                          .split(/\s+/)
+                          .filter(Boolean).length ?? 1) / 180
+                      )
+                    )}{' '}
+                    min read
+                  </span>
+                </div>
+
+                {form.excerpt.trim() && (
+                  <p className="mt-5 max-w-2xl text-sm leading-7 text-foreground/65 md:text-base">
+                    {form.excerpt}
+                  </p>
+                )}
+
+                {form.cover_image_url && (
+                  <div
+                    className="mt-6 overflow-hidden rounded-2xl border"
+                    style={{ borderColor: gold.colors.border }}
+                  >
+                    <img
+                      src={form.cover_image_url}
+                      alt={form.cover_image_alt || form.title || 'Blog cover image'}
+                      className="h-[220px] w-full object-cover md:h-[340px]"
+                    />
+                  </div>
+                )}
+
+                <div
+                  className="blog-content mt-8 text-sm leading-7 text-foreground md:text-[15px] md:leading-8"
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeBlogHtml(
+                      autoEmbedYouTube(form.content || '<p>Start writing your article...</p>')
+                    ),
+                  }}
+                />
+              </div>
+            </div>
           </div>
 
           <SeoPanel
