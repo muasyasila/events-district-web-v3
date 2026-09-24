@@ -57,8 +57,6 @@ export function NotificationBell({
     router.push(getNotificationRoute(n))
   }
 
-  const unreadNotifications = notifications.filter((notification) => !notification.read)
-
   return (
     <div className="relative" ref={containerRef}>
       <button
@@ -84,7 +82,7 @@ export function NotificationBell({
             style={{ borderColor: gold.colors.border }}
           >
             <span className="text-sm font-medium text-foreground">Notifications</span>
-            {unreadNotifications.length > 0 && (
+            {totalUnread > 0 && (
               <button
                 onClick={() => void onMarkAllRead()}
                 className="flex items-center gap-1 text-xs text-foreground/50 transition-colors hover:text-foreground"
@@ -98,19 +96,21 @@ export function NotificationBell({
           </div>
 
           <div className="max-h-96 overflow-x-hidden overflow-y-auto">
-            {unreadNotifications.length === 0 ? (
+            {notifications.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-foreground/40">No activity yet</p>
             ) : (
-              unreadNotifications.map((n) => (
+              notifications.map((n) => (
                 <button
                   key={n.id}
                   onClick={() => handleSelect(n)}
-                  className="block w-full min-w-0 border-b px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-foreground/5"
+                  className={`block w-full min-w-0 border-b px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-foreground/5 ${n.read ? 'opacity-60' : ''}`}
                   style={{ borderColor: gold.colors.border }}
                   title={[n.title, n.summary].filter(Boolean).join(' - ')}
                 >
                   <div className="flex min-w-0 items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
+                    <span
+                      className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.read ? 'bg-foreground/20' : 'bg-red-500'}`}
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="whitespace-normal break-words text-sm text-foreground">
                         {n.title}

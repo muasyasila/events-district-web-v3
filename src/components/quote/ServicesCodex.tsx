@@ -1072,6 +1072,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
   const [hoveredService, setHoveredService] = useState<string | null>(null)
   const [mobileExpandedCat, setMobileExpandedCat] = useState<number | null>(0)
   const [categoryAutoplay, setCategoryAutoplay] = useState(true)
+  const [categorySectionHovered, setCategorySectionHovered] = useState(false)
 
   // Always-current mirror of `activeService`, read from inside accordion
   // onAnimationComplete callbacks. Those callbacks can fire from a stale
@@ -1088,7 +1089,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
   const activeCat = CATEGORIES[activeCatIdx]
 
   useEffect(() => {
-    if (!isInView || !categoryAutoplay) return
+    if (!isInView || !categoryAutoplay || categorySectionHovered) return
 
     const autoplayTimer = window.setInterval(() => {
       setActiveCatIdx((currentIdx) => {
@@ -1100,7 +1101,7 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
     }, 7000)
 
     return () => window.clearInterval(autoplayTimer)
-  }, [categoryAutoplay, isInView])
+  }, [categoryAutoplay, categorySectionHovered, isInView])
 
   const handleCategoryClick = useCallback((categoryIndex: number) => {
     setCategoryAutoplay(false)
@@ -1133,6 +1134,9 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
   return (
     <section
       ref={sectionRef}
+      onClick={() => setCategoryAutoplay(false)}
+      onMouseEnter={() => setCategorySectionHovered(true)}
+      onMouseLeave={() => setCategorySectionHovered(false)}
       className="relative w-full bg-background overflow-hidden border-t"
       style={{ borderColor: gold.border }}
     >

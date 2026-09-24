@@ -31,8 +31,28 @@ interface QuoteCandidate {
   service_id: number | null
   guest_count: number
   total_price: number
+  event_date?: string | null
+  client_note?: string | null
+  transport_status?: string | null
+  transport_amount?: number | null
+  transport_note?: string | null
   items_snapshot: CartItem[] | null
   created_at: string
+}
+
+interface QuoteSnapshot {
+  customer_name: string | null
+  customer_email: string
+  customer_phone: string | null
+  service_id: number | null
+  guest_count: number
+  total_price: number
+  event_date: string | null
+  client_note: string | null
+  transport_status: string | null
+  transport_amount: number | null
+  transport_note: string | null
+  items: CartItem[]
 }
 
 interface Booking {
@@ -48,7 +68,7 @@ interface Booking {
   guest_count: number
   quoted_total: number
   currency: string
-  quote_snapshot: { items?: CartItem[] }
+  quote_snapshot: QuoteSnapshot
   event_date: string | null
   start_time: string | null
   end_time: string | null
@@ -94,9 +114,11 @@ function formatStatus(status: BookingStatus) {
 
 function formatDate(value: string | null) {
   if (!value) return 'Date not set'
-  return new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(
-    new Date(`${value}T12:00:00`)
-  )
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(`${value}T12:00:00`))
 }
 
 function formatCurrency(value: number, currency = 'KES') {
@@ -147,7 +169,7 @@ export default function AdminBookingsPage() {
       supabase
         .from('quotes')
         .select(
-          'id, token, customer_name, customer_email, customer_phone, service_id, guest_count, total_price, items_snapshot, created_at'
+          'id, token, customer_name, customer_email, customer_phone, service_id, guest_count, total_price, event_date, client_note, transport_status, transport_amount, transport_note, items_snapshot, created_at'
         )
         .order('created_at', { ascending: false }),
     ])
@@ -193,7 +215,21 @@ export default function AdminBookingsPage() {
         customer_phone: quote.customer_phone,
         guest_count: quote.guest_count,
         quoted_total: quote.total_price,
-        quote_snapshot: { items: quote.items_snapshot ?? [] },
+        event_date: quote.event_date ?? null,
+        quote_snapshot: {
+          customer_name: quote.customer_name,
+          customer_email: quote.customer_email,
+          customer_phone: quote.customer_phone,
+          service_id: quote.service_id,
+          guest_count: quote.guest_count,
+          total_price: quote.total_price,
+          event_date: quote.event_date ?? null,
+          client_note: quote.client_note ?? null,
+          transport_status: quote.transport_status ?? null,
+          transport_amount: quote.transport_amount ?? null,
+          transport_note: quote.transport_note ?? null,
+          items: quote.items_snapshot ?? [],
+        },
       })
       .select('*')
       .single()
@@ -742,8 +778,11 @@ export default function AdminBookingsPage() {
                       </p>
                       <p className="mt-1 text-foreground/35">
                         {new Intl.DateTimeFormat('en-KE', {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
                         }).format(new Date(entry.created_at))}
                       </p>
                       {entry.note && <p className="mt-1 text-foreground/50">{entry.note}</p>}

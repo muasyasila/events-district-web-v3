@@ -37,6 +37,23 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [ ] Apply the bookings token continuity migration in Supabase after a fresh backup, then browser-verify quote conversion, status transitions, duplicate conversion rejection, conflict acknowledgement, calendar rendering, and direct re-open of the source quote from the booking details panel.
 - [ ] Add operational notifications and conversion reporting after the core booking record is live and verified.
 
+### Quote-to-booking detail continuity — 2026-09-24
+
+- [x] Booking conversion now carries the saved quote's event date into the booking record.
+- [x] Booking quote snapshots now preserve the available customer, service, package, pricing, transport, note, date, and item details from the source quote.
+- [x] Admin booking dates now display consistently as `DD/MM/YYYY`.
+- [x] Removed unsupported quote columns from the booking conversion query so saved quotes load and can be converted.
+- [x] Replaced the booking history `Intl.DateTimeFormat` `timeStyle` option with explicit hour/minute fields to prevent the booking detail panel runtime crash.
+
+### Admin notification read state — 2026-09-24
+
+- [x] Marking notifications as read now keeps them in the notification list and removes only their unread highlight.
+
+### Services Codex category autoplay — 2026-09-24
+
+- [x] Hovering over the Services Codex section pauses category autoplay and leaving it resumes autoplay.
+- [x] Clicking anywhere in the section permanently stops autoplay for the current visit so users can explore without automatic category changes.
+
 ## User Management and Access Control — 2026-09-14
 
 - [x] Captured a pre-change database backup at `.backups/database/20260914_090119Z` and a post-migration backup at `.backups/database/20260914_103452Z`; both require encrypted off-site retention and must not be committed.
