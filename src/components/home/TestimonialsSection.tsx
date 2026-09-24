@@ -6,55 +6,66 @@ import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { GoldRule } from '@/components/ui/GoldElements'
+import type { HomepageTestimonialsData, HomepageTestimonial } from '@/lib/data'
 
 // Gold colors now use CSS variables - NO hardcoded values
 
-// Hardcoded testimonials
-const TESTIMONIALS = [
-  {
-    id: 1,
-    name: 'Janet Muthoka',
-    role: 'Bride',
-    event: 'Garden Wedding · Nairobi',
-    avatar: '/images/testimonials/avatar1.webp',
-    rating: 5,
-    quote:
-      "Events District didn't just decorate our venue, they translated our entire love story into a physical space. Every single guest spent the evening asking who designed it.",
-    keyWord: 'Love story made physical',
-    category: 'Wedding',
+const FALLBACK_DATA: HomepageTestimonialsData = {
+  settings: {
+    eyebrow: 'Client stories',
+    heading: 'What clients say',
+    headingAccent: 'after.',
+    ratingValue: '4.9',
+    ratingDescription: 'Based on 150+ verified reviews',
+    ctaDescription: 'Ready to become our next success story?',
+    ctaLabel: 'Get Your Free Quote',
+    ctaHref: '/quote',
+    metrics: [
+      { value: '150+', label: 'Events delivered', sub: 'across Kenya & beyond' },
+      { value: '4.9★', label: 'Average rating', sub: 'from 150+ reviews' },
+      { value: '10+', label: 'Years expertise', sub: 'in luxury décor' },
+      { value: '98%', label: 'Satisfaction rate', sub: 'or we make it right' },
+    ],
   },
-  {
-    id: 2,
-    name: 'Benjamin Otieno',
-    role: 'Head of Marketing',
-    event: 'Corporate Event · Nairobi',
-    avatar: '/images/testimonials/avatar2.webp',
-    rating: 5,
-    quote:
-      "The most seamless gala we've ever hosted. The branding integration was so precise our CEO loved it",
-    keyWord: 'High-level production',
-    category: 'Corporate',
-  },
-  {
-    id: 3,
-    name: 'Ann Wanjau',
-    role: 'Private Client',
-    event: 'Birthday Extravaganza · Nairobi',
-    avatar: '/images/testimonials/avatar3.webp',
-    rating: 5,
-    quote:
-      'I gave them three words: gold, intimate, unforgettable. Their concept was so perfectly aligned with my vision, it left me speechless at the reveal.',
-    keyWord: 'Three words. One revelation.',
-    category: 'Celebration',
-  },
-]
-
-const TRUST_METRICS = [
-  { value: '150+', label: 'Events delivered', sub: 'across Kenya & beyond' },
-  { value: '4.9★', label: 'Average rating', sub: 'from 150+ reviews' },
-  { value: '10+', label: 'Years expertise', sub: 'in luxury décor' },
-  { value: '98%', label: 'Satisfaction rate', sub: 'or we make it right' },
-]
+  testimonials: [
+    {
+      id: 1,
+      name: 'Janet Muthoka',
+      role: 'Bride',
+      event: 'Garden Wedding · Nairobi',
+      avatar: '/images/testimonials/avatar1.webp',
+      rating: 5,
+      quote:
+        "Events District didn't just decorate our venue, they translated our entire love story into a physical space. Every single guest spent the evening asking who designed it.",
+      keyWord: 'Love story made physical',
+      category: 'Wedding',
+    },
+    {
+      id: 2,
+      name: 'Benjamin Otieno',
+      role: 'Head of Marketing',
+      event: 'Corporate Event · Nairobi',
+      avatar: '/images/testimonials/avatar2.webp',
+      rating: 5,
+      quote:
+        "The most seamless gala we've ever hosted. The branding integration was so precise our CEO loved it",
+      keyWord: 'High-level production',
+      category: 'Corporate',
+    },
+    {
+      id: 3,
+      name: 'Ann Wanjau',
+      role: 'Private Client',
+      event: 'Birthday Extravaganza · Nairobi',
+      avatar: '/images/testimonials/avatar3.webp',
+      rating: 5,
+      quote:
+        'I gave them three words: gold, intimate, unforgettable. Their concept was so perfectly aligned with my vision, it left me speechless at the reveal.',
+      keyWord: 'Three words. One revelation.',
+      category: 'Celebration',
+    },
+  ],
+}
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -69,12 +80,17 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function TestimonialsSection() {
+export default function TestimonialsSection({
+  data = FALLBACK_DATA,
+}: {
+  data?: HomepageTestimonialsData
+}) {
   const ref = useRef<HTMLElement>(null)
   const metricsRef = useRef<HTMLDivElement>(null)
   const inView = useInView(ref, { once: true, margin: '-8%' })
   const metricsInView = useInView(metricsRef, { once: true, margin: '-10%' })
 
+  const testimonials = data.testimonials
   const [active, setActive] = useState(0)
   const [dir, setDir] = useState(1)
   const [paused, setPaused] = useState(false)
@@ -83,19 +99,22 @@ export default function TestimonialsSection() {
     if (paused) return
     const t = setInterval(() => {
       setDir(1)
-      setActive((p) => (p + 1) % TESTIMONIALS.length)
+      setActive((p) => (p + 1) % testimonials.length)
     }, 6000)
     return () => clearInterval(t)
-  }, [paused, active])
+  }, [paused, active, testimonials.length])
 
   const navigate = (d: number) => {
     setDir(d)
-    setActive((p) => (p + d + TESTIMONIALS.length) % TESTIMONIALS.length)
+    setActive((p) => (p + d + testimonials.length) % testimonials.length)
     setPaused(true)
     setTimeout(() => setPaused(false), 8000)
   }
 
-  const t = TESTIMONIALS[active]
+  if (!testimonials.length) return null
+
+  const t: HomepageTestimonial = testimonials[active] || testimonials[0]
+  const settings = data.settings
 
   return (
     <section
@@ -119,21 +138,21 @@ export default function TestimonialsSection() {
           className="flex flex-col md:flex-row md:items-end md:justify-between gap-5 mb-12 md:mb-16"
         >
           <div>
-            <SectionLabel>Client stories</SectionLabel>
+            <SectionLabel>{settings.eyebrow}</SectionLabel>
             <h2 className="text-3xl md:text-4xl lg:text-5xl font-light text-foreground leading-[1.1] mt-3">
-              What clients say{' '}
+              {settings.heading}{' '}
               <span
                 className="italic bg-clip-text text-transparent"
                 style={{ backgroundImage: 'var(--gold-metallic)', WebkitBackgroundClip: 'text' }}
               >
-                after.
+                {settings.headingAccent}
               </span>
             </h2>
           </div>
 
           <div className="flex items-center gap-3">
             <span className="text-[10px] text-foreground/35 font-mono">
-              {String(active + 1).padStart(2, '0')} / {String(TESTIMONIALS.length).padStart(2, '0')}
+              {String(active + 1).padStart(2, '0')} / {String(testimonials.length).padStart(2, '0')}
             </span>
             <button
               onClick={() => navigate(-1)}
@@ -228,7 +247,7 @@ export default function TestimonialsSection() {
 
             {/* Progress dots */}
             <div className="flex gap-2 mt-8">
-              {TESTIMONIALS.map((_, i) => (
+              {testimonials.map((_, i) => (
                 <button
                   key={i}
                   onClick={() => {
@@ -259,19 +278,19 @@ export default function TestimonialsSection() {
                 className="text-5xl font-light mb-2 bg-clip-text text-transparent"
                 style={{ backgroundImage: 'var(--gold-metallic)', WebkitBackgroundClip: 'text' }}
               >
-                4.9
+                {settings.ratingValue}
               </div>
               <div className="flex items-center gap-0.5 mb-1">
                 {[...Array(5)].map((_, i) => (
                   <Star key={i} size={13} fill="var(--gold-light)" color="var(--gold-light)" />
                 ))}
               </div>
-              <p className="text-xs text-foreground/45">Based on 150+ verified reviews</p>
+              <p className="text-xs text-foreground/45">{settings.ratingDescription}</p>
 
               <GoldRule className="my-4" />
 
               <div className="space-y-3">
-                {TESTIMONIALS.map((test, i) => (
+                {testimonials.map((test, i) => (
                   <button
                     key={test.id}
                     onClick={() => {
@@ -325,17 +344,17 @@ export default function TestimonialsSection() {
               style={{ borderColor: 'var(--gold-border)', background: 'var(--gold-glow)' }}
             >
               <p className="text-xs text-foreground/45 mb-3 leading-relaxed">
-                Ready to become our next success story?
+                {settings.ctaDescription}
               </p>
               <Link
-                href="/quote"
+                href={settings.ctaHref}
                 className="block w-full py-3 text-center text-[10px] uppercase tracking-widest font-bold rounded-full text-black"
                 style={{
                   background: 'var(--gold-metallic)',
                   boxShadow: `0 4px 16px var(--gold-shadow)`,
                 }}
               >
-                Get Your Free Quote
+                {settings.ctaLabel}
               </Link>
             </div>
           </div>
@@ -347,7 +366,7 @@ export default function TestimonialsSection() {
           className="mt-14 md:mt-20 pt-8 border-t grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-4"
           style={{ borderColor: 'var(--gold-border)' }}
         >
-          {TRUST_METRICS.map((m, i) => (
+          {settings.metrics.map((m, i) => (
             <motion.div
               key={i}
               initial={{ opacity: 0, y: 16 }}

@@ -14,6 +14,7 @@ import {
   Image as ImageIcon,
   ImageUp,
   Newspaper,
+  Quote,
   LucideIcon,
 } from 'lucide-react'
 
@@ -141,6 +142,7 @@ export const adminNavSections: AdminNavSection[] = [
     items: [
       { href: '/admin/portfolio', label: 'Portfolio', icon: ImageIcon },
       { href: '/admin/hero', label: 'Hero Images', icon: ImageUp },
+      { href: '/admin/testimonials', label: 'Testimonials', icon: Quote },
       { href: '/admin/blog', label: 'Blog', icon: Newspaper },
       { href: '/admin/email-templates', label: 'Email Management', icon: Mail },
       { href: '/admin/newsletter', label: 'Newsletter', icon: Users },
@@ -167,6 +169,7 @@ const ROUTE_LABELS: Record<string, string> = {
   packages: 'Packages',
   portfolio: 'Portfolio',
   hero: 'Hero Images',
+  testimonials: 'Testimonials',
   blog: 'Blog',
   tags: 'Tags',
   new: 'New Project',

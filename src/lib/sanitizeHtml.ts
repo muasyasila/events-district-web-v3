@@ -22,10 +22,12 @@ const SAFE_STYLE_PROPERTIES = new Set([
   'border-bottom',
   'border-bottom-left-radius',
   'border-bottom-right-radius',
+  'border-collapse',
   'border-color',
   'border-left',
   'border-radius',
   'border-right',
+  'border-spacing',
   'border-style',
   'border-top',
   'border-top-left-radius',
@@ -33,6 +35,7 @@ const SAFE_STYLE_PROPERTIES = new Set([
   'border-width',
   'bottom',
   'box-shadow',
+  'box-sizing',
   'clear',
   'color',
   'cursor',
@@ -44,6 +47,7 @@ const SAFE_STYLE_PROPERTIES = new Set([
   'font-family',
   'font-size',
   'font-style',
+  'font-variant-numeric',
   'font-weight',
   'gap',
   'grid-column',
@@ -69,6 +73,7 @@ const SAFE_STYLE_PROPERTIES = new Set([
   'overflow-x',
   'overflow-y',
   'padding',
+  'table-layout',
   'padding-bottom',
   'padding-left',
   'padding-right',
@@ -129,15 +134,22 @@ export function sanitizeEmailHtml(html: string): string {
 }
 
 // Blog post content is also admin-authored (same trust level as email/newsletter
-// content) but additionally allows safe HTML/CSS for layout styling and a YouTube
-// <iframe> - see blogEmbeds.ts, which rewrites a pasted YouTube URL into one of
-// these before this function ever runs. Scripts, inline event handlers, and
-// dangerous CSS are stripped before content reaches the public blog page.
+// content) but additionally allows safe HTML/CSS for layout styling and approved
+// social <iframe>s - see blogEmbeds.ts, which rewrites standalone social URLs
+// before this function ever runs. Scripts, inline event handlers, and dangerous
+// CSS are stripped before content reaches the public blog page.
 DOMPurify.addHook('uponSanitizeElement', (node, data) => {
   if (data.tagName === 'iframe') {
     const src = (node as Element).getAttribute?.('src') || ''
-    const isYouTube = /^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//.test(src)
-    if (!isYouTube) node.parentNode?.removeChild(node)
+    const isApprovedEmbed = [
+      /^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//,
+      /^https:\/\/www\.instagram\.com\/(p|reel|tv)\/[^/]+\/embed$/,
+      /^https:\/\/www\.facebook\.com\/plugins\/post\.php\?/,
+      /^https:\/\/assets\.pinterest\.com\/ext\/embed\.html\?id=\d+$/,
+      /^https:\/\/platform\.twitter\.com\/embed\/Tweet\.html\?/,
+      /^https:\/\/www\.tiktok\.com\/player\/v1\/\d+/,
+    ].some((pattern) => pattern.test(src))
+    if (!isApprovedEmbed) node.parentNode?.removeChild(node)
     return
   }
 

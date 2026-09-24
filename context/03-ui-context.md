@@ -178,6 +178,13 @@ This is a real, small inconsistency against `AGENTS.md`'s "no hardcoded colors" 
 
 Everything below already exists in the codebase - this section documents the current design system, it doesn't propose one.
 
+### Blog Social Embeds
+
+Blog social content uses a player-first editorial block. Supported standalone URLs are converted to
+on-site iframe embeds for YouTube, Instagram, Facebook, Pinterest, X/Twitter, and TikTok. The
+original platform link remains as a secondary "View on ..." action below the embed. Approved iframe
+hosts are allowlisted in `src/lib/sanitizeHtml.ts`; arbitrary iframe sources remain blocked.
+
 ### Buttons
 
 There is no shared `<Button>` component - buttons are hand-styled per call site, but converge on one visual language:

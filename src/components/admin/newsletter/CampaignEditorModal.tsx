@@ -580,7 +580,10 @@ export function CampaignEditorModal({
                 <X size={18} className="text-black/50" />
               </button>
             </div>
-            <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
+            <div
+              className="bg-[#F3F3F3] text-[#242424]"
+              dangerouslySetInnerHTML={{ __html: previewHtml }}
+            />
           </motion.div>
         </motion.div>
       )}

@@ -5,12 +5,15 @@ import ProcessStrip from '@/components/home/ProcessStrip'
 import { ServicesCodex } from '@/components/quote/ServicesCodex'
 import { JournalTeaser } from '@/components/home/JournalTeaser'
 import { ContactAtelier } from '@/components/home/ContactAtelier'
+import TestimonialsSection from '@/components/home/TestimonialsSection'
 import {
   getHeroImageOverrides,
   getWeddingPackageTierPricing,
   getBlogPosts,
+  getHomepageTestimonials,
   type HeroImageOverrides,
   type WeddingTierPricing,
+  type HomepageTestimonialsData,
 } from '@/lib/data'
 import type { BlogPost } from '@/types/blog'
 import { Suspense } from 'react'
@@ -149,6 +152,13 @@ export default async function Home() {
   // Limit posts to 10 for performance
   const limitedPosts = journalPosts.slice(0, 10)
 
+  let testimonials: HomepageTestimonialsData | undefined
+  try {
+    testimonials = await getHomepageTestimonials()
+  } catch (error) {
+    console.error('[Home] Failed to fetch testimonials:', error)
+  }
+
   // Structured data for the homepage
   const homePageSchema = {
     '@context': 'https://schema.org',
@@ -228,7 +238,7 @@ export default async function Home() {
         data-hero-section
         className="scroll-mt-16"
       >
-        <Hero heroImageOverrides={heroImageOverrides} />
+        <Hero heroImageOverrides={heroImageOverrides} testimonialData={testimonials} />
       </section>
 
       {/* Brand Statement */}
@@ -251,6 +261,11 @@ export default async function Home() {
       {/* Process Strip */}
       <section aria-label="Our process - How we work" className="scroll-mt-16">
         <ProcessStrip />
+      </section>
+
+      {/* Client testimonials */}
+      <section aria-label="Client testimonials" className="scroll-mt-16">
+        <TestimonialsSection data={testimonials} />
       </section>
 
       {/* Journal Teaser - Blog preview */}

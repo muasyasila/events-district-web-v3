@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { sanitizeEmailHtml } from '@/lib/sanitizeHtml'
+import { wrapInEmailTemplate } from '@/lib/emailStyles'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus,
@@ -430,12 +431,12 @@ export default function AdminEmailTemplatesPage() {
   }
 
   function previewTemplate(html: string) {
-    const preview = html
+    const content = html
       .replace(/\{\{name\}\}/g, 'Jane Doe')
       .replace(/\{\{total\}\}/g, '125,000')
       .replace(/\{\{link\}\}/g, 'https://eventsdistrict.co.ke/quote/build/abc123')
       .replace(/\{\{expires_at\}\}/g, '15 June 2026')
-    setPreviewHtml(preview)
+    setPreviewHtml(wrapInEmailTemplate(content, 'Events District Email Preview'))
   }
 
   const filteredHistory = emailHistory

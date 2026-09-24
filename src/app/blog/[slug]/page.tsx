@@ -37,6 +37,7 @@ import { ContinueReadingCarousel } from '@/components/blog/ContinueReadingCarous
 import { RecommendedPosts } from '@/components/blog/RecommendedPosts'
 import { SidebarPostList } from '@/components/blog/SidebarPostList'
 import { NewsletterSignup } from '@/components/ui/NewsletterSignup'
+import { autoEmbedSocial } from '@/lib/blogEmbeds'
 
 // Matches the domain used for canonical/OG URLs and the Organization schema
 // `@id` in src/app/layout.tsx - that layout's root canonical/og:url also use
@@ -208,7 +209,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       return bTime - aTime
     })
     .slice(0, 1)
-  const { html } = addHeadingAnchors(post.content)
+  const { html } = addHeadingAnchors(autoEmbedSocial(post.content))
   const readingTime = estimateReadingTime(post.content)
   // A manual CTA override (both fields set together - see the admin editor's
   // Automatic/Manual toggle) wins over the tag-based automatic routing.

@@ -4,7 +4,8 @@
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { BookOpen } from 'lucide-react'
+import Image from 'next/image'
+import { ArrowRight, BookOpen, Clock, TrendingUp } from 'lucide-react'
 import { getBlogPosts } from '@/lib/data'
 import { BlogSearchableResults } from '@/components/blog/BlogSearchableResults'
 import { TagPills } from '@/components/blog/TagPills'
@@ -57,7 +58,24 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
     }
   }
 
-  const uniqueTags = Array.from(new Set(allPosts.flatMap((post) => post.tags))).sort()
+  const tagCounts = new Map<string, number>()
+  for (const post of allPosts) {
+    for (const tag of post.tags) {
+      tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1)
+    }
+  }
+  const topTags = Array.from(tagCounts.entries())
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 8)
+    .map(([tag]) => tag)
+  const featuredPosts = [...posts]
+    .sort((a, b) => {
+      if (a.is_pinned !== b.is_pinned) return Number(b.is_pinned) - Number(a.is_pinned)
+      const aTime = new Date(a.published_at ?? a.created_at).getTime()
+      const bTime = new Date(b.published_at ?? b.created_at).getTime()
+      return bTime - aTime
+    })
+    .slice(0, 4)
 
   return (
     <main className="min-h-screen bg-background">
@@ -81,9 +99,145 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
         </div>
       </section>
 
-      {uniqueTags.length > 0 && (
+      {featuredPosts.length > 0 && (
+        <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-8 md:pb-10">
+          <div className="mb-4 flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-foreground/50">
+            <TrendingUp size={12} />
+            Featured reading
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-[1.4fr_0.9fr]">
+            <Link
+              href={`/blog/${featuredPosts[0].slug}`}
+              className="group block overflow-hidden rounded-3xl border transition-transform hover:-translate-y-0.5"
+              style={{ borderColor: gold.metallic }}
+            >
+              <div className="relative aspect-[16/10] overflow-hidden">
+                {featuredPosts[0].cover_image_url && (
+                  <Image
+                    src={featuredPosts[0].cover_image_url}
+                    alt={featuredPosts[0].title}
+                    fill
+                    sizes="(min-width: 1024px) 60vw, 100vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-5 md:p-6">
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {featuredPosts[0].tags.slice(0, 2).map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-white/30 bg-white/10 px-2 py-1 text-[9px] uppercase tracking-[0.18em] text-white"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                  <h2 className="max-w-xl text-2xl font-light leading-tight text-white md:text-4xl">
+                    {featuredPosts[0].title}
+                  </h2>
+                  <div className="mt-4 flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-white/70">
+                    <span>{featuredPosts[0].author_name}</span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1.5">
+                      <Clock size={11} />
+                      {Math.max(
+                        1,
+                        Math.round(
+                          (featuredPosts[0].content?.replace(/<[^>]+>/g, '').length ?? 0) / 1200
+                        )
+                      )}{' '}
+                      min read
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </Link>
+
+            <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-1">
+              {featuredPosts.slice(1).map((post) => (
+                <Link
+                  key={post.id}
+                  href={`/blog/${post.slug}`}
+                  className="group flex gap-3 rounded-2xl border p-3 transition-all hover:-translate-y-0.5"
+                  style={{ borderColor: gold.metallic }}
+                >
+                  {post.cover_image_url && (
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl">
+                      <Image
+                        src={post.cover_image_url}
+                        alt={post.title}
+                        fill
+                        sizes="80px"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="mb-1 flex flex-wrap gap-1">
+                      {post.tags.slice(0, 1).map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-[8px] uppercase tracking-[0.18em] text-foreground/45"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="line-clamp-2 text-sm font-light text-foreground group-hover:text-foreground/80">
+                      {post.title}
+                    </p>
+                    <div className="mt-2 flex items-center gap-1 text-[10px] uppercase tracking-[0.18em] text-foreground/40">
+                      <Clock size={10} />
+                      {Math.max(
+                        1,
+                        Math.round((post.content.replace(/<[^>]+>/g, '').length ?? 0) / 1200)
+                      )}{' '}
+                      min
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {topTags.length > 0 && (
+        <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-6">
+          <div className="flex items-center justify-between gap-3 pb-3">
+            <p className="text-[10px] uppercase tracking-[0.22em] text-foreground/50">
+              Browse by topic
+            </p>
+            <Link
+              href="/blog"
+              className="text-[10px] uppercase tracking-[0.22em] text-foreground/60"
+            >
+              View all
+            </Link>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {topTags.map((tag) => (
+              <Link
+                key={tag}
+                href={`/blog?tag=${encodeURIComponent(tag)}`}
+                className="rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors hover:bg-foreground/5"
+                style={{ borderColor: gold.metallic }}
+              >
+                {tag}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {topTags.length > 0 && (
         <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-8">
-          <TagPills tags={uniqueTags} activeTag={tag} />
+          <TagPills
+            tags={Array.from(new Set(allPosts.flatMap((post) => post.tags))).sort()}
+            activeTag={tag}
+          />
         </div>
       )}
 

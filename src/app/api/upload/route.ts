@@ -15,7 +15,15 @@ export async function POST(request: Request) {
     const requestedPreset = formData.get('preset')
     const folder = typeof requestedFolder === 'string' ? requestedFolder : 'items'
     const preset = typeof requestedPreset === 'string' ? requestedPreset : 'content'
-    const allowedFolders = new Set(['items', 'packages', 'blog', 'portfolio', 'hero', 'newsletter'])
+    const allowedFolders = new Set([
+      'items',
+      'packages',
+      'blog',
+      'portfolio',
+      'hero',
+      'newsletter',
+      'testimonials',
+    ])
     const allowedPresets = new Set(['hero', 'content', 'card', 'avatar', 'icon'])
 
     if (!file) {

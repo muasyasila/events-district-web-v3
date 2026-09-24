@@ -59,6 +59,17 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Added a live public-post reading preview directly below the blog editor so the article can be tuned in-context before publishing.
 - [x] The preview mirrors the public blog-reading layout with title, tags, metadata, cover image, and post body styling.
 
+### Blog platform upgrades — 2026-09-24
+
+- [x] Added editorial-style featured content blocks to the public blog landing page.
+- [x] Added a stronger topic browsing layer using the existing tag/category model.
+- [x] Kept the blog archive searchable while surfacing pinned and trending content above the main grid.
+- [x] Added inline raw-HTML insertion to the blog editor so writers can mix normal copy with tables, div blocks, and structured snippets.
+- [x] Added player-first social embeds for YouTube, Instagram, Facebook, Pinterest, X/Twitter, and TikTok, with external platform links kept as secondary actions below the embed.
+- [x] Added a Media platform dropdown to the blog editor and automatic standalone-link conversion for supported social URLs.
+- [x] Normalized legacy YouTube cards so previously saved posts also use the on-site player-first layout.
+- [x] Refined embed presentation into edge-to-edge media frames with native YouTube 16:9 sizing and a minimal external-link action bar.
+
 ## User Management and Access Control — 2026-09-14
 
 - [x] Captured a pre-change database backup at `.backups/database/20260914_090119Z` and a post-migration backup at `.backups/database/20260914_103452Z`; both require encrypted off-site retention and must not be committed.
@@ -108,6 +119,31 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 ---
 
 ## Completed
+
+### Email Template Dark-Mode Contrast - 2026-09-24
+
+- [x] Made generated email wrappers explicitly light with a light-only color scheme so dark-mode mail clients do not invert the header, body, cards, or footer into low-contrast combinations.
+- [x] Improved footer and link contrast, preserved intentional gold/red emphasis, and added a consistent high-contrast email canvas.
+- [x] Fixed saved-template previews to render through the complete shared email wrapper instead of displaying raw HTML against the dark admin surface.
+- [x] Fixed campaign preview framing so the email canvas remains readable while the admin interface is in dark mode.
+- [x] Verified focused email tests and the production build.
+
+### Social Media Funnel Playbook - 2026-09-24
+
+- [x] Added `social media/SOCIAL_MEDIA_FUNNEL_PLAYBOOK.md` as the working reference for Pinterest, Instagram, Facebook, TikTok, Google Business Profile, and WhatsApp lead generation.
+- [x] Documented the connected funnel from social discovery through landing pages, quote/consultation capture, booking, reviews, and referrals.
+- [x] Documented UTM conventions, content repurposing, conversion metrics, platform setup, and a staged roadmap for attribution, lead management, nurture, reviews, paid media, and future platform integrations.
+
+### Homepage Testimonials CMS - 2026-09-24
+
+- [x] Restored the testimonials section to the homepage after it was no longer mounted.
+- [x] Added public service-layer reads with safe fallback content for testimonials, section copy, CTA, rating summary, and trust metrics.
+- [x] Added an ordered migration for published homepage testimonials and singleton section settings with public-read/admin-write RLS policies.
+- [x] Added `/admin/testimonials` CRUD editing for every rendered field, ordering, publishing, deletion, and section metrics/settings.
+- [x] Added a Section settings-only restore-defaults action that persists the original settings without changing testimonial stories.
+- [x] Added optimized profile-image uploads for testimonials through the authenticated `avatar` upload pipeline, with manual URL support retained.
+- [x] Added Testimonials to the admin Content navigation.
+- [ ] Apply `20260924_120000_homepage_testimonials.sql` in Supabase, then browser-verify admin edits and homepage rendering.
 
 ### Safe Blog Rich Blocks — 2026-09-23
 

@@ -5,6 +5,10 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
 import Link from '@tiptap/extension-link'
+import { Table } from '@tiptap/extension-table'
+import { TableCell } from '@tiptap/extension-table-cell'
+import { TableHeader } from '@tiptap/extension-table-header'
+import { TableRow } from '@tiptap/extension-table-row'
 import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
 import {
@@ -24,12 +28,14 @@ import {
   X,
   Loader2,
   TextQuote,
+  Copy,
+  CodeXml,
 } from 'lucide-react'
 import { adminFetch } from '@/lib/adminFetch'
 import { prepareImageForUpload, readImageUploadResponse } from '@/lib/imageUpload'
 import { useGold } from '@/hooks/useGold'
 import { sanitizeBlogHtml } from '@/lib/sanitizeHtml'
-import { autoEmbedYouTube } from '@/lib/blogEmbeds'
+import { autoEmbedSocial } from '@/lib/blogEmbeds'
 
 // Mirrors the toolbar/editor pattern already established in
 // src/components/admin/newsletter/CampaignEditorModal.tsx, extended with a
@@ -90,6 +96,10 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
         autolink: true,
         HTMLAttributes: { rel: 'noopener noreferrer nofollow', target: '_blank' },
       }),
+      Table.configure({ resizable: true }),
+      TableRow,
+      TableHeader,
+      TableCell,
     ],
     // Set once at mount from whatever the page already loaded - this editor
     // is only ever mounted after the parent's own load/loading gate, so it
@@ -164,6 +174,11 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
     editor.chain().focus().insertContent(html).run()
   }
 
+  function insertTablePreset() {
+    if (!editor) return
+    editor.chain().focus().insertTable({ rows: 4, cols: 2, withHeaderRow: true }).run()
+  }
+
   function handleHtmlSourceChange(value: string) {
     setRawHtml(value)
     if (editor) {
@@ -173,7 +188,79 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
     onChange(value)
   }
 
-  const previewHtml = editor ? sanitizeBlogHtml(autoEmbedYouTube(editor.getHTML())) : ''
+  function handleInsertHtmlSnippet() {
+    if (!editor) return
+
+    const htmlSnippet = window.prompt(
+      'Paste HTML you want to insert between your text. Keep it simple and ideally use inline styles or the blog-safe classes; avoid a full raw <style> block because the editor sanitizes custom CSS.',
+      '<table>\n  <tr>\n    <th>Service</th>\n    <th>Price</th>\n  </tr>\n  <tr>\n    <td>Wedding Decor</td>\n    <td>KES 120,000</td>\n  </tr>\n</table>'
+    )
+
+    if (htmlSnippet === null) return
+    const trimmedSnippet = htmlSnippet.trim()
+    if (!trimmedSnippet) {
+      toast.error('Add some HTML before inserting it')
+      return
+    }
+
+    editor.chain().focus().insertContent(trimmedSnippet).run()
+    toast.success('HTML snippet inserted')
+  }
+
+  function handleInsertSocialUrl(platform: string) {
+    if (!editor) return
+
+    const examples: Record<string, string> = {
+      youtube: 'https://www.youtube.com/watch?v=',
+      instagram: 'https://www.instagram.com/reel/',
+      facebook: 'https://www.facebook.com/your-page/posts/',
+      pinterest: 'https://www.pinterest.com/pin/',
+      x: 'https://x.com/your-account/status/',
+      tiktok: 'https://www.tiktok.com/@account/video/',
+    }
+    const socialUrl = window.prompt(
+      'Paste a YouTube, Instagram, Facebook, Pinterest, X/Twitter, or TikTok URL. Keep it on its own line for automatic embedding.',
+      examples[platform] || examples.youtube
+    )
+    if (socialUrl === null) return
+
+    const trimmedUrl = socialUrl.trim()
+    if (!trimmedUrl) {
+      toast.error('Add a social URL before inserting it')
+      return
+    }
+
+    editor.chain().focus().insertContent(`<p>${trimmedUrl}</p>`).run()
+    toast.success('Social link inserted; it will render as an embed')
+  }
+
+  async function handleCopyArticle() {
+    if (!editor) return
+
+    const html = editor.getHTML()
+    const plainText = html
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(
+        /<\/?(p|div|li|ul|ol|h[1-6]|blockquote|table|tr|td|th|thead|tbody|tfoot|section|article|figure|figcaption)[^>]*>/gi,
+        '\n'
+      )
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+
+    try {
+      await navigator.clipboard.writeText(plainText)
+      toast.success('Full article copied to clipboard')
+    } catch {
+      toast.error('Copy failed. Please try again.')
+    }
+  }
+
+  const previewHtml = editor ? sanitizeBlogHtml(autoEmbedSocial(editor.getHTML())) : ''
 
   return (
     <div className="min-w-0 max-w-full">
@@ -310,6 +397,38 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
           >
             <TextQuote size={14} />
           </ToolbarButton>
+          <ToolbarButton onClick={insertTablePreset} label="Insert a clean comparison table">
+            <span className="text-[10px] font-bold">Table</span>
+          </ToolbarButton>
+          <ToolbarButton
+            onClick={handleInsertHtmlSnippet}
+            label="Insert raw HTML snippet between text"
+          >
+            <CodeXml size={14} />
+          </ToolbarButton>
+          <select
+            defaultValue=""
+            aria-label="Insert embedded media"
+            onChange={(event) => {
+              if (event.target.value) handleInsertSocialUrl(event.target.value)
+              event.currentTarget.value = ''
+            }}
+            className="h-8 rounded-lg border bg-transparent px-2 text-[10px] font-bold text-foreground/60 outline-none"
+            style={{ borderColor: gold.colors.border }}
+          >
+            <option value="" disabled>
+              Media...
+            </option>
+            <option value="youtube">YouTube video</option>
+            <option value="instagram">Instagram post</option>
+            <option value="facebook">Facebook post</option>
+            <option value="pinterest">Pinterest pin</option>
+            <option value="x">X / Twitter post</option>
+            <option value="tiktok">TikTok video</option>
+          </select>
+          <ToolbarButton onClick={handleCopyArticle} label="Copy full article text">
+            <Copy size={14} />
+          </ToolbarButton>
           <ToolbarButton
             onClick={() => setShowHtmlSource((prev) => !prev)}
             active={showHtmlSource}
@@ -386,7 +505,7 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
                 </button>
               </div>
               <div
-                className="blog-preview-content p-4 text-black sm:p-6"
+                className="blog-content blog-preview-content p-4 text-black sm:p-6"
                 dangerouslySetInnerHTML={{ __html: previewHtml }}
               />
             </motion.div>
@@ -404,6 +523,9 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
         .blog-editor-content a { color: var(--gold-light); text-decoration: underline; }
         .blog-editor-content img { max-width: 100%; border-radius: 8px; margin: 0.5em 0; }
         .blog-editor-content blockquote { border-left: 3px solid var(--gold-border); padding-left: 1em; margin: 0.5em 0; opacity: 0.8; }
+        .blog-editor-content table { width: 100%; border-collapse: collapse; margin: 1em 0; border: 1px solid var(--gold-border); }
+        .blog-editor-content th, .blog-editor-content td { border: 1px solid var(--gold-border); padding: 0.7em 0.8em; text-align: left; }
+        .blog-editor-content th { background: rgba(var(--gold-light), 0.08); }
         .blog-preview-content { overflow-wrap: anywhere; }
         .blog-preview-content p { margin: 0 0 1em 0; }
         .blog-preview-content h1, .blog-preview-content h2, .blog-preview-content h3 {
@@ -413,6 +535,9 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
         .blog-preview-content a { color: var(--gold-light); text-decoration: underline; }
         .blog-preview-content img { max-width: 100%; border-radius: 8px; margin: 1em 0; }
         .blog-preview-content iframe { max-width: 100%; }
+        .blog-preview-content table { width: 100%; border-collapse: collapse; margin: 1.5em 0; border: 1px solid var(--gold-border); }
+        .blog-preview-content th, .blog-preview-content td { border: 1px solid var(--gold-border); padding: 0.8em 1em; text-align: left; }
+        .blog-preview-content th { background: rgba(var(--gold-light), 0.08); }
       `}</style>
     </div>
   )

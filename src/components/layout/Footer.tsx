@@ -72,6 +72,26 @@ const FacebookIcon = ({ size = 14, className = '' }) => (
   </svg>
 )
 
+const PinterestIcon = ({ size = 14, className = '' }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path
+      d="M8.5 21c.9-2.2 1.5-4.2 1.9-6.1-.8-1.3-1-2.8-.5-4.2.7-2.1 2.4-3.2 4.3-3.2 1.7 0 3 1.2 3 2.8 0 1.9-1.1 3.8-1.7 5.9-.5 1.8.9 3.2 2.6 3.2 3.1 0 5.2-3 5.2-6.9 0-4.5-3.2-7.6-7.8-7.6-5.3 0-8.4 4-8.4 8.1 0 1.6.6 3.4 1.4 4.3.2.2.2.4.1.7l-.5 1.8c-.2.6-.6.8-1.1.5-2.1-.9-3.4-3.8-3.4-6.9C3.6 8.1 7.6 3 15.3 3 21.4 3 26 7.4 26 13.2 26 19.2 22.2 24 17 24c-1.8 0-3.5-.9-4.1-2l-1.1 4.2c-.4 1.5-1.4 3.4-2.1 4.5"
+      transform="translate(-3 -3) scale(.86)"
+    />
+  </svg>
+)
+
 const YouTubeIcon = ({ size = 14, className = '' }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -132,6 +152,12 @@ const SOCIALS = [
     icon: FacebookIcon,
     href: 'https://www.facebook.com/events_district',
     hoverColor: '#4267B2',
+  },
+  {
+    name: 'Pinterest',
+    icon: PinterestIcon,
+    href: 'https://www.pinterest.com/events_district/',
+    hoverColor: '#E60023',
   },
   {
     name: 'YouTube',

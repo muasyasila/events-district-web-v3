@@ -5,6 +5,147 @@ import type { BlogPost } from '@/types/blog'
 import { getTableSize } from './settings'
 import { calculatePackageTierTotal, type PackageTierItem } from './quoteCalculations'
 
+export interface HomepageTestimonial {
+  id: number
+  name: string
+  role: string
+  event: string
+  avatar: string
+  rating: number
+  quote: string
+  keyWord: string
+  category: string
+}
+
+export interface HomepageTrustMetric {
+  value: string
+  label: string
+  sub: string
+}
+
+export interface HomepageTestimonialsSettings {
+  eyebrow: string
+  heading: string
+  headingAccent: string
+  ratingValue: string
+  ratingDescription: string
+  ctaDescription: string
+  ctaLabel: string
+  ctaHref: string
+  metrics: HomepageTrustMetric[]
+}
+
+export interface HomepageTestimonialsData {
+  settings: HomepageTestimonialsSettings
+  testimonials: HomepageTestimonial[]
+}
+
+const DEFAULT_TESTIMONIALS: HomepageTestimonial[] = [
+  {
+    id: 1,
+    name: 'Janet Muthoka',
+    role: 'Bride',
+    event: 'Garden Wedding · Nairobi',
+    avatar: '/images/testimonials/avatar1.webp',
+    rating: 5,
+    quote:
+      "Events District didn't just decorate our venue, they translated our entire love story into a physical space. Every single guest spent the evening asking who designed it.",
+    keyWord: 'Love story made physical',
+    category: 'Wedding',
+  },
+  {
+    id: 2,
+    name: 'Benjamin Otieno',
+    role: 'Head of Marketing',
+    event: 'Corporate Event · Nairobi',
+    avatar: '/images/testimonials/avatar2.webp',
+    rating: 5,
+    quote:
+      "The most seamless gala we've ever hosted. The branding integration was so precise our CEO loved it",
+    keyWord: 'High-level production',
+    category: 'Corporate',
+  },
+  {
+    id: 3,
+    name: 'Ann Wanjau',
+    role: 'Private Client',
+    event: 'Birthday Extravaganza · Nairobi',
+    avatar: '/images/testimonials/avatar3.webp',
+    rating: 5,
+    quote:
+      'I gave them three words: gold, intimate, unforgettable. Their concept was so perfectly aligned with my vision, it left me speechless at the reveal.',
+    keyWord: 'Three words. One revelation.',
+    category: 'Celebration',
+  },
+]
+
+const DEFAULT_TESTIMONIAL_SETTINGS: HomepageTestimonialsSettings = {
+  eyebrow: 'Client stories',
+  heading: 'What clients say',
+  headingAccent: 'after.',
+  ratingValue: '4.9',
+  ratingDescription: 'Based on 150+ verified reviews',
+  ctaDescription: 'Ready to become our next success story?',
+  ctaLabel: 'Get Your Free Quote',
+  ctaHref: '/quote',
+  metrics: [
+    { value: '150+', label: 'Events delivered', sub: 'across Kenya & beyond' },
+    { value: '4.9★', label: 'Average rating', sub: 'from 150+ reviews' },
+    { value: '10+', label: 'Years expertise', sub: 'in luxury décor' },
+    { value: '98%', label: 'Satisfaction rate', sub: 'or we make it right' },
+  ],
+}
+
+export async function getHomepageTestimonials(): Promise<HomepageTestimonialsData> {
+  const [testimonialsResult, settingsResult] = await Promise.all([
+    supabase
+      .from('homepage_testimonials')
+      .select('*')
+      .eq('is_published', true)
+      .order('display_order', { ascending: true }),
+    supabase.from('homepage_testimonial_settings').select('*').eq('id', 1).maybeSingle(),
+  ])
+
+  if (testimonialsResult.error) throw testimonialsResult.error
+  if (settingsResult.error) throw settingsResult.error
+
+  const settingsRow = settingsResult.data
+  const settings: HomepageTestimonialsSettings = settingsRow
+    ? {
+        eyebrow: settingsRow.eyebrow || DEFAULT_TESTIMONIAL_SETTINGS.eyebrow,
+        heading: settingsRow.heading || DEFAULT_TESTIMONIAL_SETTINGS.heading,
+        headingAccent: settingsRow.heading_accent || DEFAULT_TESTIMONIAL_SETTINGS.headingAccent,
+        ratingValue: settingsRow.rating_value || DEFAULT_TESTIMONIAL_SETTINGS.ratingValue,
+        ratingDescription:
+          settingsRow.rating_description || DEFAULT_TESTIMONIAL_SETTINGS.ratingDescription,
+        ctaDescription: settingsRow.cta_description || DEFAULT_TESTIMONIAL_SETTINGS.ctaDescription,
+        ctaLabel: settingsRow.cta_label || DEFAULT_TESTIMONIAL_SETTINGS.ctaLabel,
+        ctaHref: settingsRow.cta_href || DEFAULT_TESTIMONIAL_SETTINGS.ctaHref,
+        metrics:
+          Array.isArray(settingsRow.metrics) && settingsRow.metrics.length
+            ? settingsRow.metrics
+            : DEFAULT_TESTIMONIAL_SETTINGS.metrics,
+      }
+    : DEFAULT_TESTIMONIAL_SETTINGS
+
+  const testimonials = (testimonialsResult.data || []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    role: row.role,
+    event: row.event,
+    avatar: row.avatar_url,
+    rating: row.rating,
+    quote: row.quote,
+    keyWord: row.key_word,
+    category: row.category,
+  }))
+
+  return {
+    settings,
+    testimonials: testimonials.length ? testimonials : DEFAULT_TESTIMONIALS,
+  }
+}
+
 // Raw `items` row joined with its parent category name, as returned by
 // getItemsForService()'s select() below.
 type ItemWithCategoryRow = ItemRow & { categories?: { id: number; name: string } | null }

@@ -7,6 +7,7 @@ import { getImageProps } from 'next/image'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowRight, Calculator, Package, Zap, Shield, Truck, MessageCircle } from 'lucide-react'
+import type { HomepageTestimonialsData } from '@/lib/data'
 
 // Premium Gold Color Palette - Now uses CSS variables
 const goldColors = {
@@ -204,6 +205,7 @@ function ResponsiveHeroImage({
 
 // MAIN HERO COMPONENT
 interface HeroProps {
+  testimonialData?: HomepageTestimonialsData
   heroImageOverrides?: Array<{
     slot: number
     tagline: string
@@ -224,7 +226,7 @@ interface HeroProps {
   }>
 }
 
-export default function Hero({ heroImageOverrides = [] }: HeroProps) {
+export default function Hero({ heroImageOverrides = [], testimonialData }: HeroProps) {
   const { theme, resolvedTheme } = useTheme()
   const isDark = theme === 'dark' || resolvedTheme === 'dark'
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -238,6 +240,17 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
   const touchEndX = useRef<number>(0)
   const autoplayTimeoutRef = useRef<number | null>(null)
   const autoplayProgressRef = useRef(0)
+  const heroTestimonials = testimonialData?.testimonials.length
+    ? testimonialData.testimonials.map((testimonial) => ({
+        name: testimonial.name,
+        role: testimonial.category || testimonial.role,
+        avatar: testimonial.avatar,
+        rating: testimonial.rating,
+      }))
+    : TESTIMONIALS
+  const heroRating = testimonialData?.settings.ratingValue || '4.9'
+  const heroRatingDescription =
+    testimonialData?.settings.ratingDescription || 'From 150+ happy clients'
 
   const slides = SLIDE_DATA.map((slide) => {
     const override = heroImageOverrides.find((item) => item.slot === slide.id)
@@ -566,7 +579,7 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
 
                 <div className="flex items-center gap-1.5">
                   <div className="flex -space-x-1.5">
-                    {TESTIMONIALS.slice(0, 3).map((t, i) => (
+                    {heroTestimonials.slice(0, 3).map((t, i) => (
                       <Image
                         key={i}
                         src={t.avatar}
@@ -579,7 +592,7 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
                   </div>
                   <div className="flex items-center gap-0.5">
                     <span className="text-[11px] font-bold" style={{ color: goldColors.light }}>
-                      4.9
+                      {heroRating}
                     </span>
                     <div className="flex gap-0.5">
                       {[...Array(5)].map((_, i) => (
@@ -793,7 +806,7 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
             >
               <div className="flex items-center gap-4 flex-wrap">
                 <div className="flex -space-x-2">
-                  {TESTIMONIALS.map((t, i) => (
+                  {heroTestimonials.map((t, i) => (
                     <motion.div
                       key={i}
                       initial={{ scale: 0 }}
@@ -819,7 +832,7 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
                 <div>
                   <div className="flex items-center gap-1.5">
                     <span className="text-base font-bold" style={{ color: goldColors.light }}>
-                      4.9
+                      {heroRating}
                     </span>
                     <div className="flex gap-0.5">
                       {[...Array(5)].map((_, i) => (
@@ -835,7 +848,7 @@ export default function Hero({ heroImageOverrides = [] }: HeroProps) {
                     </div>
                   </div>
                   <p className={`text-xs ${isDark ? 'text-white/40' : 'text-black/40'}`}>
-                    From 150+ happy clients
+                    {heroRatingDescription}
                   </p>
                 </div>
 

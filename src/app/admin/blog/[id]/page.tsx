@@ -10,7 +10,7 @@ import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
 import { ImageUpload } from '@/components/admin/ImageUpload'
 import { parseDbTimestamp } from '@/lib/timestampUtils'
-import { autoEmbedYouTube } from '@/lib/blogEmbeds'
+import { autoEmbedSocial } from '@/lib/blogEmbeds'
 import { sanitizeBlogHtml } from '@/lib/sanitizeHtml'
 import { KNOWN_WRITERS, isKnownWriter } from '@/lib/blogAuthors'
 import type { BlogPost, BlogPostStatus } from '@/types/blog'
@@ -201,7 +201,7 @@ export default function AdminBlogPostPage() {
         return
       }
 
-      const processedContent = sanitizeBlogHtml(autoEmbedYouTube(form.content))
+      const processedContent = sanitizeBlogHtml(autoEmbedSocial(form.content))
       const tags = Array.from(new Set(form.tags.map((t) => t.trim()).filter(Boolean)))
       await registerNewTags(tags)
 
@@ -553,7 +553,7 @@ export default function AdminBlogPostPage() {
                   className="blog-content mt-8 text-sm leading-7 text-foreground md:text-[15px] md:leading-8"
                   dangerouslySetInnerHTML={{
                     __html: sanitizeBlogHtml(
-                      autoEmbedYouTube(form.content || '<p>Start writing your article...</p>')
+                      autoEmbedSocial(form.content || '<p>Start writing your article...</p>')
                     ),
                   }}
                 />

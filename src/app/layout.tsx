@@ -369,6 +369,7 @@ const localBusinessSchemaString = JSON.stringify({
     'https://facebook.com/events_district',
     'https://tiktok.com/@events_district',
     'https://youtube.com/@eventsdistrict',
+    'https://www.pinterest.com/events_district/',
   ],
   serviceArea: {
     '@type': 'Country',
