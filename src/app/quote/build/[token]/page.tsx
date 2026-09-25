@@ -24,7 +24,7 @@ import { ExpirationTimer } from '@/components/ui/ExpirationTimer'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
 import { AssistedQuoteRequest } from '@/components/quote/AssistedQuoteRequest'
 import { getEffectiveQuoteStatus, isQuoteExpired } from '@/lib/quoteExpiry'
-import type { CartItem, SavedQuote } from '@/types/quote'
+import type { CartItem, ExtraService, SavedQuote } from '@/types/quote'
 
 // This page reads a quote from two different sources with two different casings:
 // the `get_quote_by_token` RPC (snake_case DB row) or a localStorage fallback
@@ -48,6 +48,7 @@ interface ViewableQuote {
   transport_status?: 'not_included' | 'pending' | 'quoted' | 'included'
   transport_amount?: number | null
   transport_note?: string | null
+  extra_services?: ExtraService[]
   created_by_type?: string
   service_id?: number | null
   client_edit_status?: 'closed' | 'open' | 'pending_review'
@@ -355,6 +356,7 @@ Quote Token: ${fullToken}`
   const transportStatus = quote.transport_status || 'not_included'
   const transportAmount = Number(quote.transport_amount || 0)
   const transportNote = quote.transport_note || ''
+  const extraServices = quote.extra_services || []
   const isAdminPrepared = quote.created_by_type === 'admin'
   const createdAt = quote.created_at || quote.createdAt
   const expiresAt = quote.expires_at || quote.expiresAt
@@ -580,6 +582,35 @@ Quote Token: ${fullToken}`
                 </strong>
               </div>
               {transportNote && <p className="mt-2 text-xs text-foreground/50">{transportNote}</p>}
+            </div>
+          )}
+          {extraServices.length > 0 && (
+            <div
+              className="mt-4 rounded-xl border p-3"
+              style={{ borderColor: gold.border, background: 'rgba(212,175,55,0.04)' }}
+            >
+              <p className="text-[10px] uppercase tracking-[0.25em]" style={{ color: gold.light }}>
+                Additional services
+              </p>
+              <div className="mt-2 space-y-2">
+                {extraServices.map((service, index) => (
+                  <div
+                    key={`${service.name}-${index}`}
+                    className="flex items-center justify-between gap-3 text-sm text-foreground/70"
+                  >
+                    <span className="min-w-0 break-words">
+                      {service.name}{' '}
+                      <span className="text-xs text-foreground/40">× {service.quantity}</span>
+                    </span>
+                    <strong className="shrink-0" style={{ color: gold.light }}>
+                      KES{' '}
+                      {Number(
+                        service.total || service.unitPrice * service.quantity
+                      ).toLocaleString()}
+                    </strong>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
           {transportStatus === 'not_included' && (

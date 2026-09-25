@@ -74,18 +74,20 @@ export function NotificationBell({
 
       {open && (
         <div
-          className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border bg-background/95 shadow-[0_20px_40px_rgba(0,0,0,0.12)] backdrop-blur-sm"
+          className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border bg-background/95 shadow-[0_20px_40px_rgba(0,0,0,0.12)] backdrop-blur-sm max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:top-16 max-sm:mt-0 max-sm:w-auto max-sm:max-w-none"
           style={{ borderColor: gold.colors.border }}
         >
           <div
-            className="flex items-center justify-between border-b px-4 py-3"
+            className="flex min-w-0 items-center justify-between gap-3 border-b px-4 py-3"
             style={{ borderColor: gold.colors.border }}
           >
-            <span className="text-sm font-medium text-foreground">Notifications</span>
+            <span className="min-w-0 truncate text-sm font-medium text-foreground">
+              Notifications
+            </span>
             {totalUnread > 0 && (
               <button
                 onClick={() => void onMarkAllRead()}
-                className="flex items-center gap-1 text-xs text-foreground/50 transition-colors hover:text-foreground"
+                className="flex shrink-0 items-center gap-1 text-xs text-foreground/50 transition-colors hover:text-foreground"
                 aria-label="Mark all notifications as read"
                 title="Mark all notifications as read"
               >
@@ -95,7 +97,7 @@ export function NotificationBell({
             )}
           </div>
 
-          <div className="max-h-96 overflow-x-hidden overflow-y-auto">
+          <div className="max-h-[min(24rem,calc(100vh-8rem))] overflow-x-hidden overflow-y-auto">
             {notifications.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-foreground/40">No activity yet</p>
             ) : (

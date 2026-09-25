@@ -2,6 +2,7 @@
 
 import { brand, wrapInEmailTemplate, formatCurrency, formatDate } from './emailStyles'
 import { escapeHtml } from './security'
+import type { ExtraService } from '@/types/quote'
 
 interface EmailTemplateProps {
   customerName: string
@@ -14,6 +15,7 @@ interface EmailTemplateProps {
   eventDate?: string
   clientNote?: string
   transportSummary?: string
+  extraServices?: ExtraService[]
   adminPrepared?: boolean
 }
 
@@ -33,6 +35,7 @@ export function getQuoteReadyEmail({
   eventDate,
   clientNote,
   transportSummary,
+  extraServices = [],
   adminPrepared,
 }: EmailTemplateProps): { subject: string; html: string } {
   const safeCustomerName = escapeHtml(customerName || 'there')
@@ -66,6 +69,8 @@ export function getQuoteReadyEmail({
     </div>
 
     ${transportSummary ? `<div style="background: #fff8e1; border-radius: 12px; padding: 16px; margin: 20px 0; border-left: 4px solid ${brand.gold};"><p style="margin: 0; color: #444; font-size: 14px; line-height: 1.7;"><strong>Transport:</strong> ${escapeHtml(transportSummary)}</p></div>` : ''}
+
+    ${extraServices.length > 0 ? `<div style="background: #f8f6f3; border-radius: 12px; padding: 16px; margin: 20px 0; border-left: 4px solid ${brand.gold};"><p style="margin: 0 0 8px; color: #444; font-size: 14px;"><strong>Additional services:</strong></p><ul style="margin: 0; padding-left: 20px; color: #555;">${extraServices.map((service) => `<li style="margin: 5px 0;">${escapeHtml(service.name)} (${service.quantity} × ${formatCurrency(service.unitPrice)}): <strong>${formatCurrency(service.total)}</strong></li>`).join('')}</ul></div>` : ''}
 
     <div style="text-align: center; margin: 30px 0;">
       <a href="${safePrivateLink}" class="button">View My Quote</a>

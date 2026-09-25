@@ -1,6 +1,18 @@
 // src/lib/quoteCalculations.ts
 
 import { getTableSize } from './settings'
+import type { ExtraService } from '@/types/quote'
+
+export function calculateExtraServiceTotal(quantity: number, unitPrice: number): number {
+  return Math.max(1, Math.floor(quantity)) * Math.max(0, unitPrice)
+}
+
+export function calculateExtraServicesTotal(services: ExtraService[]): number {
+  return services.reduce(
+    (sum, service) => sum + calculateExtraServiceTotal(service.quantity, service.unitPrice),
+    0
+  )
+}
 
 export interface QuoteItem {
   id: number

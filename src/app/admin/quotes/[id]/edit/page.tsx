@@ -7,9 +7,9 @@ import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { useGold } from '@/hooks/useGold'
-import { calculateItemQuantity } from '@/lib/quoteCalculations'
+import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
 import { useParams } from 'next/navigation'
-import type { CartItem } from '@/types/quote'
+import type { CartItem, ExtraService } from '@/types/quote'
 
 interface QuoteRow {
   id: number
@@ -22,6 +22,7 @@ interface QuoteRow {
   guest_count: number
   total_price: number
   items_snapshot: CartItem[]
+  extra_services: ExtraService[]
   event_date: string | null
   client_note: string | null
   prepared_by_name: string | null
@@ -57,6 +58,7 @@ interface PendingRevision {
     | 'rejected'
     | 'superseded'
   items_snapshot: CartItem[]
+  extra_services: ExtraService[]
   guest_count: number
   event_date: string | null
   client_note: string | null
@@ -100,6 +102,10 @@ const gold = {
 
 function formatCurrency(value: number) {
   return `KES ${value.toLocaleString('en-KE')}`
+}
+
+function emptyExtraService(): ExtraService {
+  return { name: '', quantity: 1, unitPrice: 0, total: 0 }
 }
 
 function getComparablePrice(item: CartItem) {
@@ -184,6 +190,7 @@ export default function EditAdminQuotePage() {
   const [guestCount, setGuestCount] = useState('')
   const [eventDate, setEventDate] = useState('')
   const [clientNote, setClientNote] = useState('')
+  const [extraServices, setExtraServices] = useState<ExtraService[]>([])
   const [isReviewingClientRevision, setIsReviewingClientRevision] = useState(false)
   const [approvedRevisionAwaitingSend, setApprovedRevisionAwaitingSend] = useState(false)
   const [approvedRevisionId, setApprovedRevisionId] = useState<number | null>(null)
@@ -195,7 +202,8 @@ export default function EditAdminQuotePage() {
   const [sending, setSending] = useState(false)
 
   const goldColors = { light: goldTheme.colors.light, border: goldTheme.colors.border }
-  const total = items.reduce((sum, item) => sum + item.total, 0)
+  const extraServicesTotal = extraServices.reduce((sum, service) => sum + service.total, 0)
+  const total = items.reduce((sum, item) => sum + item.total, 0) + extraServicesTotal
   const priceDifference = total - (quote?.total_price || 0)
   const availableToAdd = catalog.filter(
     (item) => !items.some((selected) => selected.itemId === item.id)
@@ -224,7 +232,7 @@ export default function EditAdminQuotePage() {
       const { data, error } = await supabase
         .from('quotes')
         .select(
-          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, guest_count, total_price, items_snapshot, event_date, client_note, prepared_by_name, expires_at, automation_profile'
+          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, guest_count, total_price, items_snapshot, extra_services, event_date, client_note, prepared_by_name, expires_at, automation_profile'
         )
         .eq('id', quoteId)
         .single()
@@ -328,6 +336,7 @@ export default function EditAdminQuotePage() {
       setGuestCount(String(sourceRevision?.guest_count || row.guest_count))
       setEventDate(sourceRevision?.event_date || row.event_date || '')
       setClientNote(sourceRevision?.client_note || row.client_note || '')
+      setExtraServices(sourceRevision?.extra_services || row.extra_services || [])
       setLoading(false)
     }
     void load()
@@ -381,6 +390,23 @@ export default function EditAdminQuotePage() {
 
   function removeItem(itemId: number) {
     setItems((previous) => previous.filter((item) => item.itemId !== itemId))
+  }
+
+  function updateExtraService(
+    index: number,
+    field: 'name' | 'quantity' | 'unitPrice',
+    value: string
+  ) {
+    setExtraServices((previous) =>
+      previous.map((service, serviceIndex) => {
+        if (serviceIndex !== index) return service
+        const next =
+          field === 'name'
+            ? { ...service, name: value }
+            : { ...service, [field]: Math.max(field === 'quantity' ? 1 : 0, Number(value) || 0) }
+        return { ...next, total: calculateExtraServiceTotal(next.quantity, next.unitPrice) }
+      })
+    )
   }
 
   async function addCatalogItem(item: CatalogItem) {
@@ -458,6 +484,14 @@ export default function EditAdminQuotePage() {
       toast.error('Enter a valid guest count and keep at least one item')
       return null
     }
+    const savedExtraServices = extraServices
+      .filter((service) => service.name.trim())
+      .map((service) => ({
+        name: service.name.trim(),
+        quantity: Math.max(1, Math.min(1000, Math.floor(service.quantity))),
+        unitPrice: Math.max(0, service.unitPrice),
+        total: calculateExtraServiceTotal(service.quantity, service.unitPrice),
+      }))
     setSaving(true)
     try {
       const { data: latest, error: latestError } = await supabase
@@ -479,6 +513,7 @@ export default function EditAdminQuotePage() {
           revision_source: 'admin',
           status,
           items_snapshot: items.map(stripDraftMetadata),
+          extra_services: savedExtraServices,
           guest_count: guests,
           total_price: total,
           event_date: eventDate || null,
@@ -497,6 +532,7 @@ export default function EditAdminQuotePage() {
         revision_number: revisionNumber,
         status,
         items_snapshot: items.map(stripDraftMetadata),
+        extra_services: savedExtraServices,
         guest_count: guests,
         event_date: eventDate || null,
         client_note: clientNote.trim() || null,
@@ -518,6 +554,7 @@ export default function EditAdminQuotePage() {
       if (status === 'approved') {
         quoteUpdate.current_revision_id = revision.id
         quoteUpdate.items_snapshot = items.map(stripDraftMetadata)
+        quoteUpdate.extra_services = savedExtraServices
         quoteUpdate.guest_count = guests
         quoteUpdate.total_price = total
         quoteUpdate.event_date = eventDate || null
@@ -587,6 +624,7 @@ export default function EditAdminQuotePage() {
           clientNote: clientNote.trim() || null,
           preparedByName: quote.prepared_by_name || 'Events District',
           automationProfile: 'one_time',
+          extraServices,
         }),
       })
       const result = (await response.json()) as { error?: string }
@@ -907,6 +945,84 @@ export default function EditAdminQuotePage() {
               className="mt-1 w-full rounded-lg border border-foreground/20 bg-transparent p-3 text-sm text-foreground outline-none"
             />
           </label>
+          <section
+            className="mb-5 rounded-lg border p-4"
+            style={{ borderColor: goldColors.border }}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-medium text-foreground">Extra services</h2>
+                <p className="mt-1 text-xs text-foreground/40">
+                  Setup, set down, accommodation, or other additional charges.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExtraServices((previous) => [...previous, emptyExtraService()])}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-2 text-[10px] uppercase tracking-wider text-foreground/70 hover:bg-foreground/5"
+                style={{ borderColor: goldColors.border }}
+              >
+                <Plus size={12} /> Add service
+              </button>
+            </div>
+            {extraServices.map((service, index) => (
+              <div
+                key={index}
+                className="mt-3 grid gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_80px_120px_auto] sm:items-end"
+                style={{ borderColor: goldColors.border }}
+              >
+                <label className="text-xs text-foreground/50">
+                  Service name
+                  <input
+                    value={service.name}
+                    onChange={(event) => updateExtraService(index, 'name', event.target.value)}
+                    placeholder="Worker accommodation"
+                    className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                  />
+                </label>
+                <label className="text-xs text-foreground/50">
+                  Quantity
+                  <input
+                    type="number"
+                    min="1"
+                    max="1000"
+                    value={service.quantity}
+                    onChange={(event) => updateExtraService(index, 'quantity', event.target.value)}
+                    className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                  />
+                </label>
+                <label className="text-xs text-foreground/50">
+                  Unit price
+                  <input
+                    type="number"
+                    min="0"
+                    step="100"
+                    value={service.unitPrice}
+                    onChange={(event) => updateExtraService(index, 'unitPrice', event.target.value)}
+                    className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                  />
+                </label>
+                <div className="flex items-center justify-between gap-3 sm:block sm:text-right">
+                  <span className="text-xs text-foreground/40">
+                    {formatCurrency(service.total)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExtraServices((previous) =>
+                        previous.filter((_, serviceIndex) => serviceIndex !== index)
+                      )
+                    }
+                    className="text-foreground/40 hover:text-foreground"
+                    title="Remove extra service"
+                    aria-label="Remove extra service"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </section>
           <div className="space-y-3">
             {items.map((item) => (
               <div

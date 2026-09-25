@@ -7,6 +7,7 @@ import { validateText } from '@/lib/security'
 import { supabase } from '@/lib/supabase'
 import { createClient } from '@supabase/supabase-js'
 import { getQuoteEventDeadline, planQuoteFollowups } from '@/lib/quoteFollowupSchedule'
+import type { ExtraService } from '@/types/quote'
 
 type AutomationProfile = 'one_time' | 'assisted' | 'full_nurture'
 
@@ -28,6 +29,7 @@ interface SendQuoteBody {
     amount?: number
     note?: string
   }
+  extraServices?: ExtraService[]
 }
 
 function getAuthenticatedSupabase(request: Request) {
@@ -47,6 +49,35 @@ function getAuthenticatedSupabase(request: Request) {
 
 function isAutomationProfile(value: unknown): value is AutomationProfile {
   return value === 'one_time' || value === 'assisted' || value === 'full_nurture'
+}
+
+function normalizeExtraServices(value: unknown): ExtraService[] {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, 20).flatMap((service) => {
+    if (!service || typeof service !== 'object') return []
+    const row = service as Record<string, unknown>
+    const name = typeof row.name === 'string' ? row.name.trim().slice(0, 160) : ''
+    const quantity = Number(row.quantity)
+    const unitPrice = Number(row.unitPrice)
+    if (
+      !name ||
+      !Number.isFinite(quantity) ||
+      !Number.isFinite(unitPrice) ||
+      quantity < 1 ||
+      unitPrice < 0
+    )
+      return []
+    const safeQuantity = Math.min(1000, Math.floor(quantity))
+    const safeUnitPrice = Math.min(100000000, unitPrice)
+    return [
+      {
+        name,
+        quantity: safeQuantity,
+        unitPrice: safeUnitPrice,
+        total: safeQuantity * safeUnitPrice,
+      },
+    ]
+  })
 }
 
 export async function POST(request: Request) {
@@ -78,6 +109,7 @@ export async function POST(request: Request) {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
     const privateLink = `${baseUrl}/quote/build/${encodeURIComponent(token)}`
     const transportStatus = body.transport?.status || 'not_included'
+    const extraServices = normalizeExtraServices(body.extraServices)
     const transportSummary =
       transportStatus === 'quoted'
         ? `Transport quoted separately at KES ${Number(body.transport?.amount || 0).toLocaleString('en-KE')}`
@@ -100,6 +132,7 @@ export async function POST(request: Request) {
         : transportSummary,
       preparedByName,
       adminPrepared: true,
+      extraServices,
     })
 
     const authenticatedSupabase = getAuthenticatedSupabase(request)

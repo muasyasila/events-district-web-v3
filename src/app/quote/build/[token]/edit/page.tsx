@@ -20,7 +20,7 @@ import { supabase } from '@/lib/supabase'
 import { useGold } from '@/hooks/useGold'
 import { calculateItemQuantity } from '@/lib/quoteCalculations'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
-import type { CartItem } from '@/types/quote'
+import type { CartItem, ExtraService } from '@/types/quote'
 
 interface QuoteData {
   token: string
@@ -28,6 +28,7 @@ interface QuoteData {
   guest_count?: number
   total_price?: number
   items_snapshot?: CartItem[]
+  extra_services?: ExtraService[]
   event_date?: string | null
   client_note?: string | null
   client_edit_status?: 'closed' | 'open' | 'pending_review'
@@ -243,6 +244,7 @@ export default function ClientQuoteEditPage() {
     const { error } = await supabase.rpc('submit_client_quote_revision', {
       p_token: token,
       p_items_snapshot: items,
+      p_extra_services: quote.extra_services || [],
       p_guest_count: Number(guestCount),
       p_event_date: eventDate || null,
       p_client_note: clientNote.trim() || null,

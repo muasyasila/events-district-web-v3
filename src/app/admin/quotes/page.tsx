@@ -6,9 +6,9 @@ import { toast } from 'sonner'
 import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
-import { calculateItemQuantity } from '@/lib/quoteCalculations'
+import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
-import type { CartItem } from '@/types/quote'
+import type { CartItem, ExtraService } from '@/types/quote'
 
 interface Service {
   id: number
@@ -99,6 +99,10 @@ function formatCurrency(value: number) {
   return `KES ${value.toLocaleString('en-KE')}`
 }
 
+function emptyExtraService(): ExtraService {
+  return { name: '', quantity: 1, unitPrice: 0, total: 0 }
+}
+
 function toSnapshotItem(item: DraftCartItem): CartItem {
   const basePrice = typeof item.basePrice === 'number' ? item.basePrice : item.unitPrice
   const negotiatedPrice =
@@ -145,6 +149,7 @@ export default function AdminQuotesPage() {
   >('not_included')
   const [transportAmount, setTransportAmount] = useState(0)
   const [transportNote, setTransportNote] = useState('')
+  const [extraServices, setExtraServices] = useState<ExtraService[]>([])
   const [client, setClient] = useState({ name: '', email: '', phone: '' })
   const [quoteDetails, setQuoteDetails] = useState({
     guestCount: '50',
@@ -164,7 +169,8 @@ export default function AdminQuotesPage() {
   const baseTotal = cart.reduce((sum, item) => sum + item.total, 0)
   const effectiveTransportAmount =
     transportStatus === 'quoted' || transportStatus === 'included' ? transportAmount : 0
-  const total = baseTotal + effectiveTransportAmount
+  const extraServicesTotal = extraServices.reduce((sum, service) => sum + service.total, 0)
+  const total = baseTotal + effectiveTransportAmount + extraServicesTotal
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/immutability -- load-on-mount helper
@@ -390,6 +396,23 @@ export default function AdminQuotesPage() {
     setCart((previous) => previous.filter((item) => item.catalogItemId !== itemId))
   }
 
+  function updateExtraService(
+    index: number,
+    field: 'name' | 'quantity' | 'unitPrice',
+    value: string
+  ) {
+    setExtraServices((previous) =>
+      previous.map((service, serviceIndex) => {
+        if (serviceIndex !== index) return service
+        const next =
+          field === 'name'
+            ? { ...service, name: value }
+            : { ...service, [field]: Math.max(field === 'quantity' ? 1 : 0, Number(value) || 0) }
+        return { ...next, total: calculateExtraServiceTotal(next.quantity, next.unitPrice) }
+      })
+    )
+  }
+
   async function findOrCreateClient(formattedEmail: string): Promise<ClientRow | null> {
     const { data: existing, error: lookupError } = await supabase
       .from('clients')
@@ -442,6 +465,14 @@ export default function AdminQuotesPage() {
       toast.error('Add at least one item to the quote')
       return
     }
+    const savedExtraServices = extraServices
+      .filter((service) => service.name.trim())
+      .map((service) => ({
+        name: service.name.trim(),
+        quantity: Math.max(1, Math.min(1000, Math.floor(service.quantity))),
+        unitPrice: Math.max(0, service.unitPrice),
+        total: calculateExtraServiceTotal(service.quantity, service.unitPrice),
+      }))
 
     setSaving(true)
     try {
@@ -470,6 +501,7 @@ export default function AdminQuotesPage() {
           transport_status: transportStatus,
           transport_amount: effectiveTransportAmount,
           transport_note: transportNote.trim() || null,
+          extra_services: savedExtraServices,
           setup_type: 'theater',
           event_date: quoteDetails.eventDate || null,
           client_note: quoteDetails.clientNote.trim() || null,
@@ -511,6 +543,7 @@ export default function AdminQuotesPage() {
               amount: effectiveTransportAmount,
               note: transportNote.trim(),
             },
+            extraServices: savedExtraServices,
           }),
         })
         const deliveryResult = (await response.json()) as { error?: string }
@@ -588,6 +621,7 @@ export default function AdminQuotesPage() {
       setTransportStatus('not_included')
       setTransportAmount(0)
       setTransportNote('')
+      setExtraServices([])
       setAssistedRequest(null)
       setPrefilledRequestId(null)
       setServiceId(services[0]?.id || null)
@@ -658,6 +692,90 @@ export default function AdminQuotesPage() {
               placeholder="Venue distance, loading notes, or transport guidance"
               className="mt-3 min-h-20 w-full rounded-lg border border-foreground/15 bg-transparent p-3 text-sm text-foreground outline-none"
             />
+          </section>
+
+          <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-medium text-foreground">Extra services</h2>
+                <p className="mt-1 text-xs text-foreground/40">
+                  Add setup, set down, accommodation, labour, or any other client-facing charge.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExtraServices((previous) => [...previous, emptyExtraService()])}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-2 text-[10px] uppercase tracking-wider text-foreground/70 hover:bg-foreground/5"
+                style={{ borderColor: gold.border }}
+              >
+                <Plus size={12} /> Add service
+              </button>
+            </div>
+            {extraServices.length > 0 && (
+              <div className="mt-4 space-y-3">
+                {extraServices.map((service, index) => (
+                  <div
+                    key={index}
+                    className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_90px_130px_auto] sm:items-end"
+                    style={{ borderColor: gold.border }}
+                  >
+                    <label className="text-xs text-foreground/50">
+                      Service name
+                      <input
+                        value={service.name}
+                        onChange={(event) => updateExtraService(index, 'name', event.target.value)}
+                        placeholder="A-frame tent setup"
+                        className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                      />
+                    </label>
+                    <label className="text-xs text-foreground/50">
+                      Quantity
+                      <input
+                        type="number"
+                        min="1"
+                        max="1000"
+                        value={service.quantity}
+                        onChange={(event) =>
+                          updateExtraService(index, 'quantity', event.target.value)
+                        }
+                        className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                      />
+                    </label>
+                    <label className="text-xs text-foreground/50">
+                      Unit price
+                      <input
+                        type="number"
+                        min="0"
+                        step="100"
+                        value={service.unitPrice}
+                        onChange={(event) =>
+                          updateExtraService(index, 'unitPrice', event.target.value)
+                        }
+                        className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                      />
+                    </label>
+                    <div className="flex items-center justify-between gap-3 sm:block sm:text-right">
+                      <span className="text-xs text-foreground/40">
+                        {formatCurrency(service.total)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExtraServices((previous) =>
+                            previous.filter((_, serviceIndex) => serviceIndex !== index)
+                          )
+                        }
+                        className="text-foreground/40 hover:text-foreground"
+                        title="Remove extra service"
+                        aria-label="Remove extra service"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
@@ -958,6 +1076,16 @@ export default function AdminQuotesPage() {
                   <span className="text-foreground/50">Transport</span>
                   <strong style={{ color: gold.light }}>
                     {formatCurrency(effectiveTransportAmount)}
+                  </strong>
+                </div>
+              </div>
+            )}
+            {extraServices.length > 0 && (
+              <div className="mt-3 border-t border-foreground/15 pt-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-foreground/50">Extra services</span>
+                  <strong style={{ color: gold.light }}>
+                    {formatCurrency(extraServicesTotal)}
                   </strong>
                 </div>
               </div>

@@ -120,6 +120,20 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Admin mobile navigation polish - 2026-09-25
+
+- [x] Made the notification panel fit narrow mobile viewports with bounded placement and viewport-aware scrolling.
+- [x] Improved long notification header/content wrapping so actions and summaries remain usable on small screens.
+- [x] Smoothed the mobile navigation drawer and backdrop transitions for more natural slide-in and slide-out behavior.
+
+### Admin quote extra services - 2026-09-25
+
+- [x] Added repeatable admin-entered extra services with name, quantity, unit price, and calculated line total.
+- [x] Included extra services in admin quote totals, saved quote snapshots, revisions, private client quote pages, and proposal emails.
+- [x] Preserved extra services when a client submits an edit request through the six-argument revision RPC overload.
+- [x] Added additive migrations and schema inventory coverage for quote and revision snapshots.
+- [ ] Apply the migrations in Supabase and browser-verify creating, revising, emailing, and viewing a quote with multiple extra services.
+
 ### Email Template Dark-Mode Contrast - 2026-09-24
 
 - [x] Made generated email wrappers explicitly light with a light-only color scheme so dark-mode mail clients do not invert the header, body, cards, or footer into low-contrast combinations.

@@ -41,6 +41,13 @@ export interface CartItem {
   imageUrl?: string | null
 }
 
+export interface ExtraService {
+  name: string
+  quantity: number
+  unitPrice: number
+  total: number
+}
+
 // Saved quote (for localStorage and database)
 export interface SavedQuote {
   id: string

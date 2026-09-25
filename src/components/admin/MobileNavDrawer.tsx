@@ -51,15 +51,19 @@ export function MobileNavDrawer({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[80] lg:hidden bg-black/70 backdrop-blur-sm"
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm lg:hidden"
           onClick={onClose}
         >
           <motion.div
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
-            transition={{ type: 'tween', duration: 0.25 }}
-            className="absolute left-0 top-0 h-full w-72 max-w-[85vw] bg-background"
+            transition={{ type: 'tween', duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Admin navigation"
+            className="absolute left-0 top-0 h-full w-72 max-w-[85vw] transform-gpu overflow-hidden bg-background shadow-2xl will-change-transform"
             onClick={(e) => e.stopPropagation()}
           >
             <button
