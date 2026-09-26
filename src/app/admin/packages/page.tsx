@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
+import { getTableSize } from '@/lib/settings'
+import { calculatePackageTierTotal, type PackageTierItem } from '@/lib/quoteCalculations'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus,
@@ -15,8 +17,10 @@ import {
   Coffee,
   Eye,
   Search,
-  Filter,
+  FileText,
 } from 'lucide-react'
+import { adminFetch } from '@/lib/adminFetch'
+import { toast } from 'sonner'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -30,11 +34,13 @@ type Package = {
   id: number
   name: string
   description: string
-  base_price: number
   display_order: number
   is_active: boolean
   source_tier: string | null
 }
+
+const WEDDING_PACKAGE_TIERS = new Set(['essential', 'signature', 'luxury'])
+const REFERENCE_GUEST_COUNT = 150
 
 const sourceTiers = [
   { value: '', label: 'None (not tier-linked)' },
@@ -52,6 +58,7 @@ type Item = {
   category_id?: number
   source_tier?: string
   quantity_rule?: string
+  max_capacity?: number
   default_auto_calculate?: boolean
 }
 
@@ -145,6 +152,8 @@ export default function AdminPackagesPage() {
   const [editIsManual, setEditIsManual] = useState<boolean>(false)
   const [editSetupType, setEditSetupType] = useState<string>('theater')
   const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
+  const [tableSize, setTableSize] = useState(9)
+  const [exporting, setExporting] = useState(false)
 
   // ─── Search and Filter States ──────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
@@ -159,7 +168,6 @@ export default function AdminPackagesPage() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    base_price: 0,
     display_order: 0,
     is_active: true,
     source_tier: '' as string | null,
@@ -194,12 +202,15 @@ export default function AdminPackagesPage() {
     fetchItems()
     fetchCategories()
     fetchAllPackageItems() // ← NEW: Fetch all package items
+    getTableSize().then((size) => {
+      if (size > 0) setTableSize(size)
+    })
   }, [])
 
   async function fetchPackages() {
     const { data, error } = await supabase
       .from('packages')
-      .select('*')
+      .select('id, name, description, display_order, is_active, source_tier')
       .eq('service_id', 1)
       .order('display_order')
 
@@ -213,7 +224,7 @@ export default function AdminPackagesPage() {
     const { data, error } = await supabase
       .from('items')
       .select(
-        'id, name, base_price, image_url, category_id, source_tier, quantity_rule, default_auto_calculate'
+        'id, name, base_price, image_url, category_id, source_tier, quantity_rule, max_capacity, default_auto_calculate'
       )
       .eq('service_id', 1)
       .eq('is_active', true)
@@ -271,7 +282,9 @@ export default function AdminPackagesPage() {
         alert('Error updating package: ' + error.message)
       }
     } else {
-      const { error } = await supabase.from('packages').insert([{ ...payload, service_id: 1 }])
+      const { error } = await supabase
+        .from('packages')
+        .insert([{ ...payload, base_price: 0, service_id: 1 }])
 
       if (!error) {
         alert('Package created successfully')
@@ -369,7 +382,6 @@ export default function AdminPackagesPage() {
     setFormData({
       name: '',
       description: '',
-      base_price: 0,
       display_order: packages.length,
       is_active: true,
       source_tier: '',
@@ -382,7 +394,6 @@ export default function AdminPackagesPage() {
     setFormData({
       name: pkg.name,
       description: pkg.description || '',
-      base_price: pkg.base_price,
       display_order: pkg.display_order,
       is_active: pkg.is_active,
       source_tier: pkg.source_tier || '',
@@ -420,6 +431,49 @@ export default function AdminPackagesPage() {
     return defaultImages['decor']
   }
 
+  function getPackageTotal(packageId: number, setupType: 'theater' | 'restaurant'): number {
+    const packageTierItems: PackageTierItem[] = allPackageItems
+      .filter(
+        (packageItem) =>
+          packageItem.package_id === packageId && packageItem.setup_type === setupType
+      )
+      .flatMap((packageItem) => {
+        const item = items.find((candidate) => candidate.id === packageItem.item_id)
+        if (!item) return []
+        return [
+          {
+            basePrice: item.base_price,
+            quantityRule: item.quantity_rule || 'fixed',
+            maxCapacity: item.max_capacity || 0,
+            quantityIncluded: packageItem.quantity_included || 1,
+            isManualOverride: packageItem.is_manual_override || false,
+            manualQuantity: packageItem.manual_quantity || packageItem.quantity_included || 1,
+          },
+        ]
+      })
+    return calculatePackageTierTotal(packageTierItems, REFERENCE_GUEST_COUNT, tableSize)
+  }
+
+  async function exportPackagesPdf() {
+    setExporting(true)
+    try {
+      const response = await adminFetch('/api/admin/packages/export')
+      if (!response.ok) throw new Error('Export failed')
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `eventsdistrict-packages-${new Date().toISOString().slice(0, 10)}.pdf`
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.success('Packages PDF downloaded')
+    } catch {
+      toast.error('Could not download the packages PDF')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -437,13 +491,23 @@ export default function AdminPackagesPage() {
             Manage wedding packages (Essential, Signature, Luxury)
           </p>
         </div>
-        <button
-          onClick={openCreateModal}
-          className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
-          style={{ background: gold.metallic }}
-        >
-          <Plus size={14} /> Add Package
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={exportPackagesPdf}
+            disabled={exporting}
+            className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border disabled:opacity-50"
+            style={{ borderColor: gold.border }}
+          >
+            <FileText size={14} /> {exporting ? 'Preparing PDF...' : 'Download PDF'}
+          </button>
+          <button
+            onClick={openCreateModal}
+            className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+            style={{ background: gold.metallic }}
+          >
+            <Plus size={14} /> Add Package
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-4">
@@ -470,9 +534,24 @@ export default function AdminPackagesPage() {
                 {pkg.description && (
                   <p className="text-foreground/60 text-sm mt-2">{pkg.description}</p>
                 )}
-                <p className="text-sm font-medium mt-2" style={{ color: gold.light }}>
-                  KES {pkg.base_price.toLocaleString()}
-                </p>
+                <div className="mt-3 grid grid-cols-2 gap-3 max-w-md">
+                  {(['theater', 'restaurant'] as const).map((setupType) => (
+                    <div key={setupType}>
+                      <p className="text-[9px] uppercase tracking-wider text-foreground/40">
+                        {setupType} · {REFERENCE_GUEST_COUNT} guests
+                      </p>
+                      <p className="text-sm font-medium" style={{ color: gold.light }}>
+                        KES {getPackageTotal(pkg.id, setupType).toLocaleString()}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                {!pkg.source_tier || !WEDDING_PACKAGE_TIERS.has(pkg.source_tier) ? (
+                  <p className="text-[10px] text-amber-500/80 mt-2">
+                    Assign Essential, Signature, or Luxury to show this package in the wedding quote
+                    builder.
+                  </p>
+                ) : null}
                 <p className="text-foreground/30 text-[10px] mt-1">Order: {pkg.display_order}</p>
               </div>
               <div className="flex gap-2">
@@ -565,21 +644,6 @@ export default function AdminPackagesPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs text-foreground/50 mb-1 block">
-                    Base Price (KES) *
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.base_price}
-                    onChange={(e) =>
-                      setFormData({ ...formData, base_price: parseInt(e.target.value) })
-                    }
-                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
-                    required
-                  />
-                </div>
-
-                <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Source Tier</label>
                   <select
                     value={formData.source_tier || ''}
@@ -593,7 +657,8 @@ export default function AdminPackagesPage() {
                     ))}
                   </select>
                   <p className="text-[9px] text-foreground/30 mt-1">
-                    Items with this tier are automatically added to this package when saved.
+                    This identifies the package in the wedding quote builder. Manage included items
+                    separately below.
                   </p>
                 </div>
 

@@ -2,7 +2,11 @@
 
 import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import { calculateItemQuantity } from '@/lib/quoteCalculations'
+import {
+  calculateItemQuantity,
+  calculatePackageTierTotal,
+  type PackageTierItem,
+} from '@/lib/quoteCalculations'
 import { getTableSize } from '@/lib/settings'
 
 export async function POST(request: Request) {
@@ -24,6 +28,17 @@ export async function POST(request: Request) {
         },
         { status: 400 }
       )
+    }
+
+    const { data: packageRecord, error: packageError } = await supabase
+      .from('packages')
+      .select('id, is_active')
+      .eq('id', packageId)
+      .eq('is_active', true)
+      .single()
+
+    if (packageError || !packageRecord) {
+      return NextResponse.json({ error: 'Package is not available' }, { status: 404 })
     }
 
     // ─── Fetch package items with item details ─────────────────────────────
@@ -123,12 +138,24 @@ export async function POST(request: Request) {
       })
     )
 
-    const total = calculatedItems.reduce((sum, item) => sum + item.total_price, 0)
+    const total = calculatePackageTierTotal(
+      calculatedItems.map<PackageTierItem>((item) => ({
+        basePrice: item.unit_price,
+        quantityRule: 'fixed',
+        maxCapacity: 0,
+        quantityIncluded: item.quantity,
+        isManualOverride: true,
+        manualQuantity: item.quantity,
+      })),
+      guestCount,
+      tableSize
+    )
 
     return NextResponse.json({
       success: true,
       items: calculatedItems,
       total: total,
+      pricingModel: 'package_base_price',
       guestCount: guestCount,
       tableCount: tableCount,
       tableSize: tableSize,

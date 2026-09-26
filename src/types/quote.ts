@@ -128,6 +128,7 @@ export interface PackageWithItems {
   name: string
   description: string
   base_price: number
+  source_tier?: 'essential' | 'signature' | 'luxury' | null
   display_order?: number
   is_active?: boolean
   package_items: PackageItem[]

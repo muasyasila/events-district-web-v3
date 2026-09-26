@@ -120,6 +120,19 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Wedding Package Pricing Authority - 2026-09-25
+
+- [x] Removed manual package-price entry from Admin; package totals are now derived from included item prices, quantities, rules, capacities, and overrides.
+- [x] Updated the wedding quote builder, homepage pricing read, and package calculation API to use the same item-derived calculation.
+- [x] Replaced fragile package-name matching with the `source_tier` value (`essential`, `signature`, or `luxury`).
+- [x] Preserved package item rows as the inclusion and quantity breakdown; Build Your Own remains item-price driven.
+- [x] Passed `default_auto_calculate` through the wedding package item mapping.
+- [x] Added setup-specific Admin reference totals for 150 guests and the configured table size.
+- [x] Added an admin-authenticated PDF export grouped by package and setup, including item prices, quantities, rules, capacities, overrides, and line totals.
+- [x] Clarified Admin package copy so source tier identifies the public package and does not imply automatic item insertion.
+- [x] Migration `20260925_140000_backfill_wedding_package_source_tiers.sql` applied in Supabase, per owner confirmation.
+- [ ] Browser-verify one wedding package after changing an included item price or quantity, then verify Admin, the wedding quote builder, homepage pricing, and the PDF export all reflect the same calculated total.
+
 ### Admin mobile navigation polish - 2026-09-25
 
 - [x] Made the notification panel fit narrow mobile viewports with bounded placement and viewport-aware scrolling.

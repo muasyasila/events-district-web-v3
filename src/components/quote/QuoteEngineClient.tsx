@@ -52,6 +52,7 @@ import {
   getMonthPlusOne,
 } from '@/lib/urgency'
 import { UnderConstructionNotification } from '@/components/ui/UnderConstructionNotification'
+import { calculatePackageTierTotal, type PackageTierItem } from '@/lib/quoteCalculations'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -77,6 +78,7 @@ interface InventoryItem {
   sourceTier: string
   quantityRule: string
   maxCapacity: number
+  default_auto_calculate?: boolean
   // ─── ADDED: Manual override fields ──────────────────────────────────────
   isManualOverride?: boolean
   manualQuantity?: number
@@ -405,14 +407,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
     [tableSize]
   ) // ← Added tableSize as dependency
 
-  // ─── calculateTierTotal with dynamic tableSize ────────────────────────────
-  const calculateTierTotal = useCallback(
-    (items: InventoryItem[], pax: number): number => {
-      return items.reduce((sum, item) => sum + getItemTotalCost(item, pax), 0)
-    },
-    [getItemTotalCost]
-  )
-
   useEffect(() => {
     const onScroll = () => {
       if (!heroRef.current) return
@@ -516,6 +510,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
             id,
             name,
             base_price,
+                source_tier,
             description,
             package_items (
               quantity_included,
@@ -532,6 +527,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                 source_tier,
                 quantity_rule,
                 max_capacity,
+                default_auto_calculate,
                 category_id
               )
             )
@@ -563,13 +559,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   // ─── UPDATED: Helper to get items for selected tier WITH manual overrides ──────
   const getItemsForTier = useCallback(
     (tier: TierType): InventoryItem[] => {
-      const tierNameMap: Record<TierType, string> = {
-        essential: 'Essential',
-        signature: 'Signature',
-        luxury: 'Luxury',
-      }
-
-      const selectedPackage = packagesList.find((p) => p.name === tierNameMap[tier])
+      const selectedPackage = packagesList.find((p) => p.source_tier === tier)
       if (!selectedPackage) return []
 
       const items: InventoryItem[] = []
@@ -593,6 +583,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               sourceTier: item.source_tier,
               quantityRule: item.quantity_rule || 'fixed',
               maxCapacity: item.max_capacity || 0,
+              default_auto_calculate: item.default_auto_calculate !== false,
               // ─── ADDED: Manual override data from package_items ──────────────
               isManualOverride: pi.is_manual_override || false,
               manualQuantity: pi.manual_quantity || pi.quantity_included || 1,
@@ -610,10 +601,19 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
   const getTierTotal = useCallback(
     (tier: TierType): number => {
-      const items = getItemsForTier(tier)
-      return calculateTierTotal(items, pax)
+      const selectedPackage = packagesList.find((pkg) => pkg.source_tier === tier)
+      if (!selectedPackage) return 0
+      const items = getItemsForTier(tier).map<PackageTierItem>((item) => ({
+        basePrice: item.basePrice,
+        quantityRule: item.quantityRule,
+        maxCapacity: item.maxCapacity,
+        quantityIncluded: item.quantityIncluded || 1,
+        isManualOverride: item.isManualOverride || false,
+        manualQuantity: item.manualQuantity || item.quantityIncluded || 1,
+      }))
+      return calculatePackageTierTotal(items, pax, tableSize)
     },
-    [getItemsForTier, calculateTierTotal, pax]
+    [getItemsForTier, packagesList, pax, tableSize]
   )
 
   const getGroupedItems = useCallback(

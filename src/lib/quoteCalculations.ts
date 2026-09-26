@@ -44,7 +44,7 @@ export interface CalculationContext {
  * Priority: Manual Override > Auto-Calculate > Default
  */
 export async function calculateItemQuantity(context: CalculationContext): Promise<number> {
-  const { guestCount, tableCount, item, manualQuantity, isManualOverride } = context
+  const { guestCount, item, manualQuantity, isManualOverride } = context
 
   // ─── 1. MANUAL OVERRIDE (Highest Priority) ──────────────────────────────
   if (isManualOverride && manualQuantity !== undefined && manualQuantity > 0) {
@@ -290,5 +290,7 @@ export function calculatePackageTierTotal(
   pax: number,
   tableSize: number
 ): number {
-  return items.reduce((sum, item) => sum + calculatePackageItemCost(item, pax, tableSize), 0)
+  return Math.round(
+    items.reduce((sum, item) => sum + calculatePackageItemCost(item, pax, tableSize), 0)
+  )
 }

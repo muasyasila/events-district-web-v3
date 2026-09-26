@@ -399,7 +399,7 @@ export async function calculateItemQuantity(context: CalculationContext): Promis
 }
 ```
 
-`/api/quote-calculate` re-derives package pricing server-side from `package_items` + `items`, respecting the same manual-override-first priority — this is what makes admin-set quantity overrides (`is_manual_override`, `manual_quantity` on `package_items`) actually take effect instead of being silently recalculated away.
+`/api/quote-calculate` re-derives package pricing server-side from `package_items` + `items`, respecting the same manual-override-first priority. Pre-built package totals are item-derived; `packages.base_price` is retained only for legacy schema compatibility and is not entered or used as the customer-facing price. The admin package PDF export uses the same calculation at a documented 150-guest reference count.
 
 **Do not scatter pricing logic into components.** Any new tier, item type, or calculation rule belongs in `quoteCalculations.ts`, not in `BuildYourOwn.tsx` or a quote page (`AGENTS.md` Architecture Rules).
 
@@ -523,12 +523,12 @@ Route Handlers under `src/app/api/**`, one action per route. Response shape is c
 
 ## Route Categories
 
-| Category               | Guard                 | Examples                                                                        |
-| ---------------------- | --------------------- | ------------------------------------------------------------------------------- |
-| Public, validated      | Input validation only | `quote-calculate`, `save-quote`, `consultation/request`, `newsletter/subscribe` |
-| Public, token-verified | Signed token required | `newsletter/unsubscribe` (GET+POST both need `verifyUnsubscribeToken`)          |
-| Privileged             | `requireAdmin()`      | `newsletter/send`, `newsletter/export`, `email/send-direct`, `upload`           |
-| Cron-only              | `CRON_SECRET`         | `trigger-emails`, `process-emails`                                              |
+| Category               | Guard                 | Examples                                                                                       |
+| ---------------------- | --------------------- | ---------------------------------------------------------------------------------------------- |
+| Public, validated      | Input validation only | `quote-calculate`, `save-quote`, `consultation/request`, `newsletter/subscribe`                |
+| Public, token-verified | Signed token required | `newsletter/unsubscribe` (GET+POST both need `verifyUnsubscribeToken`)                         |
+| Privileged             | `requireAdmin()`      | `newsletter/send`, `newsletter/export`, `email/send-direct`, `upload`, `admin/packages/export` |
+| Cron-only              | `CRON_SECRET`         | `trigger-emails`, `process-emails`                                                             |
 
 ---
 
