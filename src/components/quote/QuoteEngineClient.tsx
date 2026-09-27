@@ -52,7 +52,11 @@ import {
   getMonthPlusOne,
 } from '@/lib/urgency'
 import { UnderConstructionNotification } from '@/components/ui/UnderConstructionNotification'
-import { calculatePackageTierTotal, type PackageTierItem } from '@/lib/quoteCalculations'
+import {
+  calculatePackageTierTotal,
+  DEFAULT_PACKAGE_GUEST_COUNT,
+  type PackageTierItem,
+} from '@/lib/quoteCalculations'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -303,7 +307,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
     return buildParam === 'true' || modeParam === 'build' ? 'build' : 'packages'
   })
 
-  const [pax, setPax] = useState(150)
+  const [pax, setPax] = useState(DEFAULT_PACKAGE_GUEST_COUNT)
   const [setup, setSetup] = useState<SetupType>('theater')
   const [expandedTiers, setExpandedTiers] = useState<TierType[]>([])
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({})

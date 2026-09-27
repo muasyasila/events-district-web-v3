@@ -127,11 +127,23 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Replaced fragile package-name matching with the `source_tier` value (`essential`, `signature`, or `luxury`).
 - [x] Preserved package item rows as the inclusion and quantity breakdown; Build Your Own remains item-price driven.
 - [x] Passed `default_auto_calculate` through the wedding package item mapping.
-- [x] Added setup-specific Admin reference totals for 150 guests and the configured table size.
+- [x] Added setup-specific Admin reference totals using the shared 100-guest default and configured table size.
 - [x] Added an admin-authenticated PDF export grouped by package and setup, including item prices, quantities, rules, capacities, overrides, and line totals.
 - [x] Clarified Admin package copy so source tier identifies the public package and does not imply automatic item insertion.
 - [x] Migration `20260925_140000_backfill_wedding_package_source_tiers.sql` applied in Supabase, per owner confirmation.
 - [ ] Browser-verify one wedding package after changing an included item price or quantity, then verify Admin, the wedding quote builder, homepage pricing, and the PDF export all reflect the same calculated total.
+
+### Wedding Package 100-Guest Default - 2026-09-27
+
+- [x] Set the wedding quote selector's initial guest count to 100.
+- [x] Centralized the package reference count so Admin previews, homepage pricing, and package PDF totals also default to 100 guests.
+- [ ] Browser-verify the selector starts at 100 and package item quantities/totals in Admin and the downloaded PDF reflect 100 guests.
+
+### Admin Package Item Search and Images - 2026-09-27
+
+- [x] Added a separate search for items already included in a package; it filters Theater and Restaurant sections together by item or category.
+- [x] Replaced stock-photo fallbacks with the shared category icon placeholder used by the public quote item UI.
+- [x] Made image preview clickable only when the item has an actual photo.
 
 ### Admin mobile navigation polish - 2026-09-25
 

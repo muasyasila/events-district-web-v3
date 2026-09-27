@@ -3,7 +3,12 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { getTableSize } from '@/lib/settings'
-import { calculatePackageTierTotal, type PackageTierItem } from '@/lib/quoteCalculations'
+import {
+  calculatePackageTierTotal,
+  DEFAULT_PACKAGE_GUEST_COUNT,
+  type PackageTierItem,
+} from '@/lib/quoteCalculations'
+import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus,
@@ -40,7 +45,7 @@ type Package = {
 }
 
 const WEDDING_PACKAGE_TIERS = new Set(['essential', 'signature', 'luxury'])
-const REFERENCE_GUEST_COUNT = 150
+const REFERENCE_GUEST_COUNT = DEFAULT_PACKAGE_GUEST_COUNT
 
 const sourceTiers = [
   { value: '', label: 'None (not tier-linked)' },
@@ -75,14 +80,6 @@ type PackageItem = {
   setup_type: string
   is_manual_override?: boolean
   manual_quantity?: number
-}
-
-// Default images by category for fallback
-const defaultImages: Record<string, string> = {
-  tents: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=100&h=100&fit=crop',
-  furniture: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=100&h=100&fit=crop',
-  decor: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=100&h=100&fit=crop',
-  florals: 'https://images.unsplash.com/photo-1487700160041-babef9c3cb55?w=100&h=100&fit=crop',
 }
 
 // Image Modal Component
@@ -157,6 +154,7 @@ export default function AdminPackagesPage() {
 
   // ─── Search and Filter States ──────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
+  const [includedItemsSearchTerm, setIncludedItemsSearchTerm] = useState('')
   const [filterCategory, setFilterCategory] = useState('all')
   const [filterPackage, setFilterPackage] = useState('all') // ← Package filter for items list
 
@@ -196,6 +194,21 @@ export default function AdminPackagesPage() {
 
     return matchesSearch && matchesCategory && matchesPackage && !alreadyAdded
   })
+
+  const normalizedIncludedSearch = includedItemsSearchTerm.trim().toLowerCase()
+  const filteredPackageItems = packageItems.filter((packageItem) => {
+    if (!normalizedIncludedSearch) return true
+    const item = items.find((candidate) => candidate.id === packageItem.item_id)
+    const categoryName =
+      categories.find((category) => category.id === item?.category_id)?.name || ''
+    return `${item?.name || 'Unknown'} ${categoryName}`
+      .toLowerCase()
+      .includes(normalizedIncludedSearch)
+  })
+  const theaterPackageItems = filteredPackageItems.filter((item) => item.setup_type === 'theater')
+  const restaurantPackageItems = filteredPackageItems.filter(
+    (item) => item.setup_type === 'restaurant'
+  )
 
   useEffect(() => {
     fetchPackages()
@@ -404,6 +417,7 @@ export default function AdminPackagesPage() {
   function openItemsModal(packageId: number) {
     setSelectedPackageId(packageId)
     setSearchTerm('')
+    setIncludedItemsSearchTerm('')
     setFilterCategory('all')
     setFilterPackage('all')
     fetchPackageItems(packageId)
@@ -423,12 +437,6 @@ export default function AdminPackagesPage() {
     setSearchTerm('')
     setFilterCategory('all')
     setFilterPackage('all')
-  }
-
-  // Helper to get image URL for an item
-  function getItemImage(item: Item): string {
-    if (item.image_url) return item.image_url
-    return defaultImages['decor']
   }
 
   function getPackageTotal(packageId: number, setupType: 'theater' | 'restaurant'): number {
@@ -864,8 +872,6 @@ export default function AdminPackagesPage() {
                     style={{ scrollbarWidth: 'thin' }}
                   >
                     {filteredItems.map((item) => {
-                      const itemImage = getItemImage(item)
-
                       return (
                         <div
                           key={item.id}
@@ -875,17 +881,27 @@ export default function AdminPackagesPage() {
                           <div className="flex items-center gap-3">
                             {/* Item Thumbnail with click to expand */}
                             <div
-                              className="relative w-12 h-12 rounded-lg overflow-hidden cursor-pointer group flex-shrink-0"
-                              onClick={() => setExpandedImage({ url: itemImage, name: item.name })}
+                              className={`relative w-12 h-12 rounded-lg overflow-hidden group flex-shrink-0 ${item.image_url ? 'cursor-pointer' : ''}`}
+                              onClick={() =>
+                                item.image_url &&
+                                setExpandedImage({ url: item.image_url, name: item.name })
+                              }
                             >
-                              <img
-                                src={itemImage}
+                              <ItemThumbnail
+                                src={item.image_url}
                                 alt={item.name}
+                                category={
+                                  categories.find((category) => category.id === item.category_id)
+                                    ?.name
+                                }
                                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                                iconClassName="w-6 h-6"
                               />
-                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                <Eye size={14} className="text-white" />
-                              </div>
+                              {item.image_url && (
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                  <Eye size={14} className="text-white" />
+                                </div>
+                              )}
                             </div>
                             <div>
                               <p className="text-sm text-foreground">{item.name}</p>
@@ -934,6 +950,20 @@ export default function AdminPackagesPage() {
                 {/* Current Items by Setup Type with Images */}
                 <div>
                   <h3 className="text-sm font-medium text-foreground mb-3">Items in Package</h3>
+                  <div className="relative mb-4">
+                    <Search
+                      size={14}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30"
+                    />
+                    <input
+                      type="search"
+                      placeholder="Search included items in both setups..."
+                      value={includedItemsSearchTerm}
+                      onChange={(event) => setIncludedItemsSearchTerm(event.target.value)}
+                      className="w-full bg-transparent border-b border-foreground/20 py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"
+                      aria-label="Search included items in theater and restaurant setups"
+                    />
+                  </div>
 
                   {/* Theater Items */}
                   <div className="mb-6" ref={theaterItemsRef}>
@@ -941,76 +971,86 @@ export default function AdminPackagesPage() {
                       <Theater size={14} className="text-foreground/60" />
                       <h4 className="text-xs font-medium text-foreground/80">Theater Style</h4>
                       <span className="text-[9px] text-foreground/30 ml-auto">
-                        {packageItems.filter((pi) => pi.setup_type === 'theater').length} items
+                        {theaterPackageItems.length} items
                       </span>
                     </div>
-                    {packageItems.filter((pi) => pi.setup_type === 'theater').length === 0 ? (
-                      <p className="text-foreground/40 text-sm pl-6">No theater items yet.</p>
+                    {theaterPackageItems.length === 0 ? (
+                      <p className="text-foreground/40 text-sm pl-6">
+                        {includedItemsSearchTerm
+                          ? 'No theater items match this search.'
+                          : 'No theater items yet.'}
+                      </p>
                     ) : (
                       <div
                         className="space-y-2 pl-6 max-h-48 overflow-y-auto pr-2"
                         style={{ scrollbarWidth: 'thin' }}
                       >
-                        {packageItems
-                          .filter((pi) => pi.setup_type === 'theater')
-                          .map((pi) => {
-                            const item = items.find((i) => i.id === pi.item_id)
-                            const itemImage = item ? getItemImage(item) : defaultImages['decor']
-                            return (
-                              <div
-                                key={`theater-${pi.item_id}`}
-                                className="flex items-center justify-between p-3 rounded-lg border flex-shrink-0"
-                                style={{ borderColor: gold.border }}
-                              >
-                                <div className="flex items-center gap-3">
-                                  {/* Item Thumbnail with click to expand */}
-                                  <div
-                                    className="relative w-12 h-12 rounded-lg overflow-hidden cursor-pointer group flex-shrink-0"
-                                    onClick={() =>
-                                      item && setExpandedImage({ url: itemImage, name: item.name })
+                        {theaterPackageItems.map((pi) => {
+                          const item = items.find((i) => i.id === pi.item_id)
+                          return (
+                            <div
+                              key={`theater-${pi.item_id}`}
+                              className="flex items-center justify-between p-3 rounded-lg border flex-shrink-0"
+                              style={{ borderColor: gold.border }}
+                            >
+                              <div className="flex items-center gap-3">
+                                {/* Item Thumbnail with click to expand */}
+                                <div
+                                  className={`relative w-12 h-12 rounded-lg overflow-hidden group flex-shrink-0 ${item?.image_url ? 'cursor-pointer' : ''}`}
+                                  onClick={() =>
+                                    item?.image_url &&
+                                    setExpandedImage({ url: item.image_url, name: item.name })
+                                  }
+                                >
+                                  <ItemThumbnail
+                                    src={item?.image_url}
+                                    alt={item?.name || 'Item'}
+                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                                    category={
+                                      categories.find(
+                                        (category) => category.id === item?.category_id
+                                      )?.name
                                     }
-                                  >
-                                    <img
-                                      src={itemImage}
-                                      alt={item?.name || 'Item'}
-                                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                                    />
+                                    iconClassName="w-6 h-6"
+                                  />
+                                  {item?.image_url && (
                                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                       <Eye size={14} className="text-white" />
                                     </div>
-                                  </div>
-                                  <div>
-                                    <p className="text-sm text-foreground">
-                                      {item?.name || 'Unknown'}
-                                    </p>
-                                    <p className="text-xs text-foreground/40">
-                                      Quantity: {pi.quantity_included}
-                                    </p>
-                                    {pi.is_manual_override && (
-                                      <span className="text-[8px] text-amber-500/80">
-                                        🔧 Manual override
-                                      </span>
-                                    )}
-                                  </div>
+                                  )}
                                 </div>
-                                <div className="flex gap-2 flex-shrink-0">
-                                  <button
-                                    onClick={() => openEditItemModal(pi)}
-                                    className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
-                                    style={{ borderColor: gold.border }}
-                                  >
-                                    <Edit2 size={10} className="inline mr-1" /> Edit
-                                  </button>
-                                  <button
-                                    onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
-                                    className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border text-red-500 border-red-500/30 hover:bg-red-500/10"
-                                  >
-                                    Remove
-                                  </button>
+                                <div>
+                                  <p className="text-sm text-foreground">
+                                    {item?.name || 'Unknown'}
+                                  </p>
+                                  <p className="text-xs text-foreground/40">
+                                    Quantity: {pi.quantity_included}
+                                  </p>
+                                  {pi.is_manual_override && (
+                                    <span className="text-[8px] text-amber-500/80">
+                                      🔧 Manual override
+                                    </span>
+                                  )}
                                 </div>
                               </div>
-                            )
-                          })}
+                              <div className="flex gap-2 flex-shrink-0">
+                                <button
+                                  onClick={() => openEditItemModal(pi)}
+                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
+                                  style={{ borderColor: gold.border }}
+                                >
+                                  <Edit2 size={10} className="inline mr-1" /> Edit
+                                </button>
+                                <button
+                                  onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
+                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border text-red-500 border-red-500/30 hover:bg-red-500/10"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          )
+                        })}
                       </div>
                     )}
                   </div>
@@ -1021,76 +1061,86 @@ export default function AdminPackagesPage() {
                       <Coffee size={14} className="text-foreground/60" />
                       <h4 className="text-xs font-medium text-foreground/80">Restaurant Style</h4>
                       <span className="text-[9px] text-foreground/30 ml-auto">
-                        {packageItems.filter((pi) => pi.setup_type === 'restaurant').length} items
+                        {restaurantPackageItems.length} items
                       </span>
                     </div>
-                    {packageItems.filter((pi) => pi.setup_type === 'restaurant').length === 0 ? (
-                      <p className="text-foreground/40 text-sm pl-6">No restaurant items yet.</p>
+                    {restaurantPackageItems.length === 0 ? (
+                      <p className="text-foreground/40 text-sm pl-6">
+                        {includedItemsSearchTerm
+                          ? 'No restaurant items match this search.'
+                          : 'No restaurant items yet.'}
+                      </p>
                     ) : (
                       <div
                         className="space-y-2 pl-6 max-h-48 overflow-y-auto pr-2"
                         style={{ scrollbarWidth: 'thin' }}
                       >
-                        {packageItems
-                          .filter((pi) => pi.setup_type === 'restaurant')
-                          .map((pi) => {
-                            const item = items.find((i) => i.id === pi.item_id)
-                            const itemImage = item ? getItemImage(item) : defaultImages['decor']
-                            return (
-                              <div
-                                key={`restaurant-${pi.item_id}`}
-                                className="flex items-center justify-between p-3 rounded-lg border flex-shrink-0"
-                                style={{ borderColor: gold.border }}
-                              >
-                                <div className="flex items-center gap-3">
-                                  {/* Item Thumbnail with click to expand */}
-                                  <div
-                                    className="relative w-12 h-12 rounded-lg overflow-hidden cursor-pointer group flex-shrink-0"
-                                    onClick={() =>
-                                      item && setExpandedImage({ url: itemImage, name: item.name })
+                        {restaurantPackageItems.map((pi) => {
+                          const item = items.find((i) => i.id === pi.item_id)
+                          return (
+                            <div
+                              key={`restaurant-${pi.item_id}`}
+                              className="flex items-center justify-between p-3 rounded-lg border flex-shrink-0"
+                              style={{ borderColor: gold.border }}
+                            >
+                              <div className="flex items-center gap-3">
+                                {/* Item Thumbnail with click to expand */}
+                                <div
+                                  className={`relative w-12 h-12 rounded-lg overflow-hidden group flex-shrink-0 ${item?.image_url ? 'cursor-pointer' : ''}`}
+                                  onClick={() =>
+                                    item?.image_url &&
+                                    setExpandedImage({ url: item.image_url, name: item.name })
+                                  }
+                                >
+                                  <ItemThumbnail
+                                    src={item?.image_url}
+                                    alt={item?.name || 'Item'}
+                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                                    category={
+                                      categories.find(
+                                        (category) => category.id === item?.category_id
+                                      )?.name
                                     }
-                                  >
-                                    <img
-                                      src={itemImage}
-                                      alt={item?.name || 'Item'}
-                                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                                    />
+                                    iconClassName="w-6 h-6"
+                                  />
+                                  {item?.image_url && (
                                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                       <Eye size={14} className="text-white" />
                                     </div>
-                                  </div>
-                                  <div>
-                                    <p className="text-sm text-foreground">
-                                      {item?.name || 'Unknown'}
-                                    </p>
-                                    <p className="text-xs text-foreground/40">
-                                      Quantity: {pi.quantity_included}
-                                    </p>
-                                    {pi.is_manual_override && (
-                                      <span className="text-[8px] text-amber-500/80">
-                                        🔧 Manual override
-                                      </span>
-                                    )}
-                                  </div>
+                                  )}
                                 </div>
-                                <div className="flex gap-2 flex-shrink-0">
-                                  <button
-                                    onClick={() => openEditItemModal(pi)}
-                                    className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
-                                    style={{ borderColor: gold.border }}
-                                  >
-                                    <Edit2 size={10} className="inline mr-1" /> Edit
-                                  </button>
-                                  <button
-                                    onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
-                                    className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border text-red-500 border-red-500/30 hover:bg-red-500/10"
-                                  >
-                                    Remove
-                                  </button>
+                                <div>
+                                  <p className="text-sm text-foreground">
+                                    {item?.name || 'Unknown'}
+                                  </p>
+                                  <p className="text-xs text-foreground/40">
+                                    Quantity: {pi.quantity_included}
+                                  </p>
+                                  {pi.is_manual_override && (
+                                    <span className="text-[8px] text-amber-500/80">
+                                      🔧 Manual override
+                                    </span>
+                                  )}
                                 </div>
                               </div>
-                            )
-                          })}
+                              <div className="flex gap-2 flex-shrink-0">
+                                <button
+                                  onClick={() => openEditItemModal(pi)}
+                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/10"
+                                  style={{ borderColor: gold.border }}
+                                >
+                                  <Edit2 size={10} className="inline mr-1" /> Edit
+                                </button>
+                                <button
+                                  onClick={() => removeItemFromPackage(pi.item_id, pi.setup_type)}
+                                  className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-medium border text-red-500 border-red-500/30 hover:bg-red-500/10"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          )
+                        })}
                       </div>
                     )}
                   </div>

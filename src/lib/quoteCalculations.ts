@@ -3,6 +3,8 @@
 import { getTableSize } from './settings'
 import type { ExtraService } from '@/types/quote'
 
+export const DEFAULT_PACKAGE_GUEST_COUNT = 100
+
 export function calculateExtraServiceTotal(quantity: number, unitPrice: number): number {
   return Math.max(1, Math.floor(quantity)) * Math.max(0, unitPrice)
 }

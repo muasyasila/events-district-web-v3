@@ -399,7 +399,7 @@ export async function calculateItemQuantity(context: CalculationContext): Promis
 }
 ```
 
-`/api/quote-calculate` re-derives package pricing server-side from `package_items` + `items`, respecting the same manual-override-first priority. Pre-built package totals are item-derived; `packages.base_price` is retained only for legacy schema compatibility and is not entered or used as the customer-facing price. The admin package PDF export uses the same calculation at a documented 150-guest reference count.
+`/api/quote-calculate` re-derives package pricing server-side from `package_items` + `items`, respecting the same manual-override-first priority. Pre-built package totals are item-derived; `packages.base_price` is retained only for legacy schema compatibility and is not entered or used as the customer-facing price. The wedding quote selector and package reference displays use a shared 100-guest default, including Admin previews, homepage pricing, and the package PDF export.
 
 **Do not scatter pricing logic into components.** Any new tier, item type, or calculation rule belongs in `quoteCalculations.ts`, not in `BuildYourOwn.tsx` or a quote page (`AGENTS.md` Architecture Rules).
 

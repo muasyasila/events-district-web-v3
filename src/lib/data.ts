@@ -2,7 +2,11 @@ import { supabase } from './supabase'
 import type { CartItem, ItemRow } from '@/types/quote'
 import type { PortfolioCategory, PortfolioProjectWithDetails } from '@/types/portfolio'
 import type { BlogPost } from '@/types/blog'
-import { calculatePackageTierTotal, type PackageTierItem } from './quoteCalculations'
+import {
+  calculatePackageTierTotal,
+  DEFAULT_PACKAGE_GUEST_COUNT,
+  type PackageTierItem,
+} from './quoteCalculations'
 import { getTableSize } from './settings'
 
 export interface HomepageTestimonial {
@@ -367,7 +371,7 @@ export interface WeddingTierPricing {
 
 // Read the authoritative package prices used by the wedding quote builder.
 export async function getWeddingPackageTierPricing(
-  pax = 150,
+  pax = DEFAULT_PACKAGE_GUEST_COUNT,
   setup: 'theater' | 'restaurant' = 'theater'
 ): Promise<WeddingTierPricing> {
   const { data: serviceData, error: serviceError } = await supabase

@@ -1,5 +1,5 @@
 import { requireAdmin } from '@/lib/adminAuth'
-import { calculateItemQuantity } from '@/lib/quoteCalculations'
+import { calculateItemQuantity, DEFAULT_PACKAGE_GUEST_COUNT } from '@/lib/quoteCalculations'
 import { getTableSize } from '@/lib/settings'
 import { createClient } from '@supabase/supabase-js'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
@@ -37,7 +37,7 @@ const PAGE_WIDTH = 595
 const PAGE_HEIGHT = 842
 const MARGIN = 42
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2
-const REFERENCE_GUEST_COUNT = 150
+const REFERENCE_GUEST_COUNT = DEFAULT_PACKAGE_GUEST_COUNT
 
 function formatPrice(value: number) {
   return `KES ${Math.round(value).toLocaleString('en-KE')}`
