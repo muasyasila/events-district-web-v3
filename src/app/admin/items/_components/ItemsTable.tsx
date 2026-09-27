@@ -1,5 +1,7 @@
 'use client'
 
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Edit2, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { useGold } from '@/hooks/useGold'
 import { EnrichedItem } from './types'
@@ -14,6 +16,32 @@ interface ItemsTableProps {
 
 export function ItemsTable({ items, onToggleActive, onEdit, onDelete, onView }: ItemsTableProps) {
   const gold = useGold()
+  const [hoveredItem, setHoveredItem] = useState<EnrichedItem | null>(null)
+  const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 })
+  const hideTooltipTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  function showTooltip(item: EnrichedItem, target: HTMLElement) {
+    if (hideTooltipTimer.current) clearTimeout(hideTooltipTimer.current)
+    const bounds = target.getBoundingClientRect()
+    const tooltipWidth = Math.min(420, window.innerWidth - 32)
+    const left = Math.min(Math.max(16, bounds.left), window.innerWidth - tooltipWidth - 16)
+    const estimatedHeight = item.description ? 230 : 180
+    const top =
+      bounds.bottom + estimatedHeight < window.innerHeight - 16
+        ? bounds.bottom + 4
+        : Math.max(16, bounds.top - estimatedHeight - 4)
+
+    setTooltipPosition({ top, left })
+    setHoveredItem(item)
+  }
+
+  function scheduleTooltipHide() {
+    hideTooltipTimer.current = setTimeout(() => setHoveredItem(null), 100)
+  }
+
+  function keepTooltipOpen() {
+    if (hideTooltipTimer.current) clearTimeout(hideTooltipTimer.current)
+  }
 
   return (
     <div
@@ -41,7 +69,13 @@ export function ItemsTable({ items, onToggleActive, onEdit, onDelete, onView }: 
               className="h-[68px] border-b last:border-0 hover:bg-foreground/5 transition-colors"
               style={{ borderColor: gold.colors.border }}
             >
-              <td className="relative px-4 py-3 align-middle group/item">
+              <td
+                className="px-4 py-3 align-middle"
+                onMouseEnter={(event) => showTooltip(item, event.currentTarget)}
+                onMouseLeave={scheduleTooltipHide}
+                onFocus={(event) => showTooltip(item, event.currentTarget)}
+                onBlur={scheduleTooltipHide}
+              >
                 <div className="flex items-center gap-3">
                   {item.image_url ? (
                     <button
@@ -73,35 +107,6 @@ export function ItemsTable({ items, onToggleActive, onEdit, onDelete, onView }: 
                       </p>
                     )}
                   </div>
-                </div>
-                <div
-                  className="pointer-events-none invisible absolute left-4 top-[calc(100%-4px)] z-20 w-[min(420px,calc(100vw-3rem))] rounded-xl border bg-background p-4 opacity-0 shadow-xl transition-all duration-150 group-hover/item:visible group-hover/item:opacity-100"
-                  style={{ borderColor: gold.colors.border }}
-                >
-                  <p className="text-sm font-medium text-foreground">{item.name}</p>
-                  <p className="mt-1 text-xs text-foreground/50">{item.categoryName}</p>
-                  {item.description && (
-                    <p className="mt-3 whitespace-normal break-words text-sm leading-5 text-foreground/70">
-                      {item.description}
-                    </p>
-                  )}
-                  <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-foreground/60">
-                    <span>
-                      Price:{' '}
-                      <strong className="text-foreground">
-                        KES {item.base_price.toLocaleString()}
-                      </strong>
-                    </span>
-                    <span>Tier: {item.tierLabel}</span>
-                    <span>Unit: {item.unitLabel}</span>
-                    <span>Rule: {item.ruleLabel}</span>
-                    {item.max_capacity > 0 && <span>Capacity: {item.max_capacity} guests</span>}
-                  </div>
-                  {item.itemPackages.length > 0 && (
-                    <p className="mt-3 text-xs text-foreground/60">
-                      Packages: {item.itemPackages.map((p) => p.name).join(', ')}
-                    </p>
-                  )}
                 </div>
               </td>
               <td className="px-4 py-3 align-middle text-foreground/60 whitespace-nowrap">
@@ -170,6 +175,48 @@ export function ItemsTable({ items, onToggleActive, onEdit, onDelete, onView }: 
           ))}
         </tbody>
       </table>
+      {hoveredItem &&
+        createPortal(
+          <div
+            role="tooltip"
+            className="fixed z-[100] max-h-[calc(100dvh-2rem)] w-[min(420px,calc(100vw-2rem))] overflow-y-auto rounded-xl border bg-background p-4 shadow-2xl"
+            style={{
+              borderColor: gold.colors.border,
+              top: tooltipPosition.top,
+              left: tooltipPosition.left,
+            }}
+            onMouseEnter={keepTooltipOpen}
+            onMouseLeave={() => setHoveredItem(null)}
+          >
+            <p className="text-sm font-medium text-foreground">{hoveredItem.name}</p>
+            <p className="mt-1 text-xs text-foreground/50">{hoveredItem.categoryName}</p>
+            {hoveredItem.description && (
+              <p className="mt-3 whitespace-normal break-words text-sm leading-5 text-foreground/70">
+                {hoveredItem.description}
+              </p>
+            )}
+            <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-foreground/60">
+              <span>
+                Price:{' '}
+                <strong className="text-foreground">
+                  KES {hoveredItem.base_price.toLocaleString()}
+                </strong>
+              </span>
+              <span>Tier: {hoveredItem.tierLabel}</span>
+              <span>Unit: {hoveredItem.unitLabel}</span>
+              <span>Rule: {hoveredItem.ruleLabel}</span>
+              {hoveredItem.max_capacity > 0 && (
+                <span>Capacity: {hoveredItem.max_capacity} guests</span>
+              )}
+            </div>
+            {hoveredItem.itemPackages.length > 0 && (
+              <p className="mt-3 text-xs text-foreground/60">
+                Packages: {hoveredItem.itemPackages.map((pkg) => pkg.name).join(', ')}
+              </p>
+            )}
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

@@ -145,6 +145,11 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Replaced stock-photo fallbacks with the shared category icon placeholder used by the public quote item UI.
 - [x] Made image preview clickable only when the item has an actual photo.
 
+### Admin Item Description Hover Layer - 2026-09-27
+
+- [x] Moved item detail hover content into a body-level portal so the Admin Items table's horizontal overflow no longer clips descriptions near container edges.
+- [x] Positioned the panel within the viewport and kept it open while the pointer moves from the item row onto the detail panel.
+
 ### Admin mobile navigation polish - 2026-09-25
 
 - [x] Made the notification panel fit narrow mobile viewports with bounded placement and viewport-aware scrolling.
