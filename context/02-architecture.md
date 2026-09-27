@@ -390,16 +390,22 @@ Guest-count-aware, tier-based pricing lives in `src/lib/quoteCalculations.ts`, u
 ```typescript
 // src/lib/quoteCalculations.ts — priority order, real implementation
 export async function calculateItemQuantity(context: CalculationContext): Promise<number> {
-  // 1. Manual override (admin-set quantity) — highest priority
+  // Fixed and unknown rules use the saved package quantity.
+  if (!isScalableQuantityRule(context.item.quantity_rule)) {
+    return context.fixedQuantity ?? 1
+  }
+  // Manual overrides are supported only for recognized scalable rules.
   if (context.isManualOverride && context.manualQuantity && context.manualQuantity > 0) {
     return context.manualQuantity
   }
-  // 2. Auto-calculate from quantity_rule / guestCount / tableCount
-  // 3. Fall back to the item's included default quantity
+  // With auto-calculation disabled use the package quantity; otherwise apply
+  // the scalable rule using guest, table, and capacity settings.
 }
 ```
 
-`/api/quote-calculate` re-derives package pricing server-side from `package_items` + `items`, respecting the same manual-override-first priority. Pre-built package totals are item-derived; `packages.base_price` is retained only for legacy schema compatibility and is not entered or used as the customer-facing price. The wedding quote selector and package reference displays use a shared 100-guest default, including Admin previews, homepage pricing, and the package PDF export.
+`/api/quote-calculate` and `/api/save-quote` use the shared quantity-rule resolver. Package line pricing, including Admin previews, homepage tier pricing, quote API responses, and the PDF export, uses `calculatePackageItem()` in `src/lib/quoteCalculations.ts`. Fixed and unknown rules use the package's saved included quantity. A scalable item uses its rule, unless its package-specific override is active; if `default_auto_calculate` is false, the saved package quantity is used unless an explicit scalable-rule override is active. The resolver returns the quantity, line total, mode, and explanation. Pre-built package totals are item-derived; `packages.base_price` is retained only for legacy schema compatibility and is not entered or used as the customer-facing price. Wedding package previews default to 100 guests, while clients' live totals use their selected guest count.
+
+The Admin Packages workspace shows the resolved quantity, calculation explanation, and line price for each setup at a selectable guest count. Admin Items previews the projected package/setup total at the shared 100-guest reference when an item's price, quantity rule, or capacity is edited. Package integrity warnings flag unavailable/inactive catalog references, duplicate package-item/setup rows, missing tier assignments, and duplicate tier assignments. The protected package PDF route accepts optional package, setup, and guest-count filters, while the unfiltered export still includes all active wedding packages and both setups.
 
 **Do not scatter pricing logic into components.** Any new tier, item type, or calculation rule belongs in `quoteCalculations.ts`, not in `BuildYourOwn.tsx` or a quote page (`AGENTS.md` Architecture Rules).
 

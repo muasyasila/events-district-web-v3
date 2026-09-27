@@ -2,11 +2,7 @@
 
 import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import {
-  calculateItemQuantity,
-  calculatePackageTierTotal,
-  type PackageTierItem,
-} from '@/lib/quoteCalculations'
+import { calculatePackageItem, isScalableQuantityRule } from '@/lib/quoteCalculations'
 import { getTableSize } from '@/lib/settings'
 
 export async function POST(request: Request) {
@@ -79,7 +75,8 @@ export async function POST(request: Request) {
       })
     }
 
-    const tableSize = await getTableSize()
+    const configuredTableSize = await getTableSize()
+    const tableSize = configuredTableSize > 0 ? configuredTableSize : 9
     const tableCount = Math.ceil(guestCount / tableSize)
 
     // ─── Calculate quantities for each item ────────────────────────────────
@@ -108,20 +105,22 @@ export async function POST(request: Request) {
           }
         }
 
-        // ─── Calculate quantity ──────────────────────────────────────────────
-        const quantity = await calculateItemQuantity({
-          guestCount,
-          tableCount,
-          item: {
-            id: itemData.id,
-            name: itemData.name,
-            quantity_rule: itemData.quantity_rule || 'fixed',
-            max_capacity: itemData.max_capacity || 0,
-            default_auto_calculate: itemData.default_auto_calculate !== false,
+        const quantityRule = itemData.quantity_rule || 'fixed'
+        const calculation = calculatePackageItem(
+          {
+            basePrice: itemData.base_price,
+            quantityRule,
+            maxCapacity: itemData.max_capacity || 0,
+            quantityIncluded: packageItem.quantity_included || 1,
+            isManualOverride:
+              isScalableQuantityRule(quantityRule) && (packageItem.is_manual_override || false),
+            manualQuantity: packageItem.manual_quantity || packageItem.quantity_included || 1,
+            defaultAutoCalculate: itemData.default_auto_calculate !== false,
           },
-          manualQuantity: packageItem.manual_quantity || packageItem.quantity_included,
-          isManualOverride: packageItem.is_manual_override || false,
-        })
+          guestCount,
+          tableSize
+        )
+        const { quantity } = calculation
 
         return {
           id: packageItem.id,
@@ -129,33 +128,26 @@ export async function POST(request: Request) {
           name: itemData.name,
           quantity: quantity,
           unit_price: itemData.base_price,
-          total_price: quantity * itemData.base_price,
+          total_price: calculation.lineTotal,
           unit_type: itemData.unit_type,
           setup_type: packageItem.setup_type,
-          is_manual_override: packageItem.is_manual_override || false,
-          manual_quantity: packageItem.manual_quantity || null,
+          is_manual_override:
+            isScalableQuantityRule(quantityRule) && (packageItem.is_manual_override || false),
+          manual_quantity:
+            isScalableQuantityRule(quantityRule) && packageItem.is_manual_override
+              ? packageItem.manual_quantity || null
+              : null,
         }
       })
     )
 
-    const total = calculatePackageTierTotal(
-      calculatedItems.map<PackageTierItem>((item) => ({
-        basePrice: item.unit_price,
-        quantityRule: 'fixed',
-        maxCapacity: 0,
-        quantityIncluded: item.quantity,
-        isManualOverride: true,
-        manualQuantity: item.quantity,
-      })),
-      guestCount,
-      tableSize
-    )
+    const total = calculatedItems.reduce((sum, item) => sum + item.total_price, 0)
 
     return NextResponse.json({
       success: true,
       items: calculatedItems,
       total: total,
-      pricingModel: 'package_base_price',
+      pricingModel: 'sum_of_package_items',
       guestCount: guestCount,
       tableCount: tableCount,
       tableSize: tableSize,

@@ -347,6 +347,7 @@ interface TierPricingItemRow {
   unit_type: string
   quantity_rule: string | null
   max_capacity: number | null
+  default_auto_calculate: boolean | null
 }
 interface TierPricingPackageItemRow {
   quantity_included: number | null
@@ -400,7 +401,8 @@ export async function getWeddingPackageTierPricing(
           base_price,
           unit_type,
           quantity_rule,
-          max_capacity
+          max_capacity,
+          default_auto_calculate
         )
       )
     `
@@ -411,6 +413,7 @@ export async function getWeddingPackageTierPricing(
   if (packagesError) throw packagesError
 
   const packages = (packagesData || []) as unknown as TierPricingPackageRow[]
+  const tableSize = await getTableSize()
 
   const result: WeddingTierPricing = { essential: 0, signature: 0, luxury: 0 }
 
@@ -426,8 +429,9 @@ export async function getWeddingPackageTierPricing(
         quantityIncluded: packageItem.quantity_included || 1,
         isManualOverride: packageItem.is_manual_override || false,
         manualQuantity: packageItem.manual_quantity || packageItem.quantity_included || 1,
+        defaultAutoCalculate: packageItem.items!.default_auto_calculate !== false,
       }))
-    result[tier] = calculatePackageTierTotal(items, pax, await getTableSize())
+    result[tier] = calculatePackageTierTotal(items, pax, tableSize)
   }
 
   return result

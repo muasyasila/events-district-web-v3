@@ -8,6 +8,7 @@ import {
   Category,
   Item,
   ItemFormData,
+  PackageImpactPreview,
   quantityRules,
   Service,
   sourceTiers,
@@ -21,6 +22,7 @@ interface ItemFormModalProps {
   setFormData: (data: ItemFormData) => void
   services: Service[]
   categories: Category[]
+  packageImpacts: PackageImpactPreview[]
   onSubmit: (e: React.FormEvent) => void
   onClose: () => void
 }
@@ -32,6 +34,7 @@ export function ItemFormModal({
   setFormData,
   services,
   categories,
+  packageImpacts,
   onSubmit,
   onClose,
 }: ItemFormModalProps) {
@@ -200,6 +203,37 @@ export function ItemFormModal({
                   ))}
                 </select>
               </div>
+
+              {editingItem && packageImpacts.length > 0 && (
+                <div className="rounded-lg border p-3" style={{ borderColor: gold.colors.border }}>
+                  <p className="text-xs font-medium text-foreground">Package impact preview</p>
+                  <p className="mt-1 text-[10px] text-foreground/40">
+                    Estimated at 100 guests. Saving this item change updates these package totals.
+                  </p>
+                  <div className="mt-3 space-y-2">
+                    {packageImpacts.map((impact) => {
+                      const delta = impact.proposedTotal - impact.currentTotal
+                      return (
+                        <div
+                          key={`${impact.packageName}-${impact.setupType}`}
+                          className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                        >
+                          <span className="text-foreground/60">
+                            {impact.packageName} · {impact.setupType}
+                          </span>
+                          <span className="text-foreground">
+                            KES {impact.currentTotal.toLocaleString('en-KE')} → KES{' '}
+                            {impact.proposedTotal.toLocaleString('en-KE')}
+                            <span className="ml-1 text-foreground/45">
+                              ({delta > 0 ? '+' : ''}KES {delta.toLocaleString('en-KE')})
+                            </span>
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
 
               {formData.quantity_rule === 'per_capacity' && (
                 <div>

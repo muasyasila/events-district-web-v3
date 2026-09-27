@@ -7,6 +7,10 @@ vi.mock('./settings', () => ({
 import { getTableSize } from './settings'
 import {
   calculateItemQuantity,
+  calculatePackageItem,
+  calculatePackageItemCost,
+  calculatePackageTierTotal,
+  isScalableQuantityRule,
   getDisplayQuantity,
   isAutoCalculated,
   getQuantityExplanation,
@@ -31,27 +35,27 @@ describe('calculateItemQuantity', () => {
     vi.mocked(getTableSize).mockResolvedValue(9)
   })
 
-  it('uses the manual override when isManualOverride is true and manualQuantity > 0', async () => {
+  it('uses the manual override for a scalable item when manualQuantity > 0', async () => {
     const quantity = await calculateItemQuantity({
       guestCount: 50,
       tableCount: 6,
-      item: baseItem,
+      item: { ...baseItem, quantity_rule: 'per_guest' },
       isManualOverride: true,
       manualQuantity: 7,
     })
     expect(quantity).toBe(7)
   })
 
-  it('does NOT use the override when manualQuantity is 0, even with isManualOverride true', async () => {
+  it('uses the included package quantity for Fixed items, even if a stale override exists', async () => {
     const quantity = await calculateItemQuantity({
       guestCount: 50,
       tableCount: 6,
       item: { ...baseItem, quantity_rule: 'fixed' },
       isManualOverride: true,
-      manualQuantity: 0,
+      manualQuantity: 7,
+      fixedQuantity: 4,
     })
-    // Falls through to auto-calculate; 'fixed' rule always returns 1.
-    expect(quantity).toBe(1)
+    expect(quantity).toBe(4)
   })
 
   it('falls through to auto-calculate when isManualOverride is true but manualQuantity is undefined', async () => {
@@ -113,13 +117,23 @@ describe('calculateItemQuantity', () => {
     expect(quantity).toBe(1)
   })
 
-  it('returns 1 for the fixed rule regardless of guest count', async () => {
+  it('uses one for Fixed items when no package quantity is provided', async () => {
     const quantity = await calculateItemQuantity({
       guestCount: 500,
       tableCount: 56,
       item: { ...baseItem, quantity_rule: 'fixed' },
     })
     expect(quantity).toBe(1)
+  })
+
+  it('uses the package quantity for Fixed items regardless of guest count', async () => {
+    const quantity = await calculateItemQuantity({
+      guestCount: 500,
+      tableCount: 56,
+      fixedQuantity: 3,
+      item: { ...baseItem, quantity_rule: 'fixed' },
+    })
+    expect(quantity).toBe(3)
   })
 
   it('always returns 1 when default_auto_calculate is false, even for per_guest', async () => {
@@ -129,6 +143,16 @@ describe('calculateItemQuantity', () => {
       item: { ...baseItem, quantity_rule: 'per_guest', default_auto_calculate: false },
     })
     expect(quantity).toBe(1)
+  })
+
+  it('uses the provided package quantity when automatic calculation is disabled', async () => {
+    const quantity = await calculateItemQuantity({
+      guestCount: 200,
+      tableCount: 23,
+      fixedQuantity: 6,
+      item: { ...baseItem, quantity_rule: 'per_guest', default_auto_calculate: false },
+    })
+    expect(quantity).toBe(6)
   })
 
   it('treats a missing default_auto_calculate as auto-calculate enabled', async () => {
@@ -142,6 +166,102 @@ describe('calculateItemQuantity', () => {
       },
     })
     expect(quantity).toBe(40)
+  })
+})
+
+describe('package item pricing', () => {
+  const packageItem = {
+    basePrice: 4000,
+    quantityRule: 'fixed',
+    maxCapacity: 0,
+    quantityIncluded: 3,
+    isManualOverride: false,
+    manualQuantity: 8,
+  }
+
+  it('uses the saved included quantity for Fixed items and ignores legacy override flags', () => {
+    expect(calculatePackageItemCost({ ...packageItem, isManualOverride: true }, 100, 10)).toBe(
+      12000
+    )
+  })
+
+  it('uses the explicit package override for scalable items', () => {
+    expect(
+      calculatePackageItemCost(
+        { ...packageItem, quantityRule: 'per_guest', isManualOverride: true },
+        100,
+        10
+      )
+    ).toBe(32000)
+  })
+
+  it('uses guest-count scaling for scalable items in item-rule mode', () => {
+    expect(calculatePackageItemCost({ ...packageItem, quantityRule: 'per_guest' }, 100, 10)).toBe(
+      400000
+    )
+  })
+
+  it('uses the saved package quantity when automatic calculation is disabled', () => {
+    expect(
+      calculatePackageItem(
+        { ...packageItem, quantityRule: 'per_guest', defaultAutoCalculate: false },
+        100,
+        10
+      )
+    ).toMatchObject({
+      quantity: 3,
+      lineTotal: 12000,
+      mode: 'package_quantity',
+    })
+  })
+
+  it('uses the included quantity for per-capacity items with no capacity configured', () => {
+    expect(
+      calculatePackageItem(
+        { ...packageItem, quantityRule: 'per_capacity', maxCapacity: 0 },
+        100,
+        10
+      )
+    ).toMatchObject({ quantity: 3, lineTotal: 12000, mode: 'item_rule' })
+  })
+
+  it('treats unknown quantity rules conservatively as package quantity', () => {
+    expect(
+      calculatePackageItem(
+        { ...packageItem, quantityRule: 'unknown', isManualOverride: true },
+        100,
+        10
+      )
+    ).toMatchObject({ quantity: 3, lineTotal: 12000, mode: 'package_quantity' })
+  })
+
+  it.each(['per_guest', 'per_table', 'per_capacity'])(
+    'recognizes %s as a scalable quantity rule',
+    (rule) => expect(isScalableQuantityRule(rule)).toBe(true)
+  )
+
+  it.each(['fixed', 'unknown', null, undefined])(
+    'does not allow manual override for non-scalable rule %s',
+    (rule) => expect(isScalableQuantityRule(rule)).toBe(false)
+  )
+
+  it('returns the quantity explanation together with the resolved line total', () => {
+    expect(calculatePackageItem({ ...packageItem, quantityRule: 'per_guest' }, 100, 10)).toEqual({
+      quantity: 100,
+      lineTotal: 400000,
+      mode: 'item_rule',
+      explanation: 'Per guest (100 guests)',
+    })
+  })
+
+  it('sums Fixed and scalable package-item totals consistently', () => {
+    expect(
+      calculatePackageTierTotal(
+        [packageItem, { ...packageItem, quantityRule: 'per_guest' }],
+        100,
+        10
+      )
+    ).toBe(412000)
   })
 })
 

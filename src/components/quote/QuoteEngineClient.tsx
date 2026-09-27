@@ -53,6 +53,7 @@ import {
 } from '@/lib/urgency'
 import { UnderConstructionNotification } from '@/components/ui/UnderConstructionNotification'
 import {
+  calculatePackageItem,
   calculatePackageTierTotal,
   DEFAULT_PACKAGE_GUEST_COUNT,
   type PackageTierItem,
@@ -374,39 +375,19 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   // ─── UPDATED: getItemTotalCost with dynamic tableSize AND manual override ──────
   const getItemTotalCost = useCallback(
     (item: InventoryItem, pax: number): number => {
-      // ─── 1. CHECK MANUAL OVERRIDE FIRST ──────────────────────────────────────
-      if (item.isManualOverride && item.manualQuantity !== undefined && item.manualQuantity > 0) {
-        return item.basePrice * item.manualQuantity
-      }
-
-      // ─── 2. AUTO-CALCULATE BASED ON RULE ─────────────────────────────────────
-      const rule = item.quantityRule || 'fixed'
-      const maxCapacity = item.maxCapacity || 0
-      let quantity = 1
-
-      switch (rule) {
-        case 'per_guest':
-          quantity = Math.ceil(pax)
-          break
-        case 'per_table':
-          quantity = Math.ceil(pax / tableSize) // ← Uses dynamic tableSize
-          break
-        case 'per_capacity':
-          if (maxCapacity > 0) {
-            quantity = Math.ceil(pax / maxCapacity)
-          } else {
-            // If no maxCapacity, use quantityIncluded
-            quantity = item.quantityIncluded || 1
-          }
-          break
-        case 'fixed':
-        default:
-          // ─── For fixed items, use quantityIncluded ──────────────────────────
-          quantity = item.quantityIncluded || 1
-          break
-      }
-
-      return item.basePrice * quantity
+      return calculatePackageItem(
+        {
+          basePrice: item.basePrice,
+          quantityRule: item.quantityRule,
+          maxCapacity: item.maxCapacity,
+          quantityIncluded: item.quantityIncluded || 1,
+          isManualOverride: item.isManualOverride || false,
+          manualQuantity: item.manualQuantity || item.quantityIncluded || 1,
+          defaultAutoCalculate: item.default_auto_calculate,
+        },
+        pax,
+        tableSize
+      ).lineTotal
     },
     [tableSize]
   ) // ← Added tableSize as dependency
@@ -614,6 +595,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
         quantityIncluded: item.quantityIncluded || 1,
         isManualOverride: item.isManualOverride || false,
         manualQuantity: item.manualQuantity || item.quantityIncluded || 1,
+        defaultAutoCalculate: item.default_auto_calculate,
       }))
       return calculatePackageTierTotal(items, pax, tableSize)
     },

@@ -30,6 +30,7 @@ export type Item = {
   is_active: boolean
   quantity_rule: string
   max_capacity: number
+  default_auto_calculate?: boolean
 }
 
 export type PackageItem = {
@@ -37,6 +38,15 @@ export type PackageItem = {
   item_id: number
   quantity_included: number
   setup_type: string
+  is_manual_override?: boolean | null
+  manual_quantity?: number | null
+}
+
+export type PackageImpactPreview = {
+  packageName: string
+  setupType: string
+  currentTotal: number
+  proposedTotal: number
 }
 
 export type ItemFormData = {

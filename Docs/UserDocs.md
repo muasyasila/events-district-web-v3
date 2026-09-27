@@ -271,6 +271,10 @@ Admins can manage the building blocks of the product catalog:
 
 This affects what visitors can quote and what the public site shows.
 
+For wedding packages, open **Admin > Packages > Manage Items**, select the Theater or Restaurant setup, then choose **Edit** beside an included item. The item row shows its current quantity mode: **Auto** follows the item's quantity rule, while **Fixed quantity** uses the package's saved quantity and does not scale with guest count. For items with a scalable rule, choose **Manual Override** to use the package quantity you enter, or **Use Item Rule** to return to rule-based quantity calculation. The Manual Override badge appears on the item row after saving that mode. This setting applies only to that item in that package and setup.
+
+Changing the number alone does not enable Manual Override; select the mode explicitly before saving. Items with the **Fixed** quantity rule do not show an override option: edit their fixed package quantity directly. For a scalable item, the override badge appears only when **Manual Override** is selected and saved. The package preview lets you enter a guest count and see resolved quantities, calculation reasons, line totals, and Theater/Restaurant totals. It also flags missing, inactive, or duplicate package-item records. When editing an item used in packages, the item editor previews the affected package totals at 100 guests before you save. The package PDF can be downloaded for all packages or for the currently selected package/setup and guest count.
+
 ### 2.11 Monitoring system health
 
 Staff can check:

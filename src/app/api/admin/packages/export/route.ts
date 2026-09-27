@@ -1,5 +1,9 @@
 import { requireAdmin } from '@/lib/adminAuth'
-import { calculateItemQuantity, DEFAULT_PACKAGE_GUEST_COUNT } from '@/lib/quoteCalculations'
+import {
+  calculatePackageItem,
+  DEFAULT_PACKAGE_GUEST_COUNT,
+  isScalableQuantityRule,
+} from '@/lib/quoteCalculations'
 import { getTableSize } from '@/lib/settings'
 import { createClient } from '@supabase/supabase-js'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
@@ -37,7 +41,6 @@ const PAGE_WIDTH = 595
 const PAGE_HEIGHT = 842
 const MARGIN = 42
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2
-const REFERENCE_GUEST_COUNT = DEFAULT_PACKAGE_GUEST_COUNT
 
 function formatPrice(value: number) {
   return `KES ${Math.round(value).toLocaleString('en-KE')}`
@@ -88,14 +91,33 @@ export async function GET(request: Request) {
     }
   )
 
+  const url = new URL(request.url)
+  const guestCountParam = url.searchParams.get('guestCount')
+  const setupFilter = url.searchParams.get('setupType') || 'all'
+  const packageIdParam = url.searchParams.get('packageId')
+  const guestCount = guestCountParam ? Number(guestCountParam) : DEFAULT_PACKAGE_GUEST_COUNT
+  const packageId = packageIdParam ? Number(packageIdParam) : null
+  if (
+    !Number.isInteger(guestCount) ||
+    guestCount < 1 ||
+    guestCount > 500 ||
+    !['all', 'theater', 'restaurant'].includes(setupFilter) ||
+    (packageIdParam !== null && (!Number.isInteger(packageId) || (packageId || 0) < 1))
+  ) {
+    return Response.json({ error: 'Invalid package export options' }, { status: 400 })
+  }
+
   try {
+    let packagesQuery = supabase
+      .from('packages')
+      .select('id, name, description, source_tier')
+      .eq('service_id', 1)
+      .eq('is_active', true)
+      .order('display_order')
+    if (packageId) packagesQuery = packagesQuery.eq('id', packageId)
+
     const [packagesResult, packageItemsResult, itemsResult, categoriesResult] = await Promise.all([
-      supabase
-        .from('packages')
-        .select('id, name, description, source_tier')
-        .eq('service_id', 1)
-        .eq('is_active', true)
-        .order('display_order'),
+      packagesQuery,
       supabase
         .from('package_items')
         .select(
@@ -116,28 +138,34 @@ export async function GET(request: Request) {
     if (queryError) throw queryError
 
     const packages = (packagesResult.data || []) as Package[]
+    if (packageId && packages.length === 0) {
+      return Response.json({ error: 'Package is not available' }, { status: 404 })
+    }
     const packageItems = (packageItemsResult.data || []) as PackageItem[]
     const items = (itemsResult.data || []) as Item[]
     const categories = (categoriesResult.data || []) as Category[]
     const itemsById = new Map(items.map((item) => [item.id, item]))
     const categoryById = new Map(categories.map((category) => [category.id, category.name]))
-    const tableSize = await getTableSize()
-    const tableCount = Math.ceil(REFERENCE_GUEST_COUNT / (tableSize > 0 ? tableSize : 9))
+    const configuredTableSize = await getTableSize()
+    const tableSize = configuredTableSize > 0 ? configuredTableSize : 9
     const pdf = await PDFDocument.create()
     const font = await pdf.embedFont(StandardFonts.Helvetica)
     const boldFont = await pdf.embedFont(StandardFonts.HelveticaBold)
     const writer = createWriter(pdf, font)
 
-    writer.page.drawText('EVENTS DISTRICT WEDDING PACKAGES', {
-      x: MARGIN,
-      y: writer.y,
-      size: 18,
-      font: boldFont,
-      color: rgb(0.12, 0.12, 0.12),
-    })
+    writer.page.drawText(
+      packageId ? 'EVENTS DISTRICT PACKAGE DETAIL' : 'EVENTS DISTRICT WEDDING PACKAGES',
+      {
+        x: MARGIN,
+        y: writer.y,
+        size: 18,
+        font: boldFont,
+        color: rgb(0.12, 0.12, 0.12),
+      }
+    )
     writer.space(22)
     writer.write(
-      `Included items and calculated prices | ${REFERENCE_GUEST_COUNT} guests | ${tableSize} guests/table | ${new Date().toLocaleDateString('en-KE')}`,
+      `Included items and calculated prices | ${guestCount} guests | ${tableSize} guests/table | ${new Date().toLocaleDateString('en-KE')}`,
       9,
       rgb(0.35, 0.35, 0.35),
       16
@@ -164,7 +192,11 @@ export async function GET(request: Request) {
         writer.write(packageRecord.description, 8, rgb(0.35, 0.35, 0.35), 12)
       }
 
-      for (const setupType of ['theater', 'restaurant'] as const) {
+      const setupTypes: Array<'theater' | 'restaurant'> =
+        setupFilter === 'all'
+          ? ['theater', 'restaurant']
+          : [setupFilter as 'theater' | 'restaurant']
+      for (const setupType of setupTypes) {
         const setupItems = packageItems.filter(
           (packageItem) =>
             packageItem.package_id === packageRecord.id && packageItem.setup_type === setupType
@@ -177,20 +209,22 @@ export async function GET(request: Request) {
         for (const packageItem of setupItems) {
           const item = itemsById.get(packageItem.item_id)
           if (!item) continue
-          const quantity = await calculateItemQuantity({
-            guestCount: REFERENCE_GUEST_COUNT,
-            tableCount,
-            item: {
-              id: item.id,
-              name: item.name,
-              quantity_rule: item.quantity_rule || 'fixed',
-              max_capacity: item.max_capacity || 0,
-              default_auto_calculate: item.default_auto_calculate !== false,
+          const quantityRule = item.quantity_rule || 'fixed'
+          const calculation = calculatePackageItem(
+            {
+              basePrice: item.base_price,
+              quantityRule,
+              maxCapacity: item.max_capacity || 0,
+              quantityIncluded: packageItem.quantity_included || 1,
+              isManualOverride:
+                isScalableQuantityRule(quantityRule) && (packageItem.is_manual_override || false),
+              manualQuantity: packageItem.manual_quantity || packageItem.quantity_included || 1,
+              defaultAutoCalculate: item.default_auto_calculate !== false,
             },
-            manualQuantity: packageItem.manual_quantity || packageItem.quantity_included || 1,
-            isManualOverride: packageItem.is_manual_override || false,
-          })
-          const lineTotal = quantity * item.base_price
+            guestCount,
+            tableSize
+          )
+          const { quantity, lineTotal } = calculation
           setupTotal += lineTotal
           const category = categoryById.get(item.category_id || 0) || 'Uncategorised'
           writer.write(
@@ -200,7 +234,7 @@ export async function GET(request: Request) {
             12
           )
           writer.write(
-            `Category: ${category} | Unit: ${formatLabel(item.unit_type)} | Rule: ${formatLabel(item.quantity_rule)} | Capacity: ${item.max_capacity || 'N/A'} | Included: ${packageItem.quantity_included || 1}${packageItem.is_manual_override ? ' | Manual override' : ''}`,
+            `Category: ${category} | Unit: ${formatLabel(item.unit_type)} | Rule: ${formatLabel(quantityRule)} | Capacity: ${item.max_capacity || 'N/A'} | Included: ${packageItem.quantity_included || 1} | ${calculation.explanation}`,
             8,
             rgb(0.3, 0.3, 0.3),
             11
@@ -222,7 +256,7 @@ export async function GET(request: Request) {
     return new Response(new Uint8Array(bytes).buffer, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="eventsdistrict-packages-${new Date().toISOString().slice(0, 10)}.pdf"`,
+        'Content-Disposition': `attachment; filename="eventsdistrict-packages-${guestCount}-guests-${new Date().toISOString().slice(0, 10)}.pdf"`,
         'Cache-Control': 'no-store',
       },
     })

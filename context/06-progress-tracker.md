@@ -150,6 +150,27 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Moved item detail hover content into a body-level portal so the Admin Items table's horizontal overflow no longer clips descriptions near container edges.
 - [x] Positioned the panel within the viewport and kept it open while the pointer moves from the item row onto the detail panel.
 
+### Package Manual Override Visibility - 2026-09-27
+
+- [x] Fixed-rule items now use their saved package quantity directly and show no override mode or override badge.
+- [x] Scalable items can use the catalog quantity rule or an explicit package-specific quantity override.
+- [x] Unified the quote builder, package API, Admin preview, homepage calculation, and package PDF around the shared package-item calculation rules.
+- [x] Added regression tests for Fixed quantity, scalable rules, manual override, and combined package totals.
+- [x] Updated the User Manual to describe the simplified fixed/scalable workflow.
+
+### Package Pricing and Admin Workflow Unification - 2026-09-27
+
+- [x] Centralized item-rule resolution and explainable package line calculations in `src/lib/quoteCalculations.ts`.
+- [x] Unified wedding quote builder, homepage, quote API, saved-quote normalization, Admin package totals, item-impact preview, and package PDF around the shared rule semantics.
+- [x] Defined `default_auto_calculate=false` as use the package-included quantity unless a scalable-rule package override is explicitly active.
+- [x] Added live guest-count package preview with resolved quantity/reason/line total, setup totals, and missing/inactive/duplicate-row warnings.
+- [x] Added before/after package and setup total estimates when changing an item's price, rule, or capacity.
+- [x] Added package-specific PDF export by setup and guest count while retaining all-package export; invalid selected packages return 404.
+- [x] Added package tier-duplicate warnings and regression tests for auto-calculation fallback, unknown rules, and override eligibility.
+- [x] Added package-specific PDF export filters for package ID, setup, and guest count, retaining the all-package download.
+- [x] Reused the shared quantity resolver in saved-quote normalization instead of maintaining a separate server-side per-guest/table/capacity switch.
+- [ ] Browser-verify admin impact preview, both setup calculations, saved quote totals, and selected/all PDF export against the same live package records.
+
 ### Admin mobile navigation polish - 2026-09-25
 
 - [x] Made the notification panel fit narrow mobile viewports with bounded placement and viewport-aware scrolling.

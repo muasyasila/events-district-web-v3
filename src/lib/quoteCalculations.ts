@@ -5,6 +5,10 @@ import type { ExtraService } from '@/types/quote'
 
 export const DEFAULT_PACKAGE_GUEST_COUNT = 100
 
+export function isScalableQuantityRule(rule: string | null | undefined): boolean {
+  return rule === 'per_guest' || rule === 'per_table' || rule === 'per_capacity'
+}
+
 export function calculateExtraServiceTotal(quantity: number, unitPrice: number): number {
   return Math.max(1, Math.floor(quantity)) * Math.max(0, unitPrice)
 }
@@ -29,6 +33,7 @@ export interface QuoteItem {
 export interface CalculationContext {
   guestCount: number
   tableCount: number
+  fixedQuantity?: number
   item: {
     id: number
     name: string
@@ -40,16 +45,49 @@ export interface CalculationContext {
   isManualOverride?: boolean
 }
 
+function calculateQuantityFromRule(
+  rule: string,
+  guestCount: number,
+  tableSize: number,
+  maxCapacity: number,
+  fallbackQuantity: number
+): number {
+  switch (rule) {
+    case 'per_guest':
+      return Math.ceil(guestCount)
+    case 'per_table':
+      return Math.ceil(guestCount / (tableSize > 0 ? tableSize : 9))
+    case 'per_capacity':
+      return maxCapacity > 0
+        ? Math.ceil(guestCount / maxCapacity)
+        : Math.max(1, Math.floor(fallbackQuantity || 1))
+    case 'fixed':
+    default:
+      return Math.max(1, Math.floor(fallbackQuantity || 1))
+  }
+}
+
 // ─── NEW: Calculate quantity with manual override support ────────────────────
 /**
  * Calculate the final quantity for an item
  * Priority: Manual Override > Auto-Calculate > Default
  */
 export async function calculateItemQuantity(context: CalculationContext): Promise<number> {
-  const { guestCount, item, manualQuantity, isManualOverride } = context
+  const { guestCount, item, manualQuantity, isManualOverride, fixedQuantity } = context
+  const rule = item.quantity_rule || 'fixed'
+  const packageQuantity = Math.max(1, Math.floor(fixedQuantity || 1))
 
-  // ─── 1. MANUAL OVERRIDE (Highest Priority) ──────────────────────────────
-  if (isManualOverride && manualQuantity !== undefined && manualQuantity > 0) {
+  if (rule === 'fixed') {
+    return packageQuantity
+  }
+
+  // ─── 1. MANUAL OVERRIDE (Highest Priority for scalable rules) ────────────
+  if (
+    isScalableQuantityRule(rule) &&
+    isManualOverride &&
+    manualQuantity !== undefined &&
+    manualQuantity > 0
+  ) {
     return manualQuantity
   }
 
@@ -57,29 +95,11 @@ export async function calculateItemQuantity(context: CalculationContext): Promis
   // Check if the item has a quantity rule or default_auto_calculate flag
   const shouldAutoCalculate = item.default_auto_calculate !== false
 
-  if (shouldAutoCalculate) {
-    const rule = item.quantity_rule || 'fixed'
-    const maxCapacity = item.max_capacity || 0
+  if (!shouldAutoCalculate) return packageQuantity
 
-    switch (rule) {
-      case 'per_guest':
-        return guestCount
-      case 'per_table':
-        const tableSize = await getTableSize()
-        return Math.ceil(guestCount / (tableSize > 0 ? tableSize : 9))
-      case 'per_capacity':
-        if (maxCapacity > 0) {
-          return Math.ceil(guestCount / maxCapacity)
-        }
-        return 1
-      case 'fixed':
-      default:
-        return 1
-    }
-  }
-
-  // ─── 3. FALLBACK ────────────────────────────────────────────────────────
-  return 1
+  const maxCapacity = item.max_capacity || 0
+  const tableSize = rule === 'per_table' ? await getTableSize() : 9
+  return calculateQuantityFromRule(rule, guestCount, tableSize, maxCapacity, packageQuantity)
 }
 
 // ─── NEW: Get display quantity ──────────────────────────────────────────────
@@ -245,43 +265,86 @@ export interface PackageTierItem {
   quantityIncluded: number
   isManualOverride: boolean
   manualQuantity: number
+  defaultAutoCalculate?: boolean
 }
 
-/**
- * Calculate the total cost for a single package/tier item, mirroring
- * QuoteEngineClient.tsx's getItemTotalCost() exactly:
- * manual override > per_guest > per_table > per_capacity > fixed.
- */
+export interface PackageItemCalculation {
+  quantity: number
+  lineTotal: number
+  mode: 'fixed' | 'manual_override' | 'item_rule' | 'package_quantity'
+  explanation: string
+}
+
+export function calculatePackageItem(
+  item: PackageTierItem,
+  pax: number,
+  tableSize: number
+): PackageItemCalculation {
+  const rule = item.quantityRule || 'fixed'
+  let quantity: number
+  let mode: PackageItemCalculation['mode']
+  let explanation: string
+
+  if (rule === 'fixed' || !isScalableQuantityRule(rule)) {
+    quantity = Math.max(1, Math.floor(item.quantityIncluded || 1))
+    mode = rule === 'fixed' ? 'fixed' : 'package_quantity'
+    explanation =
+      rule === 'fixed'
+        ? 'Fixed package quantity'
+        : 'Saved package quantity (unrecognized item rule)'
+  } else if (
+    item.isManualOverride &&
+    Number.isFinite(item.manualQuantity) &&
+    item.manualQuantity > 0
+  ) {
+    quantity = Math.floor(item.manualQuantity)
+    mode = 'manual_override'
+    explanation = 'Package-specific manual quantity'
+  } else if (item.defaultAutoCalculate === false) {
+    quantity = Math.max(1, Math.floor(item.quantityIncluded || 1))
+    mode = 'package_quantity'
+    explanation = 'Saved package quantity (automatic calculation disabled)'
+  } else {
+    quantity = calculateQuantityFromRule(
+      rule,
+      pax,
+      tableSize,
+      item.maxCapacity || 0,
+      item.quantityIncluded
+    )
+    switch (rule) {
+      case 'per_guest':
+        explanation = `Per guest (${quantity} guests)`
+        break
+      case 'per_table':
+        explanation = `Per table (${quantity} tables)`
+        break
+      case 'per_capacity':
+        explanation =
+          item.maxCapacity > 0
+            ? `Per capacity (${item.maxCapacity} guests per item)`
+            : 'Saved package quantity (item capacity is not set)'
+        break
+      default:
+        explanation = 'Saved package quantity (unrecognized item rule)'
+    }
+    mode = 'item_rule'
+  }
+
+  return {
+    quantity,
+    lineTotal: item.basePrice * quantity,
+    mode,
+    explanation,
+  }
+}
+
 export function calculatePackageItemCost(
   item: PackageTierItem,
   pax: number,
   tableSize: number
 ): number {
-  if (item.isManualOverride && item.manualQuantity !== undefined && item.manualQuantity > 0) {
-    return item.basePrice * item.manualQuantity
-  }
-
-  const rule = item.quantityRule || 'fixed'
-  const maxCapacity = item.maxCapacity || 0
-  let quantity = 1
-
-  switch (rule) {
-    case 'per_guest':
-      quantity = Math.ceil(pax)
-      break
-    case 'per_table':
-      quantity = Math.ceil(pax / (tableSize > 0 ? tableSize : 9))
-      break
-    case 'per_capacity':
-      quantity = maxCapacity > 0 ? Math.ceil(pax / maxCapacity) : item.quantityIncluded || 1
-      break
-    case 'fixed':
-    default:
-      quantity = item.quantityIncluded || 1
-      break
-  }
-
-  return item.basePrice * quantity
+  return calculatePackageItem(item, pax, tableSize).lineTotal
 }
 
 /**

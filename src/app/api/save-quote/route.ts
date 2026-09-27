@@ -7,7 +7,7 @@ import { getQuoteReadyEmail } from '@/lib/emailTemplates'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import type { QuoteRow } from '@/types/quote'
 import { getClientIp, isRateLimited, validateText } from '@/lib/security'
-import { getTableSize } from '@/lib/settings'
+import { calculateItemQuantity } from '@/lib/quoteCalculations'
 import { getQuoteEventDeadline, planQuoteFollowups } from '@/lib/quoteFollowupSchedule'
 
 interface SubmittedQuoteItem {
@@ -144,33 +144,34 @@ export async function POST(request: Request) {
     }
 
     const catalogById = new Map((catalogItems as CatalogItem[]).map((item) => [item.id, item]))
-    const tableSize = await getTableSize()
-    const tableCount = Math.ceil(guest_count / (tableSize > 0 ? tableSize : 9))
-    const normalizedItems = submittedItems.map((submittedItem) => {
-      const catalogItem = catalogById.get(submittedItem.itemId) as CatalogItem
-      const rule = catalogItem.quantity_rule || 'fixed'
-      const isAutoCalculated = catalogItem.default_auto_calculate !== false && rule !== 'fixed'
-      const quantity = isAutoCalculated
-        ? rule === 'per_guest'
-          ? guest_count
-          : rule === 'per_table'
-            ? tableCount
-            : rule === 'per_capacity' && (catalogItem.max_capacity || 0) > 0
-              ? Math.ceil(guest_count / (catalogItem.max_capacity || 1))
-              : 1
-        : Math.max(1, Math.min(1000, submittedItem.quantity || 1))
+    const normalizedItems = await Promise.all(
+      submittedItems.map(async (submittedItem) => {
+        const catalogItem = catalogById.get(submittedItem.itemId) as CatalogItem
+        const quantity = await calculateItemQuantity({
+          guestCount: guest_count,
+          tableCount: Math.ceil(guest_count / 9),
+          fixedQuantity: Math.max(1, Math.min(1000, submittedItem.quantity || 1)),
+          item: {
+            id: catalogItem.id,
+            name: catalogItem.name,
+            quantity_rule: catalogItem.quantity_rule || 'fixed',
+            max_capacity: catalogItem.max_capacity || 0,
+            default_auto_calculate: catalogItem.default_auto_calculate !== false,
+          },
+        })
 
-      return {
-        ...submittedItem,
-        itemId: catalogItem.id,
-        name: catalogItem.name,
-        quantity,
-        manualQuantity: quantity,
-        isManual: false,
-        unitPrice: catalogItem.base_price,
-        total: catalogItem.base_price * quantity,
-      }
-    })
+        return {
+          ...submittedItem,
+          itemId: catalogItem.id,
+          name: catalogItem.name,
+          quantity,
+          manualQuantity: quantity,
+          isManual: false,
+          unitPrice: catalogItem.base_price,
+          total: catalogItem.base_price * quantity,
+        }
+      })
+    )
     const calculatedTotal = normalizedItems.reduce((sum, item) => sum + item.total, 0)
 
     // ─── 1. Insert quote into database ──────────────────────────────────────

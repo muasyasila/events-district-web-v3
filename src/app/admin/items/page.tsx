@@ -7,6 +7,13 @@ import { Download, FileText, Plus, Package as PackageIcon, Search, X } from 'luc
 import { toast } from 'sonner'
 import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
+import { getTableSize } from '@/lib/settings'
+import {
+  calculatePackageTierTotal,
+  DEFAULT_PACKAGE_GUEST_COUNT,
+  isScalableQuantityRule,
+  type PackageTierItem,
+} from '@/lib/quoteCalculations'
 import { EmptyState } from '@/components/admin/EmptyState'
 import { Pagination } from '@/components/admin/Pagination'
 import { ItemCard } from './_components/ItemCard'
@@ -23,6 +30,7 @@ import {
   ItemFormData,
   Package,
   PackageItem,
+  PackageImpactPreview,
   Service,
 } from './_components/types'
 
@@ -45,6 +53,7 @@ export default function AdminItemsPage() {
   const [viewingItem, setViewingItem] = useState<EnrichedItem | null>(null)
   const [page, setPage] = useState(1)
   const [exporting, setExporting] = useState(false)
+  const [tableSize, setTableSize] = useState(9)
 
   // ─── Search and Filter States ──────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
@@ -108,6 +117,56 @@ export default function AdminItemsPage() {
   )
   const birthdayService = services.find((service) => service.name.toLowerCase() === 'birthday')
   const graduationService = services.find((service) => service.name.toLowerCase() === 'graduation')
+  const packageImpacts: PackageImpactPreview[] = []
+
+  if (editingItem) {
+    const affectedEntries = packageItems.filter(
+      (packageItem) => packageItem.item_id === editingItem.id
+    )
+    const affectedKeys = new Set(
+      affectedEntries.map((entry) => `${entry.package_id}:${entry.setup_type}`)
+    )
+    for (const key of affectedKeys) {
+      const [packageIdValue, setupType] = key.split(':')
+      const packageId = Number(packageIdValue)
+      const packageRecord = packages.find((candidate) => candidate.id === packageId)
+      if (!packageRecord) continue
+      const setupItems = packageItems.filter(
+        (entry) => entry.package_id === packageId && entry.setup_type === setupType
+      )
+      const totalFor = (useProposedItem: boolean) => {
+        const calculations: PackageTierItem[] = setupItems.flatMap((packageItem) => {
+          const catalogItem = items.find((candidate) => candidate.id === packageItem.item_id)
+          if (!catalogItem) return []
+          const isChangedItem = catalogItem.id === editingItem.id && useProposedItem
+          const price = isChangedItem ? formData.base_price : catalogItem.base_price
+          const quantityRule = isChangedItem
+            ? formData.quantity_rule || 'fixed'
+            : catalogItem.quantity_rule || 'fixed'
+          const maxCapacity = isChangedItem ? formData.max_capacity : catalogItem.max_capacity || 0
+          return [
+            {
+              basePrice: price,
+              quantityRule,
+              maxCapacity,
+              quantityIncluded: packageItem.quantity_included || 1,
+              isManualOverride:
+                isScalableQuantityRule(quantityRule) && Boolean(packageItem.is_manual_override),
+              manualQuantity: packageItem.manual_quantity || packageItem.quantity_included || 1,
+              defaultAutoCalculate: catalogItem.default_auto_calculate !== false,
+            },
+          ]
+        })
+        return calculatePackageTierTotal(calculations, DEFAULT_PACKAGE_GUEST_COUNT, tableSize)
+      }
+      packageImpacts.push({
+        packageName: packageRecord.name,
+        setupType,
+        currentTotal: totalFor(false),
+        proposedTotal: totalFor(true),
+      })
+    }
+  }
 
   useEffect(() => {
     // Reset pagination when the visible item set changes.
@@ -117,6 +176,9 @@ export default function AdminItemsPage() {
 
   useEffect(() => {
     fetchServices()
+    getTableSize().then((configuredSize) => {
+      if (configuredSize > 0) setTableSize(configuredSize)
+    })
   }, [])
 
   useEffect(() => {
@@ -187,7 +249,9 @@ export default function AdminItemsPage() {
     if (!selectedServiceId) return
     const { data, error } = await supabase
       .from('package_items')
-      .select('package_id, item_id, quantity_included, setup_type')
+      .select(
+        'package_id, item_id, quantity_included, setup_type, is_manual_override, manual_quantity'
+      )
 
     if (!error && data) {
       setPackageItems(data)
@@ -523,6 +587,7 @@ export default function AdminItemsPage() {
         setFormData={setFormData}
         services={services}
         categories={categories}
+        packageImpacts={packageImpacts}
         onSubmit={handleSubmit}
         onClose={() => setShowModal(false)}
       />

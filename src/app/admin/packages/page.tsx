@@ -4,8 +4,10 @@ import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { getTableSize } from '@/lib/settings'
 import {
+  calculatePackageItem,
   calculatePackageTierTotal,
   DEFAULT_PACKAGE_GUEST_COUNT,
+  isScalableQuantityRule,
   type PackageTierItem,
 } from '@/lib/quoteCalculations'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
@@ -23,6 +25,7 @@ import {
   Eye,
   Search,
   FileText,
+  Wrench,
 } from 'lucide-react'
 import { adminFetch } from '@/lib/adminFetch'
 import { toast } from 'sonner'
@@ -65,6 +68,7 @@ type Item = {
   quantity_rule?: string
   max_capacity?: number
   default_auto_calculate?: boolean
+  is_active: boolean
 }
 
 type Category = {
@@ -150,6 +154,7 @@ export default function AdminPackagesPage() {
   const [editSetupType, setEditSetupType] = useState<string>('theater')
   const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
   const [tableSize, setTableSize] = useState(9)
+  const [previewGuestCount, setPreviewGuestCount] = useState(DEFAULT_PACKAGE_GUEST_COUNT)
   const [exporting, setExporting] = useState(false)
 
   // ─── Search and Filter States ──────────────────────────────────────────────
@@ -170,6 +175,12 @@ export default function AdminPackagesPage() {
     is_active: true,
     source_tier: '' as string | null,
   })
+  const editingItemRecord = editingPackageItem
+    ? items.find((item) => item.id === editingPackageItem.item_id)
+    : undefined
+  const isEditingFixedRuleItem = Boolean(
+    editingPackageItem && !isScalableQuantityRule(editingItemRecord?.quantity_rule)
+  )
 
   // ─── Filtered Items ──────────────────────────────────────────────────────────
   const filteredItems = items.filter((item) => {
@@ -192,7 +203,7 @@ export default function AdminPackagesPage() {
       (pi) => pi.item_id === item.id && pi.setup_type === selectedSetupType
     )
 
-    return matchesSearch && matchesCategory && matchesPackage && !alreadyAdded
+    return matchesSearch && matchesCategory && matchesPackage && !alreadyAdded && item.is_active
   })
 
   const normalizedIncludedSearch = includedItemsSearchTerm.trim().toLowerCase()
@@ -209,6 +220,27 @@ export default function AdminPackagesPage() {
   const restaurantPackageItems = filteredPackageItems.filter(
     (item) => item.setup_type === 'restaurant'
   )
+  const packageItemsWithMissingCatalog = packageItems.filter(
+    (packageItem) => !items.some((item) => item.id === packageItem.item_id)
+  )
+  const inactivePackageItems = packageItems.filter((packageItem) =>
+    items.some((item) => item.id === packageItem.item_id && !item.is_active)
+  )
+  const packageItemKeyCounts = new Map<string, number>()
+  for (const packageItem of packageItems) {
+    const key = `${packageItem.item_id}:${packageItem.setup_type}`
+    packageItemKeyCounts.set(key, (packageItemKeyCounts.get(key) || 0) + 1)
+  }
+  const duplicatePackageItems = [...packageItemKeyCounts.entries()].filter(([, count]) => count > 1)
+  const tierCounts = new Map<string, number>()
+  for (const packageRecord of packages) {
+    if (packageRecord.is_active && packageRecord.source_tier) {
+      tierCounts.set(
+        packageRecord.source_tier,
+        (tierCounts.get(packageRecord.source_tier) || 0) + 1
+      )
+    }
+  }
 
   useEffect(() => {
     fetchPackages()
@@ -237,10 +269,9 @@ export default function AdminPackagesPage() {
     const { data, error } = await supabase
       .from('items')
       .select(
-        'id, name, base_price, image_url, category_id, source_tier, quantity_rule, max_capacity, default_auto_calculate'
+        'id, name, base_price, image_url, category_id, source_tier, quantity_rule, max_capacity, default_auto_calculate, is_active'
       )
       .eq('service_id', 1)
-      .eq('is_active', true)
 
     if (!error && data) {
       setItems(data)
@@ -349,12 +380,15 @@ export default function AdminPackagesPage() {
     isManual: boolean,
     setupType: string
   ) {
+    const catalogItem = items.find((item) => item.id === itemId)
+    const manualOverrideEnabled =
+      isManual && Boolean(catalogItem && isScalableQuantityRule(catalogItem.quantity_rule))
     const { error } = await supabase
       .from('package_items')
       .update({
         quantity_included: quantity,
-        is_manual_override: isManual,
-        manual_quantity: isManual ? quantity : null,
+        is_manual_override: manualOverrideEnabled,
+        manual_quantity: manualOverrideEnabled ? quantity : null,
         setup_type: setupType,
       })
       .eq('package_id', selectedPackageId)
@@ -425,9 +459,12 @@ export default function AdminPackagesPage() {
   }
 
   function openEditItemModal(item: PackageItem) {
+    const catalogItem = items.find((candidate) => candidate.id === item.item_id)
     setEditingPackageItem(item)
     setEditQuantity(item.quantity_included || 1)
-    setEditIsManual(item.is_manual_override || false)
+    setEditIsManual(
+      isScalableQuantityRule(catalogItem?.quantity_rule) && Boolean(item.is_manual_override)
+    )
     setEditSetupType(item.setup_type || 'theater')
     setShowEditItemModal(true)
   }
@@ -439,7 +476,31 @@ export default function AdminPackagesPage() {
     setFilterPackage('all')
   }
 
-  function getPackageTotal(packageId: number, setupType: 'theater' | 'restaurant'): number {
+  function getPackageItemCalculation(packageItem: PackageItem, guestCount = previewGuestCount) {
+    const item = items.find((candidate) => candidate.id === packageItem.item_id)
+    if (!item) return null
+    const quantityRule = item.quantity_rule || 'fixed'
+    return calculatePackageItem(
+      {
+        basePrice: item.base_price,
+        quantityRule,
+        maxCapacity: item.max_capacity || 0,
+        quantityIncluded: packageItem.quantity_included || 1,
+        isManualOverride:
+          isScalableQuantityRule(quantityRule) && Boolean(packageItem.is_manual_override),
+        manualQuantity: packageItem.manual_quantity || packageItem.quantity_included || 1,
+        defaultAutoCalculate: item.default_auto_calculate !== false,
+      },
+      guestCount,
+      tableSize
+    )
+  }
+
+  function getPackageTotal(
+    packageId: number,
+    setupType: 'theater' | 'restaurant',
+    guestCount = previewGuestCount
+  ): number {
     const packageTierItems: PackageTierItem[] = allPackageItems
       .filter(
         (packageItem) =>
@@ -454,24 +515,38 @@ export default function AdminPackagesPage() {
             quantityRule: item.quantity_rule || 'fixed',
             maxCapacity: item.max_capacity || 0,
             quantityIncluded: packageItem.quantity_included || 1,
-            isManualOverride: packageItem.is_manual_override || false,
+            isManualOverride:
+              isScalableQuantityRule(item.quantity_rule) &&
+              (packageItem.is_manual_override || false),
             manualQuantity: packageItem.manual_quantity || packageItem.quantity_included || 1,
+            defaultAutoCalculate: item.default_auto_calculate !== false,
           },
         ]
       })
-    return calculatePackageTierTotal(packageTierItems, REFERENCE_GUEST_COUNT, tableSize)
+    return calculatePackageTierTotal(packageTierItems, guestCount, tableSize)
   }
 
-  async function exportPackagesPdf() {
+  async function exportPackagesPdf(options?: {
+    packageId?: number
+    setupType?: 'theater' | 'restaurant'
+    guestCount?: number
+  }) {
     setExporting(true)
     try {
-      const response = await adminFetch('/api/admin/packages/export')
+      const params = new URLSearchParams()
+      if (options?.packageId) params.set('packageId', String(options.packageId))
+      if (options?.setupType) params.set('setupType', options.setupType)
+      if (options?.guestCount) params.set('guestCount', String(options.guestCount))
+      const query = params.toString()
+      const response = await adminFetch(`/api/admin/packages/export${query ? `?${query}` : ''}`)
       if (!response.ok) throw new Error('Export failed')
       const blob = await response.blob()
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = `eventsdistrict-packages-${new Date().toISOString().slice(0, 10)}.pdf`
+      link.download = options?.packageId
+        ? `eventsdistrict-package-${options.packageId}-${options.setupType || 'all'}-${options.guestCount || DEFAULT_PACKAGE_GUEST_COUNT}-guests.pdf`
+        : `eventsdistrict-packages-${new Date().toISOString().slice(0, 10)}.pdf`
       link.click()
       URL.revokeObjectURL(url)
       toast.success('Packages PDF downloaded')
@@ -501,7 +576,7 @@ export default function AdminPackagesPage() {
         </div>
         <div className="flex gap-2">
           <button
-            onClick={exportPackagesPdf}
+            onClick={() => exportPackagesPdf()}
             disabled={exporting}
             className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border disabled:opacity-50"
             style={{ borderColor: gold.border }}
@@ -560,6 +635,12 @@ export default function AdminPackagesPage() {
                     builder.
                   </p>
                 ) : null}
+                {pkg.source_tier && (tierCounts.get(pkg.source_tier) || 0) > 1 && (
+                  <p className="text-[10px] text-amber-500/80 mt-2">
+                    Another package uses the {pkg.source_tier} tier. The quote builder expects one
+                    package per tier.
+                  </p>
+                )}
                 <p className="text-foreground/30 text-[10px] mt-1">Order: {pkg.display_order}</p>
               </div>
               <div className="flex gap-2">
@@ -949,7 +1030,92 @@ export default function AdminPackagesPage() {
 
                 {/* Current Items by Setup Type with Images */}
                 <div>
-                  <h3 className="text-sm font-medium text-foreground mb-3">Items in Package</h3>
+                  <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-medium text-foreground">Package Preview</h3>
+                      <p className="text-[10px] text-foreground/40 mt-1">
+                        Live item quantities and totals for each setup.
+                      </p>
+                    </div>
+                    <label className="text-xs text-foreground/50">
+                      Preview guests
+                      <input
+                        type="number"
+                        min="1"
+                        max="500"
+                        value={previewGuestCount}
+                        onChange={(event) =>
+                          setPreviewGuestCount(
+                            Math.max(1, Math.min(500, Number(event.target.value) || 1))
+                          )
+                        }
+                        className="ml-2 w-24 bg-transparent border-b border-foreground/20 px-2 py-1 text-sm text-foreground focus:outline-none focus:border-foreground"
+                      />
+                    </label>
+                  </div>
+                  <div
+                    className="mb-5 grid grid-cols-2 gap-3 rounded-lg border p-3"
+                    style={{ borderColor: gold.border }}
+                  >
+                    {(['theater', 'restaurant'] as const).map((setupType) => (
+                      <div key={setupType}>
+                        <p className="text-[9px] uppercase tracking-wider text-foreground/40">
+                          {setupType} total
+                        </p>
+                        <p className="text-base font-medium" style={{ color: gold.light }}>
+                          KES{' '}
+                          {getPackageTotal(
+                            selectedPackageId,
+                            setupType,
+                            previewGuestCount
+                          ).toLocaleString()}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mb-5 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        selectedPackageId &&
+                        exportPackagesPdf({
+                          packageId: selectedPackageId,
+                          setupType: selectedSetupType,
+                          guestCount: previewGuestCount,
+                        })
+                      }
+                      disabled={exporting || !selectedPackageId}
+                      className="inline-flex items-center gap-2 rounded-full border px-3 py-2 text-[9px] uppercase tracking-wider disabled:opacity-50"
+                      style={{ borderColor: gold.border }}
+                    >
+                      <FileText size={13} />
+                      {exporting ? 'Preparing PDF...' : `Export ${selectedSetupType} setup`}
+                    </button>
+                  </div>
+                  {(packageItemsWithMissingCatalog.length > 0 ||
+                    inactivePackageItems.length > 0 ||
+                    duplicatePackageItems.length > 0) && (
+                    <div className="mb-5 space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-600">
+                      {packageItemsWithMissingCatalog.length > 0 && (
+                        <p>
+                          {packageItemsWithMissingCatalog.length} package row(s) reference an item
+                          that is unavailable in this service catalog.
+                        </p>
+                      )}
+                      {inactivePackageItems.length > 0 && (
+                        <p>
+                          {inactivePackageItems.length} included item(s) are inactive. They still
+                          affect package pricing but cannot be added again.
+                        </p>
+                      )}
+                      {duplicatePackageItems.length > 0 && (
+                        <p>
+                          {duplicatePackageItems.length} item/setup combination(s) appear more than
+                          once. Check these rows to avoid duplicate package charges.
+                        </p>
+                      )}
+                    </div>
+                  )}
                   <div className="relative mb-4">
                     <Search
                       size={14}
@@ -987,6 +1153,11 @@ export default function AdminPackagesPage() {
                       >
                         {theaterPackageItems.map((pi) => {
                           const item = items.find((i) => i.id === pi.item_id)
+                          const calculation = getPackageItemCalculation(pi)
+                          const isFixedRule = !isScalableQuantityRule(item?.quantity_rule)
+                          const manualOverrideActive = Boolean(
+                            !isFixedRule && pi.is_manual_override
+                          )
                           return (
                             <div
                               key={`theater-${pi.item_id}`}
@@ -1023,14 +1194,17 @@ export default function AdminPackagesPage() {
                                   <p className="text-sm text-foreground">
                                     {item?.name || 'Unknown'}
                                   </p>
-                                  <p className="text-xs text-foreground/40">
-                                    Quantity: {pi.quantity_included}
+                                  <p className="text-xs text-foreground/50">
+                                    Qty {calculation?.quantity ?? pi.quantity_included} · KES{' '}
+                                    {(calculation?.lineTotal ?? 0).toLocaleString()}
                                   </p>
-                                  {pi.is_manual_override && (
-                                    <span className="text-[8px] text-amber-500/80">
-                                      🔧 Manual override
-                                    </span>
-                                  )}
+                                  <span
+                                    className={`inline-flex items-center gap-1 text-[9px] ${manualOverrideActive ? 'text-amber-500/90' : 'text-foreground/35'}`}
+                                  >
+                                    {manualOverrideActive && <Wrench size={10} />}
+                                    {calculation?.explanation ||
+                                      (isFixedRule ? 'Fixed package quantity' : 'Item unavailable')}
+                                  </span>
                                 </div>
                               </div>
                               <div className="flex gap-2 flex-shrink-0">
@@ -1077,6 +1251,11 @@ export default function AdminPackagesPage() {
                       >
                         {restaurantPackageItems.map((pi) => {
                           const item = items.find((i) => i.id === pi.item_id)
+                          const calculation = getPackageItemCalculation(pi)
+                          const isFixedRule = !isScalableQuantityRule(item?.quantity_rule)
+                          const manualOverrideActive = Boolean(
+                            !isFixedRule && pi.is_manual_override
+                          )
                           return (
                             <div
                               key={`restaurant-${pi.item_id}`}
@@ -1113,14 +1292,17 @@ export default function AdminPackagesPage() {
                                   <p className="text-sm text-foreground">
                                     {item?.name || 'Unknown'}
                                   </p>
-                                  <p className="text-xs text-foreground/40">
-                                    Quantity: {pi.quantity_included}
+                                  <p className="text-xs text-foreground/50">
+                                    Qty {calculation?.quantity ?? pi.quantity_included} · KES{' '}
+                                    {(calculation?.lineTotal ?? 0).toLocaleString()}
                                   </p>
-                                  {pi.is_manual_override && (
-                                    <span className="text-[8px] text-amber-500/80">
-                                      🔧 Manual override
-                                    </span>
-                                  )}
+                                  <span
+                                    className={`inline-flex items-center gap-1 text-[9px] ${manualOverrideActive ? 'text-amber-500/90' : 'text-foreground/35'}`}
+                                  >
+                                    {manualOverrideActive && <Wrench size={10} />}
+                                    {calculation?.explanation ||
+                                      (isFixedRule ? 'Fixed package quantity' : 'Item unavailable')}
+                                  </span>
                                 </div>
                               </div>
                               <div className="flex gap-2 flex-shrink-0">
@@ -1192,23 +1374,22 @@ export default function AdminPackagesPage() {
                       {items.find((i) => i.id === editingPackageItem.item_id)?.name || 'Unknown'}
                     </p>
                     <p className="text-xs text-foreground/40">
-                      {items.find((i) => i.id === editingPackageItem.item_id)?.quantity_rule ===
-                      'fixed'
+                      {isEditingFixedRuleItem
                         ? 'Fixed quantity'
-                        : items.find((i) => i.id === editingPackageItem.item_id)?.quantity_rule
+                        : editingItemRecord?.quantity_rule
                           ? 'Auto-calculated'
                           : 'Fixed quantity'}
                     </p>
                   </div>
 
-                  {/* ─── Toggle: Auto vs Manual ─── */}
-                  {items.find((i) => i.id === editingPackageItem.item_id)?.quantity_rule !==
-                    'fixed' && (
+                  {!isEditingFixedRuleItem && (
                     <div>
                       <label className="text-xs text-foreground/50 block mb-2">Quantity Mode</label>
                       <div className="flex gap-2">
                         <button
+                          type="button"
                           onClick={() => setEditIsManual(false)}
+                          aria-pressed={!editIsManual}
                           className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${
                             !editIsManual ? 'text-black' : 'text-foreground/40 border'
                           }`}
@@ -1218,10 +1399,14 @@ export default function AdminPackagesPage() {
                               : { borderColor: gold.border }
                           }
                         >
-                          Auto-Calculate
+                          {editingItemRecord?.default_auto_calculate === false
+                            ? 'Use Package Quantity'
+                            : 'Use Item Rule'}
                         </button>
                         <button
+                          type="button"
                           onClick={() => setEditIsManual(true)}
+                          aria-pressed={editIsManual}
                           className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${
                             editIsManual ? 'text-black' : 'text-foreground/40 border'
                           }`}
@@ -1234,27 +1419,34 @@ export default function AdminPackagesPage() {
                           Manual Override
                         </button>
                       </div>
+                      <p className="text-[10px] text-foreground/40 mt-2">
+                        {editIsManual
+                          ? 'The package will always use the quantity entered below, regardless of guest count.'
+                          : editingItemRecord?.default_auto_calculate === false
+                            ? 'Automatic calculation is disabled for this catalog item; the saved package quantity is used.'
+                            : 'The item rule recalculates quantity from guest count and capacity.'}
+                      </p>
                     </div>
                   )}
 
-                  {/* ─── Manual Quantity Input ─── */}
-                  {(editIsManual ||
-                    items.find((i) => i.id === editingPackageItem.item_id)?.quantity_rule ===
-                      'fixed') && (
+                  {(isEditingFixedRuleItem || editIsManual) && (
                     <div>
-                      <label className="text-xs text-foreground/50 block mb-2">Quantity</label>
+                      <label className="text-xs text-foreground/50 block mb-2">
+                        {isEditingFixedRuleItem ? 'Fixed Package Quantity' : 'Override Quantity'}
+                      </label>
                       <input
                         type="number"
                         min="1"
+                        step="1"
                         value={editQuantity}
-                        onChange={(e) => setEditQuantity(Number(e.target.value))}
+                        onChange={(e) => setEditQuantity(Math.max(1, Number(e.target.value) || 1))}
                         className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                       />
-                      <p className="text-[9px] text-foreground/30 mt-1">
-                        {editIsManual
-                          ? 'Manual quantity will override auto-calculation'
-                          : 'Fixed quantity (does not scale with guests)'}
-                      </p>
+                      {isEditingFixedRuleItem && (
+                        <p className="text-[10px] text-foreground/40 mt-2">
+                          This quantity is used as-is and does not scale with guest count.
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -1284,7 +1476,9 @@ export default function AdminPackagesPage() {
                       onClick={() =>
                         updatePackageItem(
                           editingPackageItem.item_id,
-                          editQuantity,
+                          isEditingFixedRuleItem || editIsManual
+                            ? editQuantity
+                            : editingPackageItem.quantity_included || 1,
                           editIsManual,
                           editSetupType
                         )
