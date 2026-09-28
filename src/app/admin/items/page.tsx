@@ -31,6 +31,7 @@ import {
   Package,
   PackageItem,
   PackageImpactPreview,
+  getItemPricingDescription,
   Service,
 } from './_components/types'
 
@@ -75,6 +76,7 @@ export default function AdminItemsPage() {
     is_active: true,
     quantity_rule: 'fixed',
     max_capacity: 0,
+    default_auto_calculate: true,
   })
 
   // ─── Filtered Items ──────────────────────────────────────────────────────────
@@ -164,6 +166,9 @@ export default function AdminItemsPage() {
         setupType,
         currentTotal: totalFor(false),
         proposedTotal: totalFor(true),
+        quantityRuleChanged:
+          formData.quantity_rule !== (editingItem.quantity_rule || 'fixed') ||
+          formData.max_capacity !== (editingItem.max_capacity || 0),
       })
     }
   }
@@ -330,6 +335,7 @@ export default function AdminItemsPage() {
       is_active: true,
       quantity_rule: 'fixed',
       max_capacity: 0,
+      default_auto_calculate: true,
     })
     setShowModal(true)
   }
@@ -349,6 +355,7 @@ export default function AdminItemsPage() {
       is_active: item.is_active,
       quantity_rule: item.quantity_rule || 'fixed',
       max_capacity: item.max_capacity || 0,
+      default_auto_calculate: item.default_auto_calculate !== false,
     })
     setShowModal(true)
   }

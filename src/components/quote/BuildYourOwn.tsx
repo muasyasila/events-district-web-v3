@@ -31,8 +31,6 @@ import {
 } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
-// Add this import at the top
-import { getActiveQuoteBuilders } from '@/lib/urgency'
 // ─── Add this import for email validation ───
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 // ─── Add this import for table size setting ───
@@ -40,10 +38,12 @@ import { getTableSize } from '@/lib/settings'
 // ─── Add this import for the no-photo item fallback ───
 import { ItemThumbnail } from './ItemThumbnail'
 import { AssistedQuoteRequest } from './AssistedQuoteRequest'
+import { sortCatalogItemsByCategoryAndName } from '@/lib/catalogOrdering'
 // ─── Add this import for quote calculations ───
 import {
-  calculateItemQuantity,
+  calculatePackageItem,
   getDisplayQuantity,
+  getQuantityExplanation,
   isAutoCalculated as isItemAutoCalculated,
 } from '@/lib/quoteCalculations'
 
@@ -153,19 +153,18 @@ const TIER_CONFIG_BY_SOURCE = {
 // Helper to check if an item should be auto-calculated
 // UPDATED: Exclude Cake Table and High Table from auto-calculation
 function isAutoCalculatedItem(item: BuildableItem | CartItem): boolean {
+  if ('isManual' in item && item.isManual) return false
   const quantityRule = 'quantityRule' in item ? item.quantityRule : undefined
-  return (
-    item.unitType === 'per_guest' ||
-    (item.name.includes('Table') && !item.name.includes('Cake') && !item.name.includes('High')) ||
-    item.name.includes('Centrepiece') ||
-    item.name.includes('Chair') ||
-    item.name.includes('Tent') ||
-    item.name.includes('Marquee') ||
-    item.name.includes('Canopy') ||
-    quantityRule === 'per_guest' ||
-    quantityRule === 'per_table' ||
-    quantityRule === 'per_capacity'
-  )
+  const defaultAutoCalculate =
+    'default_auto_calculate' in item
+      ? item.default_auto_calculate !== false
+      : 'defaultAutoCalculate' in item
+        ? item.defaultAutoCalculate !== false
+        : true
+  return isItemAutoCalculated({
+    quantity_rule: quantityRule || (item.unitType === 'per_guest' ? 'per_guest' : 'fixed'),
+    default_auto_calculate: defaultAutoCalculate,
+  })
 }
 
 // Warning Modal Component
@@ -322,11 +321,16 @@ interface BuildYourOwnProps {
     id: string
     name: string
     icon: React.ComponentType<{ size?: number }>
+    displayOrder?: number
   }>
   serviceName?: string
   serviceId?: number
   setupType?: string
   onSetupTypeChange?: (type: 'theater' | 'restaurant') => void
+  initialCart?: CartItem[]
+  packageId?: number | null
+  packageName?: string | null
+  lockSetupType?: boolean
 }
 
 // ─── Main Component ──────────────────────────────────────────────────────────
@@ -340,9 +344,33 @@ export function BuildYourOwn({
   serviceId = 1,
   setupType = 'theater',
   onSetupTypeChange,
+  initialCart = [],
+  packageId = null,
+  packageName = null,
+  lockSetupType = false,
 }: BuildYourOwnProps) {
-  const [cart, setCart] = useState<CartItem[]>([])
+  const [cart, setCart] = useState<CartItem[]>(() => initialCart)
   const [selectedCategory, setSelectedCategory] = useState(serviceCategories[0]?.id || 'tents')
+  const orderedCategories = useMemo(
+    () =>
+      [...serviceCategories].sort(
+        (left, right) =>
+          (left.displayOrder ?? Number.MAX_SAFE_INTEGER) -
+            (right.displayOrder ?? Number.MAX_SAFE_INTEGER) ||
+          left.name.localeCompare(right.name, 'en')
+      ),
+    [serviceCategories]
+  )
+  const categoryOrderById = useMemo(
+    () =>
+      new Map(
+        orderedCategories.map((category, index) => [
+          category.id,
+          category.displayOrder ?? index + 1,
+        ])
+      ),
+    [orderedCategories]
+  )
   const [showEmailModal, setShowEmailModal] = useState(false)
   const [showWarningModal, setShowWarningModal] = useState(false)
   const [warningData, setWarningData] = useState<{
@@ -389,20 +417,26 @@ export function BuildYourOwn({
 
   // ─── Universal Filtered Items with Search ─────────────────────────────────
   const filteredItems = useMemo(() => {
+    const categoryItems = sortCatalogItemsByCategoryAndName(
+      serviceItems.map((item) => ({
+        ...item,
+        categoryOrder: categoryOrderById.get(item.category) ?? Number.MAX_SAFE_INTEGER,
+      }))
+    )
     if (!searchTerm.trim()) {
-      return serviceItems.filter((item) => item.category === selectedCategory)
+      return categoryItems.filter((item) => item.category === selectedCategory)
     }
 
     const searchLower = searchTerm.toLowerCase().trim()
     // Search ALL items across ALL categories, not just the selected one
-    return serviceItems.filter(
+    return categoryItems.filter(
       (item) =>
         item.name.toLowerCase().includes(searchLower) ||
         (item.description && item.description.toLowerCase().includes(searchLower)) ||
         item.category.toLowerCase().includes(searchLower) ||
         item.sourceTier.toLowerCase().includes(searchLower)
     )
-  }, [serviceItems, selectedCategory, searchTerm])
+  }, [serviceItems, selectedCategory, searchTerm, categoryOrderById])
 
   // ─── Search results count for the selected category ──────────────────────
   const categorySearchResults = useMemo(() => {
@@ -433,44 +467,19 @@ export function BuildYourOwn({
 
   // ─── UPDATED: getItemQuantity with dynamic tableSize ──────────────────────
   function getItemQuantity(item: BuildableItem, guestCount: number): number {
-    // First check if item has quantityRule property
-    const rule = item.quantityRule || ''
-    const maxCapacity = item.maxCapacity || 0
-
-    // Use rule if available - PRIORITY CHECK
-    if (rule === 'per_guest') {
-      return guestCount
-    }
-    if (rule === 'per_table') {
-      return Math.ceil(guestCount / tableSize) // ← Uses dynamic tableSize
-    }
-    if (rule === 'per_capacity' && maxCapacity > 0) {
-      return Math.ceil(guestCount / maxCapacity)
-    }
-    if (rule === 'fixed') {
-      return 1 // ← Fixed items always return 1
-    }
-
-    // Fallback to name-based logic - ONLY if no rule is set
-    if (item.unitType === 'per_guest') {
-      return guestCount
-    }
-    // EXCLUDE "Cake Table" and "High Table" from per_table calculation
-    if (item.name.includes('Table') && !item.name.includes('Cake') && !item.name.includes('High')) {
-      return Math.ceil(guestCount / tableSize) // ← Uses dynamic tableSize
-    }
-    if (item.name.includes('Centrepiece')) {
-      return Math.ceil(guestCount / tableSize) // ← Uses dynamic tableSize
-    }
-    if (
-      item.name.includes('Tent') ||
-      item.name.includes('Marquee') ||
-      item.name.includes('Canopy')
-    ) {
-      const capacity = maxCapacity > 0 ? maxCapacity : 100
-      return Math.ceil(guestCount / capacity)
-    }
-    return 1
+    return calculatePackageItem(
+      {
+        basePrice: item.basePrice,
+        quantityRule: item.quantityRule || 'fixed',
+        maxCapacity: item.maxCapacity || 0,
+        quantityIncluded: item.quantityIncluded || 1,
+        isManualOverride: item.isManualOverride || false,
+        manualQuantity: item.manualQuantity || item.quantityIncluded || 1,
+        defaultAutoCalculate: item.default_auto_calculate !== false,
+      },
+      guestCount,
+      tableSize
+    ).quantity
   }
 
   // ─── UPDATED: getAutoCalculationExplanation with dynamic tableSize ────────
@@ -480,24 +489,11 @@ export function BuildYourOwn({
     quantity: number,
     originalItem?: BuildableItem
   ): string {
-    if (itemName.includes('Chair')) {
-      return `For ${guestCount} guests, you need ${quantity} chairs (one per guest).`
-    }
-    // EXCLUDE "Cake Table" and "High Table" from table explanation
-    if (itemName.includes('Table') && !itemName.includes('Cake') && !itemName.includes('High')) {
-      const tablesNeeded = Math.ceil(guestCount / tableSize) // ← Uses dynamic tableSize
-      return `Each table seats ${tableSize} guests. With ${guestCount} guests, you need ${tablesNeeded} tables.`
-    }
-    if (itemName.includes('Centrepiece')) {
-      const centrepiecesNeeded = Math.ceil(guestCount / tableSize) // ← Uses dynamic tableSize
-      return `Typically one centrepiece per table. With ${guestCount} guests (${Math.ceil(guestCount / tableSize)} tables), you need ${centrepiecesNeeded} centrepieces.`
-    }
-    if (itemName.includes('Tent') || itemName.includes('Marquee') || itemName.includes('Canopy')) {
-      const maxCapacity = originalItem?.maxCapacity || 100
-      const tentsNeeded = Math.ceil(guestCount / maxCapacity)
-      return `Each tent fits up to ${maxCapacity} guests. With ${guestCount} guests, you need ${tentsNeeded} tent(s).`
-    }
-    return `This item's quantity is automatically calculated based on your guest count of ${guestCount}.`
+    return getQuantityExplanation(quantity, false, undefined, {
+      name: originalItem?.name || itemName,
+      quantity_rule: originalItem?.quantityRule || 'fixed',
+      max_capacity: originalItem?.maxCapacity || 0,
+    })
   }
 
   // Local setup type state
@@ -519,6 +515,15 @@ export function BuildYourOwn({
       const quantity = getItemQuantity(item, guestCount)
       const existingIndex = cart.findIndex((c) => c.itemId === item.id)
 
+      if (existingIndex < 0 && packageId !== null) {
+        const packageSeed = initialCart.find((cartItem) => cartItem.itemId === item.id)
+        if (packageSeed) {
+          setCart([...cart, packageSeed])
+          toast.success(`Restored ${item.name} from ${packageName || 'the package'}`)
+          return
+        }
+      }
+
       if (existingIndex >= 0) {
         const updated = [...cart]
         updated[existingIndex].quantity += quantity
@@ -539,12 +544,15 @@ export function BuildYourOwn({
             sourceTier: item.sourceTier,
             unitType: item.unitType,
             imageUrl: item.image || null,
+            quantityRule: item.quantityRule || 'fixed',
+            maxCapacity: item.maxCapacity || 0,
+            defaultAutoCalculate: item.default_auto_calculate !== false,
           },
         ])
       }
       toast.success(`Added ${item.name} to your build`)
     },
-    [cart, guestCount]
+    [cart, guestCount, initialCart, packageId, packageName]
   )
 
   // Remove item from cart
@@ -559,6 +567,7 @@ export function BuildYourOwn({
   // Update quantity with warning modal instead of toast
   const updateQuantity = useCallback(
     (itemId: number, newQuantity: number, cartItem: CartItem) => {
+      if (cartItem.packageManagedQuantity) return
       // Find the original item to get its properties
       const originalItem = serviceItems.find((i) => i.id === itemId)
       if (!originalItem) return
@@ -629,8 +638,14 @@ export function BuildYourOwn({
 
     const updatedCart = cart.map((cartItem) => {
       const originalItem = serviceItems.find((i) => i.id === cartItem.itemId)
-      if (originalItem && isAutoCalculatedItem(originalItem) && !cartItem.isManual) {
-        const newQuantity = getItemQuantity(originalItem, guestCount)
+      if (originalItem && isAutoCalculatedItem(cartItem) && !cartItem.isManual) {
+        const quantitySource: BuildableItem = {
+          ...originalItem,
+          quantityIncluded: cartItem.quantityIncluded,
+          default_auto_calculate:
+            cartItem.defaultAutoCalculate ?? originalItem.default_auto_calculate,
+        }
+        const newQuantity = getItemQuantity(quantitySource, guestCount)
         if (cartItem.quantity !== newQuantity) {
           return {
             ...cartItem,
@@ -732,7 +747,7 @@ export function BuildYourOwn({
       const token = generateToken()
       const expiresAt = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString()
 
-      // Save to database via API - INCLUDING setup_type
+      // Save the selected package context so the server can validate package-linked quantities.
       const response = await fetch('/api/save-quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -742,6 +757,7 @@ export function BuildYourOwn({
           customer_email: formattedEmail,
           customer_phone: null,
           service_id: serviceId,
+          package_id: packageId,
           quote_type: 'build_your_own',
           guest_count: guestCount,
           items_snapshot: cart,
@@ -804,8 +820,7 @@ export function BuildYourOwn({
     setName('')
     setSearchTerm('')
     setSelectedCategory(serviceCategories[0]?.id || 'tents')
-    setLocalSetupType('theater')
-    onGuestCountChange(50)
+    setLocalSetupType(setupType as 'theater' | 'restaurant')
     if (onClose) onClose()
   }
 
@@ -888,6 +903,15 @@ export function BuildYourOwn({
           </button>
         )}
       </div>
+      {packageName && (
+        <div
+          className="mb-4 rounded-lg border p-3 text-sm text-foreground/60"
+          style={{ borderColor: gold.border }}
+        >
+          Customizing <strong className="text-foreground">{packageName}</strong>. Included items for
+          this setup are preloaded; add or remove items below.
+        </div>
+      )}
 
       {/* Guest count control */}
       <div
@@ -924,46 +948,54 @@ export function BuildYourOwn({
         </p>
       </div>
 
-      {/* Setup Type Selector - Theater vs Restaurant - RESPONSIVE */}
-      <div className="mb-6 w-full overflow-hidden">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <button
-            onClick={() => handleSetupTypeChange('theater')}
-            className={`flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs sm:text-sm font-medium transition-all w-full ${
-              localSetupType === 'theater' ? 'text-black' : 'text-foreground/40 border'
-            }`}
-            style={
-              localSetupType === 'theater'
-                ? { background: gold.metallic }
-                : { borderColor: gold.border }
-            }
-          >
-            <Theater size={16} className="flex-shrink-0" />
-            <span> Theater Style</span>
-            <span className="text-[8px] hidden sm:inline opacity-60">Rows facing forward</span>
-          </button>
-          <button
-            onClick={() => handleSetupTypeChange('restaurant')}
-            className={`flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs sm:text-sm font-medium transition-all w-full ${
-              localSetupType === 'restaurant' ? 'text-black' : 'text-foreground/40 border'
-            }`}
-            style={
-              localSetupType === 'restaurant'
-                ? { background: gold.metallic }
-                : { borderColor: gold.border }
-            }
-          >
-            <Coffee size={16} className="flex-shrink-0" />
-            <span> Restaurant Style</span>
-            <span className="text-[8px] hidden sm:inline opacity-60">Tables for dining</span>
-          </button>
+      {lockSetupType ? (
+        <div className="mb-6 flex items-center gap-2 text-xs text-foreground/50">
+          {localSetupType === 'theater' ? <Theater size={14} /> : <Coffee size={14} />}
+          Setup locked to {localSetupType === 'theater' ? 'Theater' : 'Restaurant'} for this
+          package.
         </div>
-        <p className="text-[9px] text-foreground/30 text-center mt-2">
-          {localSetupType === 'theater'
-            ? '🎭 Theater setup: Chairs only arranged in rows'
-            : '🍽️ Restaurant setup: Tables with chairs for dining'}
-        </p>
-      </div>
+      ) : (
+        /* Setup Type Selector - Theater vs Restaurant - RESPONSIVE */
+        <div className="mb-6 w-full overflow-hidden">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              onClick={() => handleSetupTypeChange('theater')}
+              className={`flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs sm:text-sm font-medium transition-all w-full ${
+                localSetupType === 'theater' ? 'text-black' : 'text-foreground/40 border'
+              }`}
+              style={
+                localSetupType === 'theater'
+                  ? { background: gold.metallic }
+                  : { borderColor: gold.border }
+              }
+            >
+              <Theater size={16} className="flex-shrink-0" />
+              <span> Theater Style</span>
+              <span className="text-[8px] hidden sm:inline opacity-60">Rows facing forward</span>
+            </button>
+            <button
+              onClick={() => handleSetupTypeChange('restaurant')}
+              className={`flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs sm:text-sm font-medium transition-all w-full ${
+                localSetupType === 'restaurant' ? 'text-black' : 'text-foreground/40 border'
+              }`}
+              style={
+                localSetupType === 'restaurant'
+                  ? { background: gold.metallic }
+                  : { borderColor: gold.border }
+              }
+            >
+              <Coffee size={16} className="flex-shrink-0" />
+              <span> Restaurant Style</span>
+              <span className="text-[8px] hidden sm:inline opacity-60">Tables for dining</span>
+            </button>
+          </div>
+          <p className="text-[9px] text-foreground/30 text-center mt-2">
+            {localSetupType === 'theater'
+              ? '🎭 Theater setup: Chairs only arranged in rows'
+              : '🍽️ Restaurant setup: Tables with chairs for dining'}
+          </p>
+        </div>
+      )}
 
       {/* ─── SEARCH BAR - Centered and Compact ─── */}
       <div className="mb-4 max-w-md mx-auto w-full">
@@ -1011,7 +1043,7 @@ export function BuildYourOwn({
             </span>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:flex lg:flex-col gap-2 lg:gap-1 pb-1 lg:pb-0">
-            {serviceCategories.map((cat) => {
+            {orderedCategories.map((cat, categoryIndex) => {
               const isActive = selectedCategory === cat.id
               const CategoryIcon = cat.icon
               // Count items in this category (or search results in this category)
@@ -1049,7 +1081,7 @@ export function BuildYourOwn({
                   <span
                     className={`text-xs font-medium flex-1 ${isActive ? 'text-foreground' : 'text-foreground/60'}`}
                   >
-                    {cat.name}
+                    {categoryIndex + 1}. {cat.name}
                   </span>
                   <span className="text-[9px] text-foreground/30">{countInCategory}</span>
                 </button>
@@ -1221,9 +1253,10 @@ export function BuildYourOwn({
                       ] || TIER_CONFIG_BY_SOURCE.standalone
                     const itemImage = getImageForItem(item.name)
                     const originalItem = serviceItems.find((i) => i.id === item.itemId)
-                    const isAutoCalculated = isAutoCalculatedItem(item)
+                    const followsItemRule = isAutoCalculatedItem(item)
+                    const quantityIsLocked = followsItemRule || Boolean(item.packageManagedQuantity)
                     const correctQuantity =
-                      isAutoCalculated && originalItem
+                      followsItemRule && originalItem
                         ? getItemQuantity(originalItem, guestCount)
                         : item.quantity
                     const isCorrect = correctQuantity === item.quantity
@@ -1236,12 +1269,13 @@ export function BuildYourOwn({
                     )
 
                     // ─── Check if auto-calculated ──────────────────────────────
-                    const isAuto = isItemAutoCalculated({
-                      quantity_rule: originalItem?.quantityRule || 'fixed',
-                      // Always true today - default_auto_calculate is never populated by any
-                      // current row-mapping function (see src/types/quote.ts's BuildableItem).
-                      default_auto_calculate: originalItem?.default_auto_calculate !== false,
-                    })
+                    const quantityModeLabel = item.isManual
+                      ? item.packageManagedQuantity
+                        ? 'package override'
+                        : 'manually set'
+                      : followsItemRule
+                        ? `based on ${guestCount} guests`
+                        : 'package quantity'
 
                     return (
                       <div
@@ -1279,7 +1313,7 @@ export function BuildYourOwn({
                                   <span className="text-xs text-foreground font-medium break-words">
                                     {item.name}
                                   </span>
-                                  {isAutoCalculated && (
+                                  {followsItemRule && (
                                     <div className="relative group/tooltip inline-flex flex-shrink-0">
                                       <Info size={10} className="text-foreground/30 cursor-help" />
                                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded text-[9px] whitespace-nowrap bg-black/80 text-white opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-50">
@@ -1316,13 +1350,13 @@ export function BuildYourOwn({
 
                         <div className="flex flex-wrap items-center justify-between gap-2 pl-12 w-full min-w-0">
                           <div className="flex items-center gap-1 flex-wrap min-w-0">
-                            {isAutoCalculated ? (
+                            {quantityIsLocked ? (
                               <div className="flex items-center gap-1 flex-wrap min-w-0">
                                 <span className="text-xs text-foreground/60">
                                   {displayQuantity}
                                 </span>
                                 <span className="text-[8px] text-foreground/30 italic whitespace-nowrap">
-                                  {isAuto ? `(based on ${guestCount} guests)` : '(manually set)'}
+                                  ({quantityModeLabel})
                                 </span>
                               </div>
                             ) : (
@@ -1357,7 +1391,7 @@ export function BuildYourOwn({
                           </p>
                         </div>
 
-                        {isAutoCalculated && !isCorrect && (
+                        {followsItemRule && !isCorrect && (
                           <div className="text-[9px] text-amber-500/80 pl-12 mt-1 w-full">
                             ⚠️ Should be {correctQuantity} for {guestCount} guests.
                             <button

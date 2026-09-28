@@ -26,6 +26,7 @@ import {
   Search,
   FileText,
   Wrench,
+  Copy,
 } from 'lucide-react'
 import { adminFetch } from '@/lib/adminFetch'
 import { toast } from 'sonner'
@@ -46,6 +47,8 @@ type Package = {
   is_active: boolean
   source_tier: string | null
 }
+
+type Service = { id: number; name: string }
 
 const WEDDING_PACKAGE_TIERS = new Set(['essential', 'signature', 'luxury'])
 const REFERENCE_GUEST_COUNT = DEFAULT_PACKAGE_GUEST_COUNT
@@ -136,6 +139,8 @@ function ImageModal({
 }
 
 export default function AdminPackagesPage() {
+  const [services, setServices] = useState<Service[]>([])
+  const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null)
   const [packages, setPackages] = useState<Package[]>([])
   const [items, setItems] = useState<Item[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -145,6 +150,7 @@ export default function AdminPackagesPage() {
   const [showModal, setShowModal] = useState(false)
   const [showItemsModal, setShowItemsModal] = useState(false)
   const [showEditItemModal, setShowEditItemModal] = useState(false)
+  const [savingPackage, setSavingPackage] = useState(false)
   const [editingPackage, setEditingPackage] = useState<Package | null>(null)
   const [editingPackageItem, setEditingPackageItem] = useState<PackageItem | null>(null)
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(null)
@@ -152,6 +158,7 @@ export default function AdminPackagesPage() {
   const [editQuantity, setEditQuantity] = useState<number>(0)
   const [editIsManual, setEditIsManual] = useState<boolean>(false)
   const [editSetupType, setEditSetupType] = useState<string>('theater')
+  const [addQuantities, setAddQuantities] = useState<Record<number, number>>({})
   const [expandedImage, setExpandedImage] = useState<{ url: string; name: string } | null>(null)
   const [tableSize, setTableSize] = useState(9)
   const [previewGuestCount, setPreviewGuestCount] = useState(DEFAULT_PACKAGE_GUEST_COUNT)
@@ -207,6 +214,11 @@ export default function AdminPackagesPage() {
   })
 
   const normalizedIncludedSearch = includedItemsSearchTerm.trim().toLowerCase()
+  const getCatalogItemMeta = (itemId: number) => items.find((candidate) => candidate.id === itemId)
+  const formatQuantityRule = (rule?: string) => {
+    if (!rule) return 'fixed'
+    return rule.replace(/_/g, ' ')
+  }
   const filteredPackageItems = packageItems.filter((packageItem) => {
     if (!normalizedIncludedSearch) return true
     const item = items.find((candidate) => candidate.id === packageItem.item_id)
@@ -232,6 +244,7 @@ export default function AdminPackagesPage() {
     packageItemKeyCounts.set(key, (packageItemKeyCounts.get(key) || 0) + 1)
   }
   const duplicatePackageItems = [...packageItemKeyCounts.entries()].filter(([, count]) => count > 1)
+  const selectedService = services.find((service) => service.id === selectedServiceId)
   const tierCounts = new Map<string, number>()
   for (const packageRecord of packages) {
     if (packageRecord.is_active && packageRecord.source_tier) {
@@ -243,20 +256,56 @@ export default function AdminPackagesPage() {
   }
 
   useEffect(() => {
-    fetchPackages()
-    fetchItems()
-    fetchCategories()
-    fetchAllPackageItems() // ← NEW: Fetch all package items
+    void fetchServices()
     getTableSize().then((size) => {
       if (size > 0) setTableSize(size)
     })
   }, [])
 
+  useEffect(() => {
+    if (!selectedServiceId) return
+    fetchPackages()
+    fetchItems()
+    fetchCategories()
+    fetchAllPackageItems()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload service-scoped catalog when service selection changes
+  }, [selectedServiceId])
+
+  function selectService(serviceId: number) {
+    if (serviceId === selectedServiceId) return
+    setLoading(true)
+    setPackages([])
+    setItems([])
+    setCategories([])
+    setPackageItems([])
+    setAllPackageItems([])
+    setSelectedServiceId(serviceId)
+  }
+
+  async function fetchServices() {
+    const { data, error } = await supabase
+      .from('services')
+      .select('id, name')
+      .eq('is_active', true)
+      .order('display_order')
+    if (error || !data?.length) {
+      toast.error('Unable to load services')
+      setLoading(false)
+      return
+    }
+    const activeServices = data as Service[]
+    setServices(activeServices)
+    setSelectedServiceId(
+      activeServices.find((service) => service.name.toLowerCase() === 'wedding')?.id ||
+        activeServices[0].id
+    )
+  }
+
   async function fetchPackages() {
     const { data, error } = await supabase
       .from('packages')
       .select('id, name, description, display_order, is_active, source_tier')
-      .eq('service_id', 1)
+      .eq('service_id', selectedServiceId)
       .order('display_order')
 
     if (!error && data) {
@@ -271,7 +320,7 @@ export default function AdminPackagesPage() {
       .select(
         'id, name, base_price, image_url, category_id, source_tier, quantity_rule, max_capacity, default_auto_calculate, is_active'
       )
-      .eq('service_id', 1)
+      .eq('service_id', selectedServiceId)
 
     if (!error && data) {
       setItems(data)
@@ -282,7 +331,7 @@ export default function AdminPackagesPage() {
     const { data, error } = await supabase
       .from('categories')
       .select('*')
-      .eq('service_id', 1)
+      .eq('service_id', selectedServiceId)
       .eq('is_active', true)
       .order('display_order')
 
@@ -313,31 +362,117 @@ export default function AdminPackagesPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const payload = { ...formData, source_tier: formData.source_tier || null }
+    if (!selectedServiceId) return
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
+    const manageAfterCreate = submitter?.value === 'manage'
+    const payload = {
+      ...formData,
+      source_tier:
+        selectedService?.name.toLowerCase() === 'wedding' ? formData.source_tier || null : null,
+    }
 
-    if (editingPackage) {
+    if (editingPackage && payload.is_active) {
+      const { data: includedRows, error: includedError } = await supabase
+        .from('package_items')
+        .select('item_id')
+        .eq('package_id', editingPackage.id)
+      if (includedError || !includedRows?.length) {
+        toast.error('Add at least one package item before activating this package')
+        return
+      }
+      if (selectedService?.name.toLowerCase() === 'wedding' && !payload.source_tier) {
+        toast.error('Assign a Wedding tier before activating this package')
+        return
+      }
+      if (payload.source_tier) {
+        const { data: tierMatches, error: tierError } = await supabase
+          .from('packages')
+          .select('id')
+          .eq('service_id', selectedServiceId)
+          .eq('is_active', true)
+          .eq('source_tier', payload.source_tier)
+          .neq('id', editingPackage.id)
+        if (tierError || tierMatches?.length) {
+          toast.error('Another active package already uses this tier')
+          return
+        }
+      }
+      setSavingPackage(true)
       const { error } = await supabase.from('packages').update(payload).eq('id', editingPackage.id)
 
       if (!error) {
-        alert('Package updated successfully')
+        toast.success('Package updated')
         setShowModal(false)
-        fetchPackages()
+        await fetchPackages()
       } else {
-        alert('Error updating package: ' + error.message)
+        toast.error(`Could not update package: ${error.message}`)
       }
+      setSavingPackage(false)
     } else {
-      const { error } = await supabase
+      if (formData.is_active) {
+        toast.info('New packages are saved as drafts. Add items, then activate the package.')
+      }
+      setSavingPackage(true)
+      const { data, error } = await supabase
         .from('packages')
-        .insert([{ ...payload, base_price: 0, service_id: 1 }])
+        .insert([{ ...payload, is_active: false, base_price: 0, service_id: selectedServiceId }])
+        .select('id')
+        .single()
 
       if (!error) {
-        alert('Package created successfully')
+        toast.success('Package draft created')
         setShowModal(false)
-        fetchPackages()
+        await fetchPackages()
+        if (manageAfterCreate && data?.id) openItemsModal(data.id)
       } else {
-        alert('Error creating package: ' + error.message)
+        toast.error(`Could not create package: ${error.message}`)
       }
+      setSavingPackage(false)
     }
+  }
+
+  async function copySetupItems(sourceSetup: 'theater' | 'restaurant') {
+    if (!selectedPackageId) return
+    const targetSetup = sourceSetup === 'theater' ? 'restaurant' : 'theater'
+    const sourceRows = packageItems.filter((row) => row.setup_type === sourceSetup)
+    if (sourceRows.length === 0) {
+      toast.error(`No ${sourceSetup} items are available to copy`)
+      return
+    }
+
+    const existingTargetIds = new Set(
+      packageItems.filter((row) => row.setup_type === targetSetup).map((row) => row.item_id)
+    )
+    const rowsToInsert = sourceRows
+      .filter((row) => !existingTargetIds.has(row.item_id))
+      .map((row) => ({
+        package_id: selectedPackageId,
+        item_id: row.item_id,
+        quantity_included: row.quantity_included,
+        setup_type: targetSetup,
+        is_manual_override: row.is_manual_override || false,
+        manual_quantity: row.manual_quantity || null,
+      }))
+
+    if (!rowsToInsert.length) {
+      toast.info(`All ${sourceSetup} items already exist in ${targetSetup}`)
+      return
+    }
+    if (
+      !confirm(
+        `Copy ${rowsToInsert.length} missing item(s) from ${sourceSetup} to ${targetSetup}? Existing ${targetSetup} quantities will not be changed.`
+      )
+    ) {
+      return
+    }
+
+    const { error } = await supabase.from('package_items').insert(rowsToInsert)
+    if (error) {
+      toast.error('Could not copy setup items')
+      return
+    }
+    toast.success(`Copied ${rowsToInsert.length} item(s) to ${targetSetup}`)
+    await Promise.all([fetchPackageItems(selectedPackageId), fetchAllPackageItems()])
   }
 
   async function deletePackage(id: number) {
@@ -353,24 +488,79 @@ export default function AdminPackagesPage() {
     }
   }
 
+  async function duplicatePackage(packageRecord: Package) {
+    const { data: duplicate, error: packageError } = await supabase
+      .from('packages')
+      .insert([
+        {
+          service_id: selectedServiceId,
+          name: `${packageRecord.name} Copy`,
+          description: packageRecord.description,
+          display_order: packages.length,
+          is_active: false,
+          source_tier: null,
+          base_price: 0,
+        },
+      ])
+      .select('id')
+      .single()
+
+    if (packageError || !duplicate) {
+      toast.error('Could not duplicate package')
+      return
+    }
+
+    const { data: originalRows, error: rowsLoadError } = await supabase
+      .from('package_items')
+      .select('item_id, quantity_included, setup_type, is_manual_override, manual_quantity')
+      .eq('package_id', packageRecord.id)
+    if (rowsLoadError) {
+      await supabase.from('packages').delete().eq('id', duplicate.id)
+      toast.error('Could not load the package items to copy')
+      return
+    }
+
+    const rowsToCopy = (originalRows || []).map((row) => ({
+      package_id: duplicate.id,
+      item_id: row.item_id,
+      quantity_included: row.quantity_included,
+      setup_type: row.setup_type,
+      is_manual_override: row.is_manual_override || false,
+      manual_quantity: row.manual_quantity || null,
+    }))
+
+    if (rowsToCopy.length > 0) {
+      const { error: rowsError } = await supabase.from('package_items').insert(rowsToCopy)
+      if (rowsError) {
+        await supabase.from('packages').delete().eq('id', duplicate.id)
+        toast.error('Package copy could not include its items; no copy was kept')
+        return
+      }
+    }
+
+    toast.success('Package duplicated as an inactive draft')
+    await Promise.all([fetchPackages(), fetchAllPackageItems()])
+  }
+
   async function addItemToPackage(itemId: number, quantity: number, setupType: string) {
+    const safeQuantity = Math.max(1, Math.floor(quantity) || 1)
     const { error } = await supabase.from('package_items').insert([
       {
         package_id: selectedPackageId,
         item_id: itemId,
-        quantity_included: quantity,
+        quantity_included: safeQuantity,
         setup_type: setupType,
         is_manual_override: false,
-        manual_quantity: quantity,
+        manual_quantity: safeQuantity,
       },
     ])
 
     if (!error) {
-      alert('Item added to package')
-      fetchPackageItems(selectedPackageId!)
-      fetchAllPackageItems() // ← Refresh all package items
+      toast.success('Item added to package')
+      setAddQuantities((current) => ({ ...current, [itemId]: 1 }))
+      await Promise.all([fetchPackageItems(selectedPackageId!), fetchAllPackageItems()])
     } else {
-      alert('Error adding item: ' + error.message)
+      toast.error(`Error adding item: ${error.message}`)
     }
   }
 
@@ -430,7 +620,7 @@ export default function AdminPackagesPage() {
       name: '',
       description: '',
       display_order: packages.length,
-      is_active: true,
+      is_active: false,
       source_tier: '',
     })
     setShowModal(true)
@@ -527,6 +717,7 @@ export default function AdminPackagesPage() {
   }
 
   async function exportPackagesPdf(options?: {
+    serviceId?: number
     packageId?: number
     setupType?: 'theater' | 'restaurant'
     guestCount?: number
@@ -534,6 +725,7 @@ export default function AdminPackagesPage() {
     setExporting(true)
     try {
       const params = new URLSearchParams()
+      params.set('serviceId', String(options?.serviceId || selectedServiceId || 1))
       if (options?.packageId) params.set('packageId', String(options.packageId))
       if (options?.setupType) params.set('setupType', options.setupType)
       if (options?.guestCount) params.set('guestCount', String(options.guestCount))
@@ -571,12 +763,12 @@ export default function AdminPackagesPage() {
         <div>
           <h1 className="text-2xl font-light text-foreground">Packages</h1>
           <p className="text-foreground/40 text-sm mt-1">
-            Manage wedding packages (Essential, Signature, Luxury)
+            Manage {selectedService?.name || 'event'} packages and included items
           </p>
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => exportPackagesPdf()}
+            onClick={() => exportPackagesPdf({ serviceId: selectedServiceId || undefined })}
             disabled={exporting}
             className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border disabled:opacity-50"
             style={{ borderColor: gold.border }}
@@ -591,6 +783,24 @@ export default function AdminPackagesPage() {
             <Plus size={14} /> Add Package
           </button>
         </div>
+      </div>
+
+      <div className="mb-6 flex flex-wrap gap-2">
+        {services.map((service) => (
+          <button
+            key={service.id}
+            type="button"
+            onClick={() => selectService(service.id)}
+            className={`rounded-full border px-4 py-2 text-xs transition-colors ${selectedServiceId === service.id ? 'text-black' : 'text-foreground/50 hover:text-foreground'}`}
+            style={
+              selectedServiceId === service.id
+                ? { background: gold.metallic, borderColor: gold.light }
+                : { borderColor: gold.border }
+            }
+          >
+            {service.name}
+          </button>
+        ))}
       </div>
 
       <div className="grid gap-4">
@@ -629,18 +839,21 @@ export default function AdminPackagesPage() {
                     </div>
                   ))}
                 </div>
-                {!pkg.source_tier || !WEDDING_PACKAGE_TIERS.has(pkg.source_tier) ? (
+                {selectedService?.name.toLowerCase() === 'wedding' &&
+                (!pkg.source_tier || !WEDDING_PACKAGE_TIERS.has(pkg.source_tier)) ? (
                   <p className="text-[10px] text-amber-500/80 mt-2">
                     Assign Essential, Signature, or Luxury to show this package in the wedding quote
                     builder.
                   </p>
                 ) : null}
-                {pkg.source_tier && (tierCounts.get(pkg.source_tier) || 0) > 1 && (
-                  <p className="text-[10px] text-amber-500/80 mt-2">
-                    Another package uses the {pkg.source_tier} tier. The quote builder expects one
-                    package per tier.
-                  </p>
-                )}
+                {selectedService?.name.toLowerCase() === 'wedding' &&
+                  pkg.source_tier &&
+                  (tierCounts.get(pkg.source_tier) || 0) > 1 && (
+                    <p className="text-[10px] text-amber-500/80 mt-2">
+                      Another package uses the {pkg.source_tier} tier. The quote builder expects one
+                      package per tier.
+                    </p>
+                  )}
                 <p className="text-foreground/30 text-[10px] mt-1">Order: {pkg.display_order}</p>
               </div>
               <div className="flex gap-2">
@@ -650,6 +863,14 @@ export default function AdminPackagesPage() {
                   style={{ borderColor: gold.border }}
                 >
                   <Layers size={12} className="inline mr-1" /> Manage Items
+                </button>
+                <button
+                  type="button"
+                  onClick={() => duplicatePackage(pkg)}
+                  className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
+                  title="Duplicate package as an inactive draft"
+                >
+                  <Copy size={15} className="text-foreground/40" />
                 </button>
                 <button
                   onClick={() => openEditModal(pkg)}
@@ -732,24 +953,26 @@ export default function AdminPackagesPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="text-xs text-foreground/50 mb-1 block">Source Tier</label>
-                  <select
-                    value={formData.source_tier || ''}
-                    onChange={(e) => setFormData({ ...formData, source_tier: e.target.value })}
-                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
-                  >
-                    {sourceTiers.map((tier) => (
-                      <option key={tier.value} value={tier.value} className="bg-background">
-                        {tier.label}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[9px] text-foreground/30 mt-1">
-                    This identifies the package in the wedding quote builder. Manage included items
-                    separately below.
-                  </p>
-                </div>
+                {selectedService?.name.toLowerCase() === 'wedding' && (
+                  <div>
+                    <label className="text-xs text-foreground/50 mb-1 block">Wedding Tier</label>
+                    <select
+                      value={formData.source_tier || ''}
+                      onChange={(e) => setFormData({ ...formData, source_tier: e.target.value })}
+                      className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                    >
+                      {sourceTiers.map((tier) => (
+                        <option key={tier.value} value={tier.value} className="bg-background">
+                          {tier.label}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-[9px] text-foreground/30 mt-1">
+                      Identifies this package as Essential, Signature, or Luxury in the wedding
+                      quote builder.
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <label className="text-xs text-foreground/50 mb-1 block">Display Order</label>
@@ -763,6 +986,26 @@ export default function AdminPackagesPage() {
                   />
                 </div>
 
+                <label className="flex items-center gap-3 text-sm text-foreground/70">
+                  <input
+                    type="checkbox"
+                    checked={formData.is_active}
+                    disabled={!editingPackage}
+                    onChange={(event) =>
+                      setFormData({ ...formData, is_active: event.target.checked })
+                    }
+                    className="h-4 w-4 accent-amber-500 disabled:opacity-40"
+                  />
+                  {editingPackage
+                    ? 'Active and available to customers'
+                    : 'Draft (activate after adding items)'}
+                </label>
+                {!editingPackage && (
+                  <p className="text-[10px] text-foreground/40">
+                    New packages start as drafts. Add and review their items before activating.
+                  </p>
+                )}
+
                 <div className="flex gap-3 pt-4">
                   <button
                     type="button"
@@ -774,11 +1017,27 @@ export default function AdminPackagesPage() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+                    name="action"
+                    value="save"
+                    disabled={savingPackage}
+                    className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black disabled:opacity-50"
                     style={{ background: gold.metallic }}
                   >
-                    <Check size={12} className="inline mr-1" /> Save
+                    <Check size={12} className="inline mr-1" />{' '}
+                    {savingPackage ? 'Saving...' : 'Save'}
                   </button>
+                  {!editingPackage && (
+                    <button
+                      type="submit"
+                      name="action"
+                      value="manage"
+                      disabled={savingPackage}
+                      className="flex-1 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black disabled:opacity-50"
+                      style={{ background: gold.metallic }}
+                    >
+                      Save & Manage Items
+                    </button>
+                  )}
                 </div>
               </form>
             </motion.div>
@@ -878,6 +1137,16 @@ export default function AdminPackagesPage() {
                       </span>
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => copySetupItems(selectedSetupType)}
+                    className="mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-2 text-[9px] uppercase tracking-wider text-foreground/60 hover:bg-foreground/5"
+                    style={{ borderColor: gold.border }}
+                    title="Add missing items to the other setup without changing existing quantities"
+                  >
+                    <Copy size={12} /> Copy {selectedSetupType} items to{' '}
+                    {selectedSetupType === 'theater' ? 'restaurant' : 'theater'}
+                  </button>
                 </div>
 
                 {/* ─── SEARCH AND FILTERS ─── */}
@@ -990,15 +1259,43 @@ export default function AdminPackagesPage() {
                                 KES {item.base_price.toLocaleString()} ·{' '}
                                 {item.source_tier || 'Standard'}
                               </p>
+                              <p className="text-[10px] text-foreground/35">
+                                {item.quantity_rule === 'fixed'
+                                  ? 'This exact quantity is included in the package.'
+                                  : item.default_auto_calculate === false
+                                    ? `Uses this package quantity; automatic ${item.quantity_rule?.replace(/_/g, ' ')} calculation is off.`
+                                    : item.quantity_rule === 'per_capacity' && !item.max_capacity
+                                      ? 'Capacity is not set, so this package quantity is used.'
+                                      : `Final quantity follows ${item.quantity_rule?.replace(/_/g, ' ')}; this is its saved package quantity.`}
+                              </p>
                             </div>
                           </div>
-                          <button
-                            onClick={() => {
-                              const qty = prompt('Enter quantity:', '1')
-                              if (qty) {
-                                addItemToPackage(item.id, parseInt(qty), selectedSetupType)
+                          <label className="flex shrink-0 flex-col gap-1 text-[9px] text-foreground/50">
+                            Quantity in package
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              aria-label={`Quantity in package for ${item.name}`}
+                              value={addQuantities[item.id] ?? 1}
+                              onChange={(event) =>
+                                setAddQuantities((current) => ({
+                                  ...current,
+                                  [item.id]: Math.max(1, Number(event.target.value) || 1),
+                                }))
                               }
-                            }}
+                              className="w-20 border-b border-foreground/20 bg-transparent px-1 py-1 text-center text-xs text-foreground"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              addItemToPackage(
+                                item.id,
+                                addQuantities[item.id] ?? 1,
+                                selectedSetupType
+                              )
+                            }
                             className="px-3 py-1 rounded-full text-[9px] uppercase tracking-wider font-bold text-black flex-shrink-0"
                             style={{ background: gold.metallic }}
                           >
@@ -1079,6 +1376,7 @@ export default function AdminPackagesPage() {
                       onClick={() =>
                         selectedPackageId &&
                         exportPackagesPdf({
+                          serviceId: selectedServiceId || undefined,
                           packageId: selectedPackageId,
                           setupType: selectedSetupType,
                           guestCount: previewGuestCount,
@@ -1152,7 +1450,7 @@ export default function AdminPackagesPage() {
                         style={{ scrollbarWidth: 'thin' }}
                       >
                         {theaterPackageItems.map((pi) => {
-                          const item = items.find((i) => i.id === pi.item_id)
+                          const item = getCatalogItemMeta(pi.item_id)
                           const calculation = getPackageItemCalculation(pi)
                           const isFixedRule = !isScalableQuantityRule(item?.quantity_rule)
                           const manualOverrideActive = Boolean(
@@ -1193,6 +1491,14 @@ export default function AdminPackagesPage() {
                                 <div>
                                   <p className="text-sm text-foreground">
                                     {item?.name || 'Unknown'}
+                                  </p>
+                                  <p className="text-[10px] text-foreground/40">
+                                    Base: KES {item?.base_price?.toLocaleString() ?? '0'} · Rule:{' '}
+                                    {formatQuantityRule(item?.quantity_rule)}
+                                    {item?.max_capacity ? ` · Capacity ${item.max_capacity}` : ''}
+                                    {item?.default_auto_calculate === false
+                                      ? ' · Auto-calc off'
+                                      : ''}
                                   </p>
                                   <p className="text-xs text-foreground/50">
                                     Qty {calculation?.quantity ?? pi.quantity_included} · KES{' '}
@@ -1250,7 +1556,7 @@ export default function AdminPackagesPage() {
                         style={{ scrollbarWidth: 'thin' }}
                       >
                         {restaurantPackageItems.map((pi) => {
-                          const item = items.find((i) => i.id === pi.item_id)
+                          const item = getCatalogItemMeta(pi.item_id)
                           const calculation = getPackageItemCalculation(pi)
                           const isFixedRule = !isScalableQuantityRule(item?.quantity_rule)
                           const manualOverrideActive = Boolean(
@@ -1291,6 +1597,14 @@ export default function AdminPackagesPage() {
                                 <div>
                                   <p className="text-sm text-foreground">
                                     {item?.name || 'Unknown'}
+                                  </p>
+                                  <p className="text-[10px] text-foreground/40">
+                                    Base: KES {item?.base_price?.toLocaleString() ?? '0'} · Rule:{' '}
+                                    {formatQuantityRule(item?.quantity_rule)}
+                                    {item?.max_capacity ? ` · Capacity ${item.max_capacity}` : ''}
+                                    {item?.default_auto_calculate === false
+                                      ? ' · Auto-calc off'
+                                      : ''}
                                   </p>
                                   <p className="text-xs text-foreground/50">
                                     Qty {calculation?.quantity ?? pi.quantity_included} · KES{' '}
@@ -1369,11 +1683,39 @@ export default function AdminPackagesPage() {
 
                 <div className="space-y-4">
                   {/* ─── Item Info ─── */}
-                  <div>
+                  <div className="rounded-lg border p-3" style={{ borderColor: gold.border }}>
                     <p className="text-sm text-foreground font-medium">
                       {items.find((i) => i.id === editingPackageItem.item_id)?.name || 'Unknown'}
                     </p>
-                    <p className="text-xs text-foreground/40">
+                    <div className="mt-2 grid grid-cols-2 gap-2 text-[10px] text-foreground/60">
+                      <div>
+                        <span className="block text-foreground/40 uppercase tracking-wider">
+                          Base price
+                        </span>
+                        <span>KES {editingItemRecord?.base_price?.toLocaleString() ?? '0'}</span>
+                      </div>
+                      <div>
+                        <span className="block text-foreground/40 uppercase tracking-wider">
+                          Rule
+                        </span>
+                        <span>{formatQuantityRule(editingItemRecord?.quantity_rule)}</span>
+                      </div>
+                      <div>
+                        <span className="block text-foreground/40 uppercase tracking-wider">
+                          Capacity
+                        </span>
+                        <span>{editingItemRecord?.max_capacity || 0}</span>
+                      </div>
+                      <div>
+                        <span className="block text-foreground/40 uppercase tracking-wider">
+                          Auto-calc
+                        </span>
+                        <span>
+                          {editingItemRecord?.default_auto_calculate === false ? 'Off' : 'On'}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-[10px] text-foreground/40">
                       {isEditingFixedRuleItem
                         ? 'Fixed quantity'
                         : editingItemRecord?.quantity_rule

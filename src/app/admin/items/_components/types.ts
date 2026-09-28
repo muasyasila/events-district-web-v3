@@ -47,6 +47,7 @@ export type PackageImpactPreview = {
   setupType: string
   currentTotal: number
   proposedTotal: number
+  quantityRuleChanged: boolean
 }
 
 export type ItemFormData = {
@@ -62,6 +63,7 @@ export type ItemFormData = {
   is_active: boolean
   quantity_rule: string
   max_capacity: number
+  default_auto_calculate: boolean
 }
 
 export const unitTypes = [
@@ -83,6 +85,26 @@ export const quantityRules = [
   { value: 'per_table', label: 'Per Table (e.g., Centerpieces, Tablecloths)' },
   { value: 'per_capacity', label: 'Per Capacity (e.g., Tents, Marquees)' },
 ]
+
+export function getItemPricingDescription(item: {
+  base_price: number
+  unit_type: string
+  quantity_rule: string
+  max_capacity: number
+  default_auto_calculate?: boolean
+}): string {
+  const price = `KES ${item.base_price.toLocaleString('en-KE')}`
+  if (item.quantity_rule === 'fixed') return `${price} per item · fixed package quantity`
+  if (item.default_auto_calculate === false) {
+    return `${price} per ${item.unit_type.replace(/_/g, ' ')} · package quantity unless overridden`
+  }
+  if (item.quantity_rule === 'per_guest') return `${price} per guest`
+  if (item.quantity_rule === 'per_table') return `${price} per table`
+  if (item.quantity_rule === 'per_capacity') {
+    return `${price} per item · ${item.max_capacity > 0 ? `${item.max_capacity} guest capacity` : 'capacity not set; uses package quantity'}`
+  }
+  return `${price} per ${item.unit_type.replace(/_/g, ' ')} · saved package quantity`
+}
 
 export type EnrichedItem = Item & {
   categoryName: string

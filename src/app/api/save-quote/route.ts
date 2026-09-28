@@ -7,7 +7,12 @@ import { getQuoteReadyEmail } from '@/lib/emailTemplates'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import type { QuoteRow } from '@/types/quote'
 import { getClientIp, isRateLimited, validateText } from '@/lib/security'
-import { calculateItemQuantity } from '@/lib/quoteCalculations'
+import {
+  calculateItemQuantity,
+  calculatePackageItem,
+  isScalableQuantityRule,
+} from '@/lib/quoteCalculations'
+import { getTableSize } from '@/lib/settings'
 import { getQuoteEventDeadline, planQuoteFollowups } from '@/lib/quoteFollowupSchedule'
 
 interface SubmittedQuoteItem {
@@ -30,6 +35,13 @@ interface CatalogItem {
   max_capacity: number | null
   default_auto_calculate: boolean | null
   service_id: number
+}
+
+interface PackageItemRow {
+  item_id: number
+  quantity_included: number | null
+  is_manual_override: boolean | null
+  manual_quantity: number | null
 }
 
 export async function POST(request: Request) {
@@ -113,6 +125,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid quote details' }, { status: 400 })
     }
 
+    const setupType = body.setup_type || 'theater'
+    if (!['theater', 'restaurant'].includes(setupType)) {
+      return NextResponse.json({ error: 'Invalid setup type' }, { status: 400 })
+    }
+    const safePackageId =
+      package_id === null || package_id === undefined ? null : Number(package_id)
+    if (safePackageId !== null && (!Number.isInteger(safePackageId) || safePackageId < 1)) {
+      return NextResponse.json({ error: 'Invalid package' }, { status: 400 })
+    }
+
     const submittedItems = items_snapshot as SubmittedQuoteItem[]
     if (
       submittedItems.some(
@@ -144,21 +166,75 @@ export async function POST(request: Request) {
     }
 
     const catalogById = new Map((catalogItems as CatalogItem[]).map((item) => [item.id, item]))
+    const configuredTableSize = await getTableSize()
+    const tableSize = configuredTableSize > 0 ? configuredTableSize : 9
+    const packageRowsByItemId = new Map<number, PackageItemRow>()
+    if (safePackageId !== null) {
+      const { data: packageRecord, error: packageError } = await supabase
+        .from('packages')
+        .select('id')
+        .eq('id', safePackageId)
+        .eq('service_id', safeServiceId)
+        .eq('is_active', true)
+        .maybeSingle()
+      if (packageError || !packageRecord) {
+        return NextResponse.json({ error: 'Selected package is unavailable' }, { status: 400 })
+      }
+
+      const { data: packageRows, error: packageRowsError } = await supabase
+        .from('package_items')
+        .select('item_id, quantity_included, is_manual_override, manual_quantity')
+        .eq('package_id', safePackageId)
+        .eq('setup_type', setupType)
+        .in('item_id', itemIds)
+      if (packageRowsError) {
+        console.error('[SaveQuote] Package item validation failed:', packageRowsError)
+        return NextResponse.json({ error: 'Unable to validate package items' }, { status: 500 })
+      }
+      for (const row of (packageRows || []) as PackageItemRow[]) {
+        packageRowsByItemId.set(row.item_id, row)
+      }
+    }
     const normalizedItems = await Promise.all(
       submittedItems.map(async (submittedItem) => {
         const catalogItem = catalogById.get(submittedItem.itemId) as CatalogItem
-        const quantity = await calculateItemQuantity({
-          guestCount: guest_count,
-          tableCount: Math.ceil(guest_count / 9),
-          fixedQuantity: Math.max(1, Math.min(1000, submittedItem.quantity || 1)),
-          item: {
-            id: catalogItem.id,
-            name: catalogItem.name,
-            quantity_rule: catalogItem.quantity_rule || 'fixed',
-            max_capacity: catalogItem.max_capacity || 0,
-            default_auto_calculate: catalogItem.default_auto_calculate !== false,
+        const quantityRule = catalogItem.quantity_rule || 'fixed'
+        const packageRow = packageRowsByItemId.get(catalogItem.id)
+        const fallbackQuantity = Math.max(1, Math.min(1000, submittedItem.quantity || 1))
+        const packageCalculation = calculatePackageItem(
+          {
+            basePrice: catalogItem.base_price,
+            quantityRule,
+            maxCapacity: catalogItem.max_capacity || 0,
+            quantityIncluded: packageRow?.quantity_included || fallbackQuantity,
+            isManualOverride: packageRow
+              ? isScalableQuantityRule(quantityRule) && Boolean(packageRow.is_manual_override)
+              : isScalableQuantityRule(quantityRule) && Boolean(submittedItem.isManual),
+            manualQuantity: packageRow
+              ? packageRow.manual_quantity || packageRow.quantity_included || fallbackQuantity
+              : fallbackQuantity,
+            defaultAutoCalculate: catalogItem.default_auto_calculate !== false,
           },
-        })
+          guest_count,
+          tableSize
+        )
+        const quantity = packageRow
+          ? packageCalculation.quantity
+          : await calculateItemQuantity({
+              guestCount: guest_count,
+              tableCount: Math.ceil(guest_count / tableSize),
+              fixedQuantity: fallbackQuantity,
+              manualQuantity: fallbackQuantity,
+              isManualOverride:
+                isScalableQuantityRule(quantityRule) && Boolean(submittedItem.isManual),
+              item: {
+                id: catalogItem.id,
+                name: catalogItem.name,
+                quantity_rule: quantityRule,
+                max_capacity: catalogItem.max_capacity || 0,
+                default_auto_calculate: catalogItem.default_auto_calculate !== false,
+              },
+            })
 
         return {
           ...submittedItem,
@@ -206,7 +282,7 @@ export async function POST(request: Request) {
           transport_amount:
             transportStatus === 'quoted' || transportStatus === 'included' ? transportAmount : 0,
           transport_note: transportNote || null,
-          setup_type: body.setup_type || 'theater',
+          setup_type: setupType,
           expires_at: safeExpiry,
         },
       })

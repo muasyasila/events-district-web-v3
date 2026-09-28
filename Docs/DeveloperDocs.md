@@ -510,7 +510,7 @@ Items CRUD page for inventory and packaged services.
 
 ### `src/app/admin/packages/page.tsx`
 
-Package definitions and management.
+Service-aware package definitions and management, including live guest-count/setup totals, package integrity warnings, inactive-draft duplication, additive setup copying, and a Save & Manage Items creation path. New packages start inactive; activation checks for contents and prevents duplicate active Wedding tiers. Wedding tier assignments are only available for the Wedding service. Public package breakdowns and Build Your Own preserve Admin category `display_order` and use normalized item-name ordering across tiers via `src/lib/catalogOrdering.ts`. Item form price-unit/rule previews and package impact estimates use `src/lib/quoteCalculations.ts`; sensitive catalog changes are recorded by the existing database audit triggers.
 
 ### `src/app/admin/bookings/page.tsx`
 

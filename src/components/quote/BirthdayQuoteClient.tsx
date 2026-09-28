@@ -94,10 +94,11 @@ export function BirthdayQuoteClient() {
         if (categoriesError) throw categoriesError
 
         const mappedCategories: ServiceCategory[] = (categoriesData as CategoryRow[]).map(
-          (cat) => ({
+          (cat, index) => ({
             id: cat.name.toLowerCase().replace(/\s+/g, '_'),
             name: cat.name,
             icon: iconMap[cat.icon ?? ''] || Gift,
+            displayOrder: cat.display_order ?? index,
           })
         )
 
@@ -130,6 +131,7 @@ export function BirthdayQuoteClient() {
           popular: item.popular,
           quantityRule: item.quantity_rule,
           maxCapacity: item.max_capacity,
+          default_auto_calculate: item.default_auto_calculate !== false,
         }))
 
         setItems(mappedItems)

@@ -169,7 +169,34 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Added package tier-duplicate warnings and regression tests for auto-calculation fallback, unknown rules, and override eligibility.
 - [x] Added package-specific PDF export filters for package ID, setup, and guest count, retaining the all-package download.
 - [x] Reused the shared quantity resolver in saved-quote normalization instead of maintaining a separate server-side per-guest/table/capacity switch.
-- [ ] Browser-verify admin impact preview, both setup calculations, saved quote totals, and selected/all PDF export against the same live package records.
+- [x] Generalized Admin package browsing and creation across active services; Wedding source tiers are only shown for Wedding packages.
+- [x] Added inactive draft duplication that copies package item quantities, setup types, and overrides while leaving the Wedding tier unassigned.
+- [x] Added a Wedding **Customize this package** path that opens Build Your Own with the selected setup's package items preloaded and package quantity behavior preserved.
+- [x] Extended `/api/save-quote` to validate the selected package/service/setup, read authoritative package item quantity/override data, and calculate the saved total from server-owned item prices.
+- [x] Kept scratch Build Your Own separate: it starts without package identity and uses regular catalog quantity behavior.
+- [x] Selecting a package and returning an item to its starting package is linked to the same canonical quantity/price calculation.
+- [ ] Browser-verify package-to-Build-Your-Own customization, item removal/addition, saved quote/email snapshot, Admin impact preview, service-aware duplication, and filtered/all PDF export against live records.
+
+### Quote Catalog Ordering - 2026-09-27
+
+- [x] Propagated Admin category `display_order` to Wedding, Birthday, Graduation, and Picnic Build Your Own category navigation.
+- [x] Numbered Build Your Own categories in their configured Admin order.
+- [x] Added deterministic normalized-name ordering inside package breakdown categories so equivalent names align across Wedding tiers without manual indexes.
+- [x] Added regression tests for tier-prefix, punctuation, accent, and cross-tier name ordering.
+- [ ] Browser-verify category numbering/order and item sequence against the live Admin category order and real tier catalog.
+
+### Admin Package and Item Workflow Improvements - 2026-09-28
+
+- [x] Added additive Theater/Restaurant setup copying that preserves quantities and never overwrites rows already in the destination setup.
+- [x] Added a Save & Manage Items handoff; new packages are forced to draft, and activation requires package contents plus a unique Wedding tier where applicable.
+- [x] Replaced the browser quantity prompt with an inline minimum-one quantity field when adding package items.
+- [x] Labeled the field **Quantity in package**, gave each item its own draft value, and explained how saved quantity interacts with Fixed/scalable rules.
+- [x] Added item-row and edit-modal visibility for the source catalog item base price, rule, capacity, and auto-calc state so package edits show the actual settings being inherited.
+- [x] Added price-unit/quantity-rule pricing explanation, `default_auto_calculate` control, and live calculation preview to the item form.
+- [x] Enhanced item-change impact preview with multi-package/setup and quantity-rule/capacity change warnings.
+- [x] Existing package item edits/activations are backed by the database `admin_audit_change` triggers from `20260914_100000_admin_roles_security.sql`; no redundant audit write path was added.
+- [x] Confirmed sensitive item/package edits are covered by the existing database audit triggers; no parallel audit schema or UI write was added.
+- [ ] Browser-verify Save & Manage Items, setup copy with existing target rows, activation safeguards, item pricing preview/impact, and audit entries using live Supabase records.
 
 ### Admin mobile navigation polish - 2026-09-25
 

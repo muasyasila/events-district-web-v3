@@ -275,6 +275,16 @@ For wedding packages, open **Admin > Packages > Manage Items**, select the Theat
 
 Changing the number alone does not enable Manual Override; select the mode explicitly before saving. Items with the **Fixed** quantity rule do not show an override option: edit their fixed package quantity directly. For a scalable item, the override badge appears only when **Manual Override** is selected and saved. The package preview lets you enter a guest count and see resolved quantities, calculation reasons, line totals, and Theater/Restaurant totals. It also flags missing, inactive, or duplicate package-item records. When editing an item used in packages, the item editor previews the affected package totals at 100 guests before you save. The package PDF can be downloaded for all packages or for the currently selected package/setup and guest count.
 
+On the wedding quote page, choose **Customize this package** on a tier to start Build Your Own with that package's items and setup already loaded. You can remove included items or add catalog items, and the total updates as the guest count changes. Package quantities and package-specific overrides are retained. Choose **Build Your Own Package** to start with an empty build instead.
+
+In Build Your Own and package breakdowns, categories appear in the numbered order configured under **Admin > Categories**. Items are sorted automatically by normalized name within their category. Equivalent names (ignoring tier prefixes, punctuation, letter case, and accents) stay in the same relative order across packages; admins do not need to enter item position numbers.
+
+In **Admin > Packages**, new packages start as drafts. Use **Save & Manage Items** to create a package and immediately add its catalog items. Add items with the inline package quantity field. Use **Copy [Theater/Restaurant] items to [other setup]** to add only missing items to the other setup; items already there and their quantities are not changed. Review the preview and warnings before activating a package. A Wedding tier can only be assigned to one active package at a time.
+
+When adding an item, **Quantity in package** is the quantity saved for that package and setup. Fixed items use it exactly. Scalable items normally calculate their final quantity from the guest count and item rule; the saved package quantity is used when automatic calculation is disabled, capacity is missing, or a package-specific Manual Override is active.
+
+In **Admin > Items**, the form explains the item's price unit and quantity rule together. The pricing preview describes how the item is priced. When an item is used in packages, the form shows before-and-after package totals at 100 guests and warns if the item is used in multiple package/setup combinations or its quantity rule/capacity is changing. Catalog changes are recorded by the system's database audit log.
+
 ### 2.11 Monitoring system health
 
 Staff can check:

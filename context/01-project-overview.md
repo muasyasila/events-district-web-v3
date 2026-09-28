@@ -114,9 +114,9 @@ This is not a multi-market SaaS play - Events District serves one metro area for
 ### Flow 1: Build Your Own Quote
 
 1. Client lands on `/quote` and picks an event type (wedding, birthday, graduation, or picnic)
-2. Client either selects a pre-built package or switches to "Build Your Own"
-3. In Build Your Own, client adds items by category and tier (Essential / Signature / Luxury / Standalone), adjusts guest count
-4. Price updates live via `src/lib/quoteCalculations.ts` (client-side) and/or `/api/quote-calculate` (server-side calculation)
+2. Client selects a pre-built package and may customize it in Build Your Own, or starts a build from scratch
+3. Package customization preloads the package's included items, saved package quantities, setup, and package identity; the client can remove included items and add catalog items. A scratch build starts empty. Both paths allow guest-count adjustment.
+4. Price updates live via `src/lib/quoteCalculations.ts`; `/api/save-quote` revalidates package membership, catalog prices, and quantities server-side before saving the immutable snapshot.
 5. Client enters name/email and saves the quote - persisted via `/api/save-quote` or `/api/save-custom-quote` against a generated token, and emailed via `/api/email/send-quote`
 6. Client can return later via their private link (`/quote/build/[token]`)
 

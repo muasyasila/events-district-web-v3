@@ -36,6 +36,7 @@ type PackageItem = {
 }
 
 type Category = { id: number; name: string }
+type Service = { id: number; name: string }
 
 const PAGE_WIDTH = 595
 const PAGE_HEIGHT = 842
@@ -92,6 +93,8 @@ export async function GET(request: Request) {
   )
 
   const url = new URL(request.url)
+  const serviceIdParam = url.searchParams.get('serviceId')
+  const serviceId = serviceIdParam ? Number(serviceIdParam) : 1
   const guestCountParam = url.searchParams.get('guestCount')
   const setupFilter = url.searchParams.get('setupType') || 'all'
   const packageIdParam = url.searchParams.get('packageId')
@@ -101,6 +104,8 @@ export async function GET(request: Request) {
     !Number.isInteger(guestCount) ||
     guestCount < 1 ||
     guestCount > 500 ||
+    !Number.isInteger(serviceId) ||
+    serviceId < 1 ||
     !['all', 'theater', 'restaurant'].includes(setupFilter) ||
     (packageIdParam !== null && (!Number.isInteger(packageId) || (packageId || 0) < 1))
   ) {
@@ -111,32 +116,40 @@ export async function GET(request: Request) {
     let packagesQuery = supabase
       .from('packages')
       .select('id, name, description, source_tier')
-      .eq('service_id', 1)
+      .eq('service_id', serviceId)
       .eq('is_active', true)
       .order('display_order')
     if (packageId) packagesQuery = packagesQuery.eq('id', packageId)
 
-    const [packagesResult, packageItemsResult, itemsResult, categoriesResult] = await Promise.all([
-      packagesQuery,
-      supabase
-        .from('package_items')
-        .select(
-          'package_id, item_id, quantity_included, setup_type, is_manual_override, manual_quantity'
-        ),
-      supabase
-        .from('items')
-        .select(
-          'id, name, base_price, unit_type, quantity_rule, max_capacity, default_auto_calculate, category_id'
-        )
-        .eq('service_id', 1),
-      supabase.from('categories').select('id, name').eq('service_id', 1),
-    ])
+    const [serviceResult, packagesResult, packageItemsResult, itemsResult, categoriesResult] =
+      await Promise.all([
+        supabase.from('services').select('id, name').eq('id', serviceId).maybeSingle(),
+        packagesQuery,
+        supabase
+          .from('package_items')
+          .select(
+            'package_id, item_id, quantity_included, setup_type, is_manual_override, manual_quantity'
+          ),
+        supabase
+          .from('items')
+          .select(
+            'id, name, base_price, unit_type, quantity_rule, max_capacity, default_auto_calculate, category_id'
+          )
+          .eq('service_id', serviceId),
+        supabase.from('categories').select('id, name').eq('service_id', serviceId),
+      ])
 
-    const queryError = [packagesResult, packageItemsResult, itemsResult, categoriesResult].find(
-      (result) => result.error
-    )?.error
+    const queryError = [
+      serviceResult,
+      packagesResult,
+      packageItemsResult,
+      itemsResult,
+      categoriesResult,
+    ].find((result) => result.error)?.error
     if (queryError) throw queryError
 
+    const service = serviceResult.data as Service | null
+    if (!service) return Response.json({ error: 'Service is not available' }, { status: 404 })
     const packages = (packagesResult.data || []) as Package[]
     if (packageId && packages.length === 0) {
       return Response.json({ error: 'Package is not available' }, { status: 404 })
@@ -154,7 +167,9 @@ export async function GET(request: Request) {
     const writer = createWriter(pdf, font)
 
     writer.page.drawText(
-      packageId ? 'EVENTS DISTRICT PACKAGE DETAIL' : 'EVENTS DISTRICT WEDDING PACKAGES',
+      packageId
+        ? 'EVENTS DISTRICT PACKAGE DETAIL'
+        : `EVENTS DISTRICT ${service.name.toUpperCase()} PACKAGES`,
       {
         x: MARGIN,
         y: writer.y,
@@ -256,7 +271,7 @@ export async function GET(request: Request) {
     return new Response(new Uint8Array(bytes).buffer, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="eventsdistrict-packages-${guestCount}-guests-${new Date().toISOString().slice(0, 10)}.pdf"`,
+        'Content-Disposition': `attachment; filename="eventsdistrict-${service.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-packages-${guestCount}-guests-${new Date().toISOString().slice(0, 10)}.pdf"`,
         'Cache-Control': 'no-store',
       },
     })

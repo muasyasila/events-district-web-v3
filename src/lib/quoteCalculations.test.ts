@@ -10,6 +10,7 @@ import {
   calculatePackageItem,
   calculatePackageItemCost,
   calculatePackageTierTotal,
+  buildPackageCustomizationCart,
   isScalableQuantityRule,
   getDisplayQuantity,
   isAutoCalculated,
@@ -21,6 +22,7 @@ import {
   getEffectiveItemPrice,
   calculateOverrideTotal,
 } from './quoteCalculations'
+import { normalizeCatalogItemName, sortCatalogItemsByCategoryAndName } from './catalogOrdering'
 
 const baseItem = {
   id: 1,
@@ -265,6 +267,57 @@ describe('package item pricing', () => {
   })
 })
 
+describe('buildPackageCustomizationCart', () => {
+  const packageRows = [
+    {
+      id: 1,
+      name: 'Fixed Arch',
+      sourceTier: 'signature',
+      unitType: 'each',
+      basePrice: 12000,
+      quantityRule: 'fixed',
+      maxCapacity: 0,
+      quantityIncluded: 2,
+      isManualOverride: true,
+      manualQuantity: 9,
+      defaultAutoCalculate: true,
+    },
+    {
+      id: 2,
+      name: 'Chairs',
+      sourceTier: 'signature',
+      unitType: 'each',
+      basePrice: 300,
+      quantityRule: 'per_guest',
+      maxCapacity: 0,
+      quantityIncluded: 20,
+      isManualOverride: true,
+      manualQuantity: 75,
+      defaultAutoCalculate: true,
+    },
+  ]
+
+  it('seeds fixed and overridden package rows with authoritative quantities and pricing metadata', () => {
+    const cart = buildPackageCustomizationCart(packageRows, 100, 10)
+    expect(cart).toMatchObject([
+      {
+        itemId: 1,
+        quantity: 2,
+        total: 24000,
+        isManual: false,
+        packageManagedQuantity: true,
+      },
+      {
+        itemId: 2,
+        quantity: 75,
+        total: 22500,
+        isManual: true,
+        packageManagedQuantity: true,
+      },
+    ])
+  })
+})
+
 describe('getDisplayQuantity', () => {
   it('returns the manual quantity when overridden and defined', () => {
     expect(getDisplayQuantity(5, true, 12)).toBe(12)
@@ -383,6 +436,33 @@ describe('calculateTablesNeeded', () => {
     expect(calculateTablesNeeded(90)).toBe(10)
     expect(calculateTablesNeeded(91)).toBe(11)
     expect(calculateTablesNeeded(0)).toBe(0)
+  })
+})
+
+describe('catalog display ordering', () => {
+  it('normalizes tier prefixes, punctuation, case, accents, and word order for matching names', () => {
+    expect(normalizeCatalogItemName('Signature: Kitchen Tent')).toBe(
+      normalizeCatalogItemName('KITCHEN-TÉNT')
+    )
+  })
+
+  it('sorts categories by admin order and matching item names consistently', () => {
+    const essential = sortCatalogItemsByCategoryAndName([
+      { id: 2, name: 'Kitchen Tent', categoryOrder: 1 },
+      { id: 1, name: 'Chair', categoryOrder: 1 },
+      { id: 3, name: 'Table', categoryOrder: 0 },
+    ])
+    const signature = sortCatalogItemsByCategoryAndName([
+      { id: 2, name: 'Kitchen-Tent', categoryOrder: 1 },
+      { id: 4, name: 'Chiavari Chair', categoryOrder: 1 },
+      { id: 3, name: 'Table', categoryOrder: 0 },
+    ])
+
+    expect(essential.map((item) => item.name)).toEqual(['Table', 'Chair', 'Kitchen Tent'])
+    expect(signature.map((item) => item.name)).toEqual(['Table', 'Chiavari Chair', 'Kitchen-Tent'])
+    expect(normalizeCatalogItemName(essential[2].name)).toBe(
+      normalizeCatalogItemName(signature[2].name)
+    )
   })
 })
 

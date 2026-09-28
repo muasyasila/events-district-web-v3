@@ -13,6 +13,9 @@ export interface BuildableItem {
   popular?: boolean
   quantityRule?: string
   maxCapacity?: number
+  quantityIncluded?: number
+  isManualOverride?: boolean
+  manualQuantity?: number
   // Not populated by any current row-mapping function (getItemsForService,
   // BuildYourOwn/QuoteEngineClient's mappedItems, etc.) - always undefined
   // today. Declared so BuildYourOwn.tsx can read it without an `any` cast;
@@ -39,6 +42,11 @@ export interface CartItem {
   discountAmount?: number
   discountReason?: string
   imageUrl?: string | null
+  quantityRule?: string
+  maxCapacity?: number
+  defaultAutoCalculate?: boolean
+  packageManagedQuantity?: boolean
+  quantityIncluded?: number
 }
 
 export interface ExtraService {
@@ -84,6 +92,7 @@ export interface ServiceCategory {
   id: string
   name: string
   icon: React.ComponentType<{ size?: number }>
+  displayOrder?: number
 }
 
 // ─── NEW: Package Item with manual override support ──────────────────────────
@@ -142,6 +151,7 @@ export interface CategoryRow {
   id: number
   name: string
   icon?: string
+  display_order?: number
 }
 
 // Raw `items` table row, as read across the same set of components before being
@@ -158,6 +168,7 @@ export interface ItemRow {
   popular?: boolean
   quantity_rule?: string
   max_capacity?: number
+  default_auto_calculate?: boolean
 }
 
 // Raw `quotes` table row as returned by the `create_quote`/`get_quote_by_token`

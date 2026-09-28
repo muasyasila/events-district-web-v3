@@ -5,6 +5,7 @@ import { Check, X } from 'lucide-react'
 import { useGold } from '@/hooks/useGold'
 import { ImageUpload } from '@/components/admin/ImageUpload'
 import {
+  getItemPricingDescription,
   Category,
   Item,
   ItemFormData,
@@ -161,6 +162,10 @@ export function ItemFormModal({
                     </option>
                   ))}
                 </select>
+                <p className="mt-1 text-[10px] text-foreground/40">
+                  Price unit: {formData.unit_type.replace(/_/g, ' ')}. The quantity rule below
+                  decides how many units a quote needs.
+                </p>
               </div>
 
               <div>
@@ -204,12 +209,73 @@ export function ItemFormModal({
                 </select>
               </div>
 
+              <div className="rounded-lg border p-3" style={{ borderColor: gold.colors.border }}>
+                <p className="text-[9px] uppercase tracking-wider text-foreground/40">
+                  Pricing rule preview
+                </p>
+                <p className="mt-1 text-sm text-foreground/70">
+                  {getItemPricingDescription({
+                    base_price: formData.base_price || 0,
+                    unit_type: formData.unit_type,
+                    quantity_rule: formData.quantity_rule,
+                    max_capacity: formData.max_capacity,
+                    default_auto_calculate: formData.default_auto_calculate,
+                  })}
+                </p>
+              </div>
+
+              {formData.quantity_rule !== 'fixed' && (
+                <label className="flex items-start gap-3 text-xs text-foreground/60">
+                  <input
+                    type="checkbox"
+                    checked={formData.default_auto_calculate}
+                    onChange={(event) =>
+                      setFormData({ ...formData, default_auto_calculate: event.target.checked })
+                    }
+                    className="mt-0.5 h-4 w-4 accent-amber-500"
+                  />
+                  <span>
+                    Calculate from guest count by default
+                    <span className="mt-1 block text-[10px] text-foreground/40">
+                      Turn off to use the quantity saved in each package unless that package has an
+                      explicit override.
+                    </span>
+                  </span>
+                </label>
+              )}
+
+              <div className="rounded-lg border p-3" style={{ borderColor: gold.colors.border }}>
+                <p className="text-[9px] uppercase tracking-wider text-foreground/40">
+                  Pricing rule preview
+                </p>
+                <p className="mt-1 text-sm text-foreground/70">
+                  {getItemPricingDescription({
+                    base_price: formData.base_price || 0,
+                    unit_type: formData.unit_type,
+                    quantity_rule: formData.quantity_rule,
+                    max_capacity: formData.max_capacity,
+                    default_auto_calculate: formData.default_auto_calculate,
+                  })}
+                </p>
+              </div>
+
               {editingItem && packageImpacts.length > 0 && (
                 <div className="rounded-lg border p-3" style={{ borderColor: gold.colors.border }}>
                   <p className="text-xs font-medium text-foreground">Package impact preview</p>
                   <p className="mt-1 text-[10px] text-foreground/40">
-                    Estimated at 100 guests. Saving this item change updates these package totals.
+                    Estimated at 100 guests. Saving updates these package totals immediately.
                   </p>
+                  {packageImpacts.length > 1 && (
+                    <p className="mt-2 text-[10px] text-amber-600">
+                      This item is used in {packageImpacts.length} package/setup combinations.
+                    </p>
+                  )}
+                  {packageImpacts.some((impact) => impact.quantityRuleChanged) && (
+                    <p className="mt-1 text-[10px] text-amber-600">
+                      The quantity rule or capacity change can alter item quantities as guest counts
+                      change.
+                    </p>
+                  )}
                   <div className="mt-3 space-y-2">
                     {packageImpacts.map((impact) => {
                       const delta = impact.proposedTotal - impact.currentTotal

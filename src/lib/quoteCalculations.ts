@@ -1,7 +1,7 @@
 // src/lib/quoteCalculations.ts
 
 import { getTableSize } from './settings'
-import type { ExtraService } from '@/types/quote'
+import type { CartItem, ExtraService } from '@/types/quote'
 
 export const DEFAULT_PACKAGE_GUEST_COUNT = 100
 
@@ -273,6 +273,45 @@ export interface PackageItemCalculation {
   lineTotal: number
   mode: 'fixed' | 'manual_override' | 'item_rule' | 'package_quantity'
   explanation: string
+}
+
+export interface PackageCustomizationItem extends PackageTierItem {
+  id: number
+  name: string
+  sourceTier: string
+  unitType: string
+  categoryName?: string
+  description?: string
+  imageUrl?: string | null
+}
+
+export function buildPackageCustomizationCart(
+  items: PackageCustomizationItem[],
+  guestCount: number,
+  tableSize: number
+): CartItem[] {
+  return items.map((item) => {
+    const calculation = calculatePackageItem(item, guestCount, tableSize)
+    return {
+      itemId: item.id,
+      name: item.name,
+      quantity: calculation.quantity,
+      manualQuantity: calculation.quantity,
+      isManual: calculation.mode === 'manual_override',
+      unitPrice: item.basePrice,
+      total: calculation.lineTotal,
+      sourceTier: item.sourceTier,
+      unitType: item.unitType,
+      categoryName: item.categoryName,
+      description: item.description,
+      imageUrl: item.imageUrl || null,
+      quantityRule: item.quantityRule,
+      maxCapacity: item.maxCapacity,
+      defaultAutoCalculate: item.defaultAutoCalculate !== false,
+      packageManagedQuantity: true,
+      quantityIncluded: item.quantityIncluded,
+    }
+  })
 }
 
 export function calculatePackageItem(

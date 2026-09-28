@@ -34,6 +34,7 @@ import { ItemWithImage } from '@/components/quote/ItemWithImage'
 import { BuildYourOwn } from '@/components/quote/BuildYourOwn'
 import {
   BuildableItem,
+  CartItem,
   ServiceCategory,
   CategoryRow,
   ItemRow,
@@ -52,7 +53,9 @@ import {
   getMonthPlusOne,
 } from '@/lib/urgency'
 import { UnderConstructionNotification } from '@/components/ui/UnderConstructionNotification'
+import { sortCatalogItemsByCategoryAndName } from '@/lib/catalogOrdering'
 import {
+  buildPackageCustomizationCart,
   calculatePackageItem,
   calculatePackageTierTotal,
   DEFAULT_PACKAGE_GUEST_COUNT,
@@ -76,6 +79,7 @@ interface InventoryItem {
   id: number
   name: string
   category: string
+  categoryOrder: number
   basePrice: number
   unitType: string
   image?: string
@@ -313,6 +317,11 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   const [expandedTiers, setExpandedTiers] = useState<TierType[]>([])
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({})
   const [selectedTier, setSelectedTier] = useState<TierType | null>('signature')
+  const [packageBuildContext, setPackageBuildContext] = useState<{
+    packageId: number
+    packageName: string
+    items: CartItem[]
+  } | null>(null)
 
   // ─── Table Size State (Dynamic from database) ──────────────────────────────
   const [tableSize, setTableSize] = useState(9) // ← ADDED: State for table size
@@ -350,6 +359,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   const [packagesList, setPackagesList] = useState<PackageWithItems[]>([])
   // ─── FIX: Changed from Record<string, string> to Record<number, string> ───
   const [categoryNamesMap, setCategoryNamesMap] = useState<Record<number, string>>({})
+  const [categoryOrderMap, setCategoryOrderMap] = useState<Record<number, number>>({})
 
   const heroRef = useRef<HTMLDivElement>(null)
   const [showSticky, setShowSticky] = useState(false)
@@ -442,17 +452,21 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
         // ─── FIX: Build category name map - map category_id to category name ──
         const catNameMap: Record<number, string> = {}
+        const catOrderMap: Record<number, number> = {}
         ;(categoriesData as CategoryRow[]).forEach((cat) => {
           catNameMap[cat.id] = cat.name // ← Map ID to name
+          catOrderMap[cat.id] = cat.display_order ?? Object.keys(catOrderMap).length
         })
         setCategoryNamesMap(catNameMap)
+        setCategoryOrderMap(catOrderMap)
 
         // Map categories for Build Your Own
         const mappedCategories: ServiceCategory[] = (categoriesData as CategoryRow[]).map(
-          (cat) => ({
+          (cat, index) => ({
             id: cat.name.toLowerCase().replace(/\s+/g, '_'),
             name: cat.name,
             icon: Theater,
+            displayOrder: cat.display_order ?? index,
           })
         )
         setBuildCategories(mappedCategories)
@@ -484,6 +498,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
           popular: item.popular,
           quantityRule: item.quantity_rule,
           maxCapacity: item.max_capacity,
+          default_auto_calculate: item.default_auto_calculate !== false,
         }))
         setBuildItems(mappedItems)
 
@@ -561,6 +576,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               id: item.id,
               name: item.name,
               category: categoryName, // ← USE ACTUAL CATEGORY
+              categoryOrder: categoryOrderMap[item.category_id] ?? Number.MAX_SAFE_INTEGER,
               basePrice: item.base_price,
               unitType: item.unit_type,
               image: item.image_url || undefined,
@@ -579,9 +595,9 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
         })
       }
 
-      return items
+      return sortCatalogItemsByCategoryAndName(items)
     },
-    [packagesList, setup, categoryNamesMap]
+    [packagesList, setup, categoryNamesMap, categoryOrderMap]
   ) // ← Added categoryNamesMap as dependency
 
   const getTierTotal = useCallback(
@@ -601,6 +617,46 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
     },
     [getItemsForTier, packagesList, pax, tableSize]
   )
+
+  function startPackageCustomization(tier: TierType) {
+    const packageRecord = packagesList.find((pkg) => pkg.source_tier === tier)
+    if (!packageRecord) {
+      toast.error('This package is not available to customize')
+      return
+    }
+    const seededItems = buildPackageCustomizationCart(
+      getItemsForTier(tier).map((item) => ({
+        id: item.id,
+        name: item.name,
+        sourceTier: item.sourceTier,
+        unitType: item.unitType,
+        categoryName: item.category,
+        description: item.description,
+        imageUrl: item.image || null,
+        basePrice: item.basePrice,
+        quantityRule: item.quantityRule,
+        maxCapacity: item.maxCapacity,
+        quantityIncluded: item.quantityIncluded || 1,
+        isManualOverride: item.isManualOverride || false,
+        manualQuantity: item.manualQuantity || item.quantityIncluded || 1,
+        defaultAutoCalculate: item.default_auto_calculate !== false,
+      })),
+      pax,
+      tableSize
+    )
+    setSelectedTier(tier)
+    setPackageBuildContext({
+      packageId: packageRecord.id,
+      packageName: packageRecord.name,
+      items: seededItems,
+    })
+    setMode('build')
+  }
+
+  function startBuildYourOwnFromScratch() {
+    setPackageBuildContext(null)
+    setMode('build')
+  }
 
   const getGroupedItems = useCallback(
     (tier: TierType): Record<string, InventoryItem[]> => {
@@ -624,6 +680,16 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   }
 
   const isCatExpanded = (tier: TierType, cat: string) => !!expandedCategories[`${tier}-${cat}`]
+
+  function getCategoryOrdinal(categoryName: string): number {
+    const ordered = [...buildCategories].sort(
+      (left, right) =>
+        (left.displayOrder ?? Number.MAX_SAFE_INTEGER) -
+        (right.displayOrder ?? Number.MAX_SAFE_INTEGER)
+    )
+    const index = ordered.findIndex((category) => category.name === categoryName)
+    return index >= 0 ? index + 1 : ordered.length + 1
+  }
 
   // ─── Send Quote to Email (UPDATED WITH VALIDATION) ──────────────────────────
   const sendQuoteToEmail = async () => {
@@ -1116,7 +1182,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
             {/* ─── Build Your Own Button ─── */}
             <button
-              onClick={() => setMode('build')}
+              onClick={startBuildYourOwnFromScratch}
               className={`relative z-10 flex items-center justify-center gap-2 px-8 py-3 rounded-full text-sm font-medium transition-all duration-300 min-w-[160px] ${
                 mode === 'build' ? 'text-black' : 'text-foreground/50 hover:text-foreground'
               }`}
@@ -1319,6 +1385,16 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                             </>
                           )}
                         </button>
+                        <button
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            startPackageCustomization(tier)
+                          }}
+                          className="w-full py-2.5 rounded-full text-[10px] uppercase tracking-widest font-medium border flex items-center justify-center gap-2 transition-all duration-200 hover:bg-foreground/5"
+                          style={{ borderColor: gold.border }}
+                        >
+                          <Package size={12} /> Customize this package
+                        </button>
                       </div>
                       <AnimatePresence>
                         {isOpen && (
@@ -1338,7 +1414,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                                 )
                                 const isExpanded = isCatExpanded(tier, cat)
                                 // ─── Fix: Use category name from map or fallback ───
-                                const displayCatName = categoryNamesMap[parseInt(cat)] || cat
+                                const displayCatName = cat
+                                const categoryOrdinal = getCategoryOrdinal(displayCatName)
                                 return (
                                   <div
                                     key={cat}
@@ -1355,7 +1432,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                                     >
                                       <div>
                                         <p className="text-[9px] uppercase tracking-wider text-foreground/35">
-                                          {displayCatName}
+                                          {categoryOrdinal}. {displayCatName}
                                         </p>
                                         <p className="text-xs font-medium text-foreground mt-0.5">
                                           KES {catTotal.toLocaleString()}
@@ -1546,7 +1623,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
               {/* Build Your Own Package Button - Added next to Request Custom Quote */}
               <button
-                onClick={() => setMode('build')}
+                onClick={startBuildYourOwnFromScratch}
                 className="inline-flex items-center justify-center gap-3 px-8 py-4 border rounded-2xl text-foreground transition-all duration-300 hover:scale-105 group"
                 style={{ borderColor: gold.border, background: gold.glow }}
               >
@@ -1727,6 +1804,10 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
             serviceName="Wedding"
             serviceId={1}
             setupType={setup}
+            initialCart={packageBuildContext?.items || []}
+            packageId={packageBuildContext?.packageId || null}
+            packageName={packageBuildContext?.packageName || null}
+            lockSetupType={Boolean(packageBuildContext)}
           />
         </div>
       )}
