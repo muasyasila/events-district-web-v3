@@ -54,6 +54,7 @@ export function PicnicQuoteClient() {
   const [items, setItems] = useState<BuildableItem[]>([])
   const [categories, setCategories] = useState<ServiceCategory[]>([])
   const [loading, setLoading] = useState(true)
+  const [serviceId, setServiceId] = useState<number | null>(null)
 
   const heroRef = useRef<HTMLDivElement>(null)
   const buildYourOwnRef = useRef<HTMLDivElement>(null)
@@ -81,15 +82,23 @@ export function PicnicQuoteClient() {
 
         if (serviceError) throw serviceError
 
-        // Get categories for Picnic
-        const { data: categoriesData, error: categoriesError } = await supabase
-          .from('categories')
-          .select('*')
-          .eq('service_id', serviceData.id)
-          .eq('is_active', true)
-          .order('display_order', { ascending: true })
+        setServiceId(serviceData.id)
+
+        const [
+          { data: categoriesData, error: categoriesError },
+          { data: itemsData, error: itemsError },
+        ] = await Promise.all([
+          supabase
+            .from('categories')
+            .select('*')
+            .eq('service_id', serviceData.id)
+            .eq('is_active', true)
+            .order('display_order', { ascending: true }),
+          supabase.from('items').select('*').eq('service_id', serviceData.id).eq('is_active', true),
+        ])
 
         if (categoriesError) throw categoriesError
+        if (itemsError) throw itemsError
 
         const mappedCategories: ServiceCategory[] = (categoriesData as CategoryRow[]).map(
           (cat, index) => ({
@@ -101,15 +110,6 @@ export function PicnicQuoteClient() {
         )
 
         setCategories(mappedCategories)
-
-        // Get items for Picnic - INCLUDING quantity_rule and max_capacity
-        const { data: itemsData, error: itemsError } = await supabase
-          .from('items')
-          .select('*')
-          .eq('service_id', serviceData.id)
-          .eq('is_active', true)
-
-        if (itemsError) throw itemsError
 
         // Map category names to items
         const categoryMap: Record<number, string> = {}
@@ -265,6 +265,7 @@ export function PicnicQuoteClient() {
           serviceItems={items}
           serviceCategories={categories}
           serviceName="Picnic"
+          serviceId={serviceId || undefined}
         />
       </div>
 

@@ -1,7 +1,17 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Calendar, Check, FileText, Loader2, Mail, Plus, Search, Trash2 } from 'lucide-react'
+import {
+  Calendar,
+  Check,
+  FileText,
+  Loader2,
+  Mail,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -646,6 +656,39 @@ export default function AdminQuotesPage() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: gold.light }}>
+            {assistedRequest && (
+              <div
+                className="flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+                style={{ borderColor: gold.border, background: gold.glow }}
+              >
+                <div>
+                  <p
+                    className="text-[10px] uppercase tracking-[0.25em]"
+                    style={{ color: gold.light }}
+                  >
+                    Client build attached
+                  </p>
+                  <p className="mt-1 text-sm text-foreground/70">
+                    {assistedRequest.requested_items_snapshot?.length || 0} selected item
+                    {(assistedRequest.requested_items_snapshot?.length || 0) === 1
+                      ? ''
+                      : 's'} from {assistedRequest.customer_name || 'the client'} are loaded below.
+                  </p>
+                  <p className="mt-1 text-xs text-foreground/45">
+                    Continue from these selections, adjust them, or restart with a fresh quote while
+                    keeping this request linked.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCart([])}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[9px] font-bold uppercase tracking-widest text-foreground/65 transition-colors hover:bg-foreground/5"
+                  style={{ borderColor: gold.border }}
+                >
+                  <RotateCcw size={13} /> Start fresh
+                </button>
+              </div>
+            )}
             Assisted sales
           </p>
           <h1 className="mt-1 text-2xl font-light text-foreground">Build a quote for a client</h1>

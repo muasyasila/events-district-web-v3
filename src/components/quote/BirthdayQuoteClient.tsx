@@ -83,15 +83,21 @@ export function BirthdayQuoteClient() {
 
         setServiceId(serviceData.id)
 
-        // Get categories for Birthday
-        const { data: categoriesData, error: categoriesError } = await supabase
-          .from('categories')
-          .select('*')
-          .eq('service_id', serviceData.id)
-          .eq('is_active', true)
-          .order('display_order', { ascending: true })
+        const [
+          { data: categoriesData, error: categoriesError },
+          { data: itemsData, error: itemsError },
+        ] = await Promise.all([
+          supabase
+            .from('categories')
+            .select('*')
+            .eq('service_id', serviceData.id)
+            .eq('is_active', true)
+            .order('display_order', { ascending: true }),
+          supabase.from('items').select('*').eq('service_id', serviceData.id).eq('is_active', true),
+        ])
 
         if (categoriesError) throw categoriesError
+        if (itemsError) throw itemsError
 
         const mappedCategories: ServiceCategory[] = (categoriesData as CategoryRow[]).map(
           (cat, index) => ({
@@ -103,15 +109,6 @@ export function BirthdayQuoteClient() {
         )
 
         setCategories(mappedCategories)
-
-        // Get items for Birthday - INCLUDING quantity_rule and max_capacity
-        const { data: itemsData, error: itemsError } = await supabase
-          .from('items')
-          .select('*')
-          .eq('service_id', serviceData.id)
-          .eq('is_active', true)
-
-        if (itemsError) throw itemsError
 
         // Map category names to items
         const categoryMap: Record<number, string> = {}
@@ -267,6 +264,7 @@ export function BirthdayQuoteClient() {
           serviceItems={items}
           serviceCategories={categories}
           serviceName="Birthday"
+          serviceId={serviceId || undefined}
         />
       </div>
 

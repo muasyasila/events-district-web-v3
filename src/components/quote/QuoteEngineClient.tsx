@@ -52,7 +52,6 @@ import {
   addRealBooking,
   getMonthPlusOne,
 } from '@/lib/urgency'
-import { UnderConstructionNotification } from '@/components/ui/UnderConstructionNotification'
 import { sortCatalogItemsByCategoryAndName } from '@/lib/catalogOrdering'
 import {
   buildPackageCustomizationCart,
@@ -440,15 +439,57 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
         if (serviceError) throw serviceError
 
-        // Get categories for Wedding
-        const { data: categoriesData, error: categoriesError } = await supabase
-          .from('categories')
-          .select('*')
-          .eq('service_id', serviceData.id)
-          .eq('is_active', true)
-          .order('display_order', { ascending: true })
+        // These three reads are independent once the service ID is known.
+        const [
+          { data: categoriesData, error: categoriesError },
+          { data: itemsData, error: itemsError },
+          { data: packagesData, error: packagesError },
+        ] = await Promise.all([
+          supabase
+            .from('categories')
+            .select('*')
+            .eq('service_id', serviceData.id)
+            .eq('is_active', true)
+            .order('display_order', { ascending: true }),
+          supabase.from('items').select('*').eq('service_id', serviceData.id).eq('is_active', true),
+          supabase
+            .from('packages')
+            .select(
+              `
+              id,
+              name,
+              base_price,
+              source_tier,
+              description,
+              package_items (
+                quantity_included,
+                setup_type,
+                is_manual_override,
+                manual_quantity,
+                items (
+                  id,
+                  name,
+                  base_price,
+                  unit_type,
+                  image_url,
+                  description,
+                  source_tier,
+                  quantity_rule,
+                  max_capacity,
+                  default_auto_calculate,
+                  category_id
+                )
+              )
+            `
+            )
+            .eq('service_id', serviceData.id)
+            .eq('is_active', true)
+            .order('display_order', { ascending: true }),
+        ])
 
         if (categoriesError) throw categoriesError
+        if (itemsError) throw itemsError
+        if (packagesError) throw packagesError
 
         // ─── FIX: Build category name map - map category_id to category name ──
         const catNameMap: Record<number, string> = {}
@@ -471,15 +512,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
         )
         setBuildCategories(mappedCategories)
 
-        // Get items for Wedding (for Build Your Own mode)
-        const { data: itemsData, error: itemsError } = await supabase
-          .from('items')
-          .select('*')
-          .eq('service_id', serviceData.id)
-          .eq('is_active', true)
-
-        if (itemsError) throw itemsError
-
         // Map category names to items
         const categoryIdToName: Record<number, string> = {}
         ;(categoriesData as CategoryRow[]).forEach((cat) => {
@@ -501,43 +533,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
           default_auto_calculate: item.default_auto_calculate !== false,
         }))
         setBuildItems(mappedItems)
-
-        // Get packages for Wedding - including setup_type filtering
-        const { data: packagesData, error: packagesError } = await supabase
-          .from('packages')
-          .select(
-            `
-            id,
-            name,
-            base_price,
-                source_tier,
-            description,
-            package_items (
-              quantity_included,
-              setup_type,
-              is_manual_override,
-              manual_quantity,
-              items (
-                id,
-                name,
-                base_price,
-                unit_type,
-                image_url,
-                description,
-                source_tier,
-                quantity_rule,
-                max_capacity,
-                default_auto_calculate,
-                category_id
-              )
-            )
-          `
-          )
-          .eq('service_id', serviceData.id)
-          .eq('is_active', true)
-          .order('display_order', { ascending: true })
-
-        if (packagesError) throw packagesError
 
         // This query's select() doesn't name every column PackageWithItems
         // declares (unlike src/lib/data.ts's getPackagesForWedding, which
@@ -911,8 +906,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* ─── ADD THE NOTIFICATION HERE ─── */}
-      <UnderConstructionNotification />
       <Toaster position="top-center" richColors />
       <div className="h-px w-full" style={{ background: gold.metallic }} />
 

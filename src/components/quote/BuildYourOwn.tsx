@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo, useCallback, useEffect } from 'react'
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus,
@@ -39,6 +39,7 @@ import { getTableSize } from '@/lib/settings'
 import { ItemThumbnail } from './ItemThumbnail'
 import { AssistedQuoteRequest } from './AssistedQuoteRequest'
 import { sortCatalogItemsByCategoryAndName } from '@/lib/catalogOrdering'
+import { readCatalogDraft, writeCatalogDraft } from '@/lib/catalogDraft'
 // ─── Add this import for quote calculations ───
 import {
   calculatePackageItem,
@@ -271,15 +272,16 @@ function ImageModal({
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
-        className="max-w-md w-full bg-background rounded-2xl overflow-hidden border"
+        className="flex max-h-[calc(100dvh-2rem)] w-[min(20rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-background"
         style={{ borderColor: 'rgba(212,175,55,0.3)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative w-full aspect-square overflow-hidden">
+        <div className="relative aspect-square max-h-[15rem] w-full shrink-0 overflow-hidden bg-foreground/5">
           <ItemThumbnail
             src={imageUrl}
             category={category}
             alt={itemName}
+            className="h-full w-full object-contain"
             iconClassName="w-1/4 h-1/4"
           />
           <button
@@ -289,19 +291,19 @@ function ImageModal({
             <X size={16} className="text-white" />
           </button>
         </div>
-        <div className="p-6">
-          <h3 className="text-xl font-light mb-2">{itemName}</h3>
+        <div className="min-h-0 overflow-y-auto p-4">
+          <h3 className="mb-2 text-lg font-light">{itemName}</h3>
           {description && (
-            <p className="text-sm text-foreground/60 leading-relaxed mb-3">{description}</p>
+            <p className="mb-3 text-sm leading-relaxed text-foreground/60">{description}</p>
           )}
           {typeof price === 'number' && (
-            <p className="text-lg font-medium" style={{ color: 'var(--gold-light)' }}>
+            <p className="text-base font-medium" style={{ color: 'var(--gold-light)' }}>
               KES {price.toLocaleString()}
             </p>
           )}
           <button
             onClick={onClose}
-            className="mt-4 w-full py-2 rounded-full text-sm border border-foreground/20 text-foreground/60 hover:text-foreground transition-colors"
+            className="mt-3 w-full rounded-full border border-foreground/20 py-2 text-xs text-foreground/60 transition-colors hover:text-foreground"
           >
             Close
           </button>
@@ -350,6 +352,7 @@ export function BuildYourOwn({
   lockSetupType = false,
 }: BuildYourOwnProps) {
   const [cart, setCart] = useState<CartItem[]>(() => initialCart)
+  const draftHydratedRef = useRef(false)
   const [selectedCategory, setSelectedCategory] = useState(serviceCategories[0]?.id || 'tents')
   const orderedCategories = useMemo(
     () =>
@@ -393,6 +396,49 @@ export function BuildYourOwn({
 
   // ─── Table Size State (Dynamic from database) ──────────────────────────────
   const [tableSize, setTableSize] = useState(9) // ← ADDED: State for table size
+
+  useEffect(() => {
+    if (packageId !== null || initialCart.length > 0) {
+      draftHydratedRef.current = true
+      return
+    }
+
+    const draft = readCatalogDraft(serviceId)
+    const draftItems = serviceItems.filter((item) => draft.itemIds.includes(item.id))
+    if (draftItems.length > 0) {
+      // Draft hydration is the external-storage synchronization this effect owns.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCart(
+        draftItems.map((item) => {
+          const quantity = getItemQuantity(item, guestCount)
+          return {
+            itemId: item.id,
+            name: item.name,
+            quantity,
+            manualQuantity: quantity,
+            isManual: false,
+            unitPrice: item.basePrice,
+            total: item.basePrice * quantity,
+            sourceTier: item.sourceTier,
+            unitType: item.unitType,
+            imageUrl: item.image || null,
+            quantityRule: item.quantityRule || 'fixed',
+            maxCapacity: item.maxCapacity || 0,
+            defaultAutoCalculate: item.default_auto_calculate !== false,
+          }
+        })
+      )
+    }
+    draftHydratedRef.current = true
+  }, [guestCount, initialCart, packageId, serviceId, serviceItems])
+
+  useEffect(() => {
+    if (!draftHydratedRef.current || packageId !== null) return
+    writeCatalogDraft(
+      serviceId,
+      cart.map((item) => item.itemId)
+    )
+  }, [cart, packageId, serviceId])
 
   // ─── Search State ──────────────────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')

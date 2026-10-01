@@ -154,6 +154,177 @@ export async function getHomepageTestimonials(): Promise<HomepageTestimonialsDat
 // getItemsForService()'s select() below.
 type ItemWithCategoryRow = ItemRow & { categories?: { id: number; name: string } | null }
 
+export interface PublicCatalogItem {
+  id: number
+  serviceId: number
+  serviceSlug: string
+  serviceName: string
+  categoryId: number
+  categoryName: string
+  name: string
+  description: string | null
+  imageUrl: string | null
+  basePrice: number
+  unitType: string
+  quantityRule: string
+  maxCapacity: number
+  sourceTier: string
+  popular: boolean
+}
+
+interface CatalogServiceRow {
+  id: number
+  slug: string
+  name: string
+  is_active: boolean
+}
+
+interface CatalogCategoryRow {
+  id: number
+  service_id: number
+  name: string
+  is_active: boolean
+  display_order: number | null
+}
+
+interface CatalogItemRow {
+  id: number
+  service_id: number
+  category_id: number
+  name: string
+  description: string | null
+  image_url: string | null
+  base_price: number
+  unit_type: string
+  quantity_rule: string | null
+  max_capacity: number | null
+  source_tier: string
+  popular: boolean | null
+  is_active: boolean
+}
+
+async function getPublicCatalogRows(): Promise<PublicCatalogItem[]> {
+  const [
+    { data: services, error: servicesError },
+    { data: categories, error: categoriesError },
+    { data: items, error: itemsError },
+  ] = await Promise.all([
+    supabase.from('services').select('id, slug, name, is_active').eq('is_active', true),
+    supabase
+      .from('categories')
+      .select('id, service_id, name, is_active, display_order')
+      .eq('is_active', true),
+    supabase
+      .from('items')
+      .select(
+        'id, service_id, category_id, name, description, image_url, base_price, unit_type, quantity_rule, max_capacity, source_tier, popular, is_active'
+      )
+      .eq('is_active', true),
+  ])
+
+  if (servicesError) throw servicesError
+  if (categoriesError) throw categoriesError
+  if (itemsError) throw itemsError
+
+  const serviceById = new Map(
+    (services as CatalogServiceRow[]).map((service) => [service.id, service])
+  )
+  const categoryById = new Map(
+    (categories as CatalogCategoryRow[]).map((category) => [category.id, category])
+  )
+
+  return (items as CatalogItemRow[])
+    .map((item) => {
+      const service = serviceById.get(item.service_id)
+      const category = categoryById.get(item.category_id)
+      if (!service || !category) return null
+
+      return {
+        id: item.id,
+        serviceId: service.id,
+        serviceSlug: service.slug,
+        serviceName: service.name,
+        categoryId: category.id,
+        categoryName: category.name,
+        name: item.name,
+        description: item.description,
+        imageUrl: item.image_url,
+        basePrice: item.base_price,
+        unitType: item.unit_type,
+        quantityRule: item.quantity_rule || 'fixed',
+        maxCapacity: item.max_capacity || 0,
+        sourceTier: item.source_tier,
+        popular: item.popular === true,
+      } satisfies PublicCatalogItem
+    })
+    .filter((item): item is PublicCatalogItem => Boolean(item))
+    .sort(
+      (left, right) =>
+        left.serviceName.localeCompare(right.serviceName, 'en') ||
+        left.categoryName.localeCompare(right.categoryName, 'en') ||
+        left.name.localeCompare(right.name, 'en') ||
+        left.id - right.id
+    )
+}
+
+export async function getPublicCatalogItems(options?: {
+  serviceSlug?: string
+  popularOnly?: boolean
+  limit?: number
+}): Promise<PublicCatalogItem[]> {
+  const rows = await getPublicCatalogRows()
+  const filtered = rows.filter(
+    (item) =>
+      (!options?.serviceSlug || item.serviceSlug === options.serviceSlug) &&
+      (!options?.popularOnly || item.popular)
+  )
+  return typeof options?.limit === 'number' ? filtered.slice(0, options.limit) : filtered
+}
+
+export async function getPublicCatalogItemById(id: number): Promise<PublicCatalogItem | null> {
+  const rows = await getPublicCatalogRows()
+  return rows.find((item) => item.id === id) || null
+}
+
+export async function getPublicCatalogItemPageData(id: number): Promise<{
+  item: PublicCatalogItem | null
+  relatedItems: PublicCatalogItem[]
+}> {
+  const rows = await getPublicCatalogRows()
+  const item = rows.find((candidate) => candidate.id === id) || null
+  if (!item) return { item: null, relatedItems: [] }
+
+  const relatedItems = rows
+    .filter((candidate) => candidate.serviceId === item.serviceId && candidate.id !== item.id)
+    .sort(
+      (left, right) =>
+        Number(right.categoryId === item.categoryId) -
+          Number(left.categoryId === item.categoryId) ||
+        Number(right.popular) - Number(left.popular) ||
+        left.name.localeCompare(right.name, 'en')
+    )
+    .slice(0, 4)
+
+  return { item, relatedItems }
+}
+
+export async function getRelatedPublicCatalogItems(
+  item: PublicCatalogItem,
+  limit = 4
+): Promise<PublicCatalogItem[]> {
+  const rows = await getPublicCatalogRows()
+  return rows
+    .filter((candidate) => candidate.serviceId === item.serviceId && candidate.id !== item.id)
+    .sort(
+      (left, right) =>
+        Number(right.categoryId === item.categoryId) -
+          Number(left.categoryId === item.categoryId) ||
+        Number(right.popular) - Number(left.popular) ||
+        left.name.localeCompare(right.name, 'en')
+    )
+    .slice(0, limit)
+}
+
 export interface HeroImageOverrides {
   slot: number
   tagline: string

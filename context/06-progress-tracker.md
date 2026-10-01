@@ -27,6 +27,32 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 3. **Start Phase 2 with a written specification** — inspect Supabase for an existing bookings-shaped table, then define the minimal booking model and admin status workflow before implementing `/admin/bookings`.
 4. **Defer Phase 3 until Phase 2 has a reliable booking record** — post-event follow-up, reviews, referrals, win-back, and repeat-client history depend on that foundation.
 
+### Public Catalog to Quote Journey - 2026-10-01 (Parked)
+
+- [x] Parked the unfinished public catalog feature at the owner's request without deleting its implementation.
+- [x] Removed the homepage catalog section, navigation build/cart links, and catalog URLs from the sitemap; `/items` and `/items/[id]` now return not-found.
+- [x] Preserved the collection and item-detail route implementations under `src/app/_paused/items/` for a future restart.
+- [x] Updated the feature spec with current parked state and restart notes. Existing quote-builder routes remain available.
+
+- [x] Added the approved catalog browse and item-build specification in `specs/catalog-browse-and-item-build.md`.
+- [x] Added a public `/items` collection with search, service filtering, category filtering, and active catalog data from the public service layer.
+- [x] Added dedicated `/items/[id]` pages with item pricing basis, descriptions, service context, and same-service recommendations.
+- [x] Added six popular active catalog items to the homepage with detail links and add-to-build actions.
+- [x] Added service-scoped browser drafts that store item IDs only and keep wedding, birthday, graduation, and picnic selections separate.
+- [x] Hydrated the existing Build Your Own cart from the relevant draft while retaining the existing shared quantity calculation and server-side quote validation.
+- [x] Disabled the shared coming-soon notification render while keeping `UnderConstructionNotification.tsx` available for later activation.
+- [x] Verified 109 tests, strict TypeScript, and the production build.
+- [x] Standardized catalog and item-detail media to square frames for square source imagery.
+- [x] Added service-scoped selection summaries, navigation item counts, actionable add-to-build toasts, and the `/quotes` compatibility redirect to canonical `/quote`.
+- [x] Mounted public catalog toast hosts so add, duplicate, and handoff feedback is visible on the homepage, collection, and item-detail surfaces.
+- [x] Added square item snapshots and labels to each service group in the selection summary.
+- [x] Added clear controls for item search, event type, and category filters, with result counts.
+- [x] Replaced the all-events catalog view with distinct event sections and independent event-scoped search/category filters; cross-event selections remain visibly grouped and continue into their matching quote builders.
+- [x] Refined catalog toast styling to match the gold application UI and made duplicate additions explicit.
+- [x] Reduced the Build Your Own item-detail modal to a viewport-safe compact layout.
+- [x] Parallelized independent quote catalog reads and removed a duplicate full-catalog read from item detail pages to improve perceived load time.
+- [ ] Before restarting, revisit the event-separated experience, restore its public entry points, and browser-verify item discovery, draft persistence, quote-builder handoff, and saved quote recalculation against live Supabase records.
+
 ## Phase 2 Booking System — 2026-09-14
 
 - [x] Approved the admin-first booking scope: saved-quote conversion, lifecycle statuses, venue/timing details, calendar warnings, and status history.
