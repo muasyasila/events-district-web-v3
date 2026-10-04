@@ -146,6 +146,30 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Shareable Portfolio Project Pages — 2026-10-02
+
+- [x] Replaced project-modal-only navigation with dedicated `/portfolio/{id}` pages for published events.
+- [x] Added project-specific canonical, Open Graph, and Twitter metadata and sitemap entries.
+- [x] Kept the project gallery controls and added clipboard fallback/error feedback to the share action.
+
+### Traditional Ceremony Build Your Own Quote — 2026-10-01
+
+- [x] Added `/quote/traditional-ceremony`, loaded from the active Traditional Ceremony service catalog at request time.
+- [x] Parameterized the shared Wedding quote engine for Traditional Ceremony, including Essential/Signature/Luxury packages, Theater/Restaurant setup separation, guest-count calculations, package customization, and scratch Build Your Own.
+- [x] Package quote email submission now uses `/api/save-quote` with service/package/setup and item snapshot, so server prices are recalculated and clients receive the private-token quote email and follow-up workflow.
+- [x] Added the event to the quote selector, Services navigation, footer, and sitemap.
+- [x] Extended Admin Items catalog transfer UI for Traditional Ceremony and preserved Birthday/Graduation transfer support; comparisons include auto-calculation and stable source identity, with price labels for duplicate same-tier names.
+- [x] Added `20261001_120000_expand_catalog_import_for_traditional_ceremony.sql`, which idempotently seeds the missing Traditional Ceremony service and expands the admin-only item importer. Owner applied this migration; the service row is live.
+- [x] Added `20261001_130000_match_import_items_by_tier.sql` for private source mappings and admin-only package import preserving tiers, item quantities/overrides, and both setup variants; added the Admin Packages import action.
+- [x] Fixed the Admin item importer to disambiguate same-name items across tiers before insert, avoiding the `items_service_id_name_key` unique constraint collision without changing catalog prices.
+- [x] Owner applied the migration in Supabase. Verified active service `Traditional Ceremony` (`id=7`, slug `traditional-ceremony`, `has_build_your_own=true`). Its current catalog has 0 categories, 0 items, and 0 packages, so public and admin priced-quote creation remain blocked until the catalog is populated.
+- [x] Audited `/admin/quotes` and `/api/admin/quotes/send`: staff can select Traditional Ceremony, build a catalog quote, save it as a draft or send immediately, and choose one-time/assisted/full-nurture email follow-up. Delivery uses `requireAdmin()` and the existing quote-ready template/private token workflow.
+- [x] Verified `npm run test` (114 tests), `npx tsc --noEmit`, and `npm run build`; build renders the Traditional Ceremony route at request time.
+- [ ] Apply `20261001_130000_match_import_items_by_tier.sql` after a fresh backup, then import the approved Wedding catalog through Admin Items. Review copied prices/quantity rules; duplicate Luxury Floral Arch rows retain KES 6,000 and KES 15,000 labels.
+- [ ] Import all three active Wedding packages and their Theater/Restaurant item rows through Admin Packages; review copied package totals before customer use.
+- [ ] Browser-test Traditional Ceremony package selection/customization and scratch Build Your Own, plus public save/token/email and admin-created quote delivery/follow-up after catalog import.
+- [x] `npm run lint` completed with 0 errors and 155 repository-wide warnings; the touched Admin importer has only its pre-existing `<img>` warning.
+
 ### Wedding Package Pricing Authority - 2026-09-25
 
 - [x] Removed manual package-price entry from Admin; package totals are now derived from included item prices, quantities, rules, capacities, and overrides.

@@ -115,6 +115,7 @@ const SERVICE_LINKS = [
   { name: 'Birthday Celebrations', href: '/quote/birthday' },
   { name: 'Graduation Parties', href: '/quote/graduation' },
   { name: 'Picnic Dates', href: '/quote/picnic' },
+  { name: 'Traditional Ceremony', href: '/quote/traditional-ceremony' },
   { name: 'Corporate Galas', href: '/contact' },
   { name: 'Baby Showers', href: '/contact' },
   { name: 'Product Launches', href: '/contact' },

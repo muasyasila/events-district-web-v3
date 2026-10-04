@@ -51,6 +51,11 @@ type Package = {
 type Service = { id: number; name: string }
 
 const WEDDING_PACKAGE_TIERS = new Set(['essential', 'signature', 'luxury'])
+const TIERED_PACKAGE_SERVICES = new Set([
+  'wedding',
+  'traditional ceremony',
+  'traditional ceremonies',
+])
 const REFERENCE_GUEST_COUNT = DEFAULT_PACKAGE_GUEST_COUNT
 
 const sourceTiers = [
@@ -163,6 +168,7 @@ export default function AdminPackagesPage() {
   const [tableSize, setTableSize] = useState(9)
   const [previewGuestCount, setPreviewGuestCount] = useState(DEFAULT_PACKAGE_GUEST_COUNT)
   const [exporting, setExporting] = useState(false)
+  const [importingPackages, setImportingPackages] = useState(false)
 
   // ─── Search and Filter States ──────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
@@ -245,6 +251,10 @@ export default function AdminPackagesPage() {
   }
   const duplicatePackageItems = [...packageItemKeyCounts.entries()].filter(([, count]) => count > 1)
   const selectedService = services.find((service) => service.id === selectedServiceId)
+  const weddingService = services.find((service) => service.name.toLowerCase() === 'wedding')
+  const selectedServiceHasTiers = TIERED_PACKAGE_SERVICES.has(
+    selectedService?.name.toLowerCase() || ''
+  )
   const tierCounts = new Map<string, number>()
   for (const packageRecord of packages) {
     if (packageRecord.is_active && packageRecord.source_tier) {
@@ -314,6 +324,36 @@ export default function AdminPackagesPage() {
     setLoading(false)
   }
 
+  async function importWeddingPackages() {
+    if (!weddingService || !selectedServiceId || !selectedService) return
+    setImportingPackages(true)
+    try {
+      const { data, error } = await supabase.rpc('import_catalog_packages', {
+        p_source_service_id: weddingService.id,
+        p_destination_service_id: selectedServiceId,
+      })
+      if (error) throw error
+
+      const result = data as { packages_added?: number; setup_items_added?: number }
+      const message = `${result.packages_added || 0} packages and ${result.setup_items_added || 0} setup items imported`
+      if ((result.packages_added || 0) === 0 && (result.setup_items_added || 0) === 0) {
+        toast.info(message)
+      } else {
+        toast.success(message)
+      }
+      await Promise.all([fetchPackages(), fetchAllPackageItems()])
+    } catch (error) {
+      console.error('[AdminPackages] Wedding package import failed:', error)
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Import Wedding catalog items first, then try importing packages again.'
+      )
+    } finally {
+      setImportingPackages(false)
+    }
+  }
+
   async function fetchItems() {
     const { data, error } = await supabase
       .from('items')
@@ -367,8 +407,7 @@ export default function AdminPackagesPage() {
     const manageAfterCreate = submitter?.value === 'manage'
     const payload = {
       ...formData,
-      source_tier:
-        selectedService?.name.toLowerCase() === 'wedding' ? formData.source_tier || null : null,
+      source_tier: selectedServiceHasTiers ? formData.source_tier || null : null,
     }
 
     if (editingPackage && payload.is_active) {
@@ -380,8 +419,8 @@ export default function AdminPackagesPage() {
         toast.error('Add at least one package item before activating this package')
         return
       }
-      if (selectedService?.name.toLowerCase() === 'wedding' && !payload.source_tier) {
-        toast.error('Assign a Wedding tier before activating this package')
+      if (selectedServiceHasTiers && !payload.source_tier) {
+        toast.error('Assign a package tier before activating this package')
         return
       }
       if (payload.source_tier) {
@@ -765,8 +804,26 @@ export default function AdminPackagesPage() {
           <p className="text-foreground/40 text-sm mt-1">
             Manage {selectedService?.name || 'event'} packages and included items
           </p>
+          {selectedService?.name.toLowerCase() === 'traditional ceremony' && (
+            <p className="mt-2 text-xs text-foreground/45">
+              Import Wedding items first, then bring across all package tiers and both setup
+              variants. Review imported prices before using them in client quotes.
+            </p>
+          )}
         </div>
         <div className="flex gap-2">
+          {selectedService?.name.toLowerCase() === 'traditional ceremony' && weddingService && (
+            <button
+              type="button"
+              onClick={() => void importWeddingPackages()}
+              disabled={importingPackages}
+              className="flex items-center gap-2 rounded-full border px-4 py-2 text-[10px] font-medium uppercase tracking-wider disabled:opacity-50"
+              style={{ borderColor: gold.border }}
+            >
+              <Copy size={14} />
+              {importingPackages ? 'Importing...' : 'Import Wedding Packages'}
+            </button>
+          )}
           <button
             onClick={() => exportPackagesPdf({ serviceId: selectedServiceId || undefined })}
             disabled={exporting}
@@ -839,14 +896,14 @@ export default function AdminPackagesPage() {
                     </div>
                   ))}
                 </div>
-                {selectedService?.name.toLowerCase() === 'wedding' &&
+                {selectedServiceHasTiers &&
                 (!pkg.source_tier || !WEDDING_PACKAGE_TIERS.has(pkg.source_tier)) ? (
                   <p className="text-[10px] text-amber-500/80 mt-2">
-                    Assign Essential, Signature, or Luxury to show this package in the wedding quote
+                    Assign Essential, Signature, or Luxury to show this package in the quote
                     builder.
                   </p>
                 ) : null}
-                {selectedService?.name.toLowerCase() === 'wedding' &&
+                {selectedServiceHasTiers &&
                   pkg.source_tier &&
                   (tierCounts.get(pkg.source_tier) || 0) > 1 && (
                     <p className="text-[10px] text-amber-500/80 mt-2">
@@ -953,9 +1010,9 @@ export default function AdminPackagesPage() {
                   />
                 </div>
 
-                {selectedService?.name.toLowerCase() === 'wedding' && (
+                {selectedServiceHasTiers && (
                   <div>
-                    <label className="text-xs text-foreground/50 mb-1 block">Wedding Tier</label>
+                    <label className="text-xs text-foreground/50 mb-1 block">Package Tier</label>
                     <select
                       value={formData.source_tier || ''}
                       onChange={(e) => setFormData({ ...formData, source_tier: e.target.value })}

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Grid,
   ChevronRight,
+  ArrowLeft,
   X,
   MapPin,
   Users,
@@ -220,15 +221,8 @@ function FullGalleryModal({
   )
 }
 
-// Project Modal Component
-function ProjectModal({
-  project,
-  onClose,
-}: {
-  project: PortfolioProjectWithDetails
-  onClose: () => void
-}) {
-  const [copied, setCopied] = useState(false)
+export function PortfolioProjectDetail({ project }: { project: PortfolioProjectWithDetails }) {
+  const [shareFeedback, setShareFeedback] = useState<'idle' | 'copied' | 'error'>('idle')
   const [selectedImage, setSelectedImage] = useState(0)
   const [showFullGallery, setShowFullGallery] = useState(false)
   const [isAutoPlaying, setIsAutoPlaying] = useState(true)
@@ -311,10 +305,28 @@ function ProjectModal({
     }
   }, [])
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+    } catch {
+      const field = document.createElement('textarea')
+      field.value = window.location.href
+      field.setAttribute('readonly', '')
+      field.style.position = 'fixed'
+      field.style.opacity = '0'
+      document.body.appendChild(field)
+      field.select()
+      const copied = document.execCommand('copy')
+      field.remove()
+      if (!copied) {
+        setShareFeedback('error')
+        window.setTimeout(() => setShareFeedback('idle'), 2500)
+        return
+      }
+    }
+
+    setShareFeedback('copied')
+    window.setTimeout(() => setShareFeedback('idle'), 2500)
   }
 
   // Handle keyboard navigation for main modal - only when full gallery is NOT open
@@ -333,14 +345,12 @@ function ProjectModal({
         e.stopPropagation()
         resetAutoPlayTimer()
         setSelectedImage((prev) => (prev < images.length - 1 ? prev + 1 : 0))
-      } else if (e.key === 'Escape') {
-        onClose()
       }
     }
 
     window.addEventListener('keydown', handleKeyDown, { capture: true, passive: false })
     return () => window.removeEventListener('keydown', handleKeyDown, { capture: true })
-  }, [images.length, onClose, showFullGallery])
+  }, [images.length, showFullGallery])
 
   // Touch swipe handlers for gallery images
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -366,29 +376,24 @@ function ProjectModal({
 
   return (
     <>
-      <motion.div
+      <motion.main
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[999] flex items-center justify-center bg-black/95 backdrop-blur-md overflow-y-auto"
-        onClick={onClose}
+        className="min-h-screen bg-background"
       >
-        <motion.div
-          initial={{ scale: 0.95, y: 20 }}
-          animate={{ scale: 1, y: 0 }}
-          exit={{ scale: 0.95, y: 20 }}
-          className="relative w-full max-w-5xl mx-4 my-8 bg-background rounded-2xl overflow-hidden border"
-          style={{ borderColor: gold.border }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="max-h-[90vh] overflow-y-auto overflow-x-hidden">
-            <button
-              onClick={onClose}
-              className="fixed top-4 right-4 z-10 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors backdrop-blur-sm md:absolute md:top-4 md:right-4"
-            >
-              <X size={20} className="text-white" />
-            </button>
-
+        <div className="h-px w-full" style={{ background: gold.metallic }} />
+        <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-10">
+          <Link
+            href="/portfolio"
+            className="inline-flex items-center gap-2 text-[10px] uppercase tracking-wider text-foreground/60 transition-colors hover:text-foreground"
+          >
+            <ArrowLeft size={14} /> Back to Portfolio
+          </Link>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-6"
+          >
             {/* Hero Image with Touch Swipe Support */}
             <div
               className="relative h-80 md:h-[30rem] lg:h-[36rem] cursor-pointer overflow-hidden protected-image-container bg-black"
@@ -444,7 +449,7 @@ function ProjectModal({
             </div>
 
             {/* Content */}
-            <div className="p-4 md:p-8 w-full overflow-x-hidden">
+            <div className="py-6 md:py-10 w-full overflow-x-hidden">
               <div className="grid lg:grid-cols-3 gap-5 md:gap-8">
                 <div className="lg:col-span-2 space-y-5 md:space-y-6 overflow-x-hidden">
                   <div className="w-full overflow-x-hidden">
@@ -580,8 +585,12 @@ function ProjectModal({
                       className="flex items-center justify-center gap-2 py-2.5 px-3 md:px-4 rounded-full text-[9px] md:text-[10px] uppercase tracking-wider border hover:bg-foreground/5 transition-colors"
                       style={{ borderColor: gold.border }}
                     >
-                      {copied ? <Check size={12} /> : <Share2 size={12} />}
-                      {copied ? 'Link Copied!' : 'Share This Project'}
+                      {shareFeedback === 'copied' ? <Check size={12} /> : <Share2 size={12} />}
+                      {shareFeedback === 'copied'
+                        ? 'Link Copied!'
+                        : shareFeedback === 'error'
+                          ? 'Unable to Copy Link'
+                          : 'Share This Project'}
                     </button>
                   </div>
 
@@ -601,9 +610,9 @@ function ProjectModal({
                 </div>
               </div>
             </div>
-          </div>
-        </motion.div>
-      </motion.div>
+          </motion.div>
+        </div>
+      </motion.main>
 
       {/* Full Gallery Modal */}
       <AnimatePresence>
@@ -620,13 +629,7 @@ function ProjectModal({
 }
 
 // Portfolio Card Component
-function PortfolioCard({
-  item,
-  onClick,
-}: {
-  item: PortfolioProjectWithDetails
-  onClick: () => void
-}) {
+function PortfolioCard({ item }: { item: PortfolioProjectWithDetails }) {
   return (
     <motion.div
       layout
@@ -634,59 +637,60 @@ function PortfolioCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 20 }}
       transition={{ duration: 0.4 }}
-      className="group cursor-pointer protected-image-container"
-      onClick={onClick}
+      className="protected-image-container"
     >
-      <div className="relative overflow-hidden rounded-xl aspect-[4/3]">
-        {item.hero_image_url && (
-          <img
-            src={item.hero_image_url}
-            alt={item.title}
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 pointer-events-none"
-            loading="lazy"
-            draggable="false"
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+      <Link href={`/portfolio/${item.id}`} className="group block">
+        <div className="relative overflow-hidden rounded-xl aspect-[4/3]">
+          {item.hero_image_url && (
+            <img
+              src={item.hero_image_url}
+              alt={item.title}
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 pointer-events-none"
+              loading="lazy"
+              draggable="false"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
-        <div className="absolute inset-x-0 bottom-0 p-3 md:p-4 translate-y-0 md:translate-y-full md:group-hover:translate-y-0 transition-transform duration-500 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
-          <h3 className="text-white text-sm md:text-base lg:text-lg font-light mb-1 break-words">
-            {item.title}
-          </h3>
-          <div className="flex flex-wrap items-center gap-x-2 md:gap-x-3 gap-y-1 text-white/70 text-[8px] md:text-[10px]">
-            {item.location && (
-              <span className="flex items-center gap-1">
-                <MapPin size={10} />
-                {item.location}
-              </span>
-            )}
-            {item.guest_count != null && (
-              <>
-                <span>•</span>
+          <div className="absolute inset-x-0 bottom-0 p-3 md:p-4 translate-y-0 md:translate-y-full md:group-hover:translate-y-0 transition-transform duration-500 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
+            <h3 className="text-white text-sm md:text-base lg:text-lg font-light mb-1 break-words">
+              {item.title}
+            </h3>
+            <div className="flex flex-wrap items-center gap-x-2 md:gap-x-3 gap-y-1 text-white/70 text-[8px] md:text-[10px]">
+              {item.location && (
                 <span className="flex items-center gap-1">
-                  <Users size={10} />
-                  {item.guest_count} guests
+                  <MapPin size={10} />
+                  {item.location}
                 </span>
-              </>
-            )}
+              )}
+              {item.guest_count != null && (
+                <>
+                  <span>•</span>
+                  <span className="flex items-center gap-1">
+                    <Users size={10} />
+                    {item.guest_count} guests
+                  </span>
+                </>
+              )}
+            </div>
+            <div className="flex items-center gap-2 mt-2">
+              <span
+                className="text-[7px] md:text-[8px] uppercase tracking-wider"
+                style={{ color: gold.light }}
+              >
+                View Project
+              </span>
+              <ChevronRight size={10} className="text-white" />
+            </div>
           </div>
-          <div className="flex items-center gap-2 mt-2">
-            <span
-              className="text-[7px] md:text-[8px] uppercase tracking-wider"
-              style={{ color: gold.light }}
-            >
-              View Project
-            </span>
-            <ChevronRight size={10} className="text-white" />
-          </div>
-        </div>
 
-        <div className="absolute top-2 left-2 md:top-3 md:left-3">
-          <span className="text-[7px] md:text-[8px] uppercase tracking-wider px-1.5 py-0.5 md:px-2 md:py-1 rounded-full bg-black/60 backdrop-blur-sm text-white">
-            {item.category?.name || 'Uncategorized'}
-          </span>
+          <div className="absolute top-2 left-2 md:top-3 md:left-3">
+            <span className="text-[7px] md:text-[8px] uppercase tracking-wider px-1.5 py-0.5 md:px-2 md:py-1 rounded-full bg-black/60 backdrop-blur-sm text-white">
+              {item.category?.name || 'Uncategorized'}
+            </span>
+          </div>
         </div>
-      </div>
+      </Link>
     </motion.div>
   )
 }
@@ -741,7 +745,6 @@ interface PortfolioClientProps {
 
 export function PortfolioClient({ categories, projects }: PortfolioClientProps) {
   const [activeCategory, setActiveCategory] = useState('all')
-  const [selectedProject, setSelectedProject] = useState<PortfolioProjectWithDetails | null>(null)
 
   const categoryTabs = useMemo(
     () => [
@@ -839,7 +842,7 @@ export function PortfolioClient({ categories, projects }: PortfolioClientProps) 
         >
           <AnimatePresence mode="popLayout">
             {filteredItems.map((item) => (
-              <PortfolioCard key={item.id} item={item} onClick={() => setSelectedProject(item)} />
+              <PortfolioCard key={item.id} item={item} />
             ))}
           </AnimatePresence>
         </motion.div>
@@ -898,12 +901,6 @@ export function PortfolioClient({ categories, projects }: PortfolioClientProps) 
           protected by copyright law.
         </p>
       </div>
-
-      <AnimatePresence>
-        {selectedProject && (
-          <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
-        )}
-      </AnimatePresence>
     </main>
   )
 }

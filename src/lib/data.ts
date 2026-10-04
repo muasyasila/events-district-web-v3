@@ -481,7 +481,45 @@ export async function getItemsForService(serviceId: number) {
     unitType: item.unit_type as 'each' | 'per_guest' | 'set',
     image: item.image_url,
     popular: item.popular,
+    quantityRule: item.quantity_rule || 'fixed',
+    maxCapacity: item.max_capacity ?? 0,
+    default_auto_calculate: item.default_auto_calculate !== false,
   }))
+}
+
+export async function getQuoteBuilderCatalogBySlug(slug: string) {
+  const { data: slugService, error: serviceError } = await supabase
+    .from('services')
+    .select('id, name')
+    .eq('slug', slug)
+    .eq('is_active', true)
+    .maybeSingle()
+
+  if (serviceError) throw serviceError
+  let service = slugService
+  if (!service && slug === 'traditional-ceremony') {
+    const { data: namedService, error: nameError } = await supabase
+      .from('services')
+      .select('id, name')
+      .in('name', ['Traditional Ceremony', 'Traditional Ceremonies'])
+      .eq('is_active', true)
+      .maybeSingle()
+    if (nameError) throw nameError
+    service = namedService
+  }
+  if (!service) return null
+
+  const [categories, items] = await Promise.all([
+    getCategoriesForService(service.id),
+    getItemsForService(service.id),
+  ])
+
+  return {
+    serviceId: service.id,
+    serviceName: service.name,
+    categories,
+    items,
+  }
 }
 
 // Fetch packages for Wedding (service_id = 1)
@@ -707,24 +745,8 @@ interface PortfolioProjectRow {
   portfolio_images: { image_url: string; display_order: number }[] | null
 }
 
-// Fetch published portfolio projects with their category and ordered
-// gallery images, for the public portfolio page.
-export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetails[]> {
-  const { data, error } = await supabase
-    .from('portfolio_projects')
-    .select(
-      `
-      *,
-      portfolio_categories ( id, name, icon ),
-      portfolio_images ( image_url, display_order )
-    `
-    )
-    .eq('is_published', true)
-    .order('display_order', { ascending: true })
-
-  if (error) throw error
-
-  return (data as unknown as PortfolioProjectRow[]).map((row) => ({
+function mapPortfolioProjectRow(row: PortfolioProjectRow): PortfolioProjectWithDetails {
+  return {
     id: row.id,
     category_id: row.category_id,
     title: row.title,
@@ -743,7 +765,44 @@ export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetail
       .slice()
       .sort((a, b) => a.display_order - b.display_order)
       .map((img) => img.image_url),
-  }))
+  }
+}
+
+// Fetch published portfolio projects with their category and ordered
+// gallery images, for the public portfolio page.
+function getPortfolioProjectQuery() {
+  return supabase
+    .from('portfolio_projects')
+    .select(
+      `
+      *,
+      portfolio_categories ( id, name, icon ),
+      portfolio_images ( image_url, display_order )
+    `
+    )
+    .eq('is_published', true)
+}
+
+export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetails[]> {
+  const { data, error } = await getPortfolioProjectQuery().order('display_order', {
+    ascending: true,
+  })
+
+  if (error) throw error
+
+  return (data as unknown as PortfolioProjectRow[]).map(mapPortfolioProjectRow)
+}
+
+export async function getPortfolioProjectById(
+  id: number
+): Promise<PortfolioProjectWithDetails | null> {
+  if (!Number.isInteger(id) || id < 1) return null
+
+  const { data, error } = await getPortfolioProjectQuery().eq('id', id).maybeSingle()
+
+  if (error) throw error
+
+  return data ? mapPortfolioProjectRow(data as unknown as PortfolioProjectRow) : null
 }
 
 // Fetch published blog posts for the public /blog listing. A post can be

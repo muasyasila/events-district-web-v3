@@ -47,6 +47,7 @@ export default function AdminItemsPage() {
   const [packages, setPackages] = useState<Package[]>([])
   const [packageItems, setPackageItems] = useState<PackageItem[]>([])
   const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null)
+  const [importSourceServiceId, setImportSourceServiceId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [showImportPanel, setShowImportPanel] = useState(false)
@@ -117,8 +118,29 @@ export default function AdminItemsPage() {
     filterStatus !== 'all' ||
     filterPackage !== 'all'
   )
-  const birthdayService = services.find((service) => service.name.toLowerCase() === 'birthday')
-  const graduationService = services.find((service) => service.name.toLowerCase() === 'graduation')
+  const selectedService = services.find((service) => service.id === selectedServiceId)
+  const selectedServiceName = selectedService?.name.toLowerCase()
+  const isTraditionalCeremonyService =
+    selectedServiceName === 'traditional ceremony' ||
+    selectedServiceName === 'traditional ceremonies'
+  const importSourceServices = selectedService
+    ? services.filter((service) => {
+        if (service.id === selectedService.id) return false
+        const candidateName = service.name.toLowerCase()
+        const isTraditionalCeremonyCandidate =
+          candidateName === 'traditional ceremony' || candidateName === 'traditional ceremonies'
+        const isBirthdayGraduationPair =
+          (selectedServiceName === 'birthday' && candidateName === 'graduation') ||
+          (selectedServiceName === 'graduation' && candidateName === 'birthday')
+        return (
+          isTraditionalCeremonyService || isTraditionalCeremonyCandidate || isBirthdayGraduationPair
+        )
+      })
+    : []
+  const importSourceService =
+    importSourceServices.find((service) => service.id === importSourceServiceId) ||
+    importSourceServices[0] ||
+    null
   const packageImpacts: PackageImpactPreview[] = []
 
   if (editingItem) {
@@ -400,18 +422,30 @@ export default function AdminItemsPage() {
           <p className="text-foreground/40 text-sm mt-1">Manage inventory items for each service</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          {birthdayService &&
-            graduationService &&
-            (selectedServiceId === birthdayService.id ||
-              selectedServiceId === graduationService.id) && (
+          {importSourceServices.length > 0 && importSourceService && (
+            <div className="flex gap-2">
+              <select
+                aria-label="Import catalog from service"
+                value={importSourceService.id}
+                onChange={(event) => setImportSourceServiceId(Number(event.target.value))}
+                className="min-w-0 rounded-full border bg-transparent px-3 py-2 text-xs text-foreground"
+                style={{ borderColor: gold.colors.border }}
+              >
+                {importSourceServices.map((service) => (
+                  <option key={service.id} value={service.id} className="bg-background">
+                    From {service.name}
+                  </option>
+                ))}
+              </select>
               <button
                 onClick={() => setShowImportPanel(true)}
-                className="flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border shrink-0"
+                className="flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-[10px] font-medium uppercase tracking-wider"
                 style={{ borderColor: gold.colors.border }}
               >
                 <Download size={14} /> Import Items
               </button>
-            )}
+            </div>
+          )}
           <button
             onClick={exportItemsPdf}
             disabled={exporting}
@@ -608,21 +642,11 @@ export default function AdminItemsPage() {
         }}
       />
 
-      {birthdayService && graduationService && selectedServiceId === birthdayService.id && (
+      {importSourceService && selectedService && (
         <ImportItemsPanel
           open={showImportPanel}
-          sourceService={graduationService}
-          destinationService={birthdayService}
-          onClose={() => setShowImportPanel(false)}
-          onImported={fetchItems}
-        />
-      )}
-
-      {birthdayService && graduationService && selectedServiceId === graduationService.id && (
-        <ImportItemsPanel
-          open={showImportPanel}
-          sourceService={birthdayService}
-          destinationService={graduationService}
+          sourceService={importSourceService}
+          destinationService={selectedService}
           onClose={() => setShowImportPanel(false)}
           onImported={fetchItems}
         />

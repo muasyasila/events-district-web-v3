@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
+import { connection } from 'next/server'
 import { QuoteStartSelector } from '@/components/quote/QuoteStartSelector'
+import { getQuoteBuilderCatalogBySlug } from '@/lib/data'
 import { siteUrl, siteName, defaultRobots, ogImages } from '@/lib/seo'
 
 export const metadata: Metadata = {
@@ -26,6 +28,16 @@ export const metadata: Metadata = {
   },
 }
 
-export default function QuoteLandingPage() {
-  return <QuoteStartSelector />
+export default async function QuoteLandingPage() {
+  await connection()
+  let traditionalCeremonyReady = false
+
+  try {
+    const catalog = await getQuoteBuilderCatalogBySlug('traditional-ceremony')
+    traditionalCeremonyReady = Boolean(catalog?.items.length)
+  } catch (error) {
+    console.error('[QuoteLandingPage] Traditional Ceremony readiness check failed:', error)
+  }
+
+  return <QuoteStartSelector traditionalCeremonyReady={traditionalCeremonyReady} />
 }

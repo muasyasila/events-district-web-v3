@@ -116,7 +116,7 @@ Customer names, emails, guest counts, and quote details are real PII from real p
 
 ## 2. Quote Builder 🧾
 
-- Service-specific quote flows (`/quote/wedding`, `/quote/birthday`, `/quote/graduation`, `/quote/picnic`)
+- Service-specific quote flows (`/quote/wedding`, `/quote/birthday`, `/quote/graduation`, `/quote/picnic`, `/quote/traditional-ceremony`)
 - "Build Your Own" assembly of catalog items by tier (Essential / Signature / Luxury / Standalone)
 - Guest-count-aware, real-time price calculation (`src/lib/quoteCalculations.ts`)
 - Save-and-email flow: a quote is persisted against a token and delivered to the client's inbox, with a private link back to it (`/quote/build/[token]`)

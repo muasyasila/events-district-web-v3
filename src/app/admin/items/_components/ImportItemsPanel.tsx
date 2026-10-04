@@ -5,6 +5,7 @@ import { ArrowRight, ChevronDown, ChevronUp, Download, Loader2, X } from 'lucide
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { useGold } from '@/hooks/useGold'
+import { buildCatalogImportNames } from '@/lib/catalogImportNames'
 
 interface Service {
   id: number
@@ -34,6 +35,7 @@ interface CatalogItem {
   is_active: boolean
   quantity_rule: string
   max_capacity: number | null
+  default_auto_calculate: boolean | null
 }
 
 type DifferenceField =
@@ -46,9 +48,11 @@ type DifferenceField =
   | 'is_active'
   | 'quantity_rule'
   | 'max_capacity'
+  | 'default_auto_calculate'
 
 interface Comparison {
   source: CatalogItem
+  importName: string
   categoryName: string
   destination: CatalogItem | null
   hasDifferences: boolean
@@ -80,6 +84,7 @@ const fieldLabels: Record<DifferenceField, string> = {
   is_active: 'Active status',
   quantity_rule: 'Quantity rule',
   max_capacity: 'Capacity',
+  default_auto_calculate: 'Auto-calculate quantity',
 }
 
 const comparableFields: DifferenceField[] = [
@@ -92,6 +97,7 @@ const comparableFields: DifferenceField[] = [
   'is_active',
   'quantity_rule',
   'max_capacity',
+  'default_auto_calculate',
 ]
 
 function normalize(value: string | null | undefined) {
@@ -132,6 +138,7 @@ export function ImportItemsPanel({
       { data: destinationCategories, error: destinationCategoryError },
       { data: sourceItems, error: sourceItemError },
       { data: destinationItems, error: destinationItemError },
+      { data: existingItemMappings, error: mappingError },
     ] = await Promise.all([
       supabase
         .from('categories')
@@ -145,7 +152,18 @@ export function ImportItemsPanel({
         .order('display_order'),
       supabase.from('items').select('*').eq('service_id', sourceService.id).order('name'),
       supabase.from('items').select('*').eq('service_id', destinationService.id).order('name'),
+      supabase
+        .from('catalog_item_import_map')
+        .select('source_item_id, destination_item_id')
+        .eq('source_service_id', sourceService.id)
+        .eq('destination_service_id', destinationService.id),
     ])
+
+    if (mappingError) {
+      toast.error('Apply the catalog mapping migration before importing items')
+      setLoading(false)
+      return
+    }
 
     if (
       sourceCategoryError ||
@@ -165,21 +183,38 @@ export function ImportItemsPanel({
     const destinationCategoryByName = new Map(
       destinationCategoryRows.map((category) => [normalize(category.name), category])
     )
+    const mappedDestinationIds = new Map(
+      (existingItemMappings || []).map((mapping) => [
+        mapping.source_item_id,
+        mapping.destination_item_id,
+      ])
+    )
+    const destinationItemsById = new Map(destinationItemRows.map((item) => [item.id, item]))
+    const importNames = buildCatalogImportNames(sourceItemRows, destinationItemRows)
     const destinationItemsByKey = new Map(
-      destinationItemRows.map((item) => [normalize(item.name), item])
+      destinationItemRows.map((item) => [
+        `${normalize(item.name)}::${normalize(item.source_tier)}`,
+        item,
+      ])
     )
 
     const nextComparisons = sourceItemRows.map((item) => {
       const sourceCategory = sourceCategoryRows.find((category) => category.id === item.category_id)
       const categoryName = sourceCategory?.name || 'Uncategorized'
       const destinationCategory = destinationCategoryByName.get(normalize(categoryName))
-      const destination = destinationItemsByKey.get(normalize(item.name)) || null
+      const importName = importNames.get(item.id) || item.name
+      const mappedDestinationId = mappedDestinationIds.get(item.id)
+      const destination = mappedDestinationId
+        ? destinationItemsById.get(mappedDestinationId) || null
+        : destinationItemsByKey.get(`${normalize(importName)}::${normalize(item.source_tier)}`) ||
+          null
       const hasDifferences = destination
         ? comparableFields.some((field) => isDifferent(item, destination, field))
         : false
 
       return {
         source: item,
+        importName,
         categoryName,
         destination,
         hasDifferences,
@@ -237,6 +272,7 @@ export function ImportItemsPanel({
       .filter((comparison) => selectedItems[comparison.source.id])
       .map((comparison) => ({
         source_item_id: comparison.source.id,
+        destination_name: comparison.importName,
         update_fields: updateFields[comparison.source.id] || [],
       }))
       .filter((selection) => {
@@ -403,7 +439,7 @@ export function ImportItemsPanel({
                             )}
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <p className="text-sm truncate">{comparison.source.name}</p>
+                                <p className="text-sm truncate">{comparison.importName}</p>
                                 <span
                                   className={`text-[9px] px-2 py-0.5 rounded-full ${status === 'New' ? 'bg-green-500/15 text-green-500' : status === 'Different' ? 'bg-amber-500/15 text-amber-500' : 'bg-foreground/10 text-foreground/40'}`}
                                 >

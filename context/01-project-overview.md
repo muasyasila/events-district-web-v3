@@ -51,7 +51,7 @@ This is not a multi-market SaaS play - Events District serves one metro area for
 
 ## Primary Users
 
-**Prospective event clients** researching or actively planning an event, most of whom reach the site before any direct contact with staff. Event types the catalog and marketing pages currently cover include weddings, birthdays, graduations, picnic dates, corporate events/galas, baby and bridal showers, anniversaries, engagement and surprise parties, and other private/corporate celebrations (per `src/app/layout.tsx` metadata and `src/app/services/page.tsx`). The quote builder itself currently has dedicated flows for four of these: wedding, birthday, graduation, and picnic (`src/app/quote/{wedding,birthday,graduation,picnic}/page.tsx`).
+**Prospective event clients** researching or actively planning an event, most of whom reach the site before any direct contact with staff. Event types the catalog and marketing pages currently cover include weddings, birthdays, graduations, picnic dates, corporate events/galas, baby and bridal showers, anniversaries, engagement and surprise parties, and other private/corporate celebrations (per `src/app/layout.tsx` metadata and `src/app/services/page.tsx`). Dedicated quote flows are available for wedding, birthday, graduation, picnic, and Traditional Ceremony (`src/app/quote/{wedding,birthday,graduation,picnic,traditional-ceremony}/page.tsx`).
 
 ## Secondary Users
 
@@ -163,7 +163,7 @@ Unlike a pre-launch MVP, Events District's site is live in production (eventsdis
 ## Live and Functional
 
 - **Public marketing site:** homepage, services catalog, portfolio, about/story, contact, terms, privacy
-- **Quote Builder:** wedding/birthday/graduation/picnic flows, Build Your Own with tiers, guest-count pricing, save-to-token + email delivery, saved-quote retrieval by token
+- **Quote Builder:** wedding/birthday/graduation/picnic/Traditional Ceremony flows, Build Your Own with tiers, guest-count pricing, save-to-token + email delivery, saved-quote retrieval by token. Traditional Ceremony uses its own active service catalog and requires migration `20261001_120000_expand_catalog_import_for_traditional_ceremony.sql` to be applied before production use.
 - **Admin catalog management:** Services, Categories, Items, Packages - full CRUD, directly against Supabase, RLS-protected
 - **Admin newsletter:** campaign creation, sending, open/unsubscribe tracking
 - **Admin email templates:** template management for outbound email

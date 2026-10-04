@@ -73,6 +73,16 @@ const gold = {
 // ─── Types ────────────────────────────────────────────────────────────────────
 type SetupType = 'theater' | 'restaurant'
 type TierType = 'essential' | 'signature' | 'luxury'
+type QuoteServiceSlug = 'wedding' | 'birthday' | 'graduation' | 'picnic' | 'traditional-ceremony'
+type CustomQuoteEventType = QuoteServiceSlug | 'corporate' | 'other'
+
+const QUOTE_SERVICE_LABELS: Record<QuoteServiceSlug, string> = {
+  wedding: 'Wedding',
+  birthday: 'Birthday',
+  graduation: 'Graduation',
+  picnic: 'Picnic',
+  'traditional-ceremony': 'Traditional Ceremony',
+}
 
 interface InventoryItem {
   id: number
@@ -283,7 +293,7 @@ function GuestSlider({ pax, onChange }: { pax: number; onChange: (v: number) => 
 
 // ─── Props Interface ─────────────────────────────────────────────────────────
 interface QuoteEngineClientProps {
-  serviceSlug?: 'wedding' | 'birthday' | 'graduation' | 'picnic'
+  serviceSlug?: QuoteServiceSlug
 }
 
 // ─── Main QuoteEngineClient Component ─────────────────────────────────────────
@@ -302,6 +312,7 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
 }
 
 function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientProps) {
+  const serviceName = QUOTE_SERVICE_LABELS[serviceSlug]
   const searchParams = useSearchParams()
 
   // Mode switcher state - initialized from the `build`/`mode` query params
@@ -340,11 +351,19 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   const [emailError, setEmailError] = useState('') // ← ADDED
 
   const [showCustomQuoteForm, setShowCustomQuoteForm] = useState(false)
-  const [customQuoteData, setCustomQuoteData] = useState({
+  const [customQuoteData, setCustomQuoteData] = useState<{
+    name: string
+    email: string
+    phone: string
+    eventType: CustomQuoteEventType
+    eventDate: string
+    guests: number
+    message: string
+  }>({
     name: '',
     email: '',
     phone: '',
-    eventType: 'wedding',
+    eventType: serviceSlug,
     eventDate: '',
     guests: pax,
     message: '',
@@ -353,6 +372,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
   // Database states
   const [loading, setLoading] = useState(true)
+  const [serviceId, setServiceId] = useState<number | null>(null)
   const [buildItems, setBuildItems] = useState<BuildableItem[]>([])
   const [buildCategories, setBuildCategories] = useState<ServiceCategory[]>([])
   const [packagesList, setPackagesList] = useState<PackageWithItems[]>([])
@@ -426,18 +446,19 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
     addRealBooking(packageName, location, getMonthPlusOne())
   }
 
-  // Fetch wedding data from Supabase
+  // Fetch the selected service's catalog and package tiers from Supabase.
   useEffect(() => {
-    async function fetchWeddingData() {
+    async function fetchQuoteData() {
       try {
-        // Get Wedding service
         const { data: serviceData, error: serviceError } = await supabase
           .from('services')
           .select('id')
-          .eq('slug', 'wedding')
+          .eq('slug', serviceSlug)
+          .eq('is_active', true)
           .single()
 
         if (serviceError) throw serviceError
+        setServiceId(serviceData.id)
 
         // These three reads are independent once the service ID is known.
         const [
@@ -542,14 +563,14 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
         setPackagesList((packagesData || []) as unknown as PackageWithItems[])
         setLoading(false)
       } catch (error) {
-        console.error('Error fetching wedding data:', error)
-        toast.error('Failed to load wedding data')
+        console.error(`Error fetching ${serviceSlug} quote data:`, error)
+        toast.error(`Failed to load ${serviceName.toLowerCase()} data`)
         setLoading(false)
       }
     }
 
-    fetchWeddingData()
-  }, [])
+    fetchQuoteData()
+  }, [serviceName, serviceSlug])
 
   // ─── UPDATED: Helper to get items for selected tier WITH manual overrides ──────
   const getItemsForTier = useCallback(
@@ -613,13 +634,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
     [getItemsForTier, packagesList, pax, tableSize]
   )
 
-  function startPackageCustomization(tier: TierType) {
-    const packageRecord = packagesList.find((pkg) => pkg.source_tier === tier)
-    if (!packageRecord) {
-      toast.error('This package is not available to customize')
-      return
-    }
-    const seededItems = buildPackageCustomizationCart(
+  function getPackageCartItems(tier: TierType) {
+    return buildPackageCustomizationCart(
       getItemsForTier(tier).map((item) => ({
         id: item.id,
         name: item.name,
@@ -639,6 +655,15 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
       pax,
       tableSize
     )
+  }
+
+  function startPackageCustomization(tier: TierType) {
+    const packageRecord = packagesList.find((pkg) => pkg.source_tier === tier)
+    if (!packageRecord) {
+      toast.error('This package is not available to customize')
+      return
+    }
+    const seededItems = getPackageCartItems(tier)
     setSelectedTier(tier)
     setPackageBuildContext({
       packageId: packageRecord.id,
@@ -706,41 +731,43 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
     }
 
     const formattedEmail = emailValidation.formattedEmail
+    const selectedPackage = packagesList.find((pkg) => pkg.source_tier === selectedTier)
+    const itemsSnapshot = getPackageCartItems(selectedTier)
+    if (!selectedPackage || itemsSnapshot.length === 0 || serviceId === null) {
+      toast.error('This package is not ready to quote yet')
+      return
+    }
 
     setSending(true)
 
     try {
-      const total = getTierTotal(selectedTier)
-      const tierConfig = TIER_CONFIG[selectedTier]
-
-      const response = await fetch('/api/email/send-quote', {
+      const response = await fetch('/api/save-quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          to: formattedEmail, // ← Using formatted email
-          name: emailName || 'there',
-          tier: selectedTier,
-          tierLabel: tierConfig.label,
-          total: total,
-          guests: pax,
-          setup: setup,
+          token: `qt_${crypto.randomUUID()}`,
+          customer_name: emailName || 'there',
+          customer_email: formattedEmail,
+          customer_phone: null,
+          service_id: serviceId,
+          package_id: selectedPackage.id,
+          quote_type: 'build_your_own',
+          guest_count: pax,
+          items_snapshot: itemsSnapshot,
+          expires_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+          setup_type: setup,
         }),
       })
 
-      const result = await response.json()
-
-      if (result.success) {
-        toast.success(`✅ Quote sent to ${formattedEmail}!`)
-        setShowEmailModal(false)
-        setEmailAddr('')
-        setEmailName('')
-        setEmailError('') // ← Reset error
-      } else {
-        toast.error('Failed to send quote. Please try again.')
-      }
+      if (!response.ok) throw new Error('Failed to save quote')
+      toast.success('Quote saved. Check your email for the private link.')
+      setShowEmailModal(false)
+      setEmailAddr('')
+      setEmailName('')
+      setEmailError('')
     } catch (error) {
-      console.error('Error sending quote:', error)
-      toast.error('Failed to send quote. Please try again.')
+      console.error('Error saving package quote:', error)
+      toast.error('Failed to save quote. Please try again.')
     }
 
     setSending(false)
@@ -785,7 +812,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
           guests: pax,
           setup: setup,
           message: consultMessage || '',
-          source: 'wedding_quote_engine',
+          source: `${serviceSlug.replace(/-/g, '_')}_quote_engine`,
         }),
       })
 
@@ -836,6 +863,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
           customer_name: customQuoteData.name,
           customer_email: formattedEmail, // ← Using formatted email
           customer_phone: customQuoteData.phone,
+          service_id: serviceId,
           event_type: customQuoteData.eventType,
           event_date: customQuoteData.eventDate || null,
           guest_count: customQuoteData.guests,
@@ -853,7 +881,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
         name: '',
         email: '',
         phone: '',
-        eventType: 'wedding',
+        eventType: serviceSlug,
         eventDate: '',
         guests: pax,
         message: '',
@@ -929,13 +957,13 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                 className="text-[9px] uppercase tracking-[0.35em]"
                 style={{ color: gold.light }}
               >
-                Wedding Quote Engine
+                {serviceName} Quote Engine
               </span>
             </div>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.05] text-foreground mb-5">
-              Your wedding.{' '}
+              Your {serviceName.toLowerCase()}.{' '}
               <span
-                className="italic bg-clip-text text-transparent"
+                className="inline-block pr-2 italic bg-clip-text text-transparent"
                 style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}
               >
                 Priced honestly.
@@ -1794,8 +1822,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
             onClose={() => setMode('packages')}
             serviceItems={buildItems}
             serviceCategories={buildCategories}
-            serviceName="Wedding"
-            serviceId={1}
+            serviceName={serviceName}
+            serviceId={serviceId || undefined}
             setupType={setup}
             initialCart={packageBuildContext?.items || []}
             packageId={packageBuildContext?.packageId || null}
@@ -2141,13 +2169,16 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                     <select
                       value={customQuoteData.eventType}
                       onChange={(e) =>
-                        setCustomQuoteData((d) => ({ ...d, eventType: e.target.value }))
+                        setCustomQuoteData((d) => ({
+                          ...d,
+                          eventType: e.target.value as CustomQuoteEventType,
+                        }))
                       }
                       className="w-full bg-background border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors appearance-none cursor-pointer"
                       style={{ background: 'transparent' }}
                     >
-                      <option value="wedding" className="bg-background text-foreground">
-                        Wedding
+                      <option value={serviceSlug} className="bg-background text-foreground">
+                        {serviceName}
                       </option>
                       <option value="birthday" className="bg-background text-foreground">
                         Birthday Party

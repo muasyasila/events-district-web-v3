@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Cake,
   Check,
+  Flower2,
   GraduationCap,
   Heart,
   MessageCircle,
@@ -63,20 +64,52 @@ const EVENT_OPTIONS: EventOption[] = [
     supported: true,
   },
   {
+    id: 'traditional-ceremony',
+    name: 'Traditional Ceremony',
+    summary: 'A meaningful day, styled for your traditions',
+    detail:
+      'Build a ceremony quote from the active Traditional Ceremony catalog, with prices calculated as you choose items.',
+    href: '/quote/traditional-ceremony',
+    icon: Flower2,
+    supported: false,
+  },
+  {
     id: 'other',
     name: 'Something else',
     summary: 'Corporate, shower, gala, or private event',
     detail:
-      'Our instant builder is currently available for the four event types above. Tell us what you are planning and our team will create a tailored consultation.',
+      'Our instant builder is currently available for the five event types above. Tell us what you are planning and our team will create a tailored consultation.',
     href: '/contact?source=quote-selector',
     icon: MessageCircle,
     supported: false,
   },
 ]
 
-export function QuoteStartSelector() {
+export function QuoteStartSelector({
+  traditionalCeremonyReady,
+}: {
+  traditionalCeremonyReady: boolean
+}) {
   const [selectedId, setSelectedId] = useState('wedding')
-  const selectedEvent = EVENT_OPTIONS.find((event) => event.id === selectedId) ?? EVENT_OPTIONS[0]
+  const availableEventCount = 4 + (traditionalCeremonyReady ? 1 : 0)
+  const eventOptions = EVENT_OPTIONS.map((event) => {
+    if (event.id === 'other') {
+      return {
+        ...event,
+        detail: `Our instant builder is currently available for ${availableEventCount} event types. Tell us what you are planning and our team will create a tailored consultation.`,
+      }
+    }
+    if (event.id !== 'traditional-ceremony') return event
+    return {
+      ...event,
+      supported: traditionalCeremonyReady,
+      href: traditionalCeremonyReady ? event.href : '/contact?source=quote-selector',
+      detail: traditionalCeremonyReady
+        ? event.detail
+        : 'Our team is preparing the Traditional Ceremony catalog. You can still request a personal consultation.',
+    }
+  })
+  const selectedEvent = eventOptions.find((event) => event.id === selectedId) ?? eventOptions[0]
   const SelectedIcon = selectedEvent.icon
 
   return (
@@ -91,7 +124,7 @@ export function QuoteStartSelector() {
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-foreground/60 sm:text-lg">
             Choose your event type to enter the right planning experience. Instant quotes are
-            available for four event types, with live pricing and no obligation.
+            available for {availableEventCount} event types, with live pricing and no obligation.
           </p>
         </div>
 

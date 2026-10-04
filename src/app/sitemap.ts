@@ -5,7 +5,7 @@
 // every published blog post.
 
 import type { MetadataRoute } from 'next'
-import { getBlogPosts } from '@/lib/data'
+import { getBlogPosts, getPortfolioProjects } from '@/lib/data'
 
 // Matches the host the old public/sitemap.xml used for every URL.
 const SITE_URL = 'https://eventsdistrict.co.ke'
@@ -25,6 +25,7 @@ const STATIC_ROUTES: Array<{
   { path: '/quote/birthday', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/quote/graduation', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/quote/picnic', changeFrequency: 'weekly', priority: 0.8 },
+  { path: '/quote/traditional-ceremony', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/blog', changeFrequency: 'daily', priority: 0.8 },
   { path: '/privacy', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/terms', changeFrequency: 'yearly', priority: 0.3 },
@@ -53,5 +54,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] Failed to load blog posts:', error)
   }
 
-  return [...staticEntries, ...blogEntries]
+  let portfolioEntries: MetadataRoute.Sitemap = []
+  try {
+    const projects = await getPortfolioProjects()
+    portfolioEntries = projects.map((project) => ({
+      url: `${SITE_URL}/portfolio/${project.id}`,
+      lastModified: new Date(project.updated_at),
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    }))
+  } catch (error) {
+    console.error('[sitemap] Failed to load portfolio projects:', error)
+  }
+
+  return [...staticEntries, ...blogEntries, ...portfolioEntries]
 }

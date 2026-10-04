@@ -252,7 +252,7 @@ export function GraduationQuoteClient() {
               Build Your Graduation
             </p>
             <div className="text-4xl font-light mb-2">🎓</div>
-            <p className="text-sm text-foreground/60">Custom quotes starting from KES 35,000</p>
+            <p className="text-sm text-foreground/60">Custom quotes</p>
           </div>
         </div>
       </div>
