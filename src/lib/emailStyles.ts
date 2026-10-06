@@ -18,6 +18,17 @@ export const brand = {
   blue: '#1a73e8',
 }
 
+export function stripEmailEmoji(value: string): string {
+  return value
+    .replace(
+      /(?:[#*0-9]\uFE0F?\u20E3|\p{Regional_Indicator}|\p{Extended_Pictographic})/gu,
+      (symbol) => (symbol === '©' || symbol === '®' || symbol === '™' ? symbol : '')
+    )
+    .replace(/[\uFE0E\uFE0F\u200D\u{1F3FB}-\u{1F3FF}\u{E0020}-\u{E007E}]/gu, '')
+    .replace(/[ \t]+([,.;!?])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+}
+
 // ─── Shared Email Header ──────────────────────────────────────────────────────
 export function getEmailHeader() {
   return `
@@ -56,15 +67,20 @@ export function getEmailFooter() {
 export function getButtonStyle() {
   return `
     display: inline-block;
-    background: linear-gradient(135deg, ${brand.gold} 0%, ${brand.goldDark} 100%);
-    color: ${brand.black};
+    background-color: ${brand.gold};
+    background-image: linear-gradient(135deg, ${brand.gold} 0%, ${brand.goldDark} 100%);
+    border: 1px solid ${brand.goldDark};
+    color: #171717 !important;
     text-decoration: none;
-    padding: 12px 32px;
-    border-radius: 50px;
+    padding: 14px 28px;
+    border-radius: 10px;
     font-weight: 700;
-    font-size: 14px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    font-size: 15px;
+    line-height: 20px;
+    text-align: center;
+    text-transform: none;
+    letter-spacing: 0.01em;
+    box-shadow: 0 3px 10px rgba(138, 104, 0, 0.18);
   `
 }
 
@@ -131,6 +147,11 @@ export function getDivider() {
 
 // ─── Wrap any content in a professional email template ──────────────────────
 export function wrapInEmailTemplate(content: string, subject: string): string {
+  const styledContent = content.replace(
+    /class="button"/g,
+    `class="button" style="${getButtonStyle()}"`
+  )
+
   return `
     <!DOCTYPE html>
     <html lang="en" style="background-color: #F3F3F3; color-scheme: light only;">
@@ -152,60 +173,87 @@ export function wrapInEmailTemplate(content: string, subject: string): string {
           background-color: #F3F3F3 !important;
         }
         .container {
+          width: 100%;
           max-width: 600px;
           margin: 0 auto;
-          padding: 20px;
+          padding: 0;
           background-color: #FFFFFF !important;
+          border: 1px solid ${brand.border};
+          border-radius: 18px;
+          overflow: hidden;
+          box-shadow: 0 8px 28px rgba(0,0,0,0.06);
         }
         .button {
           display: inline-block;
-          background: linear-gradient(135deg, ${brand.gold} 0%, ${brand.goldDark} 100%);
+          background-color: ${brand.gold};
+          background-image: linear-gradient(135deg, ${brand.gold} 0%, ${brand.goldDark} 100%);
           color: #171717 !important;
           text-decoration: none;
-          padding: 12px 32px;
-          border-radius: 50px;
+          padding: 14px 28px;
+          border: 1px solid ${brand.goldDark};
+          border-radius: 10px;
           font-weight: 700;
-          font-size: 14px;
-          text-transform: uppercase;
-          letter-spacing: 1px;
+          font-size: 15px;
+          line-height: 20px;
+          text-align: center;
+          text-transform: none;
+          letter-spacing: 0.01em;
+          box-shadow: 0 3px 10px rgba(138, 104, 0, 0.18);
         }
         .button:hover { opacity: 0.9; }
-        .header { text-align: center; padding: 30px 20px; background: #111111 !important; border-bottom: 2px solid ${brand.gold}; }
+        .header { text-align: center; padding: 32px 20px 28px; background: #111111 !important; border-bottom: 3px solid ${brand.gold}; }
         .logo-lockup { display: inline-block; text-align: right; line-height: 1; }
         .logo { font-size: 28px; font-weight: 300; letter-spacing: 4px; color: #FFFFFF !important; }
         .logo span { color: #F1C84B !important; font-weight: 700; }
         .logo-subtitle { margin-top: 4px; color: #E0E0E0 !important; font-family: Georgia, 'Times New Roman', serif; font-size: 13px; font-style: italic; line-height: 1.2; letter-spacing: 0; white-space: nowrap; }
-        .content { padding: 30px 20px; color: #242424 !important; background-color: #FFFFFF !important; }
+        .content { padding: 32px 28px 26px; color: #242424 !important; background-color: #FFFFFF !important; }
         .content p[style*="color: #555"], .content p[style*="color: #888"], .content p[style*="color: #999"], .content li[style*="color: #555"], .content li[style*="color: #888"], .content li[style*="color: #999"] { color: #3D3D3D !important; }
         .content a { color: ${brand.goldAccessible} !important; }
-        .footer { text-align: center; padding: 20px; font-size: 12px; color: #4A4A4A !important; background-color: #FFFFFF !important; border-top: 1px solid ${brand.border}; margin-top: 20px; }
+        .footer { text-align: center; padding: 22px 20px; font-size: 12px; color: #4A4A4A !important; background-color: #FFFFFF !important; border-top: 1px solid ${brand.border}; }
         .footer p { color: #4A4A4A !important; }
         .footer a { color: ${brand.goldAccessible} !important; text-decoration: underline; }
         .gold-text { color: ${brand.goldAccessible} !important; }
         .gold-border { border-left: 4px solid ${brand.gold}; }
         .gold-bg { background: linear-gradient(135deg, ${brand.gold} 0%, ${brand.goldDark} 100%); }
+        @media only screen and (max-width: 620px) {
+          .container { width: 100% !important; margin: 0 auto; border-radius: 0; }
+          .content { padding: 26px 18px 22px; }
+          .button { padding: 14px 20px; }
+        }
       </style>
     </head>
     <body>
-      <div class="container">
-        <div class="header">
-  <div class="logo-lockup">
-    <div class="logo">Events<span>District</span></div>
-    <div class="logo-subtitle">By Shakeys Cakes &amp; Events</div>
-  </div>
-</div>
-        <div class="content">
-          ${content}
-        </div>
-        <div class="footer">
-          <p>© ${new Date().getFullYear()} Events District. All rights reserved.</p>
-          <p><a href="https://eventsdistrict.co.ke" style="color: ${brand.goldAccessible}; text-decoration: underline;">eventsdistrict.co.ke</a></p>
-          <p style="font-size: 11px; color: #5A5A5A; overflow-wrap: anywhere; word-break: break-word;">
-            <span style="display: block;">+254 768 842 000</span>
-            <span style="display: block; margin-top: 3px;">WhatsApp: +254 768 842 000</span>
-          </p>
-        </div>
-      </div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; background-color: #F3F3F3;">
+        <tr>
+          <td align="center" style="padding: 24px 12px;">
+            <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 600px; margin: 0 auto; padding: 0; background-color: #FFFFFF; border: 1px solid ${brand.border}; border-radius: 18px; overflow: hidden;">
+              <tr>
+                <td class="header" style="text-align: center; padding: 32px 20px 28px; background-color: #111111; border-bottom: 3px solid ${brand.gold};">
+                  <div class="logo-lockup" style="display: inline-block; text-align: right; line-height: 1;">
+                    <div class="logo" style="font-size: 28px; font-weight: 300; letter-spacing: 4px; color: #FFFFFF;">Events<span style="color: #F1C84B; font-weight: 700;">District</span></div>
+                    <div class="logo-subtitle" style="margin-top: 4px; color: #E0E0E0; font-family: Georgia, 'Times New Roman', serif; font-size: 13px; font-style: italic; line-height: 1.2; letter-spacing: 0; white-space: nowrap;">By Shakeys Cakes &amp; Events</div>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="content" style="padding: 32px 28px 26px; color: #242424; background-color: #FFFFFF;">
+                  ${styledContent}
+                </td>
+              </tr>
+              <tr>
+                <td class="footer" style="text-align: center; padding: 22px 20px; font-size: 12px; color: #4A4A4A; background-color: #FFFFFF; border-top: 1px solid ${brand.border};">
+                  <p style="margin: 0 0 8px;">© ${new Date().getFullYear()} Events District. All rights reserved.</p>
+                  <p style="margin: 0 0 8px;"><a href="https://eventsdistrict.co.ke" style="color: ${brand.goldAccessible}; text-decoration: underline;">eventsdistrict.co.ke</a></p>
+                  <p style="margin: 0; font-size: 11px; color: #5A5A5A; overflow-wrap: anywhere; word-break: break-word;">
+                    <span style="display: block;">+254 768 842 000</span>
+                    <span style="display: block; margin-top: 3px;">WhatsApp: +254 768 842 000</span>
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
     </body>
     </html>
   `

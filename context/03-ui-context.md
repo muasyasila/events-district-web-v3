@@ -227,6 +227,20 @@ className = 'bg-red-500 text-white hover:bg-red-600'
 - Uppercase, tracked, small text (`text-[9px]` to `text-xs`) - never a large sentence-case label
 - `disabled:opacity-50` / `disabled:opacity-60` during loading; pair with `Loader2` when the action is async
 
+### Outbound Email CTAs
+
+Transactional and campaign email CTAs use the shared `.button` treatment from
+`src/lib/emailStyles.ts`: a high-contrast gold button with sentence-case text, a generous tap
+target, and softly rounded corners. `wrapInEmailTemplate()` adds the button style inline as well
+as in the email stylesheet because email clients vary in their support for embedded CSS. The
+email canvas remains light in dark-mode clients for predictable text and button contrast.
+
+Email templates use a centered, single-column layout capped at 600px, presentation tables for
+reliable email-client layout, readable text contrast, and one clear primary action. Keep styles
+inline for critical layout and CTA presentation. Avoid emoji; outbound subjects and HTML are
+stripped of emoji at the shared sending boundary. Use plain text labels rather than decorative
+icons, since email-client support for icon fonts and SVG is inconsistent.
+
 ### Cards / Panels
 
 ```tsx

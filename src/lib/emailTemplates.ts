@@ -169,7 +169,7 @@ export function getHalfwayReminderEmail({
   `
 
   return {
-    subject: `⚠️ Your quote is halfway to expiring, ${customerName || 'there'}`,
+    subject: `Your quote is halfway to expiring, ${customerName || 'there'}`,
     html: wrapInEmailTemplate(content, 'Quote Halfway Expired'),
   }
 }
@@ -240,7 +240,7 @@ export function getReminderEmail({
 
     <div style="background: #fff3e0; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid #ff9800;">
       <p style="margin: 0; font-size: 14px; color: #555;">
-        <strong>⏰ 2 days left</strong>
+        <strong>2 days remaining</strong>
       </p>
       <p style="margin: 8px 0 0 0; font-size: 14px; color: #555;">
         Expires: ${expiresAt ? formatDate(expiresAt) : 'soon'}
@@ -282,7 +282,7 @@ export function getFinalWarningEmail({
 
     <div style="background: #ffebee; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid #f44336;">
       <p style="margin: 0; font-size: 14px; color: #c62828;">
-        <strong>🚨 FINAL CALL</strong>
+        <strong>FINAL REMINDER</strong>
       </p>
       <p style="margin: 8px 0 0 0; font-size: 14px; color: #555;">
         Your quote expires tomorrow
@@ -299,7 +299,7 @@ export function getFinalWarningEmail({
   `
 
   return {
-    subject: `⚠️ Your quote expires TOMORROW, ${customerName || 'there'}!`,
+    subject: `Your quote expires tomorrow, ${customerName || 'there'}`,
     html: wrapInEmailTemplate(content, 'Final Call'),
   }
 }
@@ -359,11 +359,11 @@ Thank you!`
     </div>
 
     <p style="text-align: center; margin-top: 20px;">
-      <a href="${baseUrl}/quote/wedding" style="color: ${brand.gold}; text-decoration: none;">Start a new quote →</a>
+      <a href="${baseUrl}/quote/wedding" style="color: ${brand.gold}; text-decoration: underline;">Start a new quote</a>
     </p>
 
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
-      We would still love to work with you. 💛
+      We would still love to work with you.
     </p>
   `
 
@@ -384,7 +384,7 @@ export function getNewsletterEmail({ customerName, content }: NewsletterTemplate
   })
 
   const emailContent = `
-    <h2 style="font-size: 22px; font-weight: 300;">Hi ${customerName || 'there'}! 👋</h2>
+    <h2 style="font-size: 22px; font-weight: 300;">Hi ${customerName || 'there'},</h2>
     ${content}
     <div style="text-align: center; margin: 30px 0;">
       <a href="https://eventsdistrict.co.ke" class="button">Explore Events District</a>

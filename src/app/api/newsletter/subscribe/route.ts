@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     // ─── 4. Send welcome email ─────────────────────────────────────────────
     try {
       const content = `
-        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${escapeHtml(safeName || 'there')}! 👋</h2>
+        <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${escapeHtml(safeName || 'there')},</h2>
         <p>Thank you for subscribing to the <strong>Events District Newsletter</strong>.</p>
         <p>You'll receive monthly inspiration, planning tips, and exclusive offers.</p>
 

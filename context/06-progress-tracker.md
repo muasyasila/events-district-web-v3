@@ -1146,6 +1146,19 @@ Per the STAR feature plan's recommendation to periodically re-check for the "loo
 - [x] Verified with `npm run test` (63 tests passed), `npm run build` (all routes compiled), and a repository-wide UTF-8 source scan.
 - [ ] `npm run lint` still reports pre-existing repository-wide errors in unrelated legacy files; the production build and TypeScript checks are clean.
 
+## Email CTA and Layout Refresh — 2026-10-04
+
+- [x] Refined shared outbound email CTAs with a more legible sentence-case label, larger tap target, high-contrast gold treatment, and email-client-compatible inline styles.
+- [x] Polished the shared email canvas with a bordered, rounded desktop layout and responsive mobile spacing while retaining the light-only contrast behavior.
+- [x] Documented the outbound email design convention in `context/03-ui-context.md`.
+- [x] Added focused tests for CTA styling and inline-style application.
+
+## Client Email UI and Emoji Cleanup — 2026-10-06
+
+- [x] Rebuilt the shared email shell with presentation tables and inline layout styling for more reliable rendering across email clients.
+- [x] Removed decorative emoji from quote reminders, quote expiry, newsletter welcome, and configuration-test email copy; the shared send function also strips emoji from any dynamic email subject/body.
+- [x] Documented practical email-layout guidance and added regression coverage for the shared shell and quote email templates.
+
 ## References
 
 - `AGENTS.md` (root) — the authoritative engineering rules this tracker's decisions were made against

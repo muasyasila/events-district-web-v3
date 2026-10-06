@@ -1,7 +1,7 @@
 // src/lib/emailSender.ts
 
 import { Resend } from 'resend'
-import { wrapInEmailTemplate, brand } from './emailStyles'
+import { stripEmailEmoji, wrapInEmailTemplate, brand } from './emailStyles'
 import { generateUnsubscribeToken } from './unsubscribeToken'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
@@ -70,13 +70,15 @@ export async function sendEmail(
   // ─── ALWAYS USE hello@eventsdistrict.co.ke ───
   const fromAddress = from || DEFAULT_FROM
   const ccRecipients = getDefaultCcRecipients(to)
+  const emailSubject = stripEmailEmoji(subject)
+  const emailHtml = stripEmailEmoji(html)
 
   // If no API key, log and return mock success (for development)
   if (!process.env.RESEND_API_KEY) {
     console.log('📧 [Mock Email] From:', fromAddress)
     console.log('📧 [Mock Email] Recipient domain:', to.split('@')[1] || 'unknown')
-    console.log('📧 [Mock Email] Subject length:', subject.length)
-    console.log('📧 [Mock Email] HTML length:', html.length)
+    console.log('📧 [Mock Email] Subject length:', emailSubject.length)
+    console.log('📧 [Mock Email] HTML length:', emailHtml.length)
     console.log('📧 [Mock Email] CC count:', ccRecipients.length)
     return {
       success: true,
@@ -91,8 +93,8 @@ export async function sendEmail(
       from: fromAddress, // ← ALWAYS hello@eventsdistrict.co.ke
       to: [to.trim()],
       cc: ccRecipients,
-      subject: subject.trim(),
-      html: html,
+      subject: emailSubject.trim(),
+      html: emailHtml,
     })
 
     if (error) {
@@ -213,13 +215,13 @@ export async function sendBulkEmail(
  * @returns Promise<SendEmailResult>
  */
 export async function sendTestEmail(testEmail: string): Promise<SendEmailResult> {
-  const subject = '✅ Email Configuration Test - Events District'
+  const subject = 'Email Configuration Test - Events District'
 
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Email Configuration Test</h2>
     
     <div style="background: #d4edda; border-radius: 12px; padding: 20px; border-left: 4px solid #28a745; margin: 20px 0;">
-      <p style="margin: 0 0 8px 0;"><strong>✅ Email configuration is working!</strong></p>
+      <p style="margin: 0 0 8px 0;"><strong>Email configuration is working.</strong></p>
       <p style="margin: 0 0 8px 0;">This is a test email sent from your Events District application.</p>
       <p style="margin: 0;"><strong>Sent at:</strong> ${new Date().toLocaleString()}</p>
       <p style="margin: 0;"><strong>To:</strong> ${testEmail}</p>
@@ -255,7 +257,7 @@ export async function sendAdminNotification(
     }
   }
 
-  const subject = `📋 New Quote: KES ${quote.total_price?.toLocaleString() || '0'}`
+  const subject = `New Quote: KES ${quote.total_price?.toLocaleString() || '0'}`
 
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">New Quote Generated</h2>
@@ -288,10 +290,10 @@ export async function sendAdminNotification(
  * @returns Promise<SendEmailResult>
  */
 export async function sendWelcomeEmail(email: string, name?: string): Promise<SendEmailResult> {
-  const subject = '🎉 Welcome to Events District Newsletter!'
+  const subject = 'Welcome to Events District Newsletter'
 
   const content = `
-    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name || 'there'}! 👋</h2>
+    <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${name || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555;">Thank you for subscribing to the <strong>Events District Newsletter</strong>.</p>
     <p style="font-size: 16px; color: #555;">You'll receive monthly inspiration, planning tips, and exclusive offers.</p>
@@ -300,10 +302,10 @@ export async function sendWelcomeEmail(email: string, name?: string): Promise<Se
     
     <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 0 0 20px 0; border-left: 4px solid ${brand.gold};">
       <ul style="color: #555; padding-left: 20px; margin: 0;">
-        <li style="margin: 8px 0;">🎨 Monthly design inspiration</li>
-        <li style="margin: 8px 0;">💡 Expert planning tips</li>
-        <li style="margin: 8px 0;">🎁 Exclusive subscriber-only offers</li>
-        <li style="margin: 8px 0;">📸 Real event showcases</li>
+        <li style="margin: 8px 0;">Monthly design inspiration</li>
+        <li style="margin: 8px 0;">Expert planning tips</li>
+        <li style="margin: 8px 0;">Exclusive subscriber-only offers</li>
+        <li style="margin: 8px 0;">Real event showcases</li>
       </ul>
     </div>
     
