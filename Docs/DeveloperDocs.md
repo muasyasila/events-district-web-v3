@@ -394,9 +394,9 @@ Optimizes hero images for performance.
 
 Contains static images, site metadata files, manifests, and robots sitemap files.
 
-### `the-star-marketing-system/`
+### `Business_Growth/`
 
-Marketing and growth framework documents unrelated to runtime code. It explains strategy and customer acquisition processes.
+Central library for business strategy and growth guidance, separate from runtime code. Start at `Business_Growth/README.md` for the recommended path through the tailored growth playbook, STAR marketing framework, social media funnel playbook, customer feedback exercise and source course.
 
 ---
 
@@ -1059,6 +1059,6 @@ This repo contains the following main areas:
 - `scripts/sql` schema and seed scripts
 - `public` static media and SEO assets
 - `context` project documentation
-- `the-star-marketing-system` strategy documents
+- `Business_Growth` strategy and marketing documents
 
 The application is a working event planning and quote system that is designed for a real business, not a theoretical demo.

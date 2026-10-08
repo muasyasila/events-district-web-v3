@@ -22,12 +22,17 @@ describe('email CTA styling', () => {
     expect(style).toContain('padding: 14px 28px')
   })
 
-  it('uses a centered presentation-table layout with inline styles', () => {
+  it('uses a single unboxed responsive layout that supports light and dark mode', () => {
     const html = wrapInEmailTemplate('<p>Content</p>', 'A subject')
 
-    expect(html).toContain('<table role="presentation" width="100%"')
-    expect(html).toContain('class="container" width="600"')
-    expect(html).toContain('class="content" style="')
+    expect(html.match(/<table\b/g)).toHaveLength(1)
+    expect(html).toContain('content="light dark"')
+    expect(html).toContain('@media (prefers-color-scheme: dark)')
+    expect(html).not.toContain('light only')
+    expect(html).not.toContain('border-radius: 18px')
+    expect(html).not.toContain('background-color: #F3F3F3')
+    expect(html).toContain('width: 100%; max-width: 600px')
+    expect(html).toContain('display: block !important; width: 100% !important')
   })
 
   it('strips emoji from email copy while preserving copyright symbols', () => {

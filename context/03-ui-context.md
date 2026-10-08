@@ -232,12 +232,13 @@ className = 'bg-red-500 text-white hover:bg-red-600'
 Transactional and campaign email CTAs use the shared `.button` treatment from
 `src/lib/emailStyles.ts`: a high-contrast gold button with sentence-case text, a generous tap
 target, and softly rounded corners. `wrapInEmailTemplate()` adds the button style inline as well
-as in the email stylesheet because email clients vary in their support for embedded CSS. The
-email canvas remains light in dark-mode clients for predictable text and button contrast.
+as in the email stylesheet because email clients vary in their support for embedded CSS.
 
-Email templates use a centered, single-column layout capped at 600px, presentation tables for
-reliable email-client layout, readable text contrast, and one clear primary action. Keep styles
-inline for critical layout and CTA presentation. Avoid emoji; outbound subjects and HTML are
+Email templates use one borderless, single-column layout capped at 600px, with presentation
+tables only for email-client-safe structure. They must not add a framed card around the content.
+The shared shell declares light and dark color schemes and provides a dark-mode stylesheet; keep
+text legible in both modes and avoid forcing a light-only canvas. Critical layout and CTA styles
+remain inline for email-client compatibility. Avoid emoji; outbound subjects and HTML are
 stripped of emoji at the shared sending boundary. Use plain text labels rather than decorative
 icons, since email-client support for icon fonts and SVG is inconsistent.
 

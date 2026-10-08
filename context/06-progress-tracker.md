@@ -272,7 +272,7 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ### Social Media Funnel Playbook - 2026-09-24
 
-- [x] Added `social media/SOCIAL_MEDIA_FUNNEL_PLAYBOOK.md` as the working reference for Pinterest, Instagram, Facebook, TikTok, Google Business Profile, and WhatsApp lead generation.
+- [x] Added `Business_Growth/social media/SOCIAL_MEDIA_FUNNEL_PLAYBOOK.md` as the working reference for Pinterest, Instagram, Facebook, TikTok, Google Business Profile, and WhatsApp lead generation.
 - [x] Documented the connected funnel from social discovery through landing pages, quote/consultation capture, booking, reviews, and referrals.
 - [x] Documented UTM conventions, content repurposing, conversion metrics, platform setup, and a staged roadmap for attribution, lead management, nurture, reviews, paid media, and future platform integrations.
 
@@ -658,7 +658,7 @@ Found while live-testing the admin-notification work above: `save-quote/route.ts
 
 ### STAR Marketing System Audit & "Fix These First" Remediation — 2026-08-06
 
-Business owner had a marketing-framework masterclass transcript organized into `the-star-marketing-system/` (8 files: the 5 pillars, an overview, key takeaways, and a codebase-audit feature plan). The audit surfaced several claims live on the site with no real infrastructure behind them — fixed the low-effort, real-risk ones now; the larger structural gaps (post-booking Progression, a real blog, live analytics) are tracked in `the-star-marketing-system/08-feature-plan-recommendations.md`, not started.
+Business owner had a marketing-framework masterclass transcript organized into `Business_Growth/the-star-marketing-system/` (8 files: the 5 pillars, an overview, key takeaways, and a codebase-audit feature plan). The audit surfaced several claims live on the site with no real infrastructure behind them — fixed the low-effort, real-risk ones now; the larger structural gaps (post-booking Progression, a real blog, live analytics) are tracked in `Business_Growth/the-star-marketing-system/08-feature-plan-recommendations.md`, not started.
 
 - [x] **`src/app/layout.tsx` schema fixes**: `foundingDate` `'2014'` → `'2015'` (matches `about/page.tsx` and `00-product-vision.md`); `numberOfEmployees` `15` → `3` (matches the 3 named team members on `/about`); `founder.name` `'Events District Team'` → `'Rodah Sila'` (the actual founder per `/about`'s own narrative); removed the fabricated `award` field (two awards with zero corroborating evidence anywhere) and the unsourced `aggregateRating` block (4.9★/150 reviews — no review-collection flow exists in this codebase to have generated that number).
 - [x] **`sameAs` corrected to real accounts**: `instagram.com/events_districtt`, `facebook.com/events_district`, `tiktok.com/@events_district`, `youtube.com/@eventsdistrict` (new). Dropped Twitter/LinkedIn/Pinterest entirely — those `@eventsdistrict` handles in the old schema didn't belong to any account this business actually runs. Business owner said real accounts for the dropped platforms may be added later.
@@ -667,15 +667,15 @@ Business owner had a marketing-framework masterclass transcript organized into `
 - [x] **Hid `TestimonialsSection` from the homepage** (`src/app/page.tsx` — removed the import and render, left the component file itself intact on disk). Business owner confirmed the 3 named testimonials (Janet Muthoka, Benjamin Otieno, Ann Wanjau) and the trust stats (150+ events, 4.9★/150+ reviews, 98% satisfaction) are placeholder/example content, not real — leaving fabricated names and quotes visible to real visitors deciding whether to book was judged a bigger risk than the invisible schema issues, so it's hidden rather than left live with a caveat. Restore once real testimonials/reviews exist (this is also exactly what the review-collection flow in the feature plan's §5 would eventually feed).
 - [x] `npx tsc --noEmit`, `npm run lint` (no new warnings in any touched file), and `npm run build` all clean.
 - [ ] **Not yet browser-verified** — no visual check of the homepage/footer in this session; worth a quick look to confirm the footer's new YouTube icon renders correctly and nothing looks broken with Testimonials removed.
-- [ ] Feature-plan items beyond "Fix These First" (§1-§5 of `08-feature-plan-recommendations.md`) remain fully unstarted — this entry only covers §0.
+- [ ] Feature-plan items beyond "Fix These First" (§1-§5 of `Business_Growth/the-star-marketing-system/08-feature-plan-recommendations.md`) remain fully unstarted — this entry only covers §0.
 
 ### STAR Marketing System — §1 Positioning — 2026-08-06
 
-Worked through `the-star-marketing-system/08-feature-plan-recommendations.md` §1 (Positioning). §1.4 (fabricated awards) was already resolved by the §0 remediation above — no real award/press mention exists to add in its place, so it stays removed. The remaining three items:
+Worked through `Business_Growth/the-star-marketing-system/08-feature-plan-recommendations.md` §1 (Positioning). §1.4 (fabricated awards) was already resolved by the §0 remediation above — no real award/press mention exists to add in its place, so it stays removed. The remaining three items:
 
 - [x] **§1.2 — Price-justification narrative per tier**: `src/components/quote/QuoteEngineClient.tsx`'s `TIER_CONFIG` (the wedding flow's Essential/Signature/Luxury tier cards — the only quote flow with a full 3-tier comparison UI; birthday/graduation/picnic go straight into `BuildYourOwn` with no tier cards) gained a `valueNote` field per tier, rendered as a new paragraph above the "Includes" list, tying each tier's price to a concrete outcome (e.g., Luxury's dedicated day-of coordinator → "you're never the one solving problems on the day"). Copy-only change; `npx tsc --noEmit` clean.
 - [x] **§1.3 — Tone-of-voice reference sheet**: new `context/07-tone-of-voice.md` — formality level, words to avoid, on-brand words, 3 in-voice example sentences, 3 wrong-voice examples paired with fixes. Drafted from `00-product-vision.md`'s Brand Voice section and copy already live on the site; explicitly marked as a best guess pending real client language.
-- [x] **§1.1 — Customer Feedback Call exercise**: this is calls to real past clients, not something buildable — instead built `the-star-marketing-system/customer-feedback-call-kit.md`, a ready-to-run kit (call script with the two framework-specified verbatim questions, logistics/incentive guidance in KES, a feature-importance rating question, and a phrase-bank capture template) for the business owner to actually run. **Still requires the business owner to run 5-15 real calls** — nothing in this session collected real client language yet, so `00-product-vision.md`'s persona copy and `07-tone-of-voice.md` remain unvalidated until that happens.
+- [x] **§1.1 — Customer Feedback Call exercise**: this is calls to real past clients, not something buildable — instead built `Business_Growth/the-star-marketing-system/customer-feedback-call-kit.md`, a ready-to-run kit (call script with the two framework-specified verbatim questions, logistics/incentive guidance in KES, a feature-importance rating question, and a phrase-bank capture template) for the business owner to actually run. **Still requires the business owner to run 5-15 real calls** — nothing in this session collected real client language yet, so `00-product-vision.md`'s persona copy and `07-tone-of-voice.md` remain unvalidated until that happens.
 
 ### Bugs Found During the `any`-Cleanup Pass (Fixed, Not Just Typed Around)
 
@@ -715,7 +715,7 @@ Built the admin side of the Blog feature (`/admin/blog`), on top of the same pre
 
 ### STAR Marketing System — §2 Presence — 2026-08-06
 
-Closed out `the-star-marketing-system/08-feature-plan-recommendations.md` §2. The blog (§2.1) is covered by the two entries directly above; this covers the rest plus integration verification across both.
+Closed out `Business_Growth/the-star-marketing-system/08-feature-plan-recommendations.md` §2. The blog (§2.1) is covered by the two entries directly above; this covers the rest plus integration verification across both.
 
 - [x] **§2.2 — Sitemap generated route**: covered by the public-blog entry above (`src/app/sitemap.ts` replacing `public/sitemap.xml`).
 - [x] **§2.3 — `next/image` migration, small verified batch**: converted 4 of the 33 remaining `<img>` tags — `src/app/services/page.tsx` (modal detail image, grid card image) and `src/components/home/EventShowcase.tsx` (desktop + mobile variants; this file already had an unused `Image` import sitting dead at the top, apparently prepared for this exact conversion and never finished). All four use `fill` + `sizes` inside their existing fixed-aspect containers. Verified in-browser (Playwright/Chromium) at both desktop and mobile viewports — all four render correctly; one Unsplash source hit a `504` on Next's very first optimization pass in dev (cold-start timeout, confirmed non-reproducible on reload) but that's a dev-server artifact, not a regression. Left `PortfolioClient.tsx`'s `<img>` tags alone on purpose — those interact with the watermark/drag-prevention system and are riskier.
@@ -1153,11 +1153,24 @@ Per the STAR feature plan's recommendation to periodically re-check for the "loo
 - [x] Documented the outbound email design convention in `context/03-ui-context.md`.
 - [x] Added focused tests for CTA styling and inline-style application.
 
+## Business Growth Library Organization — 2026-10-06
+
+- [x] Consolidated the agency course, Events District growth playbook, STAR marketing framework, customer feedback kit, and social media funnel guidance under `Business_Growth/`.
+- [x] Preserved the existing `the-star-marketing-system/` and `social media/` subfolders and added `Business_Growth/README.md` as the recommended entry point and reading/use path.
+- [x] Updated the known relative links and project-document references to the new locations.
+
 ## Client Email UI and Emoji Cleanup — 2026-10-06
 
 - [x] Rebuilt the shared email shell with presentation tables and inline layout styling for more reliable rendering across email clients.
 - [x] Removed decorative emoji from quote reminders, quote expiry, newsletter welcome, and configuration-test email copy; the shared send function also strips emoji from any dynamic email subject/body.
 - [x] Documented practical email-layout guidance and added regression coverage for the shared shell and quote email templates.
+
+## Client Email Layout Rework — 2026-10-06
+
+- [x] Replaced the double-framed light-only layout with one unboxed, fluid email column and a restrained wordmark header.
+- [x] Added light/dark color-scheme support, dark-mode text and content-surface overrides, and full-width mobile CTAs.
+- [x] Updated the UI guidance and regression tests to prevent the framed shell and forced light mode from returning.
+- [ ] Verify appearance in representative Gmail, Outlook, and Apple Mail light/dark clients; email clients vary in media-query and automatic color-inversion support.
 
 ## References
 

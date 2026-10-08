@@ -65,4 +65,4 @@ If you had to place it on a 1 (casual DM) to 10 (corporate press release) scale,
 
 This sheet is grounded in the brand voice already defined in `context/00-product-vision.md` and the copy already live on the site (`src/components/quote/QuoteEngineClient.tsx`, `ServicesCodex.tsx`). It is a **best guess**, authored from those existing sources - not yet validated against real client language.
 
-Once the Customer Feedback Call exercise (`the-star-marketing-system/customer-feedback-call-kit.md`) has produced a phrase bank from actual past clients, this document should be revised to incorporate their real words - especially the "how would you describe us to a friend" answers. Treat this as the working draft until that data exists, not the final answer.
+Once the Customer Feedback Call exercise ([Customer Feedback Call Kit](../Business_Growth/the-star-marketing-system/customer-feedback-call-kit.md)) has produced a phrase bank from actual past clients, this document should be revised to incorporate their real words - especially the "how would you describe us to a friend" answers. Treat this as the working draft until that data exists, not the final answer.

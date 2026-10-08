@@ -49,7 +49,7 @@ Following up on the 2026-08-05 entries below ("found four more silently-broken f
 ### Not touched (explicitly out of scope per this task)
 
 - Admin CRUD forms (`admin/**`) - different, intentional direct-to-Supabase/RLS pattern (Invariant #1/#3), not this bug class.
-- Case studies, client logos, testimonials, and anything under `the-star-marketing-system/` - explicitly excluded from this pass.
+- Case studies, client logos, testimonials, and anything under `Business_Growth/the-star-marketing-system/` - explicitly excluded from this pass.
 - `contact/page.tsx`'s `SocialIcons` still points at the old TikTok/Facebook links (`@muasya_sila`, a share-link) that were already corrected in `Footer.tsx` on 2026-08-06 (STAR audit entry below) - noticed while reading this file, but it's a stale social link, not a lead-capture form, so it's out of scope for this pass. Worth a follow-up if social-link accuracy matters again.
 
 ---
