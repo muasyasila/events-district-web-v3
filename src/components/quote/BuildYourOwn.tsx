@@ -33,6 +33,7 @@ import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
 // ─── Add this import for email validation ───
 import { validateAndFormatEmail } from '@/lib/emailValidation'
+import { BUDGET_CONVERSATION_COPY } from '@/lib/quoteConversationCopy'
 // ─── Add this import for table size setting ───
 import { getTableSize } from '@/lib/settings'
 // ─── Add this import for the no-photo item fallback ───
@@ -353,6 +354,7 @@ export function BuildYourOwn({
 }: BuildYourOwnProps) {
   const [cart, setCart] = useState<CartItem[]>(() => initialCart)
   const draftHydratedRef = useRef(false)
+  const skipDraftWriteRef = useRef(false)
   const [selectedCategory, setSelectedCategory] = useState(serviceCategories[0]?.id || 'tents')
   const orderedCategories = useMemo(
     () =>
@@ -405,6 +407,7 @@ export function BuildYourOwn({
 
     const draft = readCatalogDraft(serviceId)
     const draftItems = serviceItems.filter((item) => draft.itemIds.includes(item.id))
+    skipDraftWriteRef.current = true
     if (draftItems.length > 0) {
       // Draft hydration is the external-storage synchronization this effect owns.
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -434,11 +437,25 @@ export function BuildYourOwn({
 
   useEffect(() => {
     if (!draftHydratedRef.current || packageId !== null) return
+    if (skipDraftWriteRef.current) {
+      skipDraftWriteRef.current = false
+      return
+    }
     writeCatalogDraft(
       serviceId,
-      cart.map((item) => item.itemId)
+      cart.map((item) => item.itemId),
+      { serviceSlug: serviceName.toLowerCase().replaceAll(' ', '-'), serviceName },
+      cart.map((item) => ({
+        itemId: item.itemId,
+        name: item.name,
+        categoryName: item.categoryName || 'Event styling',
+        imageUrl: item.imageUrl || null,
+        basePrice: item.basePrice ?? item.unitPrice,
+        unitType: item.unitType,
+        quantityRule: item.quantityRule || 'fixed',
+      }))
     )
-  }, [cart, packageId, serviceId])
+  }, [cart, packageId, serviceId, serviceName])
 
   // ─── Search State ──────────────────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
@@ -1488,6 +1505,9 @@ export function BuildYourOwn({
                       {cartTotal.toLocaleString()}
                     </span>
                   </div>
+                  <p className="mb-4 text-xs leading-5 text-foreground/50">
+                    {BUDGET_CONVERSATION_COPY}
+                  </p>
                   <button
                     onClick={() => setShowEmailModal(true)}
                     className="w-full py-3 rounded-full text-[10px] uppercase tracking-widest font-bold text-black"

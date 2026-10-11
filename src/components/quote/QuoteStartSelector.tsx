@@ -14,6 +14,7 @@ import {
   Trees,
 } from 'lucide-react'
 import { AssistedQuoteRequest } from './AssistedQuoteRequest'
+import { BUDGET_CONVERSATION_COPY } from '@/lib/quoteConversationCopy'
 
 type EventOption = {
   id: string
@@ -69,7 +70,7 @@ const EVENT_OPTIONS: EventOption[] = [
     summary: 'A meaningful day, styled for your traditions',
     detail:
       'Build a ceremony quote from the active Traditional Ceremony catalog, with prices calculated as you choose items.',
-    href: '/quote/traditional-ceremony',
+    href: '/quote/traditional-ceremony?build=true',
     icon: Flower2,
     supported: false,
   },
@@ -198,7 +199,7 @@ export function QuoteStartSelector({
               <Sparkles size={15} className="mt-0.5 shrink-0 text-[var(--gold-light)]" />
               <span>
                 {selectedEvent.supported
-                  ? 'Choose your options, adjust quantities, and see your estimate update in real time.'
+                  ? BUDGET_CONVERSATION_COPY
                   : 'We support many more event styles through a personal consultation.'}
               </span>
             </div>

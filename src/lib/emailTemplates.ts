@@ -24,6 +24,14 @@ interface NewsletterTemplateProps {
   content: string
 }
 
+const budgetConversationBlock = `
+  <div style="background: #fff8e1; border-radius: 12px; padding: 16px; margin: 20px 0; border-left: 4px solid ${brand.gold};">
+    <p style="margin: 0; color: #555; font-size: 14px; line-height: 1.7;">
+      <strong>Your budget is part of the conversation.</strong> The displayed price is a starting point, not a take-it-or-leave-it figure. Share your budget and priorities with us; we can discuss the event scope and suitable options together. We will confirm any agreed changes before updating your quote.
+    </p>
+  </div>
+`
+
 // ─── 1. Day 0: Quote Ready ──────────────────────────────────────────────────
 export function getQuoteReadyEmail({
   customerName,
@@ -76,6 +84,12 @@ export function getQuoteReadyEmail({
       <a href="${safePrivateLink}" class="button">View My Quote</a>
     </div>
 
+    ${budgetConversationBlock}
+
+    <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
+      A quote does not reserve an event date. Contact us to discuss your date and next steps.
+    </p>
+
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
       Questions? Reply to this email or chat with us on WhatsApp. We're here to help.
     </p>
@@ -122,6 +136,8 @@ export function getCheckInEmail({ customerName }: Partial<EmailTemplateProps>): 
       <a href="mailto:hello@eventsdistrict.co.ke" class="button">Reply to This Email</a>
     </div>
 
+    ${budgetConversationBlock}
+
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
       No pressure. We are here when you are ready.
     </p>
@@ -143,13 +159,11 @@ export function getHalfwayReminderEmail({
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      <strong>Time flies!</strong> Your Events District quote is officially halfway through its validity period. 
-      Secure your date before someone else takes it.
+      <strong>Time flies!</strong> Your Events District quote is officially halfway through its validity period.
     </p>
 
     <p style="font-size: 16px; color: #555; line-height: 1.8; margin-top: 10px;">
-      Your preferred date is still available, but it won't stay that way forever. 
-      Don't let someone else take the spot you've been dreaming of.
+      If you have an event date in mind, contact us so we can check availability. A quote does not reserve or hold a date.
     </p>
 
     <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 25px 0; text-align: center; border-left: 4px solid ${brand.gold};">
@@ -160,11 +174,13 @@ export function getHalfwayReminderEmail({
     </div>
 
     <div style="text-align: center; margin: 30px 0;">
-      <a href="${privateLink}" class="button">Lock In My Date Now</a>
+      <a href="${privateLink}" class="button">Review My Quote &amp; Discuss My Date</a>
     </div>
 
+    ${budgetConversationBlock}
+
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
-      Your date is still available. Let's make it official.
+      Reply to this email to talk through your budget, priorities, and event plans.
     </p>
   `
 
@@ -183,8 +199,8 @@ export function getNudgeEmail({ customerName, privateLink }: Partial<EmailTempla
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      <strong>Still thinking about your event?</strong> We know planning takes time, 
-      but your spot isn't locked in yet. Don't let your ideal date slip away while you wait.
+      <strong>Still thinking about your event?</strong> We know planning takes time. If you have a
+      preferred date, contact us so we can check availability; a quote does not reserve it.
     </p>
 
     <p style="font-size: 16px; color: #555; line-height: 1.8; margin-top: 10px;">
@@ -207,8 +223,10 @@ export function getNudgeEmail({ customerName, privateLink }: Partial<EmailTempla
       <a href="${privateLink}" class="button">Review My Quote Details</a>
     </div>
 
+    ${budgetConversationBlock}
+
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
-      Take a moment to review. Your event is waiting.
+      Take a moment to review. Reply to this email to discuss your plans.
     </p>
   `
 
@@ -228,14 +246,11 @@ export function getReminderEmail({
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
     <p style="font-size: 16px; color: #555; line-height: 1.8;">
-      <strong>Good news:</strong> Your date is still open!
-      <br>
-      <strong>Bad news:</strong> Your personalized quote expires in just <strong>2 days</strong>.
+      Your personalized quote expires in just <strong>2 days</strong>.
     </p>
 
     <p style="font-size: 16px; color: #555; line-height: 1.8; margin-top: 10px;">
-      We've kept the date reserved for you, but we can't hold it forever. 
-      Secure your spot before it's gone and let's start planning your dream event.
+      Your quote remains available to review until it expires. It does not reserve an event date; contact us to check availability and discuss your plans.
     </p>
 
     <div style="background: #fff3e0; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid #ff9800;">
@@ -248,8 +263,10 @@ export function getReminderEmail({
     </div>
 
     <div style="text-align: center; margin: 30px 0;">
-      <a href="${privateLink}" class="button">Keep My Quote Alive</a>
+      <a href="${privateLink}" class="button">Review My Quote &amp; Discuss My Date</a>
     </div>
+
+    ${budgetConversationBlock}
 
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
       Don't let it expire. Your dream event is just a click away.
@@ -263,11 +280,10 @@ export function getReminderEmail({
 }
 
 // ─── 6. Day 14: Final Call ─────────────────────────────────────────────────
-export function getFinalWarningEmail({
-  customerName,
-  privateLink,
-  expiresAt,
-}: Partial<EmailTemplateProps>): { subject: string; html: string } {
+export function getFinalWarningEmail({ customerName, privateLink }: Partial<EmailTemplateProps>): {
+  subject: string
+  html: string
+} {
   const content = `
     <h2 style="font-size: 24px; font-weight: 300; margin: 0 0 10px 0;">Hi ${customerName || 'there'},</h2>
     
@@ -276,8 +292,7 @@ export function getFinalWarningEmail({
     </p>
 
     <p style="font-size: 16px; color: #555; line-height: 1.8; margin-top: 10px;">
-      Don't lose your preferred date and pricing. Confirm today and let's start planning. 
-      We've worked hard to put together the perfect package for you - now it's time to make it official.
+      The quote expires tomorrow. If you would like to discuss your budget, adjust the plan, or check an event date, contact us so we can talk through the next step.
     </p>
 
     <div style="background: #ffebee; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid #f44336;">
@@ -290,11 +305,13 @@ export function getFinalWarningEmail({
     </div>
 
     <div style="text-align: center; margin: 30px 0;">
-      <a href="${privateLink}" class="button">Secure My Event Date</a>
+      <a href="${privateLink}" class="button">Review My Quote &amp; Discuss My Date</a>
     </div>
 
+    ${budgetConversationBlock}
+
     <p style="font-size: 13px; color: #888; text-align: center; margin-top: 20px;">
-      This is it - the last chance to lock in your date!
+      A quote does not reserve an event date. Availability must be checked with our team.
     </p>
   `
 
@@ -337,8 +354,10 @@ Thank you!`
 
     <p style="font-size: 16px; color: #555; line-height: 1.8; margin-top: 10px;">
       We've saved all your selections and we'd still love to work with you. 
-      Whether you want to reactivate this quote or start fresh - we're here to help.
+      Whether you want to reactivate this quote or start fresh, tell us your budget and priorities so we can discuss a suitable plan.
     </p>
+
+    ${budgetConversationBlock}
 
     <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; margin: 25px 0; border-left: 4px solid ${brand.gold};">
       <p style="margin: 0; font-size: 14px; color: #555;">

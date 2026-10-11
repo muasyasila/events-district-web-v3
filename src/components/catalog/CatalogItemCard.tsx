@@ -6,6 +6,11 @@ import { toast } from 'sonner'
 import { addToCatalogDraft, readCatalogDraft } from '@/lib/catalogDraft'
 import type { PublicCatalogItem } from '@/lib/data'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
+import {
+  getCatalogBudgetLabel,
+  getCatalogStyleDisplay,
+  getCatalogStyleLabel,
+} from '@/lib/catalogGuidance'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -15,7 +20,9 @@ const gold = {
 }
 
 export function quoteHrefForService(serviceSlug: string): string | null {
-  if (['wedding', 'birthday', 'graduation', 'picnic'].includes(serviceSlug)) {
+  if (
+    ['wedding', 'birthday', 'graduation', 'picnic', 'traditional-ceremony'].includes(serviceSlug)
+  ) {
     return `/quote/${serviceSlug}?build=true`
   }
   return null
@@ -49,7 +56,23 @@ export function CatalogItemCard({ item, compact = false }: CatalogItemCardProps)
       })
       return
     }
-    addToCatalogDraft(item.serviceId, item.id)
+    addToCatalogDraft(
+      item.serviceId,
+      item.id,
+      {
+        serviceSlug: item.serviceSlug,
+        serviceName: item.serviceName,
+      },
+      {
+        itemId: item.id,
+        name: item.name,
+        categoryName: item.categoryName,
+        imageUrl: item.imageUrl,
+        basePrice: item.basePrice,
+        unitType: item.unitType,
+        quantityRule: item.quantityRule,
+      }
+    )
     toast.success('Added to your build', {
       description: `${item.name} is ready in your ${item.serviceName.toLowerCase()} selections.`,
       action: {
@@ -63,6 +86,7 @@ export function CatalogItemCard({ item, compact = false }: CatalogItemCardProps)
     <article
       className={`group overflow-hidden rounded-2xl border ${compact ? '' : 'bg-foreground/[0.02]'}`}
       style={{ borderColor: gold.border }}
+      data-style={getCatalogStyleLabel(item)}
     >
       <Link href={`/items/${item.id}`} className="block">
         <div className="relative aspect-square overflow-hidden">
@@ -102,24 +126,34 @@ export function CatalogItemCard({ item, compact = false }: CatalogItemCardProps)
           KES {item.basePrice.toLocaleString('en-KE')}{' '}
           <span className="text-foreground/35">{unitLabel(item)}</span>
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link
-            href={`/items/${item.id}`}
-            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-foreground/70 transition-colors hover:bg-foreground/5"
-            style={{ borderColor: gold.border }}
-          >
-            View details
-          </Link>
-          {quoteHref && (
-            <button
-              type="button"
-              onClick={addItem}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-black transition-transform hover:scale-[1.02]"
-              style={{ background: gold.metallic }}
+        <div className="mt-3 flex flex-wrap gap-2 text-[9px] uppercase tracking-[0.18em] text-foreground/45">
+          <span className="rounded-full border px-2 py-1" style={{ borderColor: gold.border }}>
+            {getCatalogBudgetLabel(item)}
+          </span>
+          <span className="rounded-full border px-2 py-1" style={{ borderColor: gold.border }}>
+            {getCatalogStyleDisplay(item)}
+          </span>
+        </div>
+        <div className="mt-5 border-t pt-3" style={{ borderColor: gold.border }}>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Link
+              href={`/items/${item.id}`}
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-foreground/70 transition-colors hover:bg-foreground/5"
+              style={{ borderColor: gold.border }}
             >
-              <Plus size={12} /> Add to build
-            </button>
-          )}
+              View details
+            </Link>
+            {quoteHref && (
+              <button
+                type="button"
+                onClick={addItem}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-black transition-transform hover:scale-[1.02]"
+                style={{ background: gold.metallic }}
+              >
+                <Plus size={12} /> Add to build
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </article>

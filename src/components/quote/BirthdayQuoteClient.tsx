@@ -251,7 +251,7 @@ export function BirthdayQuoteClient() {
               Build Your Birthday
             </p>
             <div className="text-4xl font-light mb-2">🎈</div>
-            <p className="text-sm text-foreground/60">Custom quotes</p>
+            <p className="text-sm text-foreground/60">Custom quotes starting from KES 25,000</p>
           </div>
         </div>
       </div>

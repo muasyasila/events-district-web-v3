@@ -97,30 +97,12 @@ const SECTIONS = [
     icon: CreditCard,
     content: [
       {
-        subtitle: 'Deposit Requirements',
+        subtitle: 'Free Date Holds',
         items: [
-          'A non-refundable deposit of 50% is required to secure your booking',
-          'Deposits must be paid within 7 days of receiving your quote',
-          'Your event date is not secured until the deposit is received',
-          'Deposits are non-refundable but may be transferable to another date subject to availability',
-        ],
-      },
-      {
-        subtitle: 'Final Payment',
-        items: [
-          'Remaining balance is due 14 days before your event date',
-          'Late payments may result in cancellation of services',
-          'We accept M-Pesa, bank transfers, and credit/debit cards',
-          'All payments must be made in Kenyan Shillings (KES)',
-        ],
-      },
-      {
-        subtitle: 'Cancellation Policy',
-        items: [
-          'Cancellations 30+ days before event: 50% of total amount refunded (deposit non-refundable)',
-          'Cancellations 14-29 days before event: 25% of total amount refunded',
-          'Cancellations less than 14 days before event: No refund',
-          'All cancellation requests must be submitted in writing via email',
+          'No payment is required to request or maintain a date hold, and there is no charge to release the hold.',
+          'A confirmed hold means we will stop offering that date to other clients. Please only confirm when you are serious about the date.',
+          'If your plans change, contact us promptly so we can release the date for other clients.',
+          'Any later event agreement and payment terms will be discussed separately; a date hold does not agree to or create those terms.',
         ],
       },
     ],
@@ -140,10 +122,8 @@ const SECTIONS = [
       {
         subtitle: 'Date Changes',
         items: [
-          'Date changes are subject to availability',
-          'A rescheduling fee of KES 10,000 applies for date changes',
-          'Date changes must be requested at least 30 days before original event date',
-          'Only one date change is permitted per booking',
+          'Contact us promptly if you need to change or release a date hold.',
+          'Any arrangements or charges after a separate event agreement will be explained and agreed separately.',
         ],
       },
     ],

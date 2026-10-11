@@ -6,36 +6,102 @@ import { ArrowRight, Search, X } from 'lucide-react'
 import { CatalogItemCard, quoteHrefForService } from './CatalogItemCard'
 import { CatalogToaster } from './CatalogToaster'
 import type { PublicCatalogItem } from '@/lib/data'
+import {
+  getCatalogBudgetTier,
+  getCatalogStyleLabel,
+  getCatalogGuestFit,
+} from '@/lib/catalogGuidance'
 
 interface CatalogBrowserProps {
   items: PublicCatalogItem[]
+  initialServiceSlug?: string
 }
 
-export function CatalogBrowser({ items }: CatalogBrowserProps) {
-  const [service, setService] = useState(items[0]?.serviceSlug || '')
+const servicePriority: Record<string, number> = {
+  wedding: 0,
+  birthday: 1,
+  graduation: 2,
+  picnic: 3,
+  'traditional-ceremony': 4,
+}
+
+export function CatalogBrowser({ items, initialServiceSlug }: CatalogBrowserProps) {
+  const weddingDefault = items.find((item) => item.serviceSlug === 'wedding')
+  const requestedDefault = items.find((item) => item.serviceSlug === initialServiceSlug)
+  const [service, setService] = useState(
+    requestedDefault?.serviceSlug || weddingDefault?.serviceSlug || items[0]?.serviceSlug || ''
+  )
   const [filtersByService, setFiltersByService] = useState<
-    Record<string, { search: string; category: string }>
+    Record<
+      string,
+      {
+        search: string
+        category: string
+        budget: string
+        style: string
+        guestFit: string
+        popular: boolean
+      }
+    >
   >({})
 
   const services = useMemo(
-    () => [...new Map(items.map((item) => [item.serviceSlug, item.serviceName])).entries()],
+    () =>
+      [...new Map(items.map((item) => [item.serviceSlug, item.serviceName])).entries()].sort(
+        ([leftSlug], [rightSlug]) => {
+          const leftPriority = servicePriority[leftSlug] ?? 99
+          const rightPriority = servicePriority[rightSlug] ?? 99
+          return leftPriority - rightPriority || leftSlug.localeCompare(rightSlug)
+        }
+      ),
     [items]
   )
-  const activeFilters = filtersByService[service] || { search: '', category: 'all' }
+  const activeFilters = filtersByService[service] || {
+    search: '',
+    category: 'all',
+    budget: 'all',
+    style: 'all',
+    guestFit: 'all',
+    popular: false,
+  }
   const serviceItems = items.filter((item) => item.serviceSlug === service)
   const categories = [...new Set(serviceItems.map((item) => item.categoryName))].sort((a, b) =>
     a.localeCompare(b)
   )
   const filteredItems = serviceItems.filter((item) => {
     const query = activeFilters.search.trim().toLowerCase()
+    const matchesBudget =
+      activeFilters.budget === 'all' || getCatalogBudgetTier(item) === activeFilters.budget
+    const matchesStyle =
+      activeFilters.style === 'all' || getCatalogStyleLabel(item) === activeFilters.style
+    const matchesGuestFit =
+      activeFilters.guestFit === 'all' ||
+      (activeFilters.guestFit === 'intimate' && getCatalogGuestFit(item) === 'intimate') ||
+      (activeFilters.guestFit === 'large-group' && getCatalogGuestFit(item) === 'large-group') ||
+      (activeFilters.guestFit === 'balanced' && getCatalogGuestFit(item) === 'balanced')
+    const matchesPopular = !activeFilters.popular || item.popular
+
     return (
       (activeFilters.category === 'all' || item.categoryName === activeFilters.category) &&
+      matchesBudget &&
+      matchesStyle &&
+      matchesGuestFit &&
+      matchesPopular &&
       (!query ||
         `${item.name} ${item.description || ''} ${item.categoryName}`.toLowerCase().includes(query))
     )
   })
 
-  function updateActiveFilters(update: Partial<{ search: string; category: string }>) {
+  function updateActiveFilters(
+    update: Partial<{
+      search: string
+      category: string
+      budget: string
+      style: string
+      guestFit: string
+      popular: boolean
+    }>
+  ) {
     setFiltersByService((current) => ({
       ...current,
       [service]: { ...activeFilters, ...update },
@@ -43,10 +109,23 @@ export function CatalogBrowser({ items }: CatalogBrowserProps) {
   }
 
   function clearFilters() {
-    updateActiveFilters({ search: '', category: 'all' })
+    updateActiveFilters({
+      search: '',
+      category: 'all',
+      budget: 'all',
+      style: 'all',
+      guestFit: 'all',
+      popular: false,
+    })
   }
 
-  const hasFilters = Boolean(activeFilters.search.trim()) || activeFilters.category !== 'all'
+  const hasFilters =
+    Boolean(activeFilters.search.trim()) ||
+    activeFilters.category !== 'all' ||
+    activeFilters.budget !== 'all' ||
+    activeFilters.style !== 'all' ||
+    activeFilters.guestFit !== 'all' ||
+    activeFilters.popular
   const activeServiceName = services.find(([slug]) => slug === service)?.[1]
 
   return (
@@ -86,7 +165,14 @@ export function CatalogBrowser({ items }: CatalogBrowserProps) {
 
       {activeServiceName && (
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xl font-light text-foreground">{activeServiceName} collection</h2>
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-[var(--gold-light)]">
+              Browse this event
+            </p>
+            <h2 className="mt-1 text-xl font-light text-foreground">
+              {activeServiceName} collection
+            </h2>
+          </div>
           <p className="text-xs text-foreground/45">
             Searching and filtering {activeServiceName.toLowerCase()} items only
           </p>
@@ -94,7 +180,7 @@ export function CatalogBrowser({ items }: CatalogBrowserProps) {
       )}
 
       <div
-        className="grid gap-3 border-y py-5 md:grid-cols-[1.2fr_0.8fr_0.8fr]"
+        className="grid gap-3 border-y py-5 md:grid-cols-[1.2fr_0.9fr_0.9fr_0.9fr_0.8fr_0.8fr]"
         style={{ borderColor: 'var(--gold-border)' }}
       >
         <label className="relative block">
@@ -122,12 +208,6 @@ export function CatalogBrowser({ items }: CatalogBrowserProps) {
           )}
         </label>
         <label>
-          <span className="sr-only">Event type</span>
-          <div className="border-b border-foreground/20 py-3 text-sm text-foreground/60">
-            {activeServiceName || 'Event'} items
-          </div>
-        </label>
-        <label>
           <span className="sr-only">Filter by category</span>
           <select
             value={activeFilters.category}
@@ -140,6 +220,57 @@ export function CatalogBrowser({ items }: CatalogBrowserProps) {
                 {name}
               </option>
             ))}
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Filter by budget</span>
+          <select
+            value={activeFilters.budget}
+            onChange={(event) => updateActiveFilters({ budget: event.target.value })}
+            className="w-full border-b border-foreground/20 bg-background py-3 text-sm text-foreground outline-none"
+          >
+            <option value="all">Budget</option>
+            <option value="intimate">Intimate</option>
+            <option value="mid-range">Balanced</option>
+            <option value="statement">Statement</option>
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Filter by style</span>
+          <select
+            value={activeFilters.style}
+            onChange={(event) => updateActiveFilters({ style: event.target.value })}
+            className="w-full border-b border-foreground/20 bg-background py-3 text-sm text-foreground outline-none"
+          >
+            <option value="all">Style</option>
+            <option value="statement">Statement</option>
+            <option value="table styling">Table styling</option>
+            <option value="lighting & lounge">Lighting & lounge</option>
+            <option value="details">Details & finishes</option>
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Filter by guest fit</span>
+          <select
+            value={activeFilters.guestFit}
+            onChange={(event) => updateActiveFilters({ guestFit: event.target.value })}
+            className="w-full border-b border-foreground/20 bg-background py-3 text-sm text-foreground outline-none"
+          >
+            <option value="all">Guest fit</option>
+            <option value="intimate">Intimate</option>
+            <option value="balanced">Balanced</option>
+            <option value="large-group">Large group</option>
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Filter by popularity</span>
+          <select
+            value={activeFilters.popular ? 'popular' : 'all'}
+            onChange={(event) => updateActiveFilters({ popular: event.target.value === 'popular' })}
+            className="w-full border-b border-foreground/20 bg-background py-3 text-sm text-foreground outline-none"
+          >
+            <option value="all">All items</option>
+            <option value="popular">Popular only</option>
           </select>
         </label>
       </div>

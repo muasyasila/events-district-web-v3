@@ -31,6 +31,7 @@ import { useTheme } from 'next-themes'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import BrandLogo from './BrandLogo'
+import { CatalogCartMenu } from '@/components/catalog/CatalogCartMenu'
 
 interface ServiceLink {
   name: string
@@ -423,7 +424,7 @@ export default function Navigation() {
 
             {[
               { href: '/portfolio', label: 'Portfolio', icon: <Images size={11} /> },
-              { href: '/quote/wedding', label: 'Quote', icon: <Calculator size={11} /> },
+              { href: '/quote', label: 'Build Your Own', icon: <Calculator size={11} /> },
             ].map((link) => (
               <Link
                 key={link.href}
@@ -437,6 +438,8 @@ export default function Navigation() {
                 <span>{link.label}</span>
               </Link>
             ))}
+
+            <CatalogCartMenu />
 
             <motion.button
               whileHover={{ scale: 1.05 }}
@@ -463,6 +466,7 @@ export default function Navigation() {
           </div>
 
           <div className="flex lg:hidden items-center gap-3">
+            <CatalogCartMenu mobile />
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -788,18 +792,18 @@ export default function Navigation() {
                     Quote
                   </span>
                 </div>
-                <Link href="/quote/wedding" onClick={() => setIsOpen(false)}>
+                <Link href="/quote" onClick={() => setIsOpen(false)}>
                   <p className={`text-xl font-light mb-1 ${isDark ? 'text-white' : 'text-black'}`}>
-                    Wedding Quote
+                    Build Your Own Quote
                   </p>
                   <p className={`text-xs mb-3 ${isDark ? 'text-white/50' : 'text-black/50'}`}>
-                    Get instant pricing for weddings
+                    Choose your event and build a plan around your priorities
                   </p>
                   <span
                     className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-bold"
                     style={{ color: goldColors.light }}
                   >
-                    Get Quote <ArrowRight size={10} />
+                    Start building <ArrowRight size={10} />
                   </span>
                 </Link>
               </motion.div>

@@ -11,10 +11,13 @@ import {
   getWeddingPackageTierPricing,
   getBlogPosts,
   getHomepageTestimonials,
+  getPublicCatalogItems,
   type HeroImageOverrides,
   type WeddingTierPricing,
   type HomepageTestimonialsData,
+  type PublicCatalogItem,
 } from '@/lib/data'
+import { PopularCatalogSection } from '@/components/home/PopularCatalogSection'
 import type { BlogPost } from '@/types/blog'
 import { Suspense } from 'react'
 import { siteUrl, siteName, ogImages } from '@/lib/seo'
@@ -159,6 +162,13 @@ export default async function Home() {
     console.error('[Home] Failed to fetch testimonials:', error)
   }
 
+  let catalogItems: PublicCatalogItem[] = []
+  try {
+    catalogItems = await getPublicCatalogItems()
+  } catch (error) {
+    console.error('[Home] Failed to fetch catalog items for the homepage:', error)
+  }
+
   // Structured data for the homepage
   const homePageSchema = {
     '@context': 'https://schema.org',
@@ -251,6 +261,11 @@ export default async function Home() {
         <Suspense fallback={<SectionSkeleton height="h-96" />}>
           <ServicesCodex weddingPricing={weddingPricing} />
         </Suspense>
+      </section>
+
+      {/* Catalog preview - event-first, curated, low-overhead */}
+      <section aria-label="Popular event catalog preview" className="scroll-mt-16">
+        <PopularCatalogSection items={catalogItems} />
       </section>
 
       {/* Event Showcase */}

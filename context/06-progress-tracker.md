@@ -27,17 +27,36 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 3. **Start Phase 2 with a written specification** — inspect Supabase for an existing bookings-shaped table, then define the minimal booking model and admin status workflow before implementing `/admin/bookings`.
 4. **Defer Phase 3 until Phase 2 has a reliable booking record** — post-event follow-up, reviews, referrals, win-back, and repeat-client history depend on that foundation.
 
-### Public Catalog to Quote Journey - 2026-10-01 (Parked)
+### Quote Conversation and Date-Hold Improvements — 2026-10-10
 
-- [x] Parked the unfinished public catalog feature at the owner's request without deleting its implementation.
-- [x] Removed the homepage catalog section, navigation build/cart links, and catalog URLs from the sitemap; `/items` and `/items/[id]` now return not-found.
-- [x] Preserved the collection and item-detail route implementations under `src/app/_paused/items/` for a future restart.
-- [x] Updated the feature spec with current parked state and restart notes. Existing quote-builder routes remain available.
+- [x] Made the public navigation action explicitly say “Build Your Own” and link to the event selector; supported event choices lead into their quote experience.
+- [x] Added consistent budget-first wording to quote selection, Build Your Own totals, saved quotes, assisted quote requests, direct and automated quote emails, consultation confirmations, and custom-quote confirmations. Customers are invited to discuss scope and options; revised prices still require team review and confirmation.
+- [x] Removed unsupported claims that an emailed quote means a date is available or reserved. Updated reminder actions to review the quote and discuss the date, including the final follow-up's availability wording.
+- [x] Replaced the contradictory deposit requirement with clear wording that a date hold is free and future event/payment terms require a separate agreement.
+- [x] `npm run test -- src/lib/emailTemplates.test.ts` passed (2 tests); `npm run build` passed.
+- [x] `npm run lint` exited successfully with 0 errors and 154 workspace warnings; the changed files retain pre-existing unused-import warnings.
+- [x] Browser-checked the Build Your Own navigation entry on desktop and mobile, the event selector, its direct wedding build link, and the budget conversation copy.
+- [ ] Public customer-confirmed date holds are not implemented yet. The owner approved an immediate no-fee hold with explicit acknowledgement, indefinite duration until client/staff release, conflict prevention, and admin visibility.
+- [ ] Blocker: before implementing the public hold route/RPC, verify a schema-only live export of `quotes`, `bookings`, `booking_status_history`, their RLS/grants, and relevant RPCs/triggers. The owner confirmed `/admin/bookings` will cover every existing commitment.
+
+### Wedding Package Card Selection — 2026-10-11
+
+- [x] Wedding package links now initialize the matching package selection from `?tier=essential|signature|luxury`; direct "View Packages" links without a tier continue to default to Signature.
+- [x] Unknown tier values fall back to Signature.
+- [x] Browser-verified that Essential, Signature, and Luxury each highlight when linked by their tier query; `/quote/wedding` with no tier still selects Signature.
+
+### Public Catalog to Quote Journey - 2026-10-01 (Reactivated)
+
+- [x] Reactivated the public catalog homepage entry point with a simpler, event-first layout that reduces choice overload while keeping the quote-builder handoff intact.
+- [x] Restored the public `/items` collection and `/items/[id]` detail routes so clients can browse the catalog without a wall of mixed-event options.
+- [x] Re-added the homepage catalog section and sitemap entries for `/items` while keeping the service-scoped selection draft logic and event distinction intact.
+- [x] Preserved the collection and item-detail route implementations under `src/app/_paused/items/` as a reference while the live public route is active again.
+- [x] Updated the feature spec with the restart notes and the simplified UX direction. Existing quote-builder routes remain available.
 
 - [x] Added the approved catalog browse and item-build specification in `specs/catalog-browse-and-item-build.md`.
 - [x] Added a public `/items` collection with search, service filtering, category filtering, and active catalog data from the public service layer.
 - [x] Added dedicated `/items/[id]` pages with item pricing basis, descriptions, service context, and same-service recommendations.
-- [x] Added six popular active catalog items to the homepage with detail links and add-to-build actions.
+- [x] Added up to four popular Wedding catalog items to the homepage with detail links and add-to-build actions; Wedding items are the only fallback if none are marked popular.
 - [x] Added service-scoped browser drafts that store item IDs only and keep wedding, birthday, graduation, and picnic selections separate.
 - [x] Hydrated the existing Build Your Own cart from the relevant draft while retaining the existing shared quantity calculation and server-side quote validation.
 - [x] Disabled the shared coming-soon notification render while keeping `UnderConstructionNotification.tsx` available for later activation.
@@ -51,7 +70,11 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Refined catalog toast styling to match the gold application UI and made duplicate additions explicit.
 - [x] Reduced the Build Your Own item-detail modal to a viewport-safe compact layout.
 - [x] Parallelized independent quote catalog reads and removed a duplicate full-catalog read from item detail pages to improve perceived load time.
-- [ ] Before restarting, revisit the event-separated experience, restore its public entry points, and browser-verify item discovery, draft persistence, quote-builder handoff, and saved quote recalculation against live Supabase records.
+- [x] Simplified the homepage catalog section into a premium, event-scoped gallery, removed the confusing “Main focus” label, standardized the “Add to build” CTA, and made the event cards easier to understand without blending unrelated event styles together.
+- [x] Added a full-width typographic wedding feature without a photo, wedding popular-item fallback, and an item-detail nav cart grouped by event.
+- [x] Routed each cart event group directly into its existing Build Your Own pricing and quote-email flow; removed the intermediate `/items/build` page and avoided mixed-event pricing or unpriced quote email.
+- [x] Removed the homepage custom-event form card so the event collections remain compact and visually balanced.
+- [ ] Browser-verify item discovery, nav/cart persistence, custom-event inquiry delivery, quote-builder handoff, and saved quote recalculation against live Supabase records before release.
 
 ## Phase 2 Booking System — 2026-09-14
 
@@ -146,12 +169,6 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
-### Shareable Portfolio Project Pages — 2026-10-02
-
-- [x] Replaced project-modal-only navigation with dedicated `/portfolio/{id}` pages for published events.
-- [x] Added project-specific canonical, Open Graph, and Twitter metadata and sitemap entries.
-- [x] Kept the project gallery controls and added clipboard fallback/error feedback to the share action.
-
 ### Traditional Ceremony Build Your Own Quote — 2026-10-01
 
 - [x] Added `/quote/traditional-ceremony`, loaded from the active Traditional Ceremony service catalog at request time.
@@ -161,14 +178,13 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Extended Admin Items catalog transfer UI for Traditional Ceremony and preserved Birthday/Graduation transfer support; comparisons include auto-calculation and stable source identity, with price labels for duplicate same-tier names.
 - [x] Added `20261001_120000_expand_catalog_import_for_traditional_ceremony.sql`, which idempotently seeds the missing Traditional Ceremony service and expands the admin-only item importer. Owner applied this migration; the service row is live.
 - [x] Added `20261001_130000_match_import_items_by_tier.sql` for private source mappings and admin-only package import preserving tiers, item quantities/overrides, and both setup variants; added the Admin Packages import action.
-- [x] Fixed the Admin item importer to disambiguate same-name items across tiers before insert, avoiding the `items_service_id_name_key` unique constraint collision without changing catalog prices.
 - [x] Owner applied the migration in Supabase. Verified active service `Traditional Ceremony` (`id=7`, slug `traditional-ceremony`, `has_build_your_own=true`). Its current catalog has 0 categories, 0 items, and 0 packages, so public and admin priced-quote creation remain blocked until the catalog is populated.
 - [x] Audited `/admin/quotes` and `/api/admin/quotes/send`: staff can select Traditional Ceremony, build a catalog quote, save it as a draft or send immediately, and choose one-time/assisted/full-nurture email follow-up. Delivery uses `requireAdmin()` and the existing quote-ready template/private token workflow.
-- [x] Verified `npm run test` (114 tests), `npx tsc --noEmit`, and `npm run build`; build renders the Traditional Ceremony route at request time.
+- [x] Verified `npm run test` (109 tests), `npx tsc --noEmit`, and `npm run build`; build renders the Traditional Ceremony route at request time.
 - [ ] Apply `20261001_130000_match_import_items_by_tier.sql` after a fresh backup, then import the approved Wedding catalog through Admin Items. Review copied prices/quantity rules; duplicate Luxury Floral Arch rows retain KES 6,000 and KES 15,000 labels.
 - [ ] Import all three active Wedding packages and their Theater/Restaurant item rows through Admin Packages; review copied package totals before customer use.
 - [ ] Browser-test Traditional Ceremony package selection/customization and scratch Build Your Own, plus public save/token/email and admin-created quote delivery/follow-up after catalog import.
-- [x] `npm run lint` completed with 0 errors and 155 repository-wide warnings; the touched Admin importer has only its pre-existing `<img>` warning.
+- [ ] `npm run lint` completed with 0 errors and 156 repository-wide warnings; touched quote files pass focused lint. Remaining warnings are outside this feature or pre-existing in touched admin/navigation files.
 
 ### Wedding Package Pricing Authority - 2026-09-25
 
@@ -272,7 +288,7 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ### Social Media Funnel Playbook - 2026-09-24
 
-- [x] Added `Business_Growth/social media/SOCIAL_MEDIA_FUNNEL_PLAYBOOK.md` as the working reference for Pinterest, Instagram, Facebook, TikTok, Google Business Profile, and WhatsApp lead generation.
+- [x] Added `social media/SOCIAL_MEDIA_FUNNEL_PLAYBOOK.md` as the working reference for Pinterest, Instagram, Facebook, TikTok, Google Business Profile, and WhatsApp lead generation.
 - [x] Documented the connected funnel from social discovery through landing pages, quote/consultation capture, booking, reviews, and referrals.
 - [x] Documented UTM conventions, content repurposing, conversion metrics, platform setup, and a staged roadmap for attribution, lead management, nurture, reviews, paid media, and future platform integrations.
 
@@ -658,7 +674,7 @@ Found while live-testing the admin-notification work above: `save-quote/route.ts
 
 ### STAR Marketing System Audit & "Fix These First" Remediation — 2026-08-06
 
-Business owner had a marketing-framework masterclass transcript organized into `Business_Growth/the-star-marketing-system/` (8 files: the 5 pillars, an overview, key takeaways, and a codebase-audit feature plan). The audit surfaced several claims live on the site with no real infrastructure behind them — fixed the low-effort, real-risk ones now; the larger structural gaps (post-booking Progression, a real blog, live analytics) are tracked in `Business_Growth/the-star-marketing-system/08-feature-plan-recommendations.md`, not started.
+Business owner had a marketing-framework masterclass transcript organized into `the-star-marketing-system/` (8 files: the 5 pillars, an overview, key takeaways, and a codebase-audit feature plan). The audit surfaced several claims live on the site with no real infrastructure behind them — fixed the low-effort, real-risk ones now; the larger structural gaps (post-booking Progression, a real blog, live analytics) are tracked in `the-star-marketing-system/08-feature-plan-recommendations.md`, not started.
 
 - [x] **`src/app/layout.tsx` schema fixes**: `foundingDate` `'2014'` → `'2015'` (matches `about/page.tsx` and `00-product-vision.md`); `numberOfEmployees` `15` → `3` (matches the 3 named team members on `/about`); `founder.name` `'Events District Team'` → `'Rodah Sila'` (the actual founder per `/about`'s own narrative); removed the fabricated `award` field (two awards with zero corroborating evidence anywhere) and the unsourced `aggregateRating` block (4.9★/150 reviews — no review-collection flow exists in this codebase to have generated that number).
 - [x] **`sameAs` corrected to real accounts**: `instagram.com/events_districtt`, `facebook.com/events_district`, `tiktok.com/@events_district`, `youtube.com/@eventsdistrict` (new). Dropped Twitter/LinkedIn/Pinterest entirely — those `@eventsdistrict` handles in the old schema didn't belong to any account this business actually runs. Business owner said real accounts for the dropped platforms may be added later.
@@ -667,15 +683,15 @@ Business owner had a marketing-framework masterclass transcript organized into `
 - [x] **Hid `TestimonialsSection` from the homepage** (`src/app/page.tsx` — removed the import and render, left the component file itself intact on disk). Business owner confirmed the 3 named testimonials (Janet Muthoka, Benjamin Otieno, Ann Wanjau) and the trust stats (150+ events, 4.9★/150+ reviews, 98% satisfaction) are placeholder/example content, not real — leaving fabricated names and quotes visible to real visitors deciding whether to book was judged a bigger risk than the invisible schema issues, so it's hidden rather than left live with a caveat. Restore once real testimonials/reviews exist (this is also exactly what the review-collection flow in the feature plan's §5 would eventually feed).
 - [x] `npx tsc --noEmit`, `npm run lint` (no new warnings in any touched file), and `npm run build` all clean.
 - [ ] **Not yet browser-verified** — no visual check of the homepage/footer in this session; worth a quick look to confirm the footer's new YouTube icon renders correctly and nothing looks broken with Testimonials removed.
-- [ ] Feature-plan items beyond "Fix These First" (§1-§5 of `Business_Growth/the-star-marketing-system/08-feature-plan-recommendations.md`) remain fully unstarted — this entry only covers §0.
+- [ ] Feature-plan items beyond "Fix These First" (§1-§5 of `08-feature-plan-recommendations.md`) remain fully unstarted — this entry only covers §0.
 
 ### STAR Marketing System — §1 Positioning — 2026-08-06
 
-Worked through `Business_Growth/the-star-marketing-system/08-feature-plan-recommendations.md` §1 (Positioning). §1.4 (fabricated awards) was already resolved by the §0 remediation above — no real award/press mention exists to add in its place, so it stays removed. The remaining three items:
+Worked through `the-star-marketing-system/08-feature-plan-recommendations.md` §1 (Positioning). §1.4 (fabricated awards) was already resolved by the §0 remediation above — no real award/press mention exists to add in its place, so it stays removed. The remaining three items:
 
 - [x] **§1.2 — Price-justification narrative per tier**: `src/components/quote/QuoteEngineClient.tsx`'s `TIER_CONFIG` (the wedding flow's Essential/Signature/Luxury tier cards — the only quote flow with a full 3-tier comparison UI; birthday/graduation/picnic go straight into `BuildYourOwn` with no tier cards) gained a `valueNote` field per tier, rendered as a new paragraph above the "Includes" list, tying each tier's price to a concrete outcome (e.g., Luxury's dedicated day-of coordinator → "you're never the one solving problems on the day"). Copy-only change; `npx tsc --noEmit` clean.
 - [x] **§1.3 — Tone-of-voice reference sheet**: new `context/07-tone-of-voice.md` — formality level, words to avoid, on-brand words, 3 in-voice example sentences, 3 wrong-voice examples paired with fixes. Drafted from `00-product-vision.md`'s Brand Voice section and copy already live on the site; explicitly marked as a best guess pending real client language.
-- [x] **§1.1 — Customer Feedback Call exercise**: this is calls to real past clients, not something buildable — instead built `Business_Growth/the-star-marketing-system/customer-feedback-call-kit.md`, a ready-to-run kit (call script with the two framework-specified verbatim questions, logistics/incentive guidance in KES, a feature-importance rating question, and a phrase-bank capture template) for the business owner to actually run. **Still requires the business owner to run 5-15 real calls** — nothing in this session collected real client language yet, so `00-product-vision.md`'s persona copy and `07-tone-of-voice.md` remain unvalidated until that happens.
+- [x] **§1.1 — Customer Feedback Call exercise**: this is calls to real past clients, not something buildable — instead built `the-star-marketing-system/customer-feedback-call-kit.md`, a ready-to-run kit (call script with the two framework-specified verbatim questions, logistics/incentive guidance in KES, a feature-importance rating question, and a phrase-bank capture template) for the business owner to actually run. **Still requires the business owner to run 5-15 real calls** — nothing in this session collected real client language yet, so `00-product-vision.md`'s persona copy and `07-tone-of-voice.md` remain unvalidated until that happens.
 
 ### Bugs Found During the `any`-Cleanup Pass (Fixed, Not Just Typed Around)
 
@@ -715,7 +731,7 @@ Built the admin side of the Blog feature (`/admin/blog`), on top of the same pre
 
 ### STAR Marketing System — §2 Presence — 2026-08-06
 
-Closed out `Business_Growth/the-star-marketing-system/08-feature-plan-recommendations.md` §2. The blog (§2.1) is covered by the two entries directly above; this covers the rest plus integration verification across both.
+Closed out `the-star-marketing-system/08-feature-plan-recommendations.md` §2. The blog (§2.1) is covered by the two entries directly above; this covers the rest plus integration verification across both.
 
 - [x] **§2.2 — Sitemap generated route**: covered by the public-blog entry above (`src/app/sitemap.ts` replacing `public/sitemap.xml`).
 - [x] **§2.3 — `next/image` migration, small verified batch**: converted 4 of the 33 remaining `<img>` tags — `src/app/services/page.tsx` (modal detail image, grid card image) and `src/components/home/EventShowcase.tsx` (desktop + mobile variants; this file already had an unused `Image` import sitting dead at the top, apparently prepared for this exact conversion and never finished). All four use `fill` + `sizes` inside their existing fixed-aspect containers. Verified in-browser (Playwright/Chromium) at both desktop and mobile viewports — all four render correctly; one Unsplash source hit a `504` on Next's very first optimization pass in dev (cold-start timeout, confirmed non-reproducible on reload) but that's a dev-server artifact, not a regression. Left `PortfolioClient.tsx`'s `<img>` tags alone on purpose — those interact with the watermark/drag-prevention system and are riskier.
@@ -1145,32 +1161,6 @@ Per the STAR feature plan's recommendation to periodically re-check for the "loo
 - [x] Changed missing settings lookups to `maybeSingle()` so absent optional settings use defaults without logging a Supabase single-row error.
 - [x] Verified with `npm run test` (63 tests passed), `npm run build` (all routes compiled), and a repository-wide UTF-8 source scan.
 - [ ] `npm run lint` still reports pre-existing repository-wide errors in unrelated legacy files; the production build and TypeScript checks are clean.
-
-## Email CTA and Layout Refresh — 2026-10-04
-
-- [x] Refined shared outbound email CTAs with a more legible sentence-case label, larger tap target, high-contrast gold treatment, and email-client-compatible inline styles.
-- [x] Polished the shared email canvas with a bordered, rounded desktop layout and responsive mobile spacing while retaining the light-only contrast behavior.
-- [x] Documented the outbound email design convention in `context/03-ui-context.md`.
-- [x] Added focused tests for CTA styling and inline-style application.
-
-## Business Growth Library Organization — 2026-10-06
-
-- [x] Consolidated the agency course, Events District growth playbook, STAR marketing framework, customer feedback kit, and social media funnel guidance under `Business_Growth/`.
-- [x] Preserved the existing `the-star-marketing-system/` and `social media/` subfolders and added `Business_Growth/README.md` as the recommended entry point and reading/use path.
-- [x] Updated the known relative links and project-document references to the new locations.
-
-## Client Email UI and Emoji Cleanup — 2026-10-06
-
-- [x] Rebuilt the shared email shell with presentation tables and inline layout styling for more reliable rendering across email clients.
-- [x] Removed decorative emoji from quote reminders, quote expiry, newsletter welcome, and configuration-test email copy; the shared send function also strips emoji from any dynamic email subject/body.
-- [x] Documented practical email-layout guidance and added regression coverage for the shared shell and quote email templates.
-
-## Client Email Layout Rework — 2026-10-06
-
-- [x] Replaced the double-framed light-only layout with one unboxed, fluid email column and a restrained wordmark header.
-- [x] Added light/dark color-scheme support, dark-mode text and content-surface overrides, and full-width mobile CTAs.
-- [x] Updated the UI guidance and regression tests to prevent the framed shell and forced light mode from returning.
-- [ ] Verify appearance in representative Gmail, Outlook, and Apple Mail light/dark clients; email clients vary in media-query and automatic color-inversion support.
 
 ## References
 

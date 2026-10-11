@@ -6,6 +6,7 @@ import { ArrowRight, ShoppingCart, Trash2 } from 'lucide-react'
 import type { PublicCatalogItem } from '@/lib/data'
 import {
   CATALOG_DRAFT_EVENT,
+  clearCatalogDrafts,
   readCatalogDrafts,
   writeCatalogDraft,
   type CatalogDraft,
@@ -59,7 +60,7 @@ export function CatalogDraftSummary({ items }: CatalogDraftSummaryProps) {
           <ShoppingCart size={18} className="mt-1 text-[var(--gold-light)]" />
           <div>
             <p className="text-[10px] uppercase tracking-[0.3em] text-[var(--gold-light)]">
-              Your selections
+              Saved inspiration
             </p>
             <h2 className="mt-1 text-xl font-light text-foreground">
               {drafts.reduce((count, draft) => count + draft.itemIds.length, 0)} item
@@ -70,10 +71,19 @@ export function CatalogDraftSummary({ items }: CatalogDraftSummaryProps) {
             </h2>
           </div>
         </div>
-        <p className="max-w-sm text-xs leading-5 text-foreground/50">
-          You can select items for different events here. They stay grouped below, and each event
-          opens its own quote builder with event-specific categories and guest-count pricing.
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="max-w-sm text-xs leading-5 text-foreground/50">
+            Each event stays in its own build, so different styles never get mixed together.
+          </p>
+          <button
+            type="button"
+            onClick={() => clearCatalogDrafts()}
+            className="inline-flex items-center rounded-full border px-3 py-1.5 text-[9px] font-bold uppercase tracking-widest text-foreground/60 transition-colors hover:bg-foreground/5"
+            style={{ borderColor: 'var(--gold-border)' }}
+          >
+            Clear all
+          </button>
+        </div>
       </div>
 
       <div className="mt-5 grid gap-3 md:grid-cols-2">

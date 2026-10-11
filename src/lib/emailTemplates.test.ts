@@ -46,4 +46,34 @@ describe('client email templates', () => {
       )
     }
   })
+
+  it('invites budget discussion without claiming a date is available or reserved', () => {
+    const quoteTemplates = [
+      getQuoteReadyEmail({
+        customerName: 'Client',
+        quoteTotal: 10000,
+        privateLink: 'https://eventsdistrict.co.ke/quote',
+        quoteToken: 'quote-token',
+        expiresAt: '2026-12-01',
+      }),
+      getCheckInEmail({ customerName: 'Client' }),
+      getHalfwayReminderEmail({ customerName: 'Client', privateLink: 'https://example.com/quote' }),
+      getNudgeEmail({ customerName: 'Client', privateLink: 'https://example.com/quote' }),
+      getReminderEmail({ customerName: 'Client', privateLink: 'https://example.com/quote' }),
+      getFinalWarningEmail({ customerName: 'Client', privateLink: 'https://example.com/quote' }),
+      getExpiredEmail({
+        customerName: 'Client',
+        customerEmail: 'client@example.com',
+        quoteToken: 'quote-token',
+        quoteTotal: 10000,
+      }),
+    ]
+
+    for (const template of quoteTemplates) {
+      expect(template.html).toContain('Your budget is part of the conversation.')
+      expect(template.html).toContain('starting point')
+      expect(template.html).not.toMatch(/date is still (?:open|available)|kept the date reserved/i)
+      expect(template.html).not.toMatch(/Secure My Event Date|Lock In My Date Now/i)
+    }
+  })
 })

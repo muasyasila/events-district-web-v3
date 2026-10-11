@@ -24,6 +24,7 @@ import { ExpirationTimer } from '@/components/ui/ExpirationTimer'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
 import { AssistedQuoteRequest } from '@/components/quote/AssistedQuoteRequest'
 import { getEffectiveQuoteStatus, isQuoteExpired } from '@/lib/quoteExpiry'
+import { BUDGET_CONVERSATION_COPY } from '@/lib/quoteConversationCopy'
 import type { CartItem, ExtraService, SavedQuote } from '@/types/quote'
 
 // This page reads a quote from two different sources with two different casings:
@@ -437,9 +438,10 @@ Quote Token: ${fullToken}`
             </p>
             <p className="mt-2 text-sm leading-6 text-foreground/60">
               {isAdminPrepared
-                ? 'Take your time with the details. When something needs changing, we are ready to shape it with you.'
-                : 'You can return to this plan whenever you are ready. Your selections will be waiting for you.'}
+                ? 'Take your time with the details. Your plan can be shaped around your budget and priorities in conversation with our team.'
+                : 'You can return to this plan whenever you are ready. Your selections will be waiting for you, and our team can discuss the plan around your budget and priorities.'}
             </p>
+            <p className="mt-3 text-xs leading-5 text-foreground/55">{BUDGET_CONVERSATION_COPY}</p>
             {eventDate && (
               <p className="mt-3 flex items-center gap-2 text-xs text-foreground/60">
                 <Calendar size={13} style={{ color: gold.light }} />
@@ -494,7 +496,8 @@ Quote Token: ${fullToken}`
               Prefer a personal hand?
             </p>
             <p className="mt-2 text-sm leading-6 text-foreground/60">
-              Ask Events District to review these selections and build the next version with you.
+              Share your budget and priorities. Ask Events District to review these selections and
+              discuss the next version with you.
             </p>
             <div className="mt-4">
               <AssistedQuoteRequest

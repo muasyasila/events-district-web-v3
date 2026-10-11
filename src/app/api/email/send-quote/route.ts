@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { wrapInEmailTemplate, brand } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { escapeHtml, getClientIp, isRateLimited, validateText } from '@/lib/security'
+import { BUDGET_CONVERSATION_COPY } from '@/lib/quoteConversationCopy'
 
 export async function POST(request: Request) {
   try {
@@ -66,6 +67,9 @@ export async function POST(request: Request) {
         <p style="margin: 8px 0;"><strong>Guests:</strong> ${guests}</p>
         <p style="margin: 8px 0;"><strong>Setup:</strong> ${safeSetup}</p>
       </div>
+      <p style="font-size: 15px; color: #555; line-height: 1.7;">
+        ${BUDGET_CONVERSATION_COPY}
+      </p>
 
       <div style="text-align: center; margin: 25px 0;">
         <a href="${baseUrl}/contact?tier=${encodeURIComponent(tier)}&guests=${guests}&setup=${encodeURIComponent(setup)}" class="button">

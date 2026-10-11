@@ -140,6 +140,12 @@ export async function POST(request: Request) {
           <a href="${baseUrl}" class="button">Visit Our Website</a>
         </div>
 
+        <p style="font-size: 14px; color: #666;">
+          If you have a budget in mind, tell us. A displayed quote is a starting point for a
+          conversation about your priorities and event scope; we will confirm any agreed changes
+          before updating it.
+        </p>
+
         <p style="font-size: 14px; color: #666;">In the meantime, feel free to browse our portfolio for inspiration.</p>
       `
 

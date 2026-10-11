@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Calendar, Loader2, MessageCircle, Send, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
+import { BUDGET_CONVERSATION_COPY } from '@/lib/quoteConversationCopy'
 import type { CartItem } from '@/types/quote'
 
 interface AssistedQuoteRequestProps {
@@ -139,9 +140,9 @@ export function AssistedQuoteRequest({
                   Need help building your quote?
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-foreground/55">
-                  Tell us what you&apos;re planning and our team can build the first version for
-                  you. A real person reviews the request, and we only send a new price after
-                  approval.
+                  Tell us what you&apos;re planning, what matters most, and what budget you have in
+                  mind. A real person will discuss suitable options with you; we only update your
+                  quote after agreeing the changes together.
                 </p>
               </div>
               <button
@@ -160,7 +161,8 @@ export function AssistedQuoteRequest({
                 style={{ borderColor: 'var(--gold-border)' }}
               >
                 We will include your saved selections so the team can start from what you already
-                built.
+                built. Your displayed price is a starting point, and you can ask us to shape the
+                plan around your budget.
               </div>
             )}
 
@@ -208,9 +210,13 @@ export function AssistedQuoteRequest({
                   <input
                     value={form.budgetRange}
                     onChange={(event) => setForm({ ...form, budgetRange: event.target.value })}
-                    placeholder="Optional"
+                    maxLength={120}
+                    placeholder="e.g. KES 80,000–120,000 (optional)"
                     className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
                   />
+                  <span className="mt-1 block text-[10px] leading-4 text-foreground/40">
+                    {BUDGET_CONVERSATION_COPY}
+                  </span>
                 </label>
                 <label className="text-xs text-foreground/55">
                   Preferred contact

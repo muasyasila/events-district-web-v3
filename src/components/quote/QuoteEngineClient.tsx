@@ -45,6 +45,7 @@ import { UrgencyBar } from '@/components/ui/UrgencyBar'
 import { ScarcityBadge } from '@/components/ui/ScarcityBadge'
 import { useSearchParams } from 'next/navigation'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
+import { BUDGET_CONVERSATION_COPY } from '@/lib/quoteConversationCopy'
 import { getTableSize } from '@/lib/settings' // ← ADDED: Import table size setting
 import {
   incrementRealActiveUsers,
@@ -314,6 +315,11 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
 function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientProps) {
   const serviceName = QUOTE_SERVICE_LABELS[serviceSlug]
   const searchParams = useSearchParams()
+  const tierParam = searchParams.get('tier')
+  const requestedTier: TierType =
+    tierParam === 'essential' || tierParam === 'signature' || tierParam === 'luxury'
+      ? tierParam
+      : 'signature'
 
   // Mode switcher state - initialized from the `build`/`mode` query params
   const [mode, setMode] = useState<'packages' | 'build'>(() => {
@@ -326,7 +332,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   const [setup, setSetup] = useState<SetupType>('theater')
   const [expandedTiers, setExpandedTiers] = useState<TierType[]>([])
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({})
-  const [selectedTier, setSelectedTier] = useState<TierType | null>('signature')
+  const [selectedTier, setSelectedTier] = useState<TierType | null>(requestedTier)
   const [packageBuildContext, setPackageBuildContext] = useState<{
     packageId: number
     packageName: string
@@ -963,21 +969,21 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.05] text-foreground mb-5">
               Your {serviceName.toLowerCase()}.{' '}
               <span
-                className="inline-block pr-2 italic bg-clip-text text-transparent"
+                className="italic bg-clip-text text-transparent"
                 style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}
               >
                 Priced honestly.
               </span>
             </h1>
             <p className="text-base text-foreground/55 leading-relaxed mb-7 max-w-md">
-              No vague &ldquo;starting from&rdquo; numbers. No waiting 48 hours for a reply. Adjust
-              your guest count and see your exact package price change in real time.
+              Build a plan around your event and see its estimate update as you choose. The price is
+              a starting point for a conversation about your budget, priorities, and event scope.
             </p>
             <div className="flex flex-wrap gap-5">
               {[
                 { icon: <CheckCircle2 size={13} />, text: 'Transparent pricing' },
                 { icon: <CheckCircle2 size={13} />, text: 'No hidden fees' },
-                { icon: <CheckCircle2 size={13} />, text: 'Book in 2 minutes' },
+                { icon: <CheckCircle2 size={13} />, text: 'Start planning in minutes' },
               ].map((item, i) => (
                 <div key={i} className="flex items-center gap-2" style={{ color: gold.light }}>
                   {item.icon}
@@ -1071,6 +1077,9 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               <div className="mt-5 pt-4 border-t" style={{ borderColor: gold.border }}>
                 <p className="text-[9px] text-foreground/35 text-center">
                   ✦ Prices update live as you adjust guest count below
+                </p>
+                <p className="mt-2 text-center text-xs leading-5 text-foreground/55">
+                  {BUDGET_CONVERSATION_COPY}
                 </p>
               </div>
             </div>
@@ -1693,9 +1702,9 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                     Build a custom package.
                   </h3>
                   <p className="text-sm text-foreground/55 leading-relaxed mb-6">
-                    These three tiers are starting points. Many of our couples customise elements -
-                    swapping florals, upgrading lighting, removing items they don&apos;t need.
-                    We&apos;re flexible.
+                    These tiers are starting points. Tell us your budget and what matters most;
+                    together we can discuss swapping, removing, or adding elements to shape the
+                    plan.
                   </p>
                   <div className="space-y-2.5 mb-6">
                     {[

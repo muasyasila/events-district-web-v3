@@ -8,6 +8,12 @@ import type { PublicCatalogItem } from '@/lib/data'
 import { CatalogItemCard, quoteHrefForService } from './CatalogItemCard'
 import { CatalogToaster } from './CatalogToaster'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
+import {
+  getCatalogBudgetLabel,
+  getCatalogGuestFit,
+  getCatalogRecommendations,
+  getCatalogStyleDisplay,
+} from '@/lib/catalogGuidance'
 
 interface ItemDetailClientProps {
   item: PublicCatalogItem
@@ -23,6 +29,14 @@ function unitLabel(item: PublicCatalogItem): string {
 
 export function ItemDetailClient({ item, relatedItems }: ItemDetailClientProps) {
   const quoteHref = quoteHrefForService(item.serviceSlug)
+  const recommendationSet = getCatalogRecommendations(
+    item,
+    relatedItems.length ? relatedItems : [],
+    4
+  )
+  const guestFit = getCatalogGuestFit(item)
+  const styleLabel = getCatalogStyleDisplay(item)
+  const budgetLabel = getCatalogBudgetLabel(item)
 
   function addItem() {
     if (!quoteHref) return
@@ -37,7 +51,23 @@ export function ItemDetailClient({ item, relatedItems }: ItemDetailClientProps) 
       })
       return
     }
-    addToCatalogDraft(item.serviceId, item.id)
+    addToCatalogDraft(
+      item.serviceId,
+      item.id,
+      {
+        serviceSlug: item.serviceSlug,
+        serviceName: item.serviceName,
+      },
+      {
+        itemId: item.id,
+        name: item.name,
+        categoryName: item.categoryName,
+        imageUrl: item.imageUrl,
+        basePrice: item.basePrice,
+        unitType: item.unitType,
+        quantityRule: item.quantityRule,
+      }
+    )
     toast.success('Added to your build', {
       description: `${item.name} is ready in your ${item.serviceName.toLowerCase()} selections.`,
       action: {
@@ -88,6 +118,30 @@ export function ItemDetailClient({ item, relatedItems }: ItemDetailClientProps) 
                 {unitLabel(item)}
                 {item.maxCapacity > 0 ? ` · supports up to ${item.maxCapacity} guests` : ''}
               </p>
+              <div className="mt-4 flex flex-wrap gap-2 text-[9px] uppercase tracking-[0.18em] text-foreground/50">
+                <span
+                  className="rounded-full border px-2 py-1"
+                  style={{ borderColor: 'var(--gold-border)' }}
+                >
+                  {budgetLabel}
+                </span>
+                <span
+                  className="rounded-full border px-2 py-1"
+                  style={{ borderColor: 'var(--gold-border)' }}
+                >
+                  {styleLabel}
+                </span>
+                <span
+                  className="rounded-full border px-2 py-1"
+                  style={{ borderColor: 'var(--gold-border)' }}
+                >
+                  {guestFit === 'large-group'
+                    ? 'Large-group fit'
+                    : guestFit === 'intimate'
+                      ? 'Intimate fit'
+                      : 'Balanced fit'}
+                </span>
+              </div>
               <p className="mt-3 text-xs leading-5 text-foreground/45">
                 Your final event total is calculated in the quote builder from your guest count and
                 the item&apos;s quantity rule.
@@ -126,14 +180,14 @@ export function ItemDetailClient({ item, relatedItems }: ItemDetailClientProps) 
           </div>
         </div>
 
-        {relatedItems.length > 0 && (
+        {recommendationSet.length > 0 && (
           <section className="mt-20 border-t pt-10" style={{ borderColor: 'var(--gold-border)' }}>
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.3em] text-[var(--gold-light)]">
                   Complete the composition
                 </p>
-                <h2 className="mt-3 text-3xl font-light">You may also like</h2>
+                <h2 className="mt-3 text-3xl font-light">Works beautifully with</h2>
               </div>
               {quoteHref && (
                 <Link
@@ -145,7 +199,7 @@ export function ItemDetailClient({ item, relatedItems }: ItemDetailClientProps) 
               )}
             </div>
             <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {relatedItems.map((related) => (
+              {recommendationSet.map((related) => (
                 <CatalogItemCard key={related.id} item={related} compact />
               ))}
             </div>

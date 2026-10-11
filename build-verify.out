@@ -1,0 +1,104 @@
+
+> events-district-web-v2@0.1.0 build
+> next build
+
+▲ Next.js 16.3.4 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 343ms
+Warning: Custom Cache-Control headers detected for the following routes:
+  - /_next/static/(.*)
+
+Setting a custom Cache-Control header can break Next.js development behavior.
+- Experiments (use with caution):
+  ✓ optimizeCss
+  · optimizePackageImports
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 50s
+  Running TypeScript ...
+  Finished TypeScript in 67s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/63) ...
+  Generating static pages using 3 workers (15/63) 
+  Generating static pages using 3 workers (31/63) 
+  Generating static pages using 3 workers (47/63) 
+✓ Generating static pages using 3 workers (63/63) in 9.6s
+  Finalizing page optimization ...
+
+Route (app)                                            Revalidate  Expire
+┌ ○ /                                                          1h      1y
+├ ○ /_not-found
+├ ○ /about
+├ ○ /admin/auth/accept
+├ ○ /admin/blog
+├ ƒ /admin/blog/[id]
+├ ○ /admin/blog/tags
+├ ○ /admin/bookings
+├ ○ /admin/categories
+├ ○ /admin/clients
+├ ○ /admin/dashboard
+├ ○ /admin/email-templates
+├ ○ /admin/feedback
+├ ○ /admin/hero
+├ ○ /admin/items
+├ ○ /admin/login
+├ ○ /admin/newsletter
+├ ○ /admin/packages
+├ ○ /admin/portfolio
+├ ƒ /admin/portfolio/[id]
+├ ○ /admin/quotes
+├ ƒ /admin/quotes/[id]/edit
+├ ○ /admin/services
+├ ○ /admin/settings
+├ ○ /admin/testimonials
+├ ○ /admin/users
+├ ƒ /api/admin/items/export
+├ ƒ /api/admin/packages/export
+├ ƒ /api/admin/quotes/send
+├ ƒ /api/admin/users
+├ ƒ /api/consultation/request
+├ ƒ /api/email/incoming
+├ ƒ /api/email/send-direct
+├ ƒ /api/email/send-quote
+├ ƒ /api/feedback
+├ ƒ /api/newsletter/export
+├ ƒ /api/newsletter/send
+├ ƒ /api/newsletter/stats
+├ ƒ /api/newsletter/subscribe
+├ ƒ /api/newsletter/track/[campaignId]/[subscriberId]
+├ ƒ /api/newsletter/unsubscribe
+├ ƒ /api/process-emails
+├ ƒ /api/quote-calculate
+├ ƒ /api/save-custom-quote
+├ ƒ /api/save-quote
+├ ƒ /api/trigger-emails
+├ ƒ /api/upload
+├ ƒ /blog
+├ ƒ /blog/[slug]
+├ ○ /contact
+├ ƒ /feed.xml
+├ ○ /items
+├ ƒ /items/[id]
+├ ○ /offline
+├ ○ /portfolio
+├ ƒ /portfolio/[id]
+├ ○ /privacy
+├ ƒ /quote
+├ ○ /quote/birthday
+├ ƒ /quote/build/[token]
+├ ƒ /quote/build/[token]/edit
+├ ○ /quote/graduation
+├ ○ /quote/picnic
+├ ƒ /quote/traditional-ceremony
+├ ○ /quote/wedding
+├ ○ /quotes
+├ ○ /robots.txt
+├ ○ /services
+├ ○ /sitemap.xml
+├ ○ /terms
+└ ○ /test
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

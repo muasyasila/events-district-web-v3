@@ -17,6 +17,18 @@ Bookings use these statuses:
 
 Allowed transitions are enforced in the application and database history records every change. Date holds are released manually.
 
+## Customer-confirmed date holds
+
+From a saved quote, a client can select or confirm an event date and explicitly confirm a no-fee date hold. Before submitting, the client must acknowledge that holding the date means Events District will stop offering it to other clients, and agree to contact the team promptly if plans change. The hold has no payment or release fee and remains active until the client or staff releases it.
+
+The confirmation must atomically check the date against all active, non-cancelled bookings and holds. Since public quotes do not currently include event times, a customer hold blocks the full date. If a date conflicts, do not create the public hold; direct the client to discuss alternatives with staff. Staff may still acknowledge and proceed through the existing admin conflict workflow.
+
+The saved-quote email link opens the private quote and a clear date-confirmation action; opening the quote or clicking through alone does not hold a date. On successful confirmation, the customer sees an explicit confirmation and staff see the `date_hold` booking in `/admin/bookings`.
+
+Public code must not read or write booking tables directly. The customer action requires a narrow, atomic database operation after the live schema, RLS, grants, and existing RPCs have been verified. Do not deploy the customer-facing hold action until those database boundaries are confirmed.
+
+The booking workspace is the source of truth for existing event commitments and holds. Before enabling public date holds, all existing commitments must be recorded there.
+
 ## Booking creation
 
 The first release converts saved quotes only. Conversion must:

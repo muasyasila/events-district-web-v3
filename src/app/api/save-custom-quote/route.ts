@@ -35,6 +35,7 @@ export async function POST(request: Request) {
     const safeName = validateText(customer_name, 120)
     const safePhone = validateText(customer_phone, 40)
     const safeMessage = validateText(message, 2000)
+    const safeBudgetRange = validateText(budget_range, 120)
     const safeRequestKind = request_kind === 'assisted_quote' ? 'assisted_quote' : 'custom_quote'
     const safeSource = validateText(source, 80) || 'custom_quote_form'
     const safeQuoteToken = validateText(quote_token, 160) || null
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
         event_type: event_type || null,
         event_date: event_date || null,
         guest_count: guest_count || null,
-        budget_range: budget_range || null,
+        budget_range: safeBudgetRange || null,
         message: safeMessage,
         status: 'pending',
         request_kind: safeRequestKind,
@@ -98,7 +99,7 @@ export async function POST(request: Request) {
         ? String(guest_count)
         : 'Not specified'
     )
-    const htmlBudget = escapeHtml(validateText(budget_range, 120) || 'Not specified')
+    const htmlBudget = escapeHtml(safeBudgetRange || 'Not specified')
 
     // ─── Notify admin of the new custom quote request ────────────────────
     try {
@@ -159,6 +160,7 @@ export async function POST(request: Request) {
           ${safeMessage ? `<p style="margin: 8px 0;"><strong>Your note:</strong> ${htmlMessage}</p>` : ''}
         </div>
         <p>We will review your details and confirm the next step with you. This request does not create an automatic price or booking.</p>
+        <p>Your budget and priorities are part of the conversation. We can discuss the event scope and suitable options together, then confirm any agreed changes before preparing or updating a quote.</p>
         <p style="font-size: 13px; color: #666;">If you already have a saved quote, please keep using its private link while we review your request.</p>
       `
       await sendEmail(

@@ -745,8 +745,24 @@ interface PortfolioProjectRow {
   portfolio_images: { image_url: string; display_order: number }[] | null
 }
 
-function mapPortfolioProjectRow(row: PortfolioProjectRow): PortfolioProjectWithDetails {
-  return {
+// Fetch published portfolio projects with their category and ordered
+// gallery images, for the public portfolio page.
+export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetails[]> {
+  const { data, error } = await supabase
+    .from('portfolio_projects')
+    .select(
+      `
+      *,
+      portfolio_categories ( id, name, icon ),
+      portfolio_images ( image_url, display_order )
+    `
+    )
+    .eq('is_published', true)
+    .order('display_order', { ascending: true })
+
+  if (error) throw error
+
+  return (data as unknown as PortfolioProjectRow[]).map((row) => ({
     id: row.id,
     category_id: row.category_id,
     title: row.title,
@@ -765,44 +781,14 @@ function mapPortfolioProjectRow(row: PortfolioProjectRow): PortfolioProjectWithD
       .slice()
       .sort((a, b) => a.display_order - b.display_order)
       .map((img) => img.image_url),
-  }
-}
-
-// Fetch published portfolio projects with their category and ordered
-// gallery images, for the public portfolio page.
-function getPortfolioProjectQuery() {
-  return supabase
-    .from('portfolio_projects')
-    .select(
-      `
-      *,
-      portfolio_categories ( id, name, icon ),
-      portfolio_images ( image_url, display_order )
-    `
-    )
-    .eq('is_published', true)
-}
-
-export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetails[]> {
-  const { data, error } = await getPortfolioProjectQuery().order('display_order', {
-    ascending: true,
-  })
-
-  if (error) throw error
-
-  return (data as unknown as PortfolioProjectRow[]).map(mapPortfolioProjectRow)
+  }))
 }
 
 export async function getPortfolioProjectById(
   id: number
 ): Promise<PortfolioProjectWithDetails | null> {
-  if (!Number.isInteger(id) || id < 1) return null
-
-  const { data, error } = await getPortfolioProjectQuery().eq('id', id).maybeSingle()
-
-  if (error) throw error
-
-  return data ? mapPortfolioProjectRow(data as unknown as PortfolioProjectRow) : null
+  const projects = await getPortfolioProjects()
+  return projects.find((project) => project.id === id) || null
 }
 
 // Fetch published blog posts for the public /blog listing. A post can be
