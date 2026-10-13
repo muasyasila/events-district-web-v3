@@ -36,7 +36,8 @@ export function CatalogDraftSummary({ items }: CatalogDraftSummaryProps) {
     }
   }, [])
 
-  const groups = drafts
+  const visibleDrafts = drafts.filter((draft) => draft.serviceSlug !== 'traditional-ceremony')
+  const groups = visibleDrafts
     .map((draft) => ({
       draft,
       service: items.find((item) => item.serviceId === draft.serviceId),
@@ -63,8 +64,8 @@ export function CatalogDraftSummary({ items }: CatalogDraftSummaryProps) {
               Saved inspiration
             </p>
             <h2 className="mt-1 text-xl font-light text-foreground">
-              {drafts.reduce((count, draft) => count + draft.itemIds.length, 0)} item
-              {drafts.reduce((count, draft) => count + draft.itemIds.length, 0) === 1
+              {visibleDrafts.reduce((count, draft) => count + draft.itemIds.length, 0)} item
+              {visibleDrafts.reduce((count, draft) => count + draft.itemIds.length, 0) === 1
                 ? ''
                 : 's'}{' '}
               ready to build

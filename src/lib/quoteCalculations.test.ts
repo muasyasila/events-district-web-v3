@@ -13,6 +13,8 @@ import {
   buildPackageCustomizationCart,
   isScalableQuantityRule,
   getDisplayQuantity,
+  getItemPriceQuantityLabel,
+  getItemPriceUnitLabel,
   isAutoCalculated,
   getQuantityExplanation,
   calculateQuantity,
@@ -31,6 +33,19 @@ const baseItem = {
   max_capacity: 0,
   default_auto_calculate: true,
 }
+
+describe('item price labels', () => {
+  it('shows a per-guest unit price and guest count', () => {
+    expect(getItemPriceUnitLabel('per_guest', 'each')).toBe('guest')
+    expect(getItemPriceQuantityLabel(200, 'per_guest', 'each')).toBe('200 guests')
+  })
+
+  it('uses the calculation rule for table quantities and the catalog unit for sets', () => {
+    expect(getItemPriceUnitLabel('per_table', 'each')).toBe('table')
+    expect(getItemPriceQuantityLabel(12, 'per_table', 'each')).toBe('12 tables')
+    expect(getItemPriceUnitLabel('fixed', 'set')).toBe('set')
+  })
+})
 
 describe('calculateItemQuantity', () => {
   beforeEach(() => {

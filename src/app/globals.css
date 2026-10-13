@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  .italic.bg-clip-text {
+    padding-inline-end: 0.12em;
+  }
+}
+
 @layer base {
   :root {
     --background: 255 255 255;

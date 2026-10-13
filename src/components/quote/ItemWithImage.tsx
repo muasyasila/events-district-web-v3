@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Eye, X, Info } from 'lucide-react'
+import { getItemPriceQuantityLabel, getItemPriceUnitLabel } from '@/lib/quoteCalculations'
 import { ItemThumbnail } from './ItemThumbnail'
 
 interface ItemWithImageProps {
@@ -14,6 +15,8 @@ interface ItemWithImageProps {
   description?: string
   basePrice?: number
   guestCount?: number
+  quantityRule?: string
+  unitType?: string
   isFixed?: boolean
 }
 
@@ -26,6 +29,8 @@ export function ItemWithImage({
   description,
   basePrice,
   guestCount,
+  quantityRule,
+  unitType,
   isFixed = false,
 }: ItemWithImageProps) {
   const [isExpanded, setIsExpanded] = useState(false)
@@ -37,6 +42,7 @@ export function ItemWithImage({
   const iconRef = useRef<HTMLDivElement>(null)
 
   const displayBasePrice = basePrice || (quantity > 0 ? price / quantity : 0)
+  const priceUnit = getItemPriceUnitLabel(quantityRule, unitType)
   const hasImage = Boolean(imageUrl && imageUrl.trim() && imageUrl.trim() !== 'null')
 
   // ─── Determine tooltip text ────────────────────────────────────────────────
@@ -328,10 +334,10 @@ export function ItemWithImage({
                   {/* Base Price */}
                   <div className="flex justify-between items-center">
                     <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
-                      Base
+                      Unit price
                     </span>
                     <span className="text-[11px] text-gray-700 dark:text-gray-300 font-medium">
-                      KES {displayBasePrice.toLocaleString()}
+                      KES {displayBasePrice.toLocaleString()} per {priceUnit}
                     </span>
                   </div>
 
@@ -341,7 +347,7 @@ export function ItemWithImage({
                       Qty
                     </span>
                     <span className="text-[11px] text-gray-700 dark:text-gray-300 font-medium">
-                      x {quantity}
+                      × {getItemPriceQuantityLabel(quantity, quantityRule, unitType)}
                     </span>
                   </div>
 

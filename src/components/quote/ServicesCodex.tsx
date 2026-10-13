@@ -98,17 +98,6 @@ const CATEGORIES: Category[] = [
         quoteCta: 'Get Instant Quote',
       },
       {
-        name: 'Traditional Ceremonies',
-        shortDesc: 'Cultural celebrations, recommitment ceremonies',
-        fullDesc:
-          'Reaffirm your love with intimate ceremonies designed for recommitment. Elegant styling that honours your years together while creating new memories.',
-        image: '/images/services/traditional-ceremonies.webp',
-        hasPackages: false,
-        hasBuildYourOwn: false,
-        hasCustomQuote: true,
-        related: ['Wedding Decor', 'Anniversary Celebrations', 'Engagement Parties'],
-      },
-      {
         name: 'Engagement Parties',
         shortDesc: 'Romantic setups, proposal backdrops',
         fullDesc:

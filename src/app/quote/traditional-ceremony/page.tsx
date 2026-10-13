@@ -3,7 +3,7 @@ import { connection } from 'next/server'
 import Link from 'next/link'
 import { QuoteEngineClient } from '@/components/quote/QuoteEngineClient'
 import { getQuoteBuilderCatalogBySlug } from '@/lib/data'
-import { siteName, siteUrl, defaultRobots, ogImages } from '@/lib/seo'
+import { siteName, siteUrl, ogImages } from '@/lib/seo'
 
 export const metadata: Metadata = {
   title: 'Traditional Ceremony Decor Quote',
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     'traditional ceremony setup Nairobi',
   ],
   alternates: { canonical: `${siteUrl}/quote/traditional-ceremony` },
-  robots: defaultRobots,
+  robots: { index: false, follow: false },
   openGraph: {
     title: 'Traditional Ceremony Quote | Events District',
     description:

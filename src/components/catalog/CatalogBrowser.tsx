@@ -22,14 +22,20 @@ const servicePriority: Record<string, number> = {
   birthday: 1,
   graduation: 2,
   picnic: 3,
-  'traditional-ceremony': 4,
 }
 
 export function CatalogBrowser({ items, initialServiceSlug }: CatalogBrowserProps) {
-  const weddingDefault = items.find((item) => item.serviceSlug === 'wedding')
-  const requestedDefault = items.find((item) => item.serviceSlug === initialServiceSlug)
+  const publicItems = useMemo(
+    () => items.filter((item) => item.serviceSlug !== 'traditional-ceremony'),
+    [items]
+  )
+  const weddingDefault = publicItems.find((item) => item.serviceSlug === 'wedding')
+  const requestedDefault = publicItems.find((item) => item.serviceSlug === initialServiceSlug)
   const [service, setService] = useState(
-    requestedDefault?.serviceSlug || weddingDefault?.serviceSlug || items[0]?.serviceSlug || ''
+    requestedDefault?.serviceSlug ||
+      weddingDefault?.serviceSlug ||
+      publicItems[0]?.serviceSlug ||
+      ''
   )
   const [filtersByService, setFiltersByService] = useState<
     Record<
@@ -47,14 +53,14 @@ export function CatalogBrowser({ items, initialServiceSlug }: CatalogBrowserProp
 
   const services = useMemo(
     () =>
-      [...new Map(items.map((item) => [item.serviceSlug, item.serviceName])).entries()].sort(
+      [...new Map(publicItems.map((item) => [item.serviceSlug, item.serviceName])).entries()].sort(
         ([leftSlug], [rightSlug]) => {
           const leftPriority = servicePriority[leftSlug] ?? 99
           const rightPriority = servicePriority[rightSlug] ?? 99
           return leftPriority - rightPriority || leftSlug.localeCompare(rightSlug)
         }
       ),
-    [items]
+    [publicItems]
   )
   const activeFilters = filtersByService[service] || {
     search: '',
@@ -64,7 +70,7 @@ export function CatalogBrowser({ items, initialServiceSlug }: CatalogBrowserProp
     guestFit: 'all',
     popular: false,
   }
-  const serviceItems = items.filter((item) => item.serviceSlug === service)
+  const serviceItems = publicItems.filter((item) => item.serviceSlug === service)
   const categories = [...new Set(serviceItems.map((item) => item.categoryName))].sort((a, b) =>
     a.localeCompare(b)
   )

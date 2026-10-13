@@ -8,7 +8,10 @@ import Link from 'next/link'
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <div className="mb-5">
-      <span className="text-[10px] uppercase tracking-[0.35em]" style={{ color: 'var(--gold-light)' }}>
+      <span
+        className="text-[10px] uppercase tracking-[0.35em]"
+        style={{ color: 'var(--gold-light)' }}
+      >
         {children}
       </span>
     </div>
@@ -28,9 +31,9 @@ export default function BrandStatement() {
           transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
         >
           <SectionLabel>The Atelier</SectionLabel>
-          
-          <div className="max-w-4xl">
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.1] text-foreground mb-6">
+
+          <div className="max-w-5xl">
+            <h2 className="min-w-0 text-balance text-4xl md:text-5xl lg:text-6xl font-light leading-[1.1] text-foreground mb-6">
               We don&apos;t just decorate spaces -{' '}
               <span
                 className="italic bg-clip-text text-transparent"
@@ -39,13 +42,13 @@ export default function BrandStatement() {
                 we compose experiences.
               </span>
             </h2>
-            
+
             <p className="text-base md:text-lg text-foreground/55 leading-relaxed max-w-2xl mb-8">
               Every event tells a story. Our role is to make that story unforgettable, through
               intentional design, impeccable execution, and a commitment to excellence that never
               wavers.
             </p>
-            
+
             <div className="flex flex-wrap gap-6">
               <Link
                 href="/about"
@@ -57,7 +60,7 @@ export default function BrandStatement() {
                 </span>
                 <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
               </Link>
-              
+
               <div className="flex gap-6 items-center">
                 {[
                   { value: '150+', label: 'Events Delivered' },
@@ -65,7 +68,9 @@ export default function BrandStatement() {
                   { value: '98%', label: 'Client Satisfaction' },
                 ].map((stat, i) => (
                   <div key={i} className="text-center">
-                    <div className="text-base font-bold" style={{ color: 'var(--gold-light)' }}>{stat.value}</div>
+                    <div className="text-base font-bold" style={{ color: 'var(--gold-light)' }}>
+                      {stat.value}
+                    </div>
                     <div className="text-[10px] text-foreground/40">{stat.label}</div>
                   </div>
                 ))}

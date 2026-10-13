@@ -215,8 +215,9 @@ export function PicnicQuoteClient() {
 
       {/* HERO */}
       <div ref={heroRef} className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pt-16 md:pt-24 pb-12">
-        <div className="grid md:grid-cols-2 gap-10 items-center">
+        <div className="grid gap-8 md:grid-cols-[1.2fr_0.8fr] md:gap-10 items-center">
           <motion.div
+            className="min-w-0"
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
@@ -245,7 +246,7 @@ export function PicnicQuoteClient() {
           </motion.div>
 
           <div
-            className="rounded-2xl p-7 border text-center"
+            className="min-w-0 rounded-2xl p-7 border text-center"
             style={{ borderColor: gold.border, background: gold.glow }}
           >
             <p className="text-[9px] uppercase tracking-[0.3em] mb-4" style={{ color: gold.light }}>

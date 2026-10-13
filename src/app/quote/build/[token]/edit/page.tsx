@@ -18,7 +18,7 @@ import { toast } from 'sonner'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useGold } from '@/hooks/useGold'
-import { calculateItemQuantity } from '@/lib/quoteCalculations'
+import { calculateItemQuantity, getItemPriceUnitLabel } from '@/lib/quoteCalculations'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
 import type { CartItem, ExtraService } from '@/types/quote'
 
@@ -66,6 +66,12 @@ function getItemCategory(item: CatalogItem | CartItem) {
 
 function getItemBasePrice(item: CatalogItem | CartItem) {
   return 'quantity_rule' in item ? item.base_price : item.unitPrice
+}
+
+function getItemPriceUnit(item: CatalogItem | CartItem) {
+  return 'quantity_rule' in item
+    ? getItemPriceUnitLabel(item.quantity_rule, item.unit_type)
+    : getItemPriceUnitLabel(item.quantityRule, item.unitType)
 }
 
 const gold = {
@@ -378,8 +384,7 @@ export default function ClientQuoteEditPage() {
                         {item.name}
                       </p>
                       <p className="break-words text-xs text-foreground/45">
-                        KES {item.unitPrice.toLocaleString()}{' '}
-                        {item.unitType === 'per_guest' ? 'per guest' : 'each'}
+                        KES {item.unitPrice.toLocaleString()} per {getItemPriceUnit(item)}
                       </p>
                     </div>
                     <button
@@ -524,7 +529,8 @@ export default function ClientQuoteEditPage() {
                       {item.name}
                     </span>
                     <span className="mt-1 block break-words text-[10px] leading-tight text-foreground/40">
-                      {item.category_name} · KES {item.base_price.toLocaleString()}
+                      {item.category_name} · KES {item.base_price.toLocaleString()} per{' '}
+                      {getItemPriceUnit(item)}
                     </span>
                   </span>
                   <Plus size={14} className="shrink-0" style={{ color: gold.light }} />
@@ -602,7 +608,8 @@ export default function ClientQuoteEditPage() {
               >
                 <span className="text-foreground/50">Price</span>
                 <span style={{ color: gold.light }}>
-                  KES {getItemBasePrice(expandedItem).toLocaleString()}
+                  KES {getItemBasePrice(expandedItem).toLocaleString()} per{' '}
+                  {getItemPriceUnit(expandedItem)}
                 </span>
               </div>
             </div>

@@ -5,6 +5,7 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { addToCatalogDraft, readCatalogDraft } from '@/lib/catalogDraft'
 import type { PublicCatalogItem } from '@/lib/data'
+import { getItemPriceUnitLabel } from '@/lib/quoteCalculations'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
 import {
   getCatalogBudgetLabel,
@@ -20,19 +21,10 @@ const gold = {
 }
 
 export function quoteHrefForService(serviceSlug: string): string | null {
-  if (
-    ['wedding', 'birthday', 'graduation', 'picnic', 'traditional-ceremony'].includes(serviceSlug)
-  ) {
+  if (['wedding', 'birthday', 'graduation', 'picnic'].includes(serviceSlug)) {
     return `/quote/${serviceSlug}?build=true`
   }
   return null
-}
-
-function unitLabel(item: PublicCatalogItem): string {
-  if (item.quantityRule === 'per_guest') return 'per guest'
-  if (item.quantityRule === 'per_table') return 'per table'
-  if (item.unitType === 'set') return 'per set'
-  return 'per item'
 }
 
 interface CatalogItemCardProps {
@@ -124,7 +116,9 @@ export function CatalogItemCard({ item, compact = false }: CatalogItemCardProps)
         </div>
         <p className="mt-3 text-sm text-foreground/55">
           KES {item.basePrice.toLocaleString('en-KE')}{' '}
-          <span className="text-foreground/35">{unitLabel(item)}</span>
+          <span className="text-foreground/35">
+            per {getItemPriceUnitLabel(item.quantityRule, item.unitType)}
+          </span>
         </p>
         <div className="mt-3 flex flex-wrap gap-2 text-[9px] uppercase tracking-[0.18em] text-foreground/45">
           <span className="rounded-full border px-2 py-1" style={{ borderColor: gold.border }}>

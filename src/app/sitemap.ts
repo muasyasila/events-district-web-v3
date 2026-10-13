@@ -26,7 +26,6 @@ const STATIC_ROUTES: Array<{
   { path: '/quote/birthday', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/quote/graduation', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/quote/picnic', changeFrequency: 'weekly', priority: 0.8 },
-  { path: '/quote/traditional-ceremony', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/blog', changeFrequency: 'daily', priority: 0.8 },
   { path: '/privacy', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/terms', changeFrequency: 'yearly', priority: 0.3 },

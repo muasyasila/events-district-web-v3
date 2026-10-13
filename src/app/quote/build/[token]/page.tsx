@@ -24,6 +24,7 @@ import { ExpirationTimer } from '@/components/ui/ExpirationTimer'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
 import { AssistedQuoteRequest } from '@/components/quote/AssistedQuoteRequest'
 import { getEffectiveQuoteStatus, isQuoteExpired } from '@/lib/quoteExpiry'
+import { getItemPriceQuantityLabel, getItemPriceUnitLabel } from '@/lib/quoteCalculations'
 import { BUDGET_CONVERSATION_COPY } from '@/lib/quoteConversationCopy'
 import type { CartItem, ExtraService, SavedQuote } from '@/types/quote'
 
@@ -555,8 +556,20 @@ Quote Token: ${fullToken}`
                           {item.name}
                         </button>
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-foreground/40">
-                          <span>× {item.quantity}</span>
-                          {itemPrice > 0 && <span>• KES {itemPrice.toLocaleString()} each</span>}
+                          <span>
+                            ×{' '}
+                            {getItemPriceQuantityLabel(
+                              item.quantity,
+                              item.quantityRule,
+                              item.unitType
+                            )}
+                          </span>
+                          {itemPrice > 0 && (
+                            <span>
+                              • KES {itemPrice.toLocaleString()} per{' '}
+                              {getItemPriceUnitLabel(item.quantityRule, item.unitType)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -812,7 +825,12 @@ Thank you!`
                       className="rounded-full border px-1.5 py-1"
                       style={{ borderColor: gold.border }}
                     >
-                      Qty: {selectedItem.quantity}
+                      Qty:{' '}
+                      {getItemPriceQuantityLabel(
+                        selectedItem.quantity,
+                        selectedItem.quantityRule,
+                        selectedItem.unitType
+                      )}
                     </span>
                     <span
                       className="rounded-full border px-1.5 py-1"
@@ -825,7 +843,7 @@ Thank you!`
                           selectedItem.unitPrice ??
                           0
                       ).toLocaleString()}{' '}
-                      each
+                      per {getItemPriceUnitLabel(selectedItem.quantityRule, selectedItem.unitType)}
                     </span>
                   </div>
 
@@ -854,12 +872,20 @@ Thank you!`
                               selectedItem.basePrice ??
                               selectedItem.unitPrice ??
                               0
-                          ).toLocaleString()}
+                          ).toLocaleString()}{' '}
+                          per{' '}
+                          {getItemPriceUnitLabel(selectedItem.quantityRule, selectedItem.unitType)}
                         </strong>
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <span>Quantity</span>
-                        <strong>{selectedItem.quantity}</strong>
+                        <strong>
+                          {getItemPriceQuantityLabel(
+                            selectedItem.quantity,
+                            selectedItem.quantityRule,
+                            selectedItem.unitType
+                          )}
+                        </strong>
                       </div>
                       <div
                         className="flex items-center justify-between gap-3 border-t pt-1.5"

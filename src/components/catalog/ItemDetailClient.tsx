@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { addToCatalogDraft, readCatalogDraft } from '@/lib/catalogDraft'
 import type { PublicCatalogItem } from '@/lib/data'
+import { getItemPriceUnitLabel } from '@/lib/quoteCalculations'
 import { CatalogItemCard, quoteHrefForService } from './CatalogItemCard'
 import { CatalogToaster } from './CatalogToaster'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
@@ -18,13 +19,6 @@ import {
 interface ItemDetailClientProps {
   item: PublicCatalogItem
   relatedItems: PublicCatalogItem[]
-}
-
-function unitLabel(item: PublicCatalogItem): string {
-  if (item.quantityRule === 'per_guest') return 'per guest'
-  if (item.quantityRule === 'per_table') return 'per table'
-  if (item.unitType === 'set') return 'per set'
-  return 'per item'
 }
 
 export function ItemDetailClient({ item, relatedItems }: ItemDetailClientProps) {
@@ -115,7 +109,7 @@ export function ItemDetailClient({ item, relatedItems }: ItemDetailClientProps) 
                 KES {item.basePrice.toLocaleString('en-KE')}
               </p>
               <p className="mt-1 text-sm text-foreground/45">
-                {unitLabel(item)}
+                per {getItemPriceUnitLabel(item.quantityRule, item.unitType)}
                 {item.maxCapacity > 0 ? ` · supports up to ${item.maxCapacity} guests` : ''}
               </p>
               <div className="mt-4 flex flex-wrap gap-2 text-[9px] uppercase tracking-[0.18em] text-foreground/50">

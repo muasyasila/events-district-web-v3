@@ -952,8 +952,9 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
       {/* HERO */}
       <div ref={heroRef} className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pt-16 md:pt-24 pb-12">
-        <div className="grid md:grid-cols-2 gap-10 items-center">
+        <div className="grid gap-8 md:grid-cols-[1.2fr_0.8fr] md:gap-10 items-center">
           <motion.div
+            className="min-w-0"
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
@@ -1504,6 +1505,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                                                   description={item.description}
                                                   basePrice={item.basePrice}
                                                   guestCount={pax}
+                                                  quantityRule={item.quantityRule}
+                                                  unitType={item.unitType}
                                                   isFixed={item.quantityRule === 'fixed'}
                                                 />
                                               )

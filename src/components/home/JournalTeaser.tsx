@@ -244,8 +244,8 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
           transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
         >
           <SectionLabel>Our Journal</SectionLabel>
-          <div className="grid md:grid-cols-2 gap-6 items-end">
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.08] text-foreground">
+          <div className="grid gap-6 md:grid-cols-[1.2fr_0.8fr] md:items-end">
+            <h2 className="min-w-0 text-balance text-4xl md:text-5xl lg:text-6xl font-light leading-[1.08] text-foreground">
               Stories &{' '}
               <span
                 className="italic font-normal bg-clip-text text-transparent"
@@ -254,7 +254,7 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
                 inspiration.
               </span>
             </h2>
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <p className="text-foreground/55 text-base md:text-lg leading-relaxed max-w-md">
                 Expert insights, design ideas, and the stories behind our most memorable events.
               </p>

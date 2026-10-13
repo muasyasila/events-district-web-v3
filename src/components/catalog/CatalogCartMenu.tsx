@@ -12,6 +12,7 @@ import {
   type CatalogDraft,
 } from '@/lib/catalogDraft'
 import type { PublicCatalogItem } from '@/lib/data'
+import { getItemPriceUnitLabel } from '@/lib/quoteCalculations'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
 import { quoteHrefForService } from './CatalogItemCard'
 
@@ -19,19 +20,13 @@ interface CatalogCartMenuProps {
   mobile?: boolean
 }
 
-function itemUnitLabel(quantityRule: string, unitType: string): string {
-  if (quantityRule === 'per_guest') return 'per guest'
-  if (quantityRule === 'per_table') return 'per table'
-  if (unitType === 'set') return 'per set'
-  return 'per item'
-}
-
 export function CatalogCartMenu({ mobile = false }: CatalogCartMenuProps) {
   const [drafts, setDrafts] = useState<CatalogDraft[]>([])
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
-  const itemCount = drafts.reduce((count, draft) => count + draft.itemIds.length, 0)
-  const groups = drafts.map((draft) => ({
+  const visibleDrafts = drafts.filter((draft) => draft.serviceSlug !== 'traditional-ceremony')
+  const itemCount = visibleDrafts.reduce((count, draft) => count + draft.itemIds.length, 0)
+  const groups = visibleDrafts.map((draft) => ({
     draft,
     items: (draft.items || []).filter((item) => draft.itemIds.includes(item.itemId)),
     quoteHref: draft.serviceSlug ? quoteHrefForService(draft.serviceSlug) : null,
@@ -40,9 +35,12 @@ export function CatalogCartMenu({ mobile = false }: CatalogCartMenuProps) {
   useEffect(() => {
     async function syncDrafts() {
       const savedDrafts = readCatalogDrafts()
-      setDrafts(savedDrafts)
+      const visibleSavedDrafts = savedDrafts.filter(
+        (draft) => draft.serviceSlug !== 'traditional-ceremony'
+      )
+      setDrafts(visibleSavedDrafts)
 
-      const missingIds = savedDrafts.flatMap((draft) =>
+      const missingIds = visibleSavedDrafts.flatMap((draft) =>
         draft.itemIds.filter((itemId) => !draft.items?.some((item) => item.itemId === itemId))
       )
       if (!missingIds.length) return
@@ -53,39 +51,41 @@ export function CatalogCartMenu({ mobile = false }: CatalogCartMenuProps) {
         const result = (await response.json()) as { items?: PublicCatalogItem[] }
         if (!Array.isArray(result.items)) return
 
-        readCatalogDrafts().forEach((draft) => {
-          const serviceItems =
-            result.items?.filter(
-              (item) => item.serviceId === draft.serviceId && draft.itemIds.includes(item.id)
-            ) || []
-          if (!serviceItems.length) return
+        readCatalogDrafts()
+          .filter((draft) => draft.serviceSlug !== 'traditional-ceremony')
+          .forEach((draft) => {
+            const serviceItems =
+              result.items?.filter(
+                (item) => item.serviceId === draft.serviceId && draft.itemIds.includes(item.id)
+              ) || []
+            if (!serviceItems.length) return
 
-          const refreshedItems = serviceItems.map((item) => ({
-            itemId: item.id,
-            name: item.name,
-            categoryName: item.categoryName,
-            imageUrl: item.imageUrl,
-            basePrice: item.basePrice,
-            unitType: item.unitType,
-            quantityRule: item.quantityRule,
-          }))
-          const mergedItems = [
-            ...(draft.items || []).filter(
-              (item) => !refreshedItems.some((refreshed) => refreshed.itemId === item.itemId)
-            ),
-            ...refreshedItems,
-          ]
+            const refreshedItems = serviceItems.map((item) => ({
+              itemId: item.id,
+              name: item.name,
+              categoryName: item.categoryName,
+              imageUrl: item.imageUrl,
+              basePrice: item.basePrice,
+              unitType: item.unitType,
+              quantityRule: item.quantityRule,
+            }))
+            const mergedItems = [
+              ...(draft.items || []).filter(
+                (item) => !refreshedItems.some((refreshed) => refreshed.itemId === item.itemId)
+              ),
+              ...refreshedItems,
+            ]
 
-          writeCatalogDraft(
-            draft.serviceId,
-            draft.itemIds,
-            {
-              serviceSlug: draft.serviceSlug || serviceItems[0].serviceSlug,
-              serviceName: draft.serviceName || serviceItems[0].serviceName,
-            },
-            mergedItems
-          )
-        })
+            writeCatalogDraft(
+              draft.serviceId,
+              draft.itemIds,
+              {
+                serviceSlug: draft.serviceSlug || serviceItems[0].serviceSlug,
+                serviceName: draft.serviceName || serviceItems[0].serviceName,
+              },
+              mergedItems
+            )
+          })
       } catch (error) {
         console.error('[CatalogCart] Failed to refresh saved item details:', error)
       }
@@ -212,8 +212,8 @@ export function CatalogCartMenu({ mobile = false }: CatalogCartMenuProps) {
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-xs text-foreground">{item.name}</p>
                             <p className="truncate text-[10px] text-foreground/45">
-                              {item.categoryName} · KES {item.basePrice.toLocaleString('en-KE')}{' '}
-                              {itemUnitLabel(item.quantityRule, item.unitType)}
+                              {item.categoryName} · KES {item.basePrice.toLocaleString('en-KE')} per{' '}
+                              {getItemPriceUnitLabel(item.quantityRule, item.unitType)}
                             </p>
                           </div>
                           <button

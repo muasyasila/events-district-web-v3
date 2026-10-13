@@ -18,5 +18,11 @@ export default async function ServicesPage() {
       </main>
     )
   }
-  return <ServicesCmsPage services={services} />
+  return (
+    <ServicesCmsPage
+      services={services.filter(
+        (service) => !/traditional[-_\s]?ceremon/i.test(`${service.slug} ${service.name}`)
+      )}
+    />
+  )
 }

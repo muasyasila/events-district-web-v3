@@ -19,9 +19,9 @@ import {
   PartyPopper,
   Cake,
   GraduationCap,
+  Globe,
   Gift,
   Music,
-  Globe,
   Building,
   Church,
   ArrowRight,
@@ -121,7 +121,6 @@ export default function Navigation() {
     if (href === '/quote/birthday') return pathname === '/quote/birthday'
     if (href === '/quote/graduation') return pathname === '/quote/graduation'
     if (href === '/quote/picnic') return pathname === '/quote/picnic'
-    if (href === '/quote/traditional-ceremony') return pathname === '/quote/traditional-ceremony'
     if (href === '/portfolio') return pathname === '/portfolio'
     if (href === '/quote') return pathname === '/quote'
     return pathname === href
@@ -135,13 +134,6 @@ export default function Navigation() {
         icon: <Heart size={13} />,
         description: 'Ceremony arches, aisle styling, reception centerpieces',
         available: false,
-      },
-      {
-        name: 'Traditional Ceremonies',
-        href: '/quote/traditional-ceremony',
-        icon: <Globe size={13} />,
-        description: 'Build a ceremony quote with live catalog pricing',
-        available: true,
       },
       {
         name: 'Engagement Parties',
@@ -328,12 +320,6 @@ export default function Navigation() {
       href: '/quote/wedding',
       icon: <Calculator size={13} />,
       description: 'Instant pricing for weddings',
-    },
-    {
-      name: 'Traditional Ceremony Quote',
-      href: '/quote/traditional-ceremony',
-      icon: <Calculator size={13} />,
-      description: 'Build a ceremony plan with live catalog pricing',
     },
     {
       name: 'The Journal',
@@ -976,8 +962,7 @@ export default function Navigation() {
                 <p
                   className={`text-[9px] text-center ${isDark ? 'text-white/25' : 'text-black/30'}`}
                 >
-                  Build Your Own quotes for weddings, birthdays, graduations, picnics, and
-                  traditional ceremonies
+                  Build Your Own quotes for weddings, birthdays, graduations, picnics, and more
                 </p>
               </motion.div>
             </div>

@@ -5,6 +5,25 @@ import type { CartItem, ExtraService } from '@/types/quote'
 
 export const DEFAULT_PACKAGE_GUEST_COUNT = 100
 
+export function getItemPriceUnitLabel(
+  quantityRule: string | null | undefined,
+  unitType: string | null | undefined
+): string {
+  if (quantityRule === 'per_guest' || unitType === 'per_guest') return 'guest'
+  if (quantityRule === 'per_table') return 'table'
+  if (unitType === 'set') return 'set'
+  return 'item'
+}
+
+export function getItemPriceQuantityLabel(
+  quantity: number,
+  quantityRule: string | null | undefined,
+  unitType: string | null | undefined
+): string {
+  const unit = getItemPriceUnitLabel(quantityRule, unitType)
+  return `${quantity} ${unit}${quantity === 1 ? '' : 's'}`
+}
+
 export function isScalableQuantityRule(rule: string | null | undefined): boolean {
   return rule === 'per_guest' || rule === 'per_table' || rule === 'per_capacity'
 }

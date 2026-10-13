@@ -1,5 +1,21 @@
 # Progress Tracker: Events District
 
+## Public Headline and Quote Discoverability — 2026-10-13
+
+- [x] Widened the headline column in split editorial and quote hero layouts and added right-edge spacing for italic gradient text to prevent clipped lettering.
+- [x] Removed Traditional Ceremony from public navigation, footer, event selector, contact inquiry options, catalog browsing, Services page listings, and sitemap discovery.
+- [x] Kept `/quote/traditional-ceremony` directly accessible and marked it `noindex`; removed the associated catalog readiness check from the public quote landing page.
+- [x] `npm run lint` completed with 0 errors (154 workspace warnings); `npm run build` completed successfully.
+- [x] Browser-verified the homepage headline at desktop and mobile widths (no mobile horizontal overflow), confirmed the quote selector, Services page, and expanded navigation do not expose Traditional Ceremony, and confirmed the direct quote URL still loads.
+
+## Public Quote Item Price Transparency — 2026-10-13
+
+- [x] Updated item previews to show the unit price, the calculated quantity and its basis, and the resulting line total (for example, KES 500 per guest × 200 guests = KES 100,000).
+- [x] Standardized price-unit labels across catalog cards, quote-builder items, saved quotes, and client quote edits so guest/table-based prices are not mislabeled as “each”.
+- [x] Kept the existing shared quantity and pricing calculations unchanged; added focused tests for guest, table, and set unit labels.
+- [x] `npm run test -- src/lib/quoteCalculations.test.ts` passed (55 tests); `npm run lint` and `npm run build` completed successfully.
+- [ ] Browser end-to-end check is blocked: after refreshing `/quote/wedding`, the shared local page stayed on its loading state and reported 404 resource responses, so the updated interactive preview could not be opened in that session.
+
 ## Documentation Playbook — 2026-10-12
 
 - [x] Added `Docs/Application-Build-Playbook.md` to document the repository materials, custom agent and skill roles, architecture patterns, verification workflow, and a reusable process for building another application.

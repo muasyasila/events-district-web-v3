@@ -45,6 +45,8 @@ import { readCatalogDraft, writeCatalogDraft } from '@/lib/catalogDraft'
 import {
   calculatePackageItem,
   getDisplayQuantity,
+  getItemPriceQuantityLabel,
+  getItemPriceUnitLabel,
   getQuantityExplanation,
   isAutoCalculated as isItemAutoCalculated,
 } from '@/lib/quoteCalculations'
@@ -252,15 +254,26 @@ function ImageModal({
   itemName,
   description,
   price,
+  unitPrice,
+  quantity,
+  quantityRule,
+  unitType,
   onClose,
 }: {
   imageUrl?: string
   category?: string
   itemName: string
   description?: string
-  price?: number
+  price: number
+  unitPrice: number
+  quantity: number
+  quantityRule?: string
+  unitType?: string
   onClose: () => void
 }) {
+  const priceUnit = getItemPriceUnitLabel(quantityRule, unitType)
+  const quantityLabel = getItemPriceQuantityLabel(quantity, quantityRule, unitType)
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -297,11 +310,17 @@ function ImageModal({
           {description && (
             <p className="mb-3 text-sm leading-relaxed text-foreground/60">{description}</p>
           )}
-          {typeof price === 'number' && (
-            <p className="text-base font-medium" style={{ color: 'var(--gold-light)' }}>
-              KES {price.toLocaleString()}
+          <div className="rounded-lg border p-3" style={{ borderColor: 'var(--gold-border)' }}>
+            <p className="text-[9px] uppercase tracking-[0.2em] text-foreground/45">
+              Price calculation
             </p>
-          )}
+            <p className="mt-2 text-sm text-foreground/70">
+              KES {unitPrice.toLocaleString()} per {priceUnit} × {quantityLabel}
+            </p>
+            <p className="mt-1 text-base font-medium" style={{ color: 'var(--gold-light)' }}>
+              = KES {price.toLocaleString()}
+            </p>
+          </div>
           <button
             onClick={onClose}
             className="mt-3 w-full rounded-full border border-foreground/20 py-2 text-xs text-foreground/60 transition-colors hover:text-foreground"
@@ -393,7 +412,11 @@ export function BuildYourOwn({
     category?: string
     name: string
     description?: string
-    price?: number
+    price: number
+    unitPrice: number
+    quantity: number
+    quantityRule?: string
+    unitType?: string
   } | null>(null)
 
   // ─── Table Size State (Dynamic from database) ──────────────────────────────
@@ -1197,6 +1220,10 @@ export function BuildYourOwn({
                             name: item.name,
                             description: item.description,
                             price: totalPrice,
+                            unitPrice: item.basePrice,
+                            quantity,
+                            quantityRule: item.quantityRule,
+                            unitType: item.unitType,
                           })
                         }
                       >
@@ -1243,13 +1270,12 @@ export function BuildYourOwn({
                           )}
                         </div>
                         <p className="text-[10px] text-foreground/40 truncate">
-                          {item.unitType === 'per_guest'
-                            ? `KES ${item.basePrice.toLocaleString()} per guest`
-                            : `KES ${item.basePrice.toLocaleString()} each`}
+                          KES {item.basePrice.toLocaleString()} per{' '}
+                          {getItemPriceUnitLabel(item.quantityRule, item.unitType)}
                         </p>
                         <p className="text-[9px] text-foreground/30 mt-0.5 truncate">
-                          Qty: {quantity}{' '}
-                          {item.unitType === 'per_guest' ? 'for ' + guestCount + ' guests' : ''}
+                          Qty:{' '}
+                          {getItemPriceQuantityLabel(quantity, item.quantityRule, item.unitType)}
                         </p>
                       </div>
                     </div>
@@ -1355,6 +1381,10 @@ export function BuildYourOwn({
                                 name: item.name,
                                 description: originalItem?.description,
                                 price: item.total,
+                                unitPrice: item.unitPrice,
+                                quantity: item.quantity,
+                                quantityRule: item.quantityRule,
+                                unitType: item.unitType,
                               })
                             }
                           >
@@ -1559,6 +1589,10 @@ export function BuildYourOwn({
             itemName={expandedImage.name}
             description={expandedImage.description}
             price={expandedImage.price}
+            unitPrice={expandedImage.unitPrice}
+            quantity={expandedImage.quantity}
+            quantityRule={expandedImage.quantityRule}
+            unitType={expandedImage.unitType}
             onClose={() => setExpandedImage(null)}
           />
         )}

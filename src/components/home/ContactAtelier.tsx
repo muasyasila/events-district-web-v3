@@ -25,12 +25,16 @@ const EVENT_TYPES = [
   'Anniversary',
   'Baby Shower',
   'Product Launch',
-  'Traditional Ceremony',
   'Other',
 ]
 
 function GoldRule({ className = '' }: { className?: string }) {
-  return <div className={`h-px flex-shrink-0 ${className}`} style={{ background: 'var(--gold-metallic)' }} />
+  return (
+    <div
+      className={`h-px flex-shrink-0 ${className}`}
+      style={{ background: 'var(--gold-metallic)' }}
+    />
+  )
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
@@ -242,8 +246,8 @@ export function ContactAtelier() {
               </span>
             </h2>
             <p className="text-sm text-foreground/50 leading-relaxed max-w-sm">
-              From the heart of Nairobi to the most exclusive destinations, we translate your
-              vision into an experience your guests never forget.
+              From the heart of Nairobi to the most exclusive destinations, we translate your vision
+              into an experience your guests never forget.
             </p>
           </div>
         </motion.div>

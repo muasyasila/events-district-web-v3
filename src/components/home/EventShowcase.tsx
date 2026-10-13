@@ -11,7 +11,12 @@ import Image from 'next/image'
 // Do NOT delete - preserves your code structure
 
 function GoldRule({ className = '' }: { className?: string }) {
-  return <div className={`h-px flex-shrink-0 ${className}`} style={{ background: 'var(--gold-metallic)' }} />
+  return (
+    <div
+      className={`h-px flex-shrink-0 ${className}`}
+      style={{ background: 'var(--gold-metallic)' }}
+    />
+  )
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
@@ -83,8 +88,8 @@ export default function EventShowcase() {
           className="mb-12 md:mb-16"
         >
           <SectionLabel>What we do</SectionLabel>
-          <div className="grid md:grid-cols-2 gap-6 items-end">
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.08] text-foreground">
+          <div className="grid gap-6 md:grid-cols-[1.2fr_0.8fr] md:items-end">
+            <h2 className="min-w-0 text-balance text-4xl md:text-5xl lg:text-6xl font-light leading-[1.08] text-foreground">
               Every event has a{' '}
               <span
                 className="italic font-normal bg-clip-text text-transparent"
@@ -95,7 +100,7 @@ export default function EventShowcase() {
               <br />
               We give it form.
             </h2>
-            <p className="text-foreground/55 text-base md:text-lg leading-relaxed max-w-md">
+            <p className="min-w-0 text-foreground/55 text-base md:text-lg leading-relaxed max-w-md">
               From intimate proposals to 1,000-guest galas, we curate spaces that feel inevitable,
               like they could only ever have existed exactly this way.
             </p>

@@ -25,6 +25,7 @@ The admin dashboard should feel like:
 - Light font weights (`font-light`) for headings, not bold
 - Gold accents used sparingly - for the word or phrase that matters, not entire blocks
 - One dominant visual idea per section, generous vertical spacing between sections (`py-16 md:py-20` is the common section rhythm)
+- Gradient italic headline accents receive a small inline-end padding in `globals.css` so the final glyph is not clipped; split headline layouts should give the headline the larger column and allow it to shrink and wrap cleanly.
 
 ### Utilitarian Clarity (Admin)
 
