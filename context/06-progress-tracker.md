@@ -1,5 +1,11 @@
 # Progress Tracker: Events District
 
+## Documentation Playbook — 2026-10-12
+
+- [x] Added `Docs/Application-Build-Playbook.md` to document the repository materials, custom agent and skill roles, architecture patterns, verification workflow, and a reusable process for building another application.
+- [x] Recorded known documentation drift and security-sensitive configuration discrepancies so they are checked against current code rather than copied as assumptions.
+- [x] Documentation-only change; no application code or database behavior changed.
+
 ## A Note on What This Tracker Actually Tracks
 
 Unlike a pre-launch project starting from zero, **Events District is a live, production site** (eventsdistrict.co.ke) with a substantial amount of real functionality already built before this tracker existed. There is no sprint calendar or phase-gated rollout in this project's history — this file starts from the real, current state (as established by writing `context/00-05` and doing a security/code-quality remediation pass, all in this same documentation effort) and tracks forward from here.
