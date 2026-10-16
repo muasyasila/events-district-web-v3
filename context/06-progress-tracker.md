@@ -1,5 +1,20 @@
 # Progress Tracker: Events District
 
+## AI Application Build Cookbook — 2026-10-13
+
+- [x] Expanded `Docs/Application-Build-Playbook.md` into a standalone, reusable AI cookbook for building a new application from discovery through production maintenance.
+- [x] Added detailed phases for product discovery, context documents, root AI instructions, agents, skills, feature specs, architecture, implementation, testing, release, and ongoing operations.
+- [x] Added database baseline, migration authoring, RLS/grants, SQL scripts, backups/restores, production execution, verification, and drift warnings grounded in the repository's SQL documentation.
+- [x] Added ready-to-copy templates and project/feature/database/done/handoff checklists.
+- [x] Documentation-only update; no application code or database behavior changed.
+
+## Cart and Consultation Responsive Layout — 2026-10-16
+
+- [x] Anchored the mobile/tablet catalog cart popover to the viewport below the header so it remains visible on narrow screens; desktop positioning remains trigger-anchored.
+- [x] Kept quote consultation and custom-quote action cards stacked through tablet widths, switching to two columns at `lg`.
+- [x] Browser-verified the cart at 390px and the consultation layout at 768px.
+- [x] `npm run lint` and `npm run build` completed successfully.
+
 ## Public Headline and Quote Discoverability — 2026-10-13
 
 - [x] Widened the headline column in split editorial and quote hero layouts and added right-edge spacing for italic gradient text to prevent clipped lettering.

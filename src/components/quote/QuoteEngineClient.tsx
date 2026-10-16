@@ -1687,7 +1687,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
           {/* QUOTE ACTIONS + CTA */}
           <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-16 md:py-20">
-            <div className="grid md:grid-cols-2 gap-8">
+            <div className="grid lg:grid-cols-2 gap-8">
               <div
                 className="rounded-2xl border p-7 flex flex-col justify-between"
                 style={{ borderColor: gold.border, background: gold.glow }}

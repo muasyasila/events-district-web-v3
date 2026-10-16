@@ -137,7 +137,7 @@ export function CatalogCartMenu({ mobile = false }: CatalogCartMenuProps) {
         <div
           role="dialog"
           aria-label="Your saved event builds"
-          className="absolute right-0 z-[230] mt-3 flex max-h-[min(75vh,38rem)] w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border bg-background text-foreground shadow-2xl"
+          className={`${mobile ? 'fixed right-4 top-20' : 'absolute right-0 mt-3'} z-[230] flex max-h-[min(75vh,38rem)] w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border bg-background text-foreground shadow-2xl`}
           style={{ borderColor: 'var(--gold-border)' }}
         >
           <div

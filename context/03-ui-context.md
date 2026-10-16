@@ -366,6 +366,8 @@ No documented breakpoint table exists - the codebase uses Tailwind's defaults di
 
 - Admin sidebar: hidden below `lg`, replaced by `MobileNavDrawer`
 - Marketing grids: `grid-cols-1` → `md:grid-cols-2` or `md:grid-cols-3` → occasionally `lg:grid-cols-3`/`lg:grid-cols-4`
+- The catalog cart popover is viewport-aligned below the mobile header to prevent clipping at narrow widths; desktop cart popovers remain anchored to their trigger.
+- Quote-builder consultation and custom-quote action cards stay stacked through `md` and switch to two columns at `lg` to preserve readable tablet layouts.
 - Font sizes commonly step across 2–3 breakpoints on hero text (`text-4xl sm:text-5xl md:text-6xl lg:text-7xl`)
 - `viewport` metadata (`layout.tsx`) explicitly keeps `userScalable: true` and `maximumScale: 5` - don't disable pinch-zoom
 
