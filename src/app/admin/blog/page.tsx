@@ -120,7 +120,7 @@ export default function AdminBlogPage() {
           .update({ is_pinned: true })
           .eq('id', post.id)
         if (setError) throw setError
-        toast.success('Post pinned to the top of the Journal')
+        toast.success('Post pinned to the top of Blogs')
       }
       fetchPosts()
     } catch (err) {
@@ -310,7 +310,7 @@ export default function AdminBlogPage() {
               className="text-[10px] font-bold uppercase tracking-[0.25em]"
               style={{ color: gold.colors.light }}
             >
-              Pinned Post - always leads the public Journal
+              Pinned Post - always leads the public Blogs
             </p>
           </div>
           <div
@@ -371,7 +371,7 @@ export default function AdminBlogPage() {
           style={{ borderColor: gold.colors.border }}
         >
           <Pin size={14} className="shrink-0" />
-          No post is pinned yet - pin your strongest piece to always lead the public Journal and
+          No post is pinned yet - pin your strongest piece to always lead the public Blogs and
           homepage section, regardless of publish date.
         </div>
       )}
@@ -412,9 +412,8 @@ export default function AdminBlogPage() {
 
       {sortBy === 'manual' && (
         <p className="text-[10px] text-foreground/40 mb-4 -mt-3">
-          Drag posts by the handle to set the order they appear in on the public Journal (below any
-          pinned post). Status filters are disabled while reordering - switch sort mode to filter by
-          status again.
+          Drag posts by the handle to set the order they appear on Blogs (below any pinned post).
+          Status filters are disabled while reordering - switch sort mode to filter by status again.
         </p>
       )}
 

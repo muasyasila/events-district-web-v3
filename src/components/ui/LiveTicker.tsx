@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Clock, Flame, Sparkles, Users } from 'lucide-react'
+import { Clock, Flame, Users } from 'lucide-react'
 import {
   getActiveQuoteBuilders,
   getAvailableSpots,
@@ -30,7 +30,9 @@ function generateMessages(): TickerMessage[] {
 
   if (builders > 0) {
     const viewingText =
-      builders === 1 ? '1 person building a quote right now' : `${builders} people building quotes right now`
+      builders === 1
+        ? '1 person building a quote right now'
+        : `${builders} people building quotes right now`
 
     newMessages.push({
       id: 'viewing',
@@ -82,7 +84,7 @@ function generateMessages(): TickerMessage[] {
       id: 'fallback',
       type: 'urgency',
       content: fallbackText,
-      icon: <Sparkles size={14} className="text-amber-500/60" />,
+      icon: <Clock size={14} className="text-amber-500/60" />,
     })
   }
 
@@ -118,7 +120,7 @@ export function LiveTicker() {
     if (messages.length <= 1) return
 
     const timer = setInterval(() => {
-      setCurrentIndex(prev => {
+      setCurrentIndex((prev) => {
         const next = (prev + 1) % messages.length
         if (next === 0) {
           refreshMessages()
@@ -145,7 +147,9 @@ export function LiveTicker() {
               <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75 animate-ping" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
             </span>
-            <span className="text-[8px] font-bold uppercase tracking-[0.15em] text-emerald-500">Live</span>
+            <span className="text-[8px] font-bold uppercase tracking-[0.15em] text-emerald-500">
+              Live
+            </span>
           </div>
 
           <span className="w-px h-4 bg-foreground/10 flex-shrink-0" />
@@ -161,7 +165,9 @@ export function LiveTicker() {
                 className="flex items-center justify-center gap-2.5 text-[10px] md:text-[11px]"
               >
                 <span className="flex-shrink-0">{currentMessage.icon}</span>
-                <span className="text-foreground/80 font-medium truncate">{currentMessage.content}</span>
+                <span className="text-foreground/80 font-medium truncate">
+                  {currentMessage.content}
+                </span>
               </motion.div>
             </AnimatePresence>
           </div>
@@ -172,7 +178,9 @@ export function LiveTicker() {
                 <span
                   key={idx}
                   className={`h-1.5 rounded-full transition-all duration-500 ${
-                    idx === currentIndex % messages.length ? 'w-4 bg-amber-500' : 'w-1.5 bg-foreground/15'
+                    idx === currentIndex % messages.length
+                      ? 'w-4 bg-amber-500'
+                      : 'w-1.5 bg-foreground/15'
                   }`}
                 />
               ))}

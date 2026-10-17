@@ -6,11 +6,9 @@
 
 import {
   Heart,
-  Star,
   Camera,
   Crown,
   Gem,
-  Sparkles,
   PartyPopper,
   Trophy,
   Users,
@@ -41,11 +39,9 @@ import {
 
 export const PORTFOLIO_ICON_MAP: Record<string, LucideIcon> = {
   Heart,
-  Star,
   Camera,
   Crown,
   Gem,
-  Sparkles,
   PartyPopper,
   Trophy,
   Users,
@@ -76,5 +72,5 @@ export const PORTFOLIO_ICON_MAP: Record<string, LucideIcon> = {
 export const PORTFOLIO_ICON_NAMES = Object.keys(PORTFOLIO_ICON_MAP)
 
 export function getPortfolioIcon(name: string | null | undefined): LucideIcon {
-  return (name && PORTFOLIO_ICON_MAP[name]) || Sparkles
+  return (name && PORTFOLIO_ICON_MAP[name]) || Camera
 }

@@ -687,7 +687,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link
           rel="alternate"
           type="application/rss+xml"
-          title="Events District Journal"
+          title="Events District Blogs"
           href="/feed.xml"
         />
 

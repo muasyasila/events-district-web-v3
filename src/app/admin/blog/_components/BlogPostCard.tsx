@@ -120,7 +120,7 @@ export function BlogPostCard({
           onClick={() => onTogglePin(post)}
           className="p-1.5 rounded-full border hover:bg-foreground/5 transition-colors"
           style={{ borderColor: gold.colors.border }}
-          aria-label={post.is_pinned ? 'Unpin' : 'Pin to top of the Journal'}
+          aria-label={post.is_pinned ? 'Unpin' : 'Pin to top of Blogs'}
         >
           {post.is_pinned ? (
             <PinOff size={14} className="text-amber-500" />

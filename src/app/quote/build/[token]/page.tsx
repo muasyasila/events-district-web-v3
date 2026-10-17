@@ -734,7 +734,7 @@ Thank you!`
           {/* Reassurance Message */}
           <div className="mt-4 text-center">
             <p className="text-[9px] text-foreground/30">
-              ✦ We&apos;ll follow up within 24 hours ✦ No hidden fees ✦ Customization available
+              We&apos;ll follow up within 24 hours · No hidden fees · Customization available
             </p>
           </div>
         </motion.div>

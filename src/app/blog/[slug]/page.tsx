@@ -185,7 +185,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     console.error('[BlogPost] Failed to fetch related posts:', error)
   }
   // Fetched deeper than the default 3 (7 total) specifically so the sidebar's
-  // "Recommended" widget and the "More from the Journal" grid at the bottom
+  // "Recommended" widget and the "More Blogs" grid at the bottom
   // never show the exact same posts - see the split below.
   const relatedPosts = getRelatedPosts(post, allPosts, 7)
   const [nextStory, ...restRelated] = relatedPosts
@@ -260,7 +260,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
-      { '@type': 'ListItem', position: 2, name: 'Journal', item: `${SITE_URL}/blog` },
+      { '@type': 'ListItem', position: 2, name: 'Blogs', item: `${SITE_URL}/blog` },
       { '@type': 'ListItem', position: 3, name: post.title, item: postUrl },
     ],
   }
@@ -300,7 +300,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-foreground/40 hover:text-foreground/70 transition-colors"
               >
                 <ArrowLeft size={12} />
-                Back to the Journal
+                Back to Blogs
               </Link>
 
               {post.tags.length > 0 && (

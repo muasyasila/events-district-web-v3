@@ -2,16 +2,7 @@
 
 import React, { useState, useRef } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
-import {
-  ArrowRight,
-  MapPin,
-  Mail,
-  Calendar,
-  Phone,
-  ChevronDown,
-  Check,
-  Sparkles,
-} from 'lucide-react'
+import { ArrowRight, MapPin, Mail, Calendar, Phone, ChevronDown, Check } from 'lucide-react'
 import Link from 'next/link'
 
 // Gold colors now use CSS variables - NO hardcoded values
@@ -355,9 +346,9 @@ export function ContactAtelier() {
 
             <div className="flex flex-col gap-2 px-1">
               {[
-                '✦ Response within 24 hours, guaranteed',
-                '✦ No commitment required',
-                '✦ Transparent, itemised pricing',
+                'Response within 24 hours, guaranteed',
+                'No commitment required',
+                'Transparent, itemised pricing',
               ].map((line) => (
                 <p key={line} className="text-[10px] text-foreground/35 uppercase tracking-wider">
                   {line}
@@ -517,7 +508,6 @@ export function ContactAtelier() {
                         className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full mb-6 text-xs text-black"
                         style={{ background: 'var(--gold-metallic)' }}
                       >
-                        <Sparkles size={11} />
                         {form.eventType === 'Other' ? form.customEvent || 'Other' : form.eventType}
                         {form.guestCount ? ` · ${form.guestCount} guests` : ''}
                         {form.eventDate

@@ -152,7 +152,7 @@ export function BlogPostsTable({
                     <button
                       onClick={() => onTogglePin(post)}
                       className="p-1.5 rounded-full hover:bg-foreground/10 transition-colors"
-                      title={post.is_pinned ? 'Unpin' : 'Pin to top of the Journal'}
+                      title={post.is_pinned ? 'Unpin' : 'Pin to top of Blogs'}
                     >
                       {post.is_pinned ? (
                         <PinOff size={14} className="text-amber-500" />

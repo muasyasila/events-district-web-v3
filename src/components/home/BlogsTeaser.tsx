@@ -1,4 +1,4 @@
-// src/components/home/JournalTeaser.tsx
+// src/components/home/BlogsTeaser.tsx
 // Client Component - the homepage "Our Blog" section. Receives already-
 // fetched, already-published posts from page.tsx (server component), per
 // the public-site service-layer invariant - no Supabase access happens here.
@@ -99,7 +99,7 @@ function PostThumb({
 // Card width + gap for marquee
 const MARQUEE_ITEM_STEP = 250 + 32
 
-export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
+export function BlogsTeaser({ posts }: { posts: BlogPost[] }) {
   const ref = useRef<HTMLDivElement>(null)
   const inView = useInView(ref, { once: true, margin: '-10%' })
   const trackRef = useRef<HTMLDivElement>(null)
@@ -243,7 +243,7 @@ export function JournalTeaser({ posts }: { posts: BlogPost[] }) {
           animate={inView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
         >
-          <SectionLabel>Our Journal</SectionLabel>
+          <SectionLabel>Blogs</SectionLabel>
           <div className="grid gap-6 md:grid-cols-[1.2fr_0.8fr] md:items-end">
             <h2 className="min-w-0 text-balance text-4xl md:text-5xl lg:text-6xl font-light leading-[1.08] text-foreground">
               Stories &{' '}

@@ -322,7 +322,7 @@ export default function Navigation() {
       description: 'Instant pricing for weddings',
     },
     {
-      name: 'The Journal',
+      name: 'Blogs',
       href: '/blog',
       icon: <BookOpen size={13} />,
       description: 'Planning guides & stories from every event we compose',

@@ -3,8 +3,7 @@
 // static tag-related grid is now, when the visitor actually has reading
 // history in this browser, a swipeable strip of what they've read before
 // ("Pick Up Where You Left Off"). First-time visitors with no history yet
-// fall back to the original tag-related suggestions ("More from the
-// Journal") so the section is never empty. Native `overflow-x-auto` gives
+// fall back to the original tag-related suggestions ("More Blogs") so the section is never empty. Native `overflow-x-auto` gives
 // touch swipe for free (same technique as the homepage's "Other Posts"
 // carousel); mouse click-and-drag and the two arrow buttons are added on
 // top for desktop, matching that same established pattern.
@@ -130,7 +129,7 @@ export function ContinueReadingCarousel({
             <SectionLabel>{hasHistory ? 'Continue Reading' : 'More To Explore'}</SectionLabel>
           </div>
           <h2 className="text-2xl md:text-3xl font-light text-foreground">
-            {hasHistory ? 'Pick Up Where You Left Off' : 'More from the Journal'}
+            {hasHistory ? 'Pick Up Where You Left Off' : 'More Blogs'}
           </h2>
         </div>
         {showArrows && (

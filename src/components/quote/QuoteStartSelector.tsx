@@ -2,16 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import {
-  ArrowRight,
-  Cake,
-  Check,
-  GraduationCap,
-  Heart,
-  MessageCircle,
-  Sparkles,
-  Trees,
-} from 'lucide-react'
+import { ArrowRight, Cake, Check, GraduationCap, Heart, MessageCircle, Trees } from 'lucide-react'
 import { AssistedQuoteRequest } from './AssistedQuoteRequest'
 import { BUDGET_CONVERSATION_COPY } from '@/lib/quoteConversationCopy'
 
@@ -162,8 +153,7 @@ export function QuoteStartSelector() {
               <ArrowRight size={16} />
             </Link>
 
-            <div className="mt-8 flex items-start gap-3 border-t border-foreground/10 pt-5 text-xs leading-5 text-foreground/45">
-              <Sparkles size={15} className="mt-0.5 shrink-0 text-[var(--gold-light)]" />
+            <div className="mt-8 border-t border-foreground/10 pt-5 text-xs leading-5 text-foreground/45">
               <span>
                 {selectedEvent.supported
                   ? BUDGET_CONVERSATION_COPY

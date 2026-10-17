@@ -26,7 +26,7 @@ const DEFAULT_SETTINGS: HomepageTestimonialsSettings = {
   ctaHref: '/quote',
   metrics: [
     { value: '150+', label: 'Events delivered', sub: 'across Kenya & beyond' },
-    { value: '4.9★', label: 'Average rating', sub: 'from 150+ reviews' },
+    { value: '4.9/5', label: 'Average rating', sub: 'from 150+ reviews' },
     { value: '10+', label: 'Years expertise', sub: 'in luxury décor' },
     { value: '98%', label: 'Satisfaction rate', sub: 'or we make it right' },
   ],

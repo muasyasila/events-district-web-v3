@@ -69,7 +69,7 @@
   }
 }
 
-/* Homepage "Our Blog" section's "Other Posts" carousel (JournalTeaser.tsx)
+/* Homepage "Our Blog" section's "Other Posts" carousel (BlogsTeaser.tsx)
    is a real horizontally-scrollable container (native touch swipe + working
    arrow buttons via scrollBy, auto-scrolled by JS via scrollLeft) rather
    than a CSS transform animation - this just hides its scrollbar so it

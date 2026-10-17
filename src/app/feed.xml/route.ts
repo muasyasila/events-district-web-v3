@@ -47,7 +47,7 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>Events District Journal</title>
+    <title>Events District Blogs</title>
     <link>${SITE_URL}/blog</link>
     <description>Event design inspiration, planning guides, and behind-the-scenes stories from every celebration Events District composes in Nairobi.</description>
     <language>en-KE</language>${items}

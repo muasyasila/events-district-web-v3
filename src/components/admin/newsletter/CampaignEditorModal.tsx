@@ -42,7 +42,7 @@ const EMAIL_EXAMPLES: Record<string, { name: string; subject: string; html: stri
   },
   monthly_inspiration: {
     name: 'Monthly Inspiration',
-    subject: '✨ Monthly Event Inspiration',
+    subject: 'Monthly Event Inspiration',
     html: `<h1>Monthly Inspiration</h1><p>Hi {{name}},</p><p>Here are 5 stunning event ideas to inspire your next celebration:</p><ol><li><strong>Hanging Florals</strong> – Create a magical canopy</li><li><strong>Gold Geometric Arches</strong> – Modern &amp; timeless</li><li><strong>Candlelit Aisles</strong> – Romantic &amp; intimate</li><li><strong>Luxury Lounge Areas</strong> – Comfort meets style</li><li><strong>Suspended Lighting</strong> – Dramatic &amp; elegant</li></ol><p>Ready to bring your vision to life? <a href="https://eventsdistrict.co.ke/contact">Book a consultation</a></p><p>- The Events District Team</p>`,
   },
   promotion: {
@@ -352,7 +352,7 @@ export function CampaignEditorModal({
               <label className="text-xs text-foreground/50 mb-1 block">Subject Line *</label>
               <input
                 type="text"
-                placeholder="e.g., ✨ Monthly Inspiration for June"
+                placeholder="e.g., Monthly Inspiration for June"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-foreground transition-colors"

@@ -311,7 +311,7 @@ export default function AdminBlogPostPage() {
           .eq('id', postId)
         if (setError) throw setError
         setIsPinned(true)
-        toast.success('Post pinned to the top of the Journal')
+        toast.success('Post pinned to the top of Blogs')
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to update pin status')
@@ -384,7 +384,7 @@ export default function AdminBlogPostPage() {
               title={
                 isPinned
                   ? 'Unpin this post'
-                  : 'Pin this post to the top of the Journal (unpins any other pinned post)'
+                  : 'Pin this post to the top of Blogs (unpins any other pinned post)'
               }
             >
               {isPinned ? <PinOff size={12} /> : <Pin size={12} />}
@@ -483,7 +483,7 @@ export default function AdminBlogPostPage() {
 
               <div className="max-w-3xl mx-auto px-4 py-6 md:px-6 md:py-8">
                 <div className="mb-4 flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-foreground/45">
-                  <span>Journal</span>
+                  <span>Blogs</span>
                 </div>
 
                 {form.tags.length > 0 && (

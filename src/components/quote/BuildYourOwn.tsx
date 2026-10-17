@@ -8,7 +8,7 @@ import {
   Trash2,
   ShoppingCart,
   Package,
-  Sparkles,
+  CirclePlus,
   Tent,
   Sofa,
   Lamp,
@@ -19,7 +19,6 @@ import {
   Calendar,
   CheckCircle2,
   Crown,
-  Star,
   Eye,
   Users,
   Theater,
@@ -147,7 +146,7 @@ const TIER_CONFIG_BY_SOURCE = {
   essential: { label: 'Essential', color: '#9CA3AF', bg: 'rgba(156,163,175,0.15)', icon: null },
   signature: { label: 'Signature', color: '#3B82F6', bg: 'rgba(59,130,246,0.15)', icon: null },
   luxury: { label: 'Luxury', color: 'var(--gold-light)', bg: 'var(--gold-glow)', icon: Crown },
-  standalone: { label: 'Add-on', color: '#8B5CF6', bg: 'rgba(139,92,246,0.15)', icon: Sparkles },
+  standalone: { label: 'Add-on', color: '#8B5CF6', bg: 'rgba(139,92,246,0.15)', icon: CirclePlus },
 }
 
 // ─── Helper functions with per_capacity support ────────────────────────────────

@@ -39,7 +39,7 @@ type CategoryFormData = {
 
 const EMPTY_FORM: CategoryFormData = {
   name: '',
-  icon: 'Sparkles',
+  icon: 'Camera',
   display_order: 0,
   is_active: true,
 }

@@ -5,7 +5,6 @@ import { motion } from 'framer-motion'
 import { useGold } from '@/hooks/useGold'
 import { CampaignsTab } from '@/components/admin/newsletter/CampaignsTab'
 import { SubscribersTab } from '@/components/admin/newsletter/SubscribersTab'
-import { Sparkles } from 'lucide-react'
 import { adminFetch } from '@/lib/adminFetch'
 
 interface NewsletterStats {
@@ -57,12 +56,6 @@ export default function AdminNewsletterPage() {
         style={{ borderColor: gold.colors.border, background: gold.colors.glow }}
       >
         <div className="flex items-start gap-4">
-          <div
-            className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
-            style={gold.getMetallicStyle()}
-          >
-            <Sparkles size={16} className="text-black" />
-          </div>
           <div className="flex-1">
             <h3 className="text-sm font-medium text-foreground mb-1">How This Works</h3>
             <p className="text-xs text-foreground/60 leading-relaxed max-w-2xl">

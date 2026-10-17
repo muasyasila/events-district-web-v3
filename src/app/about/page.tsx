@@ -5,7 +5,6 @@ import { motion, useInView } from 'framer-motion'
 import {
   Heart,
   Crown,
-  Star,
   Users,
   Calendar,
   Award,
@@ -63,7 +62,7 @@ const CORE_VALUES = [
   {
     title: 'Creative Innovation',
     description: 'We push boundaries to create fresh, unforgettable experiences every time.',
-    icon: Star,
+    icon: Palette,
   },
   {
     title: 'Flawless Execution',

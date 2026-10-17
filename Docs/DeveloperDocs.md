@@ -422,7 +422,7 @@ Key pieces:
 
 ### `src/app/page.tsx`
 
-Homepage. It pulls blog posts and wedding pricing from Supabase and renders the hero, brand statement, services, showcase, process, journal teaser, and contact sections.
+Homepage. It pulls blog posts and wedding pricing from Supabase and renders the hero, brand statement, services, showcase, process, blog teaser, and contact sections.
 
 ### `src/app/robots.ts`
 
@@ -628,7 +628,7 @@ These are homepage content sections:
 - `BrandStatement.tsx` brand message
 - `EventShowcase.tsx` event gallery / showcase
 - `ProcessStrip.tsx` brand process explanation
-- `JournalTeaser.tsx` recent blog posts teaser
+- `BlogsTeaser.tsx` recent blog posts teaser
 - `ContactAtelier.tsx` contact callout
 - `TestimonialsSection.tsx` testimonial blocks
 

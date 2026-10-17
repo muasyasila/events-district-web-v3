@@ -345,16 +345,16 @@ Real, custom-built (`src/components/admin/Pagination.tsx`) - numbered pill butto
 
 ## Icons Reference (Lucide, as actually used)
 
-| Icon                               | Real usage observed                 |
-| ---------------------------------- | ----------------------------------- |
-| `AlertTriangle`                    | Danger confirm dialogs              |
-| `Loader2` (`animate-spin`)         | Any in-flight async action          |
-| `ChevronLeft` / `ChevronRight`     | Pagination, sidebar collapse toggle |
-| `Sun` / `Moon`                     | Theme toggle                        |
-| `CalendarClock`                    | Bookings "Coming Soon"              |
-| `Crown`, `Heart`, `Star`, `Shield` | About page core values / stats      |
-| `Cake`, `PartyPopper`              | About page journey milestones       |
-| `Code`, `DollarSign`               | Team member role icons              |
+| Icon                                  | Real usage observed                 |
+| ------------------------------------- | ----------------------------------- |
+| `AlertTriangle`                       | Danger confirm dialogs              |
+| `Loader2` (`animate-spin`)            | Any in-flight async action          |
+| `ChevronLeft` / `ChevronRight`        | Pagination, sidebar collapse toggle |
+| `Sun` / `Moon`                        | Theme toggle                        |
+| `CalendarClock`                       | Bookings "Coming Soon"              |
+| `Crown`, `Heart`, `Palette`, `Shield` | About page core values / stats      |
+| `Cake`, `PartyPopper`                 | About page journey milestones       |
+| `Code`, `DollarSign`                  | Team member role icons              |
 
 Icon sizing is passed as a numeric `size` prop (Lucide's own API - e.g. `size={16}`, `size={24}`), not a Tailwind `w-*/h-*` class, in every real usage seen. Follow that convention rather than introducing `className="w-5 h-5"` sizing.
 

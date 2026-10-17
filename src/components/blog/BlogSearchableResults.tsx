@@ -131,7 +131,7 @@ export function BlogSearchableResults({ posts }: BlogSearchableResultsProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search stories, topics, or planning guides..."
-            aria-label="Search the Journal"
+            aria-label="Search Blogs"
             className="w-full rounded-full border bg-transparent py-3 pl-12 pr-10 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none transition-colors"
             style={{ borderColor: gold.border }}
           />

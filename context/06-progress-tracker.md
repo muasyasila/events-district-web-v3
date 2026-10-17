@@ -1,5 +1,13 @@
 # Progress Tracker: Events District
 
+## Blog Naming, Visibility Diagnosis, and Mobile Featured Card — 2026-10-17
+
+- [x] Replaced the visible “Journal” name with “Blogs” across public navigation, footer, blog pages, admin blog copy, metadata, and RSS title; kept the `/blog` URLs unchanged.
+- [x] Renamed the homepage teaser component to `BlogsTeaser` and made the featured blog overlay more compact at mobile widths.
+- [x] Removed sparkle/star icons and decorative glyphs from the application UI; ratings now display numerically and the “Latest” badge is text-only.
+- [x] Identified the public query gates: posts must have `status = 'published'` and `published_at` at or before the current time. The homepage is also revalidated hourly, so new posts can take up to an hour to appear there.
+- [ ] The specific missing post could not be verified without inspecting its live Supabase status and `published_at`; scheduled/future-dated posts remain intentionally hidden.
+
 ## AI Application Build Cookbook — 2026-10-13
 
 - [x] Expanded `Docs/Application-Build-Playbook.md` into a standalone, reusable AI cookbook for building a new application from discovery through production maintenance.

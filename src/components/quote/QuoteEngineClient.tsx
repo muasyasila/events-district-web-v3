@@ -11,7 +11,6 @@ import {
   Users,
   LayoutTemplate,
   ArrowRight,
-  Sparkles,
   Package,
   Theater,
   Coffee,
@@ -20,7 +19,6 @@ import {
   Calendar,
   CheckCircle2,
   Heart,
-  Star,
   ChevronRight,
   X,
   Send,
@@ -1077,7 +1075,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               </div>
               <div className="mt-5 pt-4 border-t" style={{ borderColor: gold.border }}>
                 <p className="text-[9px] text-foreground/35 text-center">
-                  ✦ Prices update live as you adjust guest count below
+                  Prices update live as you adjust guest count below
                 </p>
                 <p className="mt-2 text-center text-xs leading-5 text-foreground/55">
                   {BUDGET_CONVERSATION_COPY}
@@ -1286,7 +1284,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                             boxShadow: `0 4px 16px ${gold.shadow}`,
                           }}
                         >
-                          ✦ Most Chosen
+                          Most Chosen
                         </div>
                       </div>
                     )}
@@ -1330,9 +1328,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                             </div>
                             {isLuxury && (
                               <Crown size={18} style={{ color: cfg.text, opacity: 0.7 }} />
-                            )}
-                            {tier === 'signature' && (
-                              <Star size={16} style={{ color: cfg.text, opacity: 0.7 }} />
                             )}
                           </div>
 
@@ -1392,7 +1387,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                             boxShadow: isSelected ? `0 4px 16px ${gold.shadow}` : 'none',
                           }}
                         >
-                          {isSelected ? '✦ Selected' : 'Select Package'}
+                          {isSelected ? 'Selected' : 'Select Package'}
                         </button>
                         <button
                           onClick={(e) => {
@@ -1814,9 +1809,9 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
             </div>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-6 md:gap-10">
               {[
-                '✦ No deposit required to book a consultation',
-                '✦ Final price confirmed in writing before any commitment',
-                '✦ Full refund if you cancel 30+ days before your event',
+                'No deposit required to book a consultation',
+                'Final price confirmed in writing before any commitment',
+                'Full refund if you cancel 30+ days before your event',
               ].map((t) => (
                 <p key={t} className="text-[10px] text-foreground/30 uppercase tracking-wider">
                   {t}

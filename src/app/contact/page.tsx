@@ -11,7 +11,6 @@ import {
   Check,
   MessageCircle,
   ArrowRight,
-  Sparkles,
   Calendar,
   Users,
   Heart,

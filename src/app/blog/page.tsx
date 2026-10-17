@@ -17,13 +17,13 @@ const gold = {
 }
 
 export const metadata: Metadata = {
-  title: 'Journal',
+  title: 'Blogs',
   description:
     'Event design inspiration, planning guides, and behind-the-scenes stories from every celebration Events District composes in Nairobi.',
   alternates: { canonical: 'https://www.eventsdistrict.co.ke/blog' },
   openGraph: {
     type: 'website',
-    title: 'Journal | Events District',
+    title: 'Blogs | Events District',
     description:
       'Event design inspiration, planning guides, and behind-the-scenes stories from Events District.',
     url: 'https://www.eventsdistrict.co.ke/blog',
@@ -84,7 +84,7 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
       <section className="pt-16 pb-10 md:pt-24 md:pb-14">
         <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 text-center">
           <div className="flex justify-center mb-5">
-            <SectionLabel>The Journal</SectionLabel>
+            <SectionLabel>Blogs</SectionLabel>
           </div>
           <h1 className="text-3xl md:text-5xl font-light text-foreground mb-3">
             Stories from every{' '}
@@ -123,23 +123,22 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
                   />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-5 md:p-6">
-                  <div className="mb-3 flex flex-wrap gap-2">
+                <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5 md:p-6">
+                  <div className="mb-2 flex flex-wrap gap-1.5 sm:mb-3 sm:gap-2">
                     {featuredPosts[0].tags.slice(0, 2).map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-full border border-white/30 bg-white/10 px-2 py-1 text-[9px] uppercase tracking-[0.18em] text-white"
+                        className="rounded-full border border-white/30 bg-white/10 px-1.5 py-0.5 text-[8px] uppercase tracking-[0.12em] text-white sm:px-2 sm:py-1 sm:text-[9px] sm:tracking-[0.18em]"
                       >
                         {tag}
                       </span>
                     ))}
                   </div>
-                  <h2 className="max-w-xl text-2xl font-light leading-tight text-white md:text-4xl">
+                  <h2 className="line-clamp-3 max-w-xl text-lg font-light leading-tight text-white sm:text-2xl md:text-4xl">
                     {featuredPosts[0].title}
                   </h2>
-                  <div className="mt-4 flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-white/70">
-                    <span>{featuredPosts[0].author_name}</span>
-                    <span>•</span>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] uppercase tracking-[0.12em] text-white/70 sm:mt-4 sm:gap-x-3 sm:text-[10px] sm:tracking-[0.2em]">
+                    <span className="max-w-full truncate">{featuredPosts[0].author_name}</span>
                     <span className="flex items-center gap-1.5">
                       <Clock size={11} />
                       {Math.max(

@@ -3,7 +3,7 @@ import BrandStatement from '@/components/home/BrandStatement'
 import EventShowcase from '@/components/home/EventShowcase'
 import ProcessStrip from '@/components/home/ProcessStrip'
 import { ServicesCodex } from '@/components/quote/ServicesCodex'
-import { JournalTeaser } from '@/components/home/JournalTeaser'
+import { BlogsTeaser } from '@/components/home/BlogsTeaser'
 import { ContactAtelier } from '@/components/home/ContactAtelier'
 import TestimonialsSection from '@/components/home/TestimonialsSection'
 import {
@@ -145,15 +145,15 @@ export default async function Home() {
   }
 
   // Fetch blog posts with better error handling
-  let journalPosts: BlogPost[] = []
+  let blogPosts: BlogPost[] = []
   try {
-    journalPosts = await getBlogPosts()
+    blogPosts = await getBlogPosts()
   } catch (error) {
-    console.error('[Home] Failed to fetch latest journal posts:', error)
+    console.error('[Home] Failed to fetch latest blog posts:', error)
   }
 
   // Limit posts to 10 for performance
-  const limitedPosts = journalPosts.slice(0, 10)
+  const limitedPosts = blogPosts.slice(0, 10)
 
   let testimonials: HomepageTestimonialsData | undefined
   try {
@@ -283,10 +283,10 @@ export default async function Home() {
         <TestimonialsSection data={testimonials} />
       </section>
 
-      {/* Journal Teaser - Blog preview */}
-      <section aria-label="Latest blog posts from our journal" className="scroll-mt-16">
+      {/* Blogs teaser */}
+      <section aria-label="Latest blog posts" className="scroll-mt-16">
         <Suspense fallback={<SectionSkeleton height="h-80" />}>
-          <JournalTeaser posts={limitedPosts} />
+          <BlogsTeaser posts={limitedPosts} />
         </Suspense>
       </section>
 

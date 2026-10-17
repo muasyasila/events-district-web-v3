@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { GoldRule } from '@/components/ui/GoldElements'
@@ -22,7 +22,7 @@ const FALLBACK_DATA: HomepageTestimonialsData = {
     ctaHref: '/quote',
     metrics: [
       { value: '150+', label: 'Events delivered', sub: 'across Kenya & beyond' },
-      { value: '4.9★', label: 'Average rating', sub: 'from 150+ reviews' },
+      { value: '4.9/5', label: 'Average rating', sub: 'from 150+ reviews' },
       { value: '10+', label: 'Years expertise', sub: 'in luxury décor' },
       { value: '98%', label: 'Satisfaction rate', sub: 'or we make it right' },
     ],
@@ -206,7 +206,7 @@ export default function TestimonialsSection({
                     className="text-[9px] uppercase tracking-[0.35em] font-medium"
                     style={{ color: 'var(--gold-light)' }}
                   >
-                    ✦ {t.keyWord}
+                    {t.keyWord}
                   </span>
                 </div>
 
@@ -227,11 +227,12 @@ export default function TestimonialsSection({
                     <p className="text-sm font-medium text-foreground">{t.name}</p>
                     <p className="text-[11px] text-foreground/45 mt-0.5">{t.event}</p>
                   </div>
-                  <div className="flex items-center gap-0.5 ml-3">
-                    {[...Array(t.rating)].map((_, i) => (
-                      <Star key={i} size={11} fill="var(--gold-light)" color="var(--gold-light)" />
-                    ))}
-                  </div>
+                  <span
+                    className="ml-3 text-[10px] text-foreground/50"
+                    aria-label={`Rated ${t.rating} out of 5`}
+                  >
+                    {t.rating}/5
+                  </span>
                 </div>
 
                 <div className="mt-5">
@@ -280,11 +281,12 @@ export default function TestimonialsSection({
               >
                 {settings.ratingValue}
               </div>
-              <div className="flex items-center gap-0.5 mb-1">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} size={13} fill="var(--gold-light)" color="var(--gold-light)" />
-                ))}
-              </div>
+              <p
+                className="mb-1 text-xs text-foreground/55"
+                aria-label={`${settings.ratingValue} out of 5`}
+              >
+                {settings.ratingValue} / 5
+              </p>
               <p className="text-xs text-foreground/45">{settings.ratingDescription}</p>
 
               <GoldRule className="my-4" />
