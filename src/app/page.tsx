@@ -12,13 +12,16 @@ import {
   getBlogPosts,
   getHomepageTestimonials,
   getPublicCatalogItems,
+  getPortfolioProjects,
   type HeroImageOverrides,
   type WeddingTierPricing,
   type HomepageTestimonialsData,
   type PublicCatalogItem,
 } from '@/lib/data'
 import { PopularCatalogSection } from '@/components/home/PopularCatalogSection'
+import { HomePortfolioSection } from '@/components/home/HomePortfolioSection'
 import type { BlogPost } from '@/types/blog'
+import type { PortfolioProjectWithDetails } from '@/types/portfolio'
 import { Suspense } from 'react'
 import { siteUrl, siteName, ogImages } from '@/lib/seo'
 import Script from 'next/script'
@@ -169,6 +172,13 @@ export default async function Home() {
     console.error('[Home] Failed to fetch catalog items for the homepage:', error)
   }
 
+  let portfolioProjects: PortfolioProjectWithDetails[] = []
+  try {
+    portfolioProjects = await getPortfolioProjects()
+  } catch (error) {
+    console.error('[Home] Failed to fetch portfolio projects for the homepage:', error)
+  }
+
   // Structured data for the homepage
   const homePageSchema = {
     '@context': 'https://schema.org',
@@ -255,6 +265,9 @@ export default async function Home() {
       <section aria-label="Brand statement - Who we are" className="scroll-mt-16">
         <BrandStatement />
       </section>
+
+      {/* Featured portfolio projects */}
+      <HomePortfolioSection projects={portfolioProjects} />
 
       {/* Services Codex - With Suspense for performance */}
       <section aria-label="Our services - Event planning offerings" className="scroll-mt-16">

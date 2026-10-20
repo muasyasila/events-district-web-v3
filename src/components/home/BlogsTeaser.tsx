@@ -39,7 +39,6 @@ const gold = {
   metallic: 'var(--gold-metallic)',
   border: 'var(--gold-border)',
   shadow: 'var(--gold-shadow)',
-  glow: 'var(--gold-glow)',
 }
 
 // Gold pill button - consistent with other pages
@@ -225,18 +224,8 @@ export function BlogsTeaser({ posts }: { posts: BlogPost[] }) {
   if (posts.length === 0) return null
 
   return (
-    <section ref={ref} className="relative overflow-hidden py-16 md:py-24 bg-background">
-      {/* Soft decorative gold glows - matching EventShowcase and ContactAtelier */}
-      <div
-        className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full"
-        style={{ background: 'radial-gradient(circle, var(--gold-glow) 0%, transparent 70%)' }}
-      />
-      <div
-        className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full"
-        style={{ background: 'radial-gradient(circle, var(--gold-glow) 0%, transparent 70%)' }}
-      />
-
-      <div className="container relative z-10 mx-auto flex flex-col gap-12 px-4 md:gap-16 md:px-6">
+    <section ref={ref} className="relative overflow-hidden bg-background py-16 md:py-24">
+      <div className="relative mx-auto flex max-w-6xl flex-col gap-12 px-4 md:gap-16 md:px-6 lg:px-8">
         {/* Header with SectionLabel - matching BrandStatement style but with a cleaner subtitle */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -254,7 +243,7 @@ export function BlogsTeaser({ posts }: { posts: BlogPost[] }) {
                 inspiration.
               </span>
             </h2>
-            <div className="min-w-0 space-y-2">
+            <div className="min-w-0 space-y-2 md:max-w-md md:justify-self-end md:text-right">
               <p className="text-foreground/55 text-base md:text-lg leading-relaxed max-w-md">
                 Expert insights, design ideas, and the stories behind our most memorable events.
               </p>
@@ -309,10 +298,7 @@ export function BlogsTeaser({ posts }: { posts: BlogPost[] }) {
           </div>
 
           <Link href={`/blog/${hero.slug}`} className="order-1 block md:order-2 group">
-            <div
-              className="relative overflow-hidden rounded-xl aspect-video w-full shadow-lg transition-shadow duration-300 hover:shadow-xl"
-              style={{ boxShadow: `0 8px 32px ${gold.shadow}` }}
-            >
+            <div className="relative aspect-video w-full overflow-hidden rounded-xl">
               <PostThumb
                 post={hero}
                 className="aspect-video w-full rounded-xl"
@@ -320,7 +306,6 @@ export function BlogsTeaser({ posts }: { posts: BlogPost[] }) {
                 iconSize={32}
                 showPinnedBadge
               />
-              <div className="absolute inset-0 rounded-xl border border-transparent group-hover:border-amber-500/50 transition-all duration-500" />
             </div>
           </Link>
         </motion.div>
@@ -387,8 +372,8 @@ export function BlogsTeaser({ posts }: { posts: BlogPost[] }) {
             {/* Latest Posts - styled like EventShowcase card */}
             {hasLatest && (
               <div
-                className="flex flex-col gap-4 rounded-xl p-6"
-                style={{ background: 'rgba(255, 255, 255, 0.03)' }}
+                className="flex flex-col gap-4 rounded-2xl border bg-foreground/5 p-6"
+                style={{ borderColor: gold.border }}
               >
                 <h3
                   className="text-xs uppercase tracking-[0.3em] font-light"
@@ -403,18 +388,14 @@ export function BlogsTeaser({ posts }: { posts: BlogPost[] }) {
                       href={`/blog/${post.slug}`}
                       className="group flex flex-col gap-2"
                     >
-                      <div
-                        className="relative overflow-hidden rounded-lg aspect-video w-full shadow-md transition-shadow duration-300 hover:shadow-lg"
-                        style={{ boxShadow: `0 4px 16px ${gold.shadow}` }}
-                      >
+                      <div className="relative aspect-video w-full overflow-hidden rounded-xl">
                         <PostThumb
                           post={post}
                           className="aspect-video w-full rounded-lg"
                           sizes="(min-width: 768px) 20vw, 40vw"
                         />
-                        <div className="absolute inset-0 rounded-lg border border-transparent group-hover:border-amber-500/30 transition-all duration-500" />
                       </div>
-                      <h4 className="text-sm font-medium leading-snug text-foreground transition-colors group-hover:text-[var(--gold-light)]">
+                      <h4 className="text-sm font-light leading-snug text-foreground transition-colors group-hover:text-[var(--gold-light)]">
                         {post.title}
                       </h4>
                       <div className="flex items-center gap-1.5 text-[10px] text-foreground/50">
@@ -493,16 +474,12 @@ export function BlogsTeaser({ posts }: { posts: BlogPost[] }) {
                     href={`/blog/${post.slug}`}
                     className="group flex w-[250px] flex-shrink-0 flex-col gap-3"
                   >
-                    <div
-                      className="relative overflow-hidden rounded-lg shadow-md transition-shadow duration-300 hover:shadow-lg"
-                      style={{ boxShadow: `0 4px 16px ${gold.shadow}` }}
-                    >
+                    <div className="relative overflow-hidden rounded-xl">
                       <PostThumb
                         post={post}
                         className="h-[160px] w-full rounded-lg"
                         sizes="250px"
                       />
-                      <div className="absolute inset-0 rounded-lg border border-transparent group-hover:border-amber-500/30 transition-all duration-500" />
                     </div>
                     <div className="flex flex-col gap-1">
                       {post.tags[0] && (
@@ -513,7 +490,7 @@ export function BlogsTeaser({ posts }: { posts: BlogPost[] }) {
                           {post.tags[0]}
                         </span>
                       )}
-                      <h4 className="text-sm font-medium leading-snug text-foreground transition-colors group-hover:text-[var(--gold-light)]">
+                      <h4 className="text-sm font-light leading-snug text-foreground transition-colors group-hover:text-[var(--gold-light)]">
                         {post.title}
                       </h4>
                       <span className="text-[10px] text-foreground/40">

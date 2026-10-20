@@ -219,8 +219,20 @@ const SOURCE_LABELS: Record<string, string> = {
   services_page: 'Services Page',
   services_no_results: 'Services Search (No Results)',
   contact_form: 'Homepage Contact Form',
+  portfolio_project: 'Portfolio Project',
 }
 const getSourceLabel = (source: string) => SOURCE_LABELS[source] || source
+
+const getPortfolioProjectPath = (message: string) =>
+  message.match(/^Portfolio project page: (\/portfolio\/\d+)(?:\r?\n|$)/)?.[1] || null
+
+const getConsultationMessage = (request: ConsultationRequest) =>
+  request.source === 'portfolio_project'
+    ? request.message.replace(
+        /^Portfolio project page: \/portfolio\/\d+\r?\n\r?\nCustomer message:\r?\n/,
+        ''
+      )
+    : request.message
 
 // ─── Helper: Request Kind (what the visitor was actually asking for) ───────
 // Distinct from Source (which page they were on) - this is what kind of
@@ -2804,8 +2816,10 @@ Thank you!`
                     <Calendar size={14} className="text-black" />
                   </div>
                   <h2 className="text-lg font-light text-foreground">
-                    {REQUEST_KIND_LABELS[selectedConsultation.tier]?.label ??
-                      'Consultation Request'}
+                    {selectedConsultation.source === 'portfolio_project'
+                      ? 'Portfolio Project Enquiry'
+                      : (REQUEST_KIND_LABELS[selectedConsultation.tier]?.label ??
+                        'Consultation Request')}
                   </h2>
                   <span
                     className={`text-[9px] px-2 py-0.5 rounded-full ${getStatusColor(selectedConsultation.status)}`}
@@ -2873,6 +2887,23 @@ Thank you!`
                       {getSourceLabel(selectedConsultation.source)}
                     </p>
                   </div>
+                  {selectedConsultation.source === 'portfolio_project' &&
+                    getPortfolioProjectPath(selectedConsultation.message) && (
+                      <div className="col-span-2">
+                        <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">
+                          Portfolio project
+                        </p>
+                        <a
+                          href={getPortfolioProjectPath(selectedConsultation.message) ?? undefined}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-sm underline underline-offset-4"
+                          style={{ color: gold.light }}
+                        >
+                          View {selectedConsultation.tier_label}
+                        </a>
+                      </div>
+                    )}
                   {selectedConsultation.total > 0 && (
                     <div>
                       <p className="text-[9px] uppercase tracking-wider text-foreground/40 mb-1">
@@ -2932,7 +2963,7 @@ Thank you!`
                       style={{ borderColor: gold.border, background: gold.glow }}
                     >
                       <p className="text-sm text-foreground/80 whitespace-pre-wrap">
-                        {selectedConsultation.message}
+                        {getConsultationMessage(selectedConsultation)}
                       </p>
                     </div>
                   </div>

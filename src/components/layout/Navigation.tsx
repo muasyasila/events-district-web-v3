@@ -26,6 +26,7 @@ import {
   Church,
   ArrowRight,
   Images,
+  Home as HomeIcon,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import Link from 'next/link'
@@ -382,6 +383,17 @@ export default function Navigation() {
           </Link>
 
           <div className="hidden lg:flex items-center gap-8" ref={dropdownRef}>
+            <Link
+              href="/"
+              className={`flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] font-medium transition-all duration-300 ${
+                isActiveLink('/') ? 'opacity-100' : 'opacity-50 hover:opacity-100'
+              }`}
+              style={{ color: isActiveLink('/') ? goldColors.light : undefined }}
+            >
+              <HomeIcon size={11} />
+              <span>Home</span>
+            </Link>
+
             <DesktopDropdownTrigger
               label="Services"
               isOpen={openDropdown === 'services'}
@@ -793,6 +805,15 @@ export default function Navigation() {
                   </span>
                 </Link>
               </motion.div>
+
+              <Link
+                href="/"
+                onClick={() => setIsOpen(false)}
+                className={`mb-6 flex items-center gap-2 border-b py-3 text-sm font-light transition-colors ${isDark ? 'border-white/8 text-white/70 hover:text-white' : 'border-black/8 text-black/70 hover:text-black'}`}
+              >
+                <HomeIcon size={14} style={{ color: goldColors.light }} />
+                Home
+              </Link>
 
               <div className="mb-6">
                 <motion.p

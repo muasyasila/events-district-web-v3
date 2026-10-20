@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { wrapInEmailTemplate, brand, formatCurrency } from '@/lib/emailStyles'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { escapeHtml, getClientIp, isRateLimited, validateText } from '@/lib/security'
+import { getPortfolioProjectById } from '@/lib/data'
 
 export async function POST(request: Request) {
   try {
@@ -13,13 +14,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
     }
 
-    const { name, email, phone, tier, tierLabel, total, guests, setup, message, source } =
-      await request.json()
+    const {
+      name,
+      email,
+      phone,
+      tier,
+      tierLabel,
+      total,
+      guests,
+      setup,
+      message,
+      source,
+      portfolioProjectId,
+    } = await request.json()
     const safeName = validateText(name, 120)
     const safePhone = validateText(phone, 40)
     const safeMessage = validateText(message, 2000)
     const safeTierLabel = validateText(tierLabel, 120)
     const safeSource = validateText(source, 80)
+    const isPortfolioInquiry = safeSource === 'portfolio_project'
     const numericGuests = Number(guests || 0)
     const numericTotal = Number(total || 0)
 
@@ -49,8 +62,7 @@ export async function POST(request: Request) {
     // didn't select any service/package), 'custom_quote' (Request Custom Quote,
     // tierLabel names the specific service asked about), or 'general' (a plain
     // contact-form message, tierLabel names the event type if one was picked).
-    const resolvedTier = tier || 'general'
-    const resolvedTierLabel = safeTierLabel || 'General Inquiry'
+    const resolvedTier = isPortfolioInquiry ? 'general' : tier || 'general'
     const isQuickQuestion = resolvedTier === 'question'
     const isCustomQuote = resolvedTier === 'custom_quote'
     const hasTierDetails =
@@ -70,7 +82,27 @@ export async function POST(request: Request) {
 
     const formattedEmail = emailValidation.formattedEmail
 
+    let portfolioProject: Awaited<ReturnType<typeof getPortfolioProjectById>> = null
+    if (isPortfolioInquiry) {
+      const projectId = Number(portfolioProjectId)
+      if (!Number.isSafeInteger(projectId) || projectId <= 0) {
+        return NextResponse.json({ error: 'Invalid portfolio project' }, { status: 400 })
+      }
+
+      portfolioProject = await getPortfolioProjectById(projectId)
+      if (!portfolioProject) {
+        return NextResponse.json({ error: 'Portfolio project not found' }, { status: 400 })
+      }
+    }
+
+    const resolvedTierLabel = portfolioProject?.title || safeTierLabel || 'General Inquiry'
+    const portfolioProjectPath = portfolioProject ? `/portfolio/${portfolioProject.id}` : null
+    const storedMessage = portfolioProject
+      ? `Portfolio project page: ${portfolioProjectPath}\n\nCustomer message:\n${safeMessage || 'Interested in this event.'}`
+      : safeMessage
+
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
+    const siteUrl = baseUrl.replace(/\/$/, '')
     const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'hello@eventsdistrict.co.ke'
 
     // ─── 1. Save consultation request to database ──────────────────────────────
@@ -88,7 +120,7 @@ export async function POST(request: Request) {
           total: numericTotal,
           guests: numericGuests,
           setup: setup || '',
-          message: safeMessage,
+          message: storedMessage,
           source: safeSource || 'wedding_quote_engine',
           status: 'new',
         },
@@ -155,7 +187,9 @@ export async function POST(request: Request) {
           ? `Consultation Request Received - ${resolvedTierLabel} Package`
           : isCustomQuote
             ? `Custom Quote Request Received - Events District`
-            : `Consultation Request Received - Events District`
+            : isPortfolioInquiry
+              ? `Enquiry Received - ${resolvedTierLabel} - Events District`
+              : `Consultation Request Received - Events District`
       const clientHtml = wrapInEmailTemplate(clientContent, clientSubject)
 
       await sendEmail(formattedEmail, clientSubject, clientHtml)
@@ -177,7 +211,13 @@ export async function POST(request: Request) {
         ? 'Quick Question'
         : isCustomQuote
           ? 'Custom Quote Request'
-          : 'Consultation Request'
+          : isPortfolioInquiry
+            ? 'Portfolio Event Enquiry'
+            : 'Consultation Request'
+      const portfolioProjectDetails =
+        portfolioProject && portfolioProjectPath
+          ? `<p><strong>Portfolio project:</strong> <a href="${escapeHtml(`${siteUrl}${portfolioProjectPath}`)}">${escapeHtml(portfolioProject.title)}</a></p>`
+          : ''
 
       const adminDetails = hasTierDetails
         ? `<h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">Package Details</h3>
@@ -190,7 +230,8 @@ export async function POST(request: Request) {
         </div>`
         : `<h3 style="font-size: 16px; font-weight: 600; margin: 20px 0 10px 0;">${isQuickQuestion ? 'Question' : 'Details'}</h3>
         <div style="background: #f8f6f3; border-radius: 12px; padding: 20px; border-left: 4px solid ${brand.gold};">
-          ${resolvedTierLabel !== 'General Inquiry' ? `<p><strong>Regarding:</strong> ${adminHtmlTierLabel}</p>` : ''}
+          ${portfolioProjectDetails}
+          ${resolvedTierLabel !== 'General Inquiry' && !portfolioProject ? `<p><strong>Regarding:</strong> ${adminHtmlTierLabel}</p>` : ''}
           ${safeMessage ? `<p><strong>${isQuickQuestion ? 'Question' : 'Message'}:</strong> ${adminHtmlMessage}</p>` : '<p><em>No message provided.</em></p>'}
         </div>`
 
@@ -207,7 +248,7 @@ export async function POST(request: Request) {
         ${adminDetails}
 
         <div style="text-align: center; margin: 25px 0;">
-          <a href="${baseUrl}/admin/dashboard" class="button">View in Admin Dashboard</a>
+          <a href="${siteUrl}/admin/dashboard" class="button">View in Admin Dashboard</a>
         </div>
 
         <p style="font-size: 12px; color: #888; text-align: center;">Request received at ${new Date().toLocaleString()}</p>

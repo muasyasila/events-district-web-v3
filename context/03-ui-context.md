@@ -323,8 +323,11 @@ Real, custom-built (`src/components/admin/Pagination.tsx`) - numbered pill butto
 ### Image Upload & Protection
 
 - `ImageUpload.tsx` - the only upload path, calls `/api/upload` via `adminFetch()` (see `context/02-architecture.md`)
-- `WatermarkImage.tsx` / `ProtectImages.tsx` - applied to customer-facing portfolio/gallery images
-- `globals.css` disables drag/select on all `<img>` tags and adds a "© Events District" overlay on hover inside `.protected-image-container` - this is a real, deliberate anti-scraping measure already in place; don't remove it when touching portfolio/gallery components
+- The homepage includes a three-project portfolio preview near the top of the page, with each card linking to its project detail and a clear action to the full portfolio.
+- Portfolio photos are shown without a centered or hover overlay; a copyright/permission notice appears below portfolio images so the work remains unobstructed.
+- Portfolio and homepage showcase images show a dimension-preserving loading placeholder until loaded, and an unavailable state if loading fails.
+- Project detail pages let visitors submit an event-specific enquiry without leaving the page; requests appear in the admin consultation dashboard with the project title and link.
+- `ProtectImages.tsx` blocks some context-menu, drag, copy, and selection actions on the portfolio page. These browser-side measures are only deterrents; they cannot prevent screenshots or reliably detect them.
 
 ### Admin Shell
 

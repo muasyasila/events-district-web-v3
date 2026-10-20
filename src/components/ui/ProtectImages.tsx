@@ -24,23 +24,11 @@ export function ProtectImages() {
       if (isProtectedTarget(e.target)) e.preventDefault()
     }
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const key = e.key.toLowerCase()
-      const isSaveOrPrint = (e.ctrlKey || e.metaKey) && (key === 's' || key === 'p')
-      const isDeveloperShortcut =
-        e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key))
-
-      if (isSaveOrPrint || isDeveloperShortcut || e.key === 'PrintScreen') {
-        e.preventDefault()
-      }
-    }
-
     document.addEventListener('contextmenu', handleContextMenu)
     document.addEventListener('dragstart', handleDragStart)
     document.addEventListener('copy', handleCopy)
     document.addEventListener('cut', handleCopy)
     document.addEventListener('selectstart', handleSelectStart)
-    document.addEventListener('keydown', handleKeyDown)
 
     return () => {
       document.removeEventListener('contextmenu', handleContextMenu)
@@ -48,7 +36,6 @@ export function ProtectImages() {
       document.removeEventListener('copy', handleCopy)
       document.removeEventListener('cut', handleCopy)
       document.removeEventListener('selectstart', handleSelectStart)
-      document.removeEventListener('keydown', handleKeyDown)
     }
   }, [])
 

@@ -1,5 +1,33 @@
 # Progress Tracker: Events District
 
+## Homepage Blog Section Visual Alignment — 2026-10-20
+
+- [x] Compared the blog teaser against the neighboring homepage sections: it already inherited the shared Inter font and background token, but had heavier image effects, inconsistent card title weights, and a hard-coded white-tinted panel.
+- [x] Aligned the content width with the site's `max-w-6xl` layout, removed the extra background glows and card shadows, and made the Latest Posts panel use theme-aware foreground and gold-border tokens.
+- [x] Unified blog card title weights while preserving the existing post ordering, links, and marquee interactions.
+- [x] Right-aligned the intro copy and “From the blog” divider at desktop widths to balance the split header; mobile alignment remains left.
+- [x] `npm run lint` and `npm run build` completed successfully.
+- [ ] Browser visual verification could not be completed: the shared browser connection timed out and the local homepage at `localhost:3003` was unavailable.
+
+## Portfolio Loading States and Event Enquiries — 2026-10-20
+
+- [x] Added three published portfolio projects to the homepage with project detail links and a full portfolio action.
+- [x] Added Home to desktop and mobile navigation before Services.
+- [x] Added visible loading placeholders and unavailable-image states to homepage showcase and portfolio images.
+- [x] Connected project detail enquiries to the existing consultation request flow with server-validated project identity.
+- [x] Admin consultation records now identify portfolio enquiries by source and project title, include a link in the dashboard, and link to the project in staff notification email.
+- [x] Reused existing consultation fields; no schema change required.
+- [x] Prevented the project enquiry button from clipping by replacing its scale-on-hover animation with a brightness change.
+
+## Portfolio Discovery and Image Rights Notices — 2026-10-20
+
+- [x] Added a clean homepage “View More” link from the event showcase to the full portfolio without adding another homepage gallery.
+- [x] Kept each portfolio project card linked to its project detail page and labeled the action “View More.”
+- [x] Removed the centered “ED” and hover copyright overlays; placed a readable copyright/permission notice below portfolio images and gallery content instead.
+- [x] Removed browser shortcut interception that could not detect or prevent screenshots and interfered with normal browser controls.
+- [x] Updated UI guidance to clarify that page-level image restrictions are deterrents, not screenshot protection or a guarantee against unauthorized reuse.
+- [ ] Legal enforceability depends on image ownership/permissions and appropriate agreements; consult a Kenyan IP lawyer for rights and enforcement advice.
+
 ## Removing Picnic from the Quote Selector — 2026-10-20
 
 - [x] Removed Picnic from the `/quote` event selector while retaining its dedicated custom-quote route and implementation.

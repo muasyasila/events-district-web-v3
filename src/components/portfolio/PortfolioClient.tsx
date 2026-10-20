@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { ProtectImages } from '@/components/ui/ProtectImages'
+import { PortfolioImage } from '@/components/portfolio/PortfolioImage'
 import { getPortfolioIcon } from '@/lib/portfolioIcons'
 import type { PortfolioCategory, PortfolioProjectWithDetails } from '@/types/portfolio'
 
@@ -27,6 +28,9 @@ const gold = {
   glow: 'var(--gold-glow)',
   border: 'var(--gold-border)',
 }
+
+const PORTFOLIO_IMAGE_NOTICE =
+  '© Events District. No reproduction or reuse without written permission.'
 
 // Single Image View Modal Component with Navigation - Keyboard navigation fixed
 function SingleImageViewModal({
@@ -113,21 +117,20 @@ function SingleImageViewModal({
         </div>
 
         {/* Main Image */}
-        <div
-          className="relative rounded-2xl overflow-hidden border protected-image-container max-w-[90vw] max-h-[90vh]"
-          style={{ borderColor: gold.border }}
-        >
-          <img
-            src={currentImage}
-            alt={title}
-            className="max-w-[90vw] max-h-[90vh] object-contain pointer-events-none"
-            style={{ maxWidth: '90vw', maxHeight: '90vh' }}
-            draggable="false"
-          />
-          {/* Single Copyright Watermark */}
-          <div className="absolute bottom-4 right-4 bg-black/60 backdrop-blur-sm px-2 py-1 rounded text-[7px] text-white/60 pointer-events-none">
-            © Events District
+        <div className="flex max-h-[90vh] max-w-[90vw] flex-col items-center">
+          <div
+            className="relative h-[85vh] w-[90vw] max-w-6xl overflow-hidden rounded-2xl border"
+            style={{ borderColor: gold.border }}
+          >
+            <PortfolioImage
+              src={currentImage}
+              alt={title}
+              loading="eager"
+              sizes="90vw"
+              imageClassName="object-contain pointer-events-none"
+            />
           </div>
+          <p className="mt-2 text-center text-[9px] text-white/60">{PORTFOLIO_IMAGE_NOTICE}</p>
         </div>
       </div>
     </motion.div>
@@ -182,14 +185,14 @@ function FullGalleryModal({
                   onClick={() => {
                     setSelectedFullImageIndex(idx)
                   }}
-                  className="protected-image-container group relative aspect-square rounded-lg overflow-hidden border-2 border-transparent hover:border-[#D4AF37] transition-all duration-200 hover:scale-105"
+                  aria-label={`View photo ${idx + 1} of ${title}`}
+                  className="protected-image-container group relative aspect-square rounded-lg overflow-hidden border-2 border-transparent transition-all duration-200 hover:scale-105"
                 >
-                  <img
+                  <PortfolioImage
                     src={img}
                     alt={`${title} ${idx + 1}`}
-                    className="w-full h-full object-cover pointer-events-none"
                     loading="lazy"
-                    draggable="false"
+                    sizes="20vw"
                   />
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                     <span className="text-white text-[10px] uppercase tracking-wider">View</span>
@@ -199,7 +202,9 @@ function FullGalleryModal({
             </div>
 
             <div className="text-center mt-4 pt-2 border-t" style={{ borderColor: gold.border }}>
-              <p className="text-[9px] text-foreground/40">{images.length} photos available</p>
+              <p className="text-[9px] text-foreground/40">
+                {images.length} photos available. {PORTFOLIO_IMAGE_NOTICE}
+              </p>
             </div>
           </div>
         </motion.div>
@@ -225,6 +230,7 @@ export function PortfolioProjectDetail({ project }: { project: PortfolioProjectW
   const [shareFeedback, setShareFeedback] = useState<'idle' | 'copied' | 'error'>('idle')
   const [selectedImage, setSelectedImage] = useState(0)
   const [showFullGallery, setShowFullGallery] = useState(false)
+  const [showInquiryModal, setShowInquiryModal] = useState(false)
   const [isAutoPlaying, setIsAutoPlaying] = useState(true)
   const autoPlayIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const autoPlayTimeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -396,50 +402,63 @@ export function PortfolioProjectDetail({ project }: { project: PortfolioProjectW
           >
             {/* Hero Image with Touch Swipe Support */}
             <div
-              className="relative h-80 md:h-[30rem] lg:h-[36rem] cursor-pointer overflow-hidden protected-image-container bg-black"
+              className="relative h-80 md:h-[30rem] lg:h-[36rem] cursor-pointer overflow-hidden bg-black"
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
             >
               <AnimatePresence mode="wait">
                 {images[selectedImage] && (
-                  <motion.img
+                  <motion.div
                     key={selectedImage}
-                    src={images[selectedImage]}
-                    alt={project.title}
-                    className="w-full h-full object-contain object-center absolute inset-0 pointer-events-none"
+                    className="absolute inset-0"
                     initial={{ opacity: 0, scale: 1.05 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ duration: 0.4, ease: 'easeInOut' }}
-                    draggable="false"
-                  />
+                  >
+                    <PortfolioImage
+                      src={images[selectedImage]}
+                      alt={project.title}
+                      loading="eager"
+                      sizes="100vw"
+                      imageClassName="object-contain object-center pointer-events-none"
+                    />
+                  </motion.div>
                 )}
               </AnimatePresence>
 
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  resetAutoPlayTimer()
-                  setSelectedImage((prev) => (prev > 0 ? prev - 1 : images.length - 1))
-                }}
-                className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors backdrop-blur-sm z-10"
-              >
-                <ChevronRight size={20} className="text-white rotate-180" />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  resetAutoPlayTimer()
-                  setSelectedImage((prev) => (prev + 1) % images.length)
-                }}
-                className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors backdrop-blur-sm z-10"
-              >
-                <ChevronRight size={20} className="text-white" />
-              </button>
+              {images.length > 0 ? (
+                <>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      resetAutoPlayTimer()
+                      setSelectedImage((prev) => (prev > 0 ? prev - 1 : images.length - 1))
+                    }}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors backdrop-blur-sm z-10"
+                  >
+                    <ChevronRight size={20} className="text-white rotate-180" />
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      resetAutoPlayTimer()
+                      setSelectedImage((prev) => (prev + 1) % images.length)
+                    }}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition-colors backdrop-blur-sm z-10"
+                  >
+                    <ChevronRight size={20} className="text-white" />
+                  </button>
 
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-black/50 backdrop-blur-sm text-white text-[10px] z-10">
-                {selectedImage + 1} / {images.length}
-              </div>
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-black/50 backdrop-blur-sm text-white text-[10px] z-10">
+                    {selectedImage + 1} / {images.length}
+                  </div>
+                </>
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center text-sm text-white/50">
+                  No photos available
+                </div>
+              )}
 
               <div className="absolute top-4 left-4 z-10">
                 <span className="text-[9px] uppercase tracking-wider px-2 py-1 rounded-full bg-black/50 backdrop-blur-sm text-white">
@@ -447,6 +466,9 @@ export function PortfolioProjectDetail({ project }: { project: PortfolioProjectW
                 </span>
               </div>
             </div>
+            <p className="mt-2 text-right text-[9px] text-foreground/40">
+              {PORTFOLIO_IMAGE_NOTICE}
+            </p>
 
             {/* Content */}
             <div className="py-6 md:py-10 w-full overflow-x-hidden">
@@ -535,12 +557,11 @@ export function PortfolioProjectDetail({ project }: { project: PortfolioProjectW
                                   : 'border-transparent opacity-60 hover:opacity-100'
                               }`}
                             >
-                              <img
+                              <PortfolioImage
                                 src={img}
                                 alt={`${project.title} ${idx + 1}`}
-                                className="w-full h-full object-cover pointer-events-none"
                                 loading="lazy"
-                                draggable="false"
+                                sizes="80px"
                               />
                             </div>
                             {selectedImage === idx && (
@@ -566,6 +587,7 @@ export function PortfolioProjectDetail({ project }: { project: PortfolioProjectW
                           </button>
                         )}
                       </div>
+                      <p className="text-[9px] text-foreground/40">{PORTFOLIO_IMAGE_NOTICE}</p>
                     </div>
                   )}
                 </div>
@@ -573,13 +595,14 @@ export function PortfolioProjectDetail({ project }: { project: PortfolioProjectW
                 {/* Sidebar */}
                 <div className="space-y-4 md:space-y-5 overflow-x-hidden">
                   <div className="flex flex-col sm:flex-row lg:flex-col gap-2">
-                    <Link
-                      href="/contact"
-                      className="flex items-center justify-center gap-2 py-2.5 px-3 md:px-4 rounded-full text-[9px] md:text-[10px] uppercase tracking-wider font-bold text-black transition-all hover:scale-105 text-center"
+                    <button
+                      type="button"
+                      onClick={() => setShowInquiryModal(true)}
+                      className="flex items-center justify-center gap-2 py-2.5 px-3 md:px-4 rounded-full text-[9px] md:text-[10px] uppercase tracking-wider font-bold text-black transition-[filter] hover:brightness-110 text-center"
                       style={{ background: gold.metallic }}
                     >
                       Inquire About This Event <ExternalLink size={12} />
-                    </Link>
+                    </button>
                     <button
                       onClick={handleShare}
                       className="flex items-center justify-center gap-2 py-2.5 px-3 md:px-4 rounded-full text-[9px] md:text-[10px] uppercase tracking-wider border hover:bg-foreground/5 transition-colors"
@@ -624,7 +647,202 @@ export function PortfolioProjectDetail({ project }: { project: PortfolioProjectW
           />
         )}
       </AnimatePresence>
+      <AnimatePresence>
+        {showInquiryModal && (
+          <PortfolioEventInquiryModal
+            project={project}
+            onClose={() => setShowInquiryModal(false)}
+          />
+        )}
+      </AnimatePresence>
     </>
+  )
+}
+
+function PortfolioEventInquiryModal({
+  project,
+  onClose,
+}: {
+  project: PortfolioProjectWithDetails
+  onClose: () => void
+}) {
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+  const [formData, setFormData] = useState({ name: '', email: '', phone: '', message: '' })
+
+  const update =
+    (field: keyof typeof formData) =>
+    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setFormData((current) => ({ ...current, [field]: event.target.value }))
+    }
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setIsSubmitting(true)
+    setErrorMessage('')
+
+    try {
+      const response = await fetch('/api/consultation/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          message: formData.message,
+          source: 'portfolio_project',
+          portfolioProjectId: project.id,
+        }),
+      })
+      const result: unknown = await response.json()
+      const succeeded =
+        typeof result === 'object' &&
+        result !== null &&
+        'success' in result &&
+        result.success === true
+      const error =
+        typeof result === 'object' &&
+        result !== null &&
+        'error' in result &&
+        typeof result.error === 'string'
+          ? result.error
+          : null
+
+      if (!response.ok || !succeeded) {
+        setErrorMessage(error || 'Unable to send your enquiry. Please try again.')
+        return
+      }
+
+      setSubmitted(true)
+    } catch {
+      setErrorMessage('Network error. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 16, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 12, scale: 0.98 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="portfolio-inquiry-title"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border bg-background p-5 md:p-7"
+        style={{ borderColor: gold.border }}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[9px] uppercase tracking-[0.3em]" style={{ color: gold.light }}>
+              Enquire about this event
+            </p>
+            <h2 id="portfolio-inquiry-title" className="mt-2 text-xl font-light text-foreground">
+              {project.title}
+            </h2>
+            <p className="mt-2 text-xs text-foreground/50">
+              Your enquiry will include a link to this portfolio project.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close event enquiry"
+            className="rounded-full p-2 text-foreground/50 transition-colors hover:bg-foreground/5 hover:text-foreground"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {submitted ? (
+          <div
+            className="rounded-xl border p-5 text-sm text-foreground/70"
+            style={{ borderColor: gold.border }}
+          >
+            Thank you. Your enquiry about this event has been sent to the Events District team.
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {errorMessage && (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500"
+              >
+                {errorMessage}
+              </p>
+            )}
+            <label className="block text-xs text-foreground/70">
+              Your name
+              <input
+                required
+                autoComplete="name"
+                value={formData.name}
+                onChange={update('name')}
+                className="mt-1.5 w-full rounded-lg border border-foreground/15 bg-transparent px-3 py-2.5 text-sm text-foreground outline-none focus:border-foreground/40"
+              />
+            </label>
+            <label className="block text-xs text-foreground/70">
+              Email address
+              <input
+                required
+                type="email"
+                autoComplete="email"
+                value={formData.email}
+                onChange={update('email')}
+                className="mt-1.5 w-full rounded-lg border border-foreground/15 bg-transparent px-3 py-2.5 text-sm text-foreground outline-none focus:border-foreground/40"
+              />
+            </label>
+            <label className="block text-xs text-foreground/70">
+              Phone number
+              <input
+                required
+                type="tel"
+                autoComplete="tel"
+                value={formData.phone}
+                onChange={update('phone')}
+                className="mt-1.5 w-full rounded-lg border border-foreground/15 bg-transparent px-3 py-2.5 text-sm text-foreground outline-none focus:border-foreground/40"
+              />
+            </label>
+            <label className="block text-xs text-foreground/70">
+              Message (optional)
+              <textarea
+                rows={3}
+                value={formData.message}
+                onChange={update('message')}
+                className="mt-1.5 w-full resize-y rounded-lg border border-foreground/15 bg-transparent px-3 py-2.5 text-sm text-foreground outline-none focus:border-foreground/40"
+              />
+            </label>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-full border px-5 py-2.5 text-[10px] uppercase tracking-widest text-foreground/60 transition-colors hover:bg-foreground/5"
+                style={{ borderColor: gold.border }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="rounded-full px-5 py-2.5 text-[10px] font-bold uppercase tracking-widest text-black disabled:cursor-not-allowed disabled:opacity-60"
+                style={{ background: gold.metallic }}
+              >
+                {isSubmitting ? 'Sending…' : 'Send Enquiry'}
+              </button>
+            </div>
+          </form>
+        )}
+      </motion.div>
+    </motion.div>
   )
 }
 
@@ -637,60 +855,70 @@ function PortfolioCard({ item }: { item: PortfolioProjectWithDetails }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 20 }}
       transition={{ duration: 0.4 }}
-      className="protected-image-container"
+      className="min-w-0"
     >
-      <Link href={`/portfolio/${item.id}`} className="group block">
-        <div className="relative overflow-hidden rounded-xl aspect-[4/3]">
-          {item.hero_image_url && (
-            <img
-              src={item.hero_image_url}
-              alt={item.title}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 pointer-events-none"
-              loading="lazy"
-              draggable="false"
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+      <div className="protected-image-container">
+        <Link href={`/portfolio/${item.id}`} className="group block">
+          <div className="relative overflow-hidden rounded-xl aspect-[4/3]">
+            {item.hero_image_url && (
+              <PortfolioImage
+                src={item.hero_image_url}
+                alt={item.title}
+                loading="lazy"
+                sizes="(max-width: 768px) 100vw, 33vw"
+                imageClassName="object-cover group-hover:scale-110 pointer-events-none"
+              />
+            )}
+            {!item.hero_image_url && (
+              <div className="absolute inset-0 flex items-center justify-center bg-foreground/5 text-xs text-foreground/40">
+                Image unavailable
+              </div>
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
-          <div className="absolute inset-x-0 bottom-0 p-3 md:p-4 translate-y-0 md:translate-y-full md:group-hover:translate-y-0 transition-transform duration-500 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
-            <h3 className="text-white text-sm md:text-base lg:text-lg font-light mb-1 break-words">
-              {item.title}
-            </h3>
-            <div className="flex flex-wrap items-center gap-x-2 md:gap-x-3 gap-y-1 text-white/70 text-[8px] md:text-[10px]">
-              {item.location && (
-                <span className="flex items-center gap-1">
-                  <MapPin size={10} />
-                  {item.location}
-                </span>
-              )}
-              {item.guest_count != null && (
-                <>
-                  <span>•</span>
+            <div className="absolute inset-x-0 bottom-0 p-3 md:p-4 translate-y-0 md:translate-y-full md:group-hover:translate-y-0 transition-transform duration-500 bg-gradient-to-t from-black/90 via-black/60 to-transparent">
+              <h3 className="text-white text-sm md:text-base lg:text-lg font-light mb-1 break-words">
+                {item.title}
+              </h3>
+              <div className="flex flex-wrap items-center gap-x-2 md:gap-x-3 gap-y-1 text-white/70 text-[8px] md:text-[10px]">
+                {item.location && (
                   <span className="flex items-center gap-1">
-                    <Users size={10} />
-                    {item.guest_count} guests
+                    <MapPin size={10} />
+                    {item.location}
                   </span>
-                </>
-              )}
+                )}
+                {item.guest_count != null && (
+                  <>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      <Users size={10} />
+                      {item.guest_count} guests
+                    </span>
+                  </>
+                )}
+              </div>
+              <div className="flex items-center gap-2 mt-2">
+                <span
+                  className="text-[7px] md:text-[8px] uppercase tracking-wider"
+                  style={{ color: gold.light }}
+                >
+                  View More
+                </span>
+                <ChevronRight size={10} className="text-white" />
+              </div>
             </div>
-            <div className="flex items-center gap-2 mt-2">
-              <span
-                className="text-[7px] md:text-[8px] uppercase tracking-wider"
-                style={{ color: gold.light }}
-              >
-                View Project
-              </span>
-              <ChevronRight size={10} className="text-white" />
-            </div>
-          </div>
 
-          <div className="absolute top-2 left-2 md:top-3 md:left-3">
-            <span className="text-[7px] md:text-[8px] uppercase tracking-wider px-1.5 py-0.5 md:px-2 md:py-1 rounded-full bg-black/60 backdrop-blur-sm text-white">
-              {item.category?.name || 'Uncategorized'}
-            </span>
+            <div className="absolute top-2 left-2 md:top-3 md:left-3">
+              <span className="text-[7px] md:text-[8px] uppercase tracking-wider px-1.5 py-0.5 md:px-2 md:py-1 rounded-full bg-black/60 backdrop-blur-sm text-white">
+                {item.category?.name || 'Uncategorized'}
+              </span>
+            </div>
           </div>
-        </div>
-      </Link>
+        </Link>
+        <p className="mt-2 text-[9px] leading-relaxed text-foreground/40">
+          {PORTFOLIO_IMAGE_NOTICE}
+        </p>
+      </div>
     </motion.div>
   )
 }
@@ -800,8 +1028,8 @@ export function PortfolioClient({ categories, projects }: PortfolioClientProps) 
               A curated selection of our favorite events. Each project tells a unique story of
               creativity, precision, and unforgettable moments.
             </p>
-            <p className="text-foreground/30 text-[8px] md:text-[9px] mt-2 md:mt-3">
-              © All images are protected by copyright. Unauthorized use is prohibited.
+            <p className="text-foreground/40 text-[9px] md:text-[10px] mt-2 md:mt-3">
+              {PORTFOLIO_IMAGE_NOTICE}
             </p>
           </motion.div>
         </div>
@@ -896,9 +1124,8 @@ export function PortfolioClient({ categories, projects }: PortfolioClientProps) 
       </section>
 
       <div className="text-center py-3 md:py-4 border-t" style={{ borderColor: gold.border }}>
-        <p className="text-[7px] md:text-[8px] text-foreground/30">
-          © {new Date().getFullYear()} Events District. All rights reserved. All images are
-          protected by copyright law.
+        <p className="text-[9px] md:text-[10px] text-foreground/40">
+          © {new Date().getFullYear()} Events District. All rights reserved.
         </p>
       </div>
     </main>

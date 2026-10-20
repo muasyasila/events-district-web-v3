@@ -32,6 +32,42 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   )
 }
 
+function ShowcaseImage({ src, alt, sizes }: { src: string; alt: string; sizes: string }) {
+  const [isLoaded, setIsLoaded] = useState(false)
+  const [hasError, setHasError] = useState(false)
+
+  return (
+    <>
+      {!isLoaded && !hasError && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 animate-pulse bg-gradient-to-br from-foreground/5 via-foreground/10 to-foreground/5"
+        />
+      )}
+      {hasError ? (
+        <div className="absolute inset-0 flex items-center justify-center bg-foreground/5 text-xs text-foreground/40">
+          Image unavailable
+        </div>
+      ) : (
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes={sizes}
+          onLoad={() => setIsLoaded(true)}
+          onError={() => {
+            setIsLoaded(true)
+            setHasError(true)
+          }}
+          className={`object-cover transition-[opacity,transform] duration-300 group-hover:scale-105 ${
+            isLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
+    </>
+  )
+}
+
 // Hardcoded event types data - preserving your exact data
 const EVENT_TYPES = [
   {
@@ -184,12 +220,11 @@ export default function EventShowcase() {
               className="grid grid-cols-2 gap-6 lg:gap-10 items-center"
             >
               <div className="relative overflow-hidden rounded-lg aspect-[4/3] group">
-                <Image
+                <ShowcaseImage
+                  key={EVENT_TYPES[active].img}
                   src={EVENT_TYPES[active].img}
                   alt={EVENT_TYPES[active].title}
-                  fill
                   sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 <div
@@ -258,12 +293,11 @@ export default function EventShowcase() {
               transition={{ duration: 0.35 }}
             >
               <div className="relative overflow-hidden rounded-xl aspect-[16/10] mb-5">
-                <Image
+                <ShowcaseImage
+                  key={EVENT_TYPES[active].img}
                   src={EVENT_TYPES[active].img}
                   alt={EVENT_TYPES[active].title}
-                  fill
                   sizes="100vw"
-                  className="object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
               </div>
@@ -293,6 +327,18 @@ export default function EventShowcase() {
               </Link>
             </motion.div>
           </AnimatePresence>
+        </div>
+
+        <div className="mt-8 text-center">
+          <Link
+            href="/portfolio"
+            aria-label="View more Events District portfolio projects"
+            className="inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-[10px] font-medium uppercase tracking-widest text-foreground/70 transition-colors hover:text-foreground"
+            style={{ borderColor: 'var(--gold-border)' }}
+          >
+            View More
+            <ArrowRight size={13} />
+          </Link>
         </div>
       </div>
     </div>
