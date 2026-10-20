@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     template: '%s | Events District',
   },
   description:
-    'Events District offers full-service event planning in Nairobi, Kenya with nationwide delivery. We design weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations across the country. Our vision: creating extraordinary events from intimate gatherings to large-scale state events-with instant quotes available.',
+    'Events District offers full-service event planning in Nairobi, Kenya with nationwide delivery. We design weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations across the country. Get live pricing for selected events or request a custom picnic quote.',
 
   // Comprehensive keywords for maximum SEO reach
   keywords: [
@@ -329,7 +329,7 @@ const localBusinessSchemaString = JSON.stringify({
   name: 'Events District',
   alternateName: 'Events District',
   description:
-    'Full-service event planning in Nairobi, Kenya specializing in weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations. Get instant quotes online.',
+    'Full-service event planning in Nairobi, Kenya specializing in weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations. Get live pricing for selected events and request custom picnic quotes.',
   url: 'https://www.eventsdistrict.co.ke',
   logo: 'https://www.eventsdistrict.co.ke/logo.png',
   image: 'https://www.eventsdistrict.co.ke/og-image.jpg',
@@ -586,7 +586,7 @@ const faqSchemaString = JSON.stringify({
       name: 'Do you offer instant quotes?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes! We offer instant quotes for weddings, university graduations, birthdays, graduations, and picnics through our online quote engine. Custom quotes are available for corporate galas, company events, anniversaries, baby showers, and private celebrations.',
+        text: 'Our online quote builder provides live pricing for weddings, birthdays, and graduations. For picnics, submit a custom quote request and our team will prepare a tailored proposal.',
       },
     },
     {
@@ -634,7 +634,7 @@ const faqSchemaString = JSON.stringify({
       name: 'Do you offer instant quotes for events?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes! We offer instant quotes for weddings, university graduations, birthdays, graduations, and picnics through our online quote engine. Custom quotes are available for corporate galas, company events, anniversaries, baby showers, and private celebrations.',
+        text: 'Our online quote builder provides live pricing for weddings, birthdays, and graduations. For picnics, submit a custom quote request and our team will prepare a tailored proposal.',
       },
     },
     {

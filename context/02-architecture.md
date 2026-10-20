@@ -446,6 +446,12 @@ Nothing in this app runs on a timer inside the Node process — serverless funct
 2. `trigger-emails` validates `CRON_SECRET`, then calls `/api/process-emails` (also secret-gated)
 3. `process-emails` first promotes any due (`scheduled_for <= now`) `scheduled` newsletter campaign into the queue (see Newsletter Campaigns below), then pulls due (`scheduled_for <= now`, `status = 'pending'`) rows from `email_queue` — quote-drip, direct, and newsletter rows all mixed together, oldest-scheduled first — via the `get_due_pending_emails()` RPC, and sends them via `emailSender.ts`, updating each row's status via `update_email_queue_status()`
 
+Queued email delivery is restricted to 09:00–17:00 in `Africa/Nairobi`, except for `quote_ready`
+messages. Due non-quote-ready rows remain pending when the cron processor runs outside that window
+and are picked up on a later cron tick. The immediate quote-ready email remains sent synchronously
+when the client requests their quote. Since there is no in-process scheduler, cron-job.org must run
+at least once during the daytime window for queued messages to be delivered that day.
+
 **Found 2026-08-06:** step 3's `email_queue` read/write both used to be plain `.select()`/`.update()` calls, which run as the anon role here and silently return zero rows under RLS instead of erroring. This means the quote drip sequence (check-ins, reminders, expiry notices) likely never actually got delivered by this processor for as long as it's existed — not something the newsletter rebuild broke, but something it surfaced while debugging why newsletter sends weren't landing. Both now go through `SECURITY DEFINER` RPCs. Worth a deliberate re-test of the quote drip sequence given this fix's blast radius is larger than newsletters alone.
 
 `emailQueue.ts` also exposes admin controls (`pauseQuoteEmails`, `resumeQuoteEmails`, `cancelQuoteEmails`, `getQuoteEmailStatus`) for staff to intervene on a specific quote's drip sequence.

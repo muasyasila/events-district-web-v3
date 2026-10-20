@@ -962,7 +962,8 @@ export default function Navigation() {
                 <p
                   className={`text-[9px] text-center ${isDark ? 'text-white/25' : 'text-black/30'}`}
                 >
-                  Build Your Own quotes for weddings, birthdays, graduations, picnics, and more
+                  Build Your Own quotes for weddings, birthdays, graduations, and more. Request a
+                  custom quote for picnics.
                 </p>
               </motion.div>
             </div>

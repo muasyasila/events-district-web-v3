@@ -1,5 +1,18 @@
 # Progress Tracker: Events District
 
+## Removing Picnic from the Quote Selector — 2026-10-20
+
+- [x] Removed Picnic from the `/quote` event selector while retaining its dedicated custom-quote route and implementation.
+- [x] Updated quote-page metadata and project flow documentation to match the selector.
+
+## Daytime Email Delivery, Guest Counts, and Picnic Quote UI — 2026-10-20
+
+- [x] Restricted queued email delivery to 9:00 AM–5:00 PM Africa/Nairobi for every type except `quote_ready`; the immediate quote-ready send remains unchanged.
+- [x] Updated Birthday and Graduation guest counts to start at 20 and change in increments of 10 through 150.
+- [x] Changed the Picnic page and quote selector to request a custom quote, removed Picnic from Build Your Own promo copy, and hid its builder UI behind a local feature flag so it can be restored without deleting its implementation.
+- [ ] Confirm cron-job.org runs at least once between 9:00 AM and 5:00 PM Nairobi time; no external cron configuration is stored in this repository.
+- [x] Focused email-window tests, workspace lint, production build, and browser verification of the picnic request path and Birthday/Graduation guest-count limits.
+
 ## Blog Naming, Visibility Diagnosis, and Mobile Featured Card — 2026-10-17
 
 - [x] Replaced the visible “Journal” name with “Blogs” across public navigation, footer, blog pages, admin blog copy, metadata, and RSS title; kept the `/blog` URLs unchanged.

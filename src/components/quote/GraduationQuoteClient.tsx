@@ -39,7 +39,7 @@ const iconMap: Record<string, LucideIcon> = {
 }
 
 export function GraduationQuoteClient() {
-  const [pax, setPax] = useState(100)
+  const [pax, setPax] = useState(20)
   const [showCustomQuoteForm, setShowCustomQuoteForm] = useState(false)
   const [customQuoteSending, setCustomQuoteSending] = useState(false)
   const [customQuoteData, setCustomQuoteData] = useState({
@@ -266,6 +266,9 @@ export function GraduationQuoteClient() {
           serviceCategories={categories}
           serviceName="Graduation"
           serviceId={serviceId || undefined}
+          minGuestCount={20}
+          maxGuestCount={150}
+          guestCountStep={10}
         />
       </div>
 

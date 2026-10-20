@@ -5,7 +5,7 @@ import { siteUrl, siteName, defaultRobots, ogImages } from '@/lib/seo'
 export const metadata: Metadata = {
   title: 'Free Instant Event Quote',
   description:
-    'Choose the right Events District planning experience for your wedding, birthday, graduation, picnic, or other event in Kenya.',
+    'Choose the right Events District planning experience for your wedding, birthday, graduation, or other event in Kenya.',
   keywords: [
     'instant event quote Nairobi',
     'free wedding quote Kenya',

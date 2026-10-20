@@ -12,7 +12,7 @@ Events District's web platform is the marketing, quoting, and booking front end 
 
 The platform has two halves:
 
-- A **public site** where a prospective client browses services and portfolio, and either picks a pre-built package or uses the **Build Your Own** quote tool to assemble items into a custom, tier-based, guest-count-aware quote - saved against a private token and emailed to them.
+- A **public site** where a prospective client browses services and portfolio, and either picks a pre-built package or uses the **Build Your Own** quote tool for supported event types to assemble items into a custom, tier-based, guest-count-aware quote - saved against a private token and emailed to them. Picnic clients currently request a custom quote from the team.
 - An **admin dashboard** (`/admin`) where staff manage the catalog (services, categories, items, packages), send newsletter campaigns, manage email templates, and handle consultation requests - the operational back office for the business.
 
 Unlike a generic "AI receptionist" product, there is no AI/LLM feature anywhere in this codebase today, and no WhatsApp integration - communication with clients happens through the website (quote builder, contact/consultation form) and email (Resend).
@@ -51,7 +51,7 @@ This is not a multi-market SaaS play - Events District serves one metro area for
 
 ## Primary Users
 
-**Prospective event clients** researching or actively planning an event, most of whom reach the site before any direct contact with staff. Event types the catalog and marketing pages currently cover include weddings, birthdays, graduations, picnic dates, corporate events/galas, baby and bridal showers, anniversaries, engagement and surprise parties, and other private/corporate celebrations (per `src/app/layout.tsx` metadata and `src/app/services/page.tsx`). Dedicated quote flows are available for wedding, birthday, graduation, picnic, and Traditional Ceremony (`src/app/quote/{wedding,birthday,graduation,picnic,traditional-ceremony}/page.tsx`).
+**Prospective event clients** researching or actively planning an event, most of whom reach the site before any direct contact with staff. Event types the catalog and marketing pages currently cover include weddings, birthdays, graduations, picnic dates, corporate events/galas, baby and bridal showers, anniversaries, engagement and surprise parties, and other private/corporate celebrations (per `src/app/layout.tsx` metadata and `src/app/services/page.tsx`). Dedicated quote experiences are available for wedding, birthday, graduation, picnic, and Traditional Ceremony (`src/app/quote/{wedding,birthday,graduation,picnic,traditional-ceremony}/page.tsx`); Picnic currently uses a custom-quote request rather than Build Your Own.
 
 ## Secondary Users
 
@@ -111,14 +111,14 @@ This is not a multi-market SaaS play - Events District serves one metro area for
 
 ## Client Journey
 
-### Flow 1: Build Your Own Quote
+### Flow 1: Quote Builder or Custom Quote Request
 
-1. Client lands on `/quote` and picks an event type (wedding, birthday, graduation, or picnic)
-2. Client selects a pre-built package and may customize it in Build Your Own, or starts a build from scratch
-3. Package customization preloads the package's included items, saved package quantities, setup, and package identity; the client can remove included items and add catalog items. A scratch build starts empty. Both paths allow guest-count adjustment.
-4. Price updates live via `src/lib/quoteCalculations.ts`; `/api/save-quote` revalidates package membership, catalog prices, and quantities server-side before saving the immutable snapshot.
-5. Client enters name/email and saves the quote - persisted via `/api/save-quote` or `/api/save-custom-quote` against a generated token, and emailed via `/api/email/send-quote`
-6. Client can return later via their private link (`/quote/build/[token]`)
+1. Client lands on `/quote` and picks wedding, birthday, graduation, or another event type; Picnic remains available through its direct custom-quote page but is not listed in the selector.
+2. Picnic clients request a custom quote from the team. For wedding, birthday, and graduation, the client selects a pre-built package and may customize it in Build Your Own, or starts a build from scratch.
+3. Within those builder flows, package customization preloads the package's included items, saved package quantities, setup, and package identity; the client can remove included items and add catalog items. A scratch build starts empty. Both paths allow guest-count adjustment.
+4. Builder prices update live via `src/lib/quoteCalculations.ts`; `/api/save-quote` revalidates package membership, catalog prices, and quantities server-side before saving the immutable snapshot.
+5. Builder clients enter name/email and save the quote - persisted via `/api/save-quote` and emailed via `/api/email/send-quote`. Picnic clients submit their details through `/api/save-custom-quote` for team follow-up.
+6. Clients can return later via a private link for a saved builder quote (`/quote/build/[token]`).
 
 ### Flow 2: Consultation / Contact Request
 
@@ -163,7 +163,7 @@ Unlike a pre-launch MVP, Events District's site is live in production (eventsdis
 ## Live and Functional
 
 - **Public marketing site:** homepage, services catalog, portfolio, about/story, contact, terms, privacy
-- **Quote Builder:** wedding/birthday/graduation/picnic/Traditional Ceremony flows, Build Your Own with tiers, guest-count pricing, save-to-token + email delivery, saved-quote retrieval by token. Traditional Ceremony uses its own active service catalog and requires migration `20261001_120000_expand_catalog_import_for_traditional_ceremony.sql` to be applied before production use.
+- **Quote Builder:** wedding/birthday/graduation/Traditional Ceremony flows with Build Your Own, tiers, guest-count pricing, save-to-token + email delivery, and saved-quote retrieval by token. Picnic currently offers a custom-quote request instead of Build Your Own. Traditional Ceremony uses its own active service catalog and requires migration `20261001_120000_expand_catalog_import_for_traditional_ceremony.sql` to be applied before production use.
 - **Admin catalog management:** Services, Categories, Items, Packages - full CRUD, directly against Supabase, RLS-protected
 - **Admin newsletter:** campaign creation, sending, open/unsubscribe tracking
 - **Admin email templates:** template management for outbound email
@@ -200,7 +200,7 @@ Unlike a pre-launch MVP, Events District's site is live in production (eventsdis
 ## 3. Quote Builder
 
 - Guest-count-aware, tier-based pricing calculated in `src/lib/quoteCalculations.ts` and/or `/api/quote-calculate`
-- "Build Your Own" assembly UI plus package-based starting points
+- "Build Your Own" assembly UI plus package-based starting points for supported event types; picnic inquiries use the custom-quote request flow
 - Save/email flow producing a token-addressable `SavedQuote` (`src/types/quote.ts`)
 
 ## 4. Consultation Requests

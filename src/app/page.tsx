@@ -30,7 +30,7 @@ export const revalidate = 3600 // 1 hour in seconds
 export const metadata = {
   title: 'Events District | Event Planning in Nairobi & Across Kenya',
   description:
-    'Events District offers full-service event planning in Nairobi, Kenya with nationwide delivery. We design weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations across the country. Our vision: creating extraordinary events from intimate gatherings to large-scale state events-with instant quotes available.',
+    'Events District offers full-service event planning in Nairobi, Kenya with nationwide delivery. We design weddings, university graduations, corporate galas, company events, birthdays, picnics, anniversaries, baby showers, and private celebrations across the country. Get live pricing for selected events or request a custom picnic quote.',
   alternates: {
     canonical: siteUrl,
   },
@@ -98,7 +98,7 @@ const homeFaqSchema = {
       name: 'Do you offer instant quotes for events?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes! We offer instant quotes for weddings, university graduations, birthdays, graduations, and picnics through our online quote engine. Custom quotes are available for corporate galas, company events, anniversaries, baby showers, and private celebrations.',
+        text: 'Our online quote builder provides live pricing for weddings, birthdays, and graduations. For picnics, submit a custom quote request and our team will prepare a tailored proposal.',
       },
     },
     {

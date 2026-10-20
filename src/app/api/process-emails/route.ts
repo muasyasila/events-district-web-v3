@@ -13,6 +13,7 @@ import {
   getExpiredEmail,
 } from '@/lib/emailTemplates'
 import { replaceAllPlaceholders } from '@/lib/emailPlaceholders'
+import { isWithinEmailSendingWindow } from '@/lib/emailSendingWindow'
 import {
   enqueueCampaignSend,
   finalizeCampaignIfComplete,
@@ -88,6 +89,9 @@ export async function GET(request: Request) {
       return NextResponse.json({
         message: 'No pending emails to process',
         processed: 0,
+        deferred: 0,
+        failed: 0,
+        total: 0,
         timestamp: new Date().toISOString(),
       })
     }
@@ -95,10 +99,16 @@ export async function GET(request: Request) {
     console.log(`[ProcessEmails] 📧 Found ${pendingEmails.length} pending emails`)
 
     let processed = 0
+    let deferred = 0
     let failed = 0
 
     // ─── 2. Process each email ────────────────────────────────────────────────
     for (const email of pendingEmails) {
+      if (email.email_type !== 'quote_ready' && !isWithinEmailSendingWindow(new Date())) {
+        deferred++
+        continue
+      }
+
       console.log(`[ProcessEmails] 📧 Processing: ${email.email_type} to ${email.customer_email}`)
 
       try {
@@ -207,6 +217,11 @@ export async function GET(request: Request) {
           ? replaceAllPlaceholders(emailContent.html, templateData)
           : emailContent.html
 
+        if (email.email_type !== 'quote_ready' && !isWithinEmailSendingWindow(new Date())) {
+          deferred++
+          continue
+        }
+
         // ─── Send email ────────────────────────────────────────────────────────
         console.log(`[ProcessEmails] 📧 Sending to ${email.customer_email}...`)
         console.log(`[ProcessEmails] 📧 Subject: ${finalSubject}`)
@@ -290,13 +305,16 @@ export async function GET(request: Request) {
       }
     }
 
-    console.log(`[ProcessEmails] ✅ Complete: ${processed} sent, ${failed} failed`)
+    console.log(
+      `[ProcessEmails] ✅ Complete: ${processed} sent, ${deferred} deferred, ${failed} failed`
+    )
 
     return NextResponse.json({
-      message: `Processed ${processed} emails, ${failed} failed`,
+      message: `Processed ${processed} emails, ${deferred} deferred, ${failed} failed`,
       processed,
+      deferred,
       failed,
-      total: processed + failed,
+      total: processed + deferred + failed,
       timestamp: new Date().toISOString(),
     })
   } catch (error) {

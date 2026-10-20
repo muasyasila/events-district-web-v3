@@ -352,6 +352,9 @@ interface BuildYourOwnProps {
   packageId?: number | null
   packageName?: string | null
   lockSetupType?: boolean
+  minGuestCount?: number
+  maxGuestCount?: number
+  guestCountStep?: number
 }
 
 // ─── Main Component ──────────────────────────────────────────────────────────
@@ -369,6 +372,9 @@ export function BuildYourOwn({
   packageId = null,
   packageName = null,
   lockSetupType = false,
+  minGuestCount = 20,
+  maxGuestCount = 500,
+  guestCountStep = 50,
 }: BuildYourOwnProps) {
   const [cart, setCart] = useState<CartItem[]>(() => initialCart)
   const draftHydratedRef = useRef(false)
@@ -911,11 +917,11 @@ export function BuildYourOwn({
 
   // Guest count adjustment handlers
   const increaseGuests = () => {
-    onGuestCountChange(Math.min(500, guestCount + 50))
+    onGuestCountChange(Math.min(maxGuestCount, guestCount + guestCountStep))
   }
 
   const decreaseGuests = () => {
-    onGuestCountChange(Math.max(20, guestCount - 50))
+    onGuestCountChange(Math.max(minGuestCount, guestCount - guestCountStep))
   }
 
   // Get image URL for an item, if it has one
@@ -1014,6 +1020,8 @@ export function BuildYourOwn({
           <div className="flex items-center gap-2">
             <button
               onClick={decreaseGuests}
+              aria-label="Decrease guest count"
+              disabled={guestCount <= minGuestCount}
               className="w-8 h-8 rounded-full flex items-center justify-center border transition-all hover:border-amber-500/40 flex-shrink-0"
               style={{ borderColor: gold.border }}
             >
@@ -1021,6 +1029,8 @@ export function BuildYourOwn({
             </button>
             <button
               onClick={increaseGuests}
+              aria-label="Increase guest count"
+              disabled={guestCount >= maxGuestCount}
               className="w-8 h-8 rounded-full flex items-center justify-center border transition-all hover:border-amber-500/40 flex-shrink-0"
               style={{ borderColor: gold.border }}
             >

@@ -29,6 +29,8 @@ const gold = {
   border: 'var(--gold-border)',
 }
 
+const PICNIC_BUILD_YOUR_OWN_ENABLED = false
+
 const iconMap: Record<string, LucideIcon> = {
   '🧺': Coffee,
   '🛋️': Coffee,
@@ -52,11 +54,10 @@ export function PicnicQuoteClient() {
   // Data states
   const [items, setItems] = useState<BuildableItem[]>([])
   const [categories, setCategories] = useState<ServiceCategory[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(PICNIC_BUILD_YOUR_OWN_ENABLED)
   const [serviceId, setServiceId] = useState<number | null>(null)
 
   const heroRef = useRef<HTMLDivElement>(null)
-  const buildYourOwnRef = useRef<HTMLDivElement>(null)
   const [showSticky, setShowSticky] = useState(false)
 
   useEffect(() => {
@@ -70,6 +71,8 @@ export function PicnicQuoteClient() {
 
   // Fetch picnic service data
   useEffect(() => {
+    if (!PICNIC_BUILD_YOUR_OWN_ENABLED) return
+
     async function fetchPicnicData() {
       try {
         // Get Picnic service (slug = 'picnic')
@@ -171,7 +174,7 @@ export function PicnicQuoteClient() {
           customer_email: emailValidation.formattedEmail,
           customer_phone: customQuoteData.phone.trim(),
           event_type: 'picnic',
-          guest_count: pax,
+          guest_count: null,
           message: customQuoteData.message.trim(),
         }),
       })
@@ -189,10 +192,6 @@ export function PicnicQuoteClient() {
     } finally {
       setCustomQuoteSending(false)
     }
-  }
-
-  const scrollToBuildYourOwn = () => {
-    buildYourOwnRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const tomorrow = new Date()
@@ -226,7 +225,7 @@ export function PicnicQuoteClient() {
                 className="text-[9px] uppercase tracking-[0.35em]"
                 style={{ color: gold.light }}
               >
-                Picnic Quote Engine
+                Custom Picnic Quote
               </span>
             </div>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.05] text-foreground mb-5">
@@ -244,30 +243,36 @@ export function PicnicQuoteClient() {
             </p>
           </motion.div>
 
-          <div
-            className="min-w-0 rounded-2xl p-7 border text-center"
+          <button
+            type="button"
+            onClick={() => setShowCustomQuoteForm(true)}
+            className="min-w-0 w-full rounded-2xl p-7 border text-center transition-transform hover:scale-[1.02]"
             style={{ borderColor: gold.border, background: gold.glow }}
           >
             <p className="text-[9px] uppercase tracking-[0.3em] mb-4" style={{ color: gold.light }}>
-              Build Your Picnic
+              Request a Custom Quote
             </p>
-            <div className="text-4xl font-light mb-2">🧺</div>
-            <p className="text-sm text-foreground/60">Custom quotes starting from KES 15,000</p>
-          </div>
+            <Calendar size={28} className="mx-auto mb-3" style={{ color: gold.light }} />
+            <p className="text-sm text-foreground/60">
+              Tell us about your occasion and our team will plan a picnic setup around it.
+            </p>
+          </button>
         </div>
       </div>
 
       {/* BUILD YOUR OWN MODE */}
-      <div ref={buildYourOwnRef} className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-16">
-        <BuildYourOwn
-          guestCount={pax}
-          onGuestCountChange={setPax}
-          serviceItems={items}
-          serviceCategories={categories}
-          serviceName="Picnic"
-          serviceId={serviceId || undefined}
-        />
-      </div>
+      {PICNIC_BUILD_YOUR_OWN_ENABLED && (
+        <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-16">
+          <BuildYourOwn
+            guestCount={pax}
+            onGuestCountChange={setPax}
+            serviceItems={items}
+            serviceCategories={categories}
+            serviceName="Picnic"
+            serviceId={serviceId || undefined}
+          />
+        </div>
+      )}
 
       {/* CUSTOM QUOTE SECTION */}
       <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-16">
@@ -366,7 +371,7 @@ export function PicnicQuoteClient() {
                     className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm focus:outline-none focus:border-foreground transition-colors"
                   />
                   <textarea
-                    placeholder="Tell us about your event..."
+                    placeholder="Tell us about your occasion, including the date and guest count..."
                     rows={3}
                     value={customQuoteData.message}
                     onChange={(e) => setCustomQuoteData((d) => ({ ...d, message: e.target.value }))}
@@ -399,13 +404,13 @@ export function PicnicQuoteClient() {
           >
             <div className="h-px w-full" style={{ background: gold.metallic }} />
             <div className="max-w-6xl mx-auto px-4 py-3.5 flex justify-between items-center">
-              <span className="text-xs text-white/40">{pax} guests</span>
+              <span className="text-xs text-white/40">Custom picnic setup</span>
               <button
-                onClick={scrollToBuildYourOwn}
+                onClick={() => setShowCustomQuoteForm(true)}
                 className="px-5 py-2 rounded-full text-[10px] uppercase tracking-widest font-bold text-black"
                 style={{ background: gold.metallic }}
               >
-                Build My Quote
+                Request a Quote
               </button>
             </div>
           </motion.div>
