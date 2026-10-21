@@ -296,6 +296,7 @@ export async function POST(request: Request) {
     const data = rpcData as QuoteRow
 
     // ─── 2. 🚀 SEND QUOTE READY EMAIL IMMEDIATELY ──────────────────────────
+    let emailSent = false
     if (data) {
       try {
         const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'
@@ -318,6 +319,7 @@ export async function POST(request: Request) {
         const result = await sendEmail(data.customer_email, emailContent.subject, emailContent.html)
 
         if (result.success) {
+          emailSent = true
           await supabase.rpc('record_outbound_email_message', {
             p_client_id: data.client_id || null,
             p_quote_id: data.id || null,
@@ -363,7 +365,7 @@ export async function POST(request: Request) {
       )
     }
 
-    return NextResponse.json({ success: true, quote: data })
+    return NextResponse.json({ success: true, email_sent: emailSent, quote: data })
   } catch (error) {
     console.error('[SaveQuote] API error:', error)
     return NextResponse.json({ error: 'Failed to save your quote' }, { status: 500 })

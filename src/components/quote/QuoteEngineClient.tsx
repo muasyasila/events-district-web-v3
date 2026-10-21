@@ -764,11 +764,18 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
       })
 
       if (!response.ok) throw new Error('Failed to save quote')
-      toast.success('Quote saved. Check your email for the private link.')
-      setShowEmailModal(false)
-      setEmailAddr('')
-      setEmailName('')
-      setEmailError('')
+      const savedResponse = (await response.json()) as { email_sent?: boolean }
+      if (!savedResponse.email_sent) {
+        toast.error(
+          'Your quote was saved, but the email could not be sent. Please try again later.'
+        )
+      } else {
+        toast.success('Quote saved. Check your email for the private link.')
+        setShowEmailModal(false)
+        setEmailAddr('')
+        setEmailName('')
+        setEmailError('')
+      }
     } catch (error) {
       console.error('Error saving package quote:', error)
       toast.error('Failed to save quote. Please try again.')

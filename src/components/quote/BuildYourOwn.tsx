@@ -412,6 +412,7 @@ export function BuildYourOwn({
   const [name, setName] = useState('')
   const [sending, setSending] = useState(false)
   const [showSuccess, setShowSuccess] = useState(false)
+  const [sentQuoteTotal, setSentQuoteTotal] = useState<number | null>(null)
   const [expandedImage, setExpandedImage] = useState<{
     url?: string
     category?: string
@@ -869,28 +870,43 @@ export function BuildYourOwn({
 
       const savedResponse = (await response.json()) as {
         quote?: { token?: string; expires_at?: string }
+        email_sent?: boolean
       }
       const savedToken = savedResponse.quote?.token || token
       const savedExpiry = savedResponse.quote?.expires_at || expiresAt
 
-      // Also save to localStorage as backup
-      const quoteData: SavedQuote = {
-        id: savedToken,
-        token: savedToken,
-        createdAt: new Date().toISOString(),
-        expiresAt: savedExpiry,
-        customerEmail: formattedEmail,
-        customerName: name,
-        items: cart,
-        guestCount: guestCount,
-        total: grandTotal,
-        viewedCount: 0,
-        pdfDownloaded: false,
+      if (!savedResponse.email_sent) {
+        toast.error(
+          'Your quote was saved, but the email could not be sent. Your cart is still here; please contact us before submitting again.'
+        )
+        return
       }
 
-      const savedQuotes = JSON.parse(localStorage.getItem('savedBuildQuotes') || '[]')
-      savedQuotes.push(quoteData)
-      localStorage.setItem('savedBuildQuotes', JSON.stringify(savedQuotes))
+      setSentQuoteTotal(grandTotal)
+      setCart([])
+      if (packageId === null) writeCatalogDraft(serviceId, [])
+
+      try {
+        const quoteData: SavedQuote = {
+          id: savedToken,
+          token: savedToken,
+          createdAt: new Date().toISOString(),
+          expiresAt: savedExpiry,
+          customerEmail: formattedEmail,
+          customerName: name,
+          items: cart,
+          guestCount: guestCount,
+          total: grandTotal,
+          viewedCount: 0,
+          pdfDownloaded: false,
+        }
+
+        const savedQuotes = JSON.parse(localStorage.getItem('savedBuildQuotes') || '[]')
+        savedQuotes.push(quoteData)
+        localStorage.setItem('savedBuildQuotes', JSON.stringify(savedQuotes))
+      } catch (error) {
+        console.error('Error saving quote backup to local storage:', error)
+      }
 
       setShowSuccess(true)
       toast.success(`Quote saved! Check your email for the details.`)
@@ -907,6 +923,7 @@ export function BuildYourOwn({
     setCart([])
     setShowEmailModal(false)
     setShowSuccess(false)
+    setSentQuoteTotal(null)
     setEmail('')
     setName('')
     setSearchTerm('')
@@ -1747,7 +1764,7 @@ export function BuildYourOwn({
                 </p>
                 <a
                   href={`https://wa.me/254768842000?text=${encodeURIComponent(
-                    `Hi Events District! I just saved a Build Your Own quote worth KES ${cartTotal.toLocaleString()} and would like to talk through the details.`
+                    `Hi Events District! I just saved a Build Your Own quote worth KES ${(sentQuoteTotal ?? cartTotal).toLocaleString()} and would like to talk through the details.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"

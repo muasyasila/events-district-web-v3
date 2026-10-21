@@ -1,5 +1,13 @@
 # Progress Tracker: Events District
 
+## Quote Email Cart Reset — 2026-10-21
+
+- [x] Added an explicit email-delivery result to the saved-quote response so the builder only confirms delivery when the email provider accepts the message.
+- [x] Clear the active quote cart and its matching catalog draft after confirmed delivery; retain the cart if delivery fails.
+- [x] Preserve the sent quote total in the confirmation dialog after the cart is cleared.
+- [x] `npm run lint` completed with 0 errors (141 warnings); `npm run build` and `npm run test` passed (126 tests).
+- [ ] Browser end-to-end verification was blocked: the shared browser connection timed out.
+
 ## Homepage Blog Section Visual Alignment — 2026-10-20
 
 - [x] Compared the blog teaser against the neighboring homepage sections: it already inherited the shared Inter font and background token, but had heavier image effects, inconsistent card title weights, and a hard-coded white-tinted panel.
