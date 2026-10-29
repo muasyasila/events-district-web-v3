@@ -19,6 +19,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useGold } from '@/hooks/useGold'
 import { calculateItemQuantity, getItemPriceUnitLabel } from '@/lib/quoteCalculations'
+import { clampPublicQuoteItemQuantity, MAX_PUBLIC_QUOTE_ITEM_QUANTITY } from '@/lib/quoteLimits'
 import { ItemThumbnail } from '@/components/quote/ItemThumbnail'
 import type { CartItem, ExtraService } from '@/types/quote'
 
@@ -181,7 +182,7 @@ export default function ClientQuoteEditPage() {
   }, [router, token])
 
   function updateQuantity(itemId: number, value: string) {
-    const quantity = Math.max(1, Math.min(1000, Number(value) || 1))
+    const quantity = clampPublicQuoteItemQuantity(Number(value) || 1)
     setItems((previous) =>
       previous.map((item) =>
         item.itemId === itemId
@@ -246,6 +247,14 @@ export default function ClientQuoteEditPage() {
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     if (!quote || items.length === 0) return
+    if (
+      !Number.isInteger(Number(guestCount)) ||
+      Number(guestCount) < 1 ||
+      Number(guestCount) > 500
+    ) {
+      toast.error('Guest count must be between 1 and 500')
+      return
+    }
     setSubmitting(true)
     const { error } = await supabase.rpc('submit_client_quote_revision', {
       p_token: token,
@@ -418,7 +427,7 @@ export default function ClientQuoteEditPage() {
                         aria-label={`Quantity for ${item.name}`}
                         type="number"
                         min="1"
-                        max="1000"
+                        max={MAX_PUBLIC_QUOTE_ITEM_QUANTITY}
                         value={item.quantity}
                         onChange={(event) => updateQuantity(item.itemId, event.target.value)}
                         className="w-12 border-b border-foreground/20 bg-transparent py-1 text-center text-sm text-foreground outline-none"
@@ -426,6 +435,7 @@ export default function ClientQuoteEditPage() {
                       <button
                         type="button"
                         onClick={() => updateQuantity(item.itemId, String(item.quantity + 1))}
+                        disabled={item.quantity >= MAX_PUBLIC_QUOTE_ITEM_QUANTITY}
                         className="flex h-7 w-7 items-center justify-center rounded-full border"
                         style={{ borderColor: gold.border }}
                         aria-label={`Increase ${item.name} quantity`}

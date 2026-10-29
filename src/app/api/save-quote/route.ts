@@ -14,6 +14,7 @@ import {
 } from '@/lib/quoteCalculations'
 import { getTableSize } from '@/lib/settings'
 import { getQuoteEventDeadline, planQuoteFollowups } from '@/lib/quoteFollowupSchedule'
+import { clampPublicQuoteItemQuantity, isValidPublicQuoteItemQuantity } from '@/lib/quoteLimits'
 
 interface SubmittedQuoteItem {
   itemId: number
@@ -141,7 +142,8 @@ export async function POST(request: Request) {
         (item) =>
           !Number.isInteger(item.itemId) ||
           item.itemId <= 0 ||
-          (item.isManual && (!Number.isInteger(item.quantity) || (item.quantity as number) < 1))
+          (item.isManual && item.quantity === undefined) ||
+          (item.quantity !== undefined && !isValidPublicQuoteItemQuantity(item.quantity))
       )
     ) {
       return NextResponse.json({ error: 'Invalid quote items' }, { status: 400 })
@@ -200,7 +202,7 @@ export async function POST(request: Request) {
         const catalogItem = catalogById.get(submittedItem.itemId) as CatalogItem
         const quantityRule = catalogItem.quantity_rule || 'fixed'
         const packageRow = packageRowsByItemId.get(catalogItem.id)
-        const fallbackQuantity = Math.max(1, Math.min(1000, submittedItem.quantity || 1))
+        const fallbackQuantity = clampPublicQuoteItemQuantity(submittedItem.quantity ?? 1)
         const packageCalculation = calculatePackageItem(
           {
             basePrice: catalogItem.base_price,
@@ -218,7 +220,7 @@ export async function POST(request: Request) {
           guest_count,
           tableSize
         )
-        const quantity = packageRow
+        const calculatedQuantity = packageRow
           ? packageCalculation.quantity
           : await calculateItemQuantity({
               guestCount: guest_count,
@@ -235,6 +237,7 @@ export async function POST(request: Request) {
                 default_auto_calculate: catalogItem.default_auto_calculate !== false,
               },
             })
+        const quantity = clampPublicQuoteItemQuantity(calculatedQuantity)
 
         return {
           ...submittedItem,

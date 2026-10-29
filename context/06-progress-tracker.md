@@ -1,5 +1,12 @@
 # Progress Tracker: Events District
 
+## Quote Scale Limits — 2026-10-29
+
+- [x] Raised the quote guest-count ceiling to 10,000 in public quote builders, quote saves/emails, client revisions, admin quotes, and package previews/exports.
+- [x] Raised manual item and extra-service quantity handling to 10,000, with shared validation/clamping and matching input limits.
+- [x] Added boundary tests for accepted guest counts and item quantities through 10,000.
+- [x] Verified the wedding quote page recalculates for 2,000 and 10,000 guests; focused quote tests pass (57 tests), as do `npm run lint` and `npm run build`.
+
 ## Catalog Transfers and Change History — Production Migration Applied (2026-10-28)
 
 - [x] Confirmed approved scope: transfers between any two different active services; explicit field-by-field updates; append-only history for item prices, package prices, package contents/quantities, and transfer changes; record-level history UI; preserve transfer snapshots rather than live-syncing.

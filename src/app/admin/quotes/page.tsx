@@ -23,6 +23,12 @@ import { ImageUpload } from '@/components/admin/ImageUpload'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
+import {
+  clampQuoteQuantity,
+  isValidQuoteGuestCount,
+  MAX_QUOTE_GUEST_COUNT,
+  MAX_QUOTE_ITEM_QUANTITY,
+} from '@/lib/quoteLimits'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import {
   getItemPricingDescription,
@@ -818,7 +824,7 @@ export default function AdminQuotesPage() {
   }
 
   function updateCartItem(itemId: number, quantity: number) {
-    const safeQuantity = Math.max(1, Math.min(1000, quantity || 1))
+    const safeQuantity = clampQuoteQuantity(quantity || 1)
     setCart((previous) =>
       previous.map((item) =>
         item.catalogItemId === itemId
@@ -926,7 +932,9 @@ export default function AdminQuotesPage() {
         const next =
           field === 'name'
             ? { ...service, name: value }
-            : { ...service, [field]: Math.max(field === 'quantity' ? 1 : 0, Number(value) || 0) }
+            : field === 'quantity'
+              ? { ...service, quantity: clampQuoteQuantity(Number(value) || 0) }
+              : { ...service, unitPrice: Math.max(0, Number(value) || 0) }
         return { ...next, total: calculateExtraServiceTotal(next.quantity, next.unitPrice) }
       })
     )
@@ -991,8 +999,8 @@ export default function AdminQuotesPage() {
       setShowNoEmailConfirmation(true)
       return
     }
-    if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 500) {
-      toast.error('Guest count must be between 1 and 500')
+    if (!isValidQuoteGuestCount(guestCount)) {
+      toast.error(`Guest count must be between 1 and ${MAX_QUOTE_GUEST_COUNT.toLocaleString()}`)
       return
     }
     if (cart.length === 0 || serviceId === null) {
@@ -1001,12 +1009,16 @@ export default function AdminQuotesPage() {
     }
     const savedExtraServices = extraServices
       .filter((service) => service.name.trim())
-      .map((service) => ({
-        name: service.name.trim(),
-        quantity: Math.max(1, Math.min(1000, Math.floor(service.quantity))),
-        unitPrice: Math.max(0, service.unitPrice),
-        total: calculateExtraServiceTotal(service.quantity, service.unitPrice),
-      }))
+      .map((service) => {
+        const quantity = clampQuoteQuantity(service.quantity)
+        const unitPrice = Math.max(0, service.unitPrice)
+        return {
+          name: service.name.trim(),
+          quantity,
+          unitPrice,
+          total: calculateExtraServiceTotal(quantity, unitPrice),
+        }
+      })
 
     setSaving(true)
     try {
@@ -1589,7 +1601,7 @@ export default function AdminQuotesPage() {
                       <input
                         type="number"
                         min="1"
-                        max="1000"
+                        max={MAX_QUOTE_ITEM_QUANTITY}
                         value={service.quantity}
                         onChange={(event) =>
                           updateExtraService(index, 'quantity', event.target.value)
@@ -1709,7 +1721,7 @@ export default function AdminQuotesPage() {
                   required
                   type="number"
                   min="1"
-                  max="500"
+                  max={MAX_QUOTE_GUEST_COUNT}
                   value={quoteDetails.guestCount}
                   onChange={(event) =>
                     setQuoteDetails({ ...quoteDetails, guestCount: event.target.value })
@@ -1928,7 +1940,7 @@ export default function AdminQuotesPage() {
                           aria-label={`Quantity for ${item.name}`}
                           type="number"
                           min="1"
-                          max="1000"
+                          max={MAX_QUOTE_ITEM_QUANTITY}
                           value={item.quantity}
                           onChange={(event) =>
                             updateCartItem(item.catalogItemId, Number(event.target.value))

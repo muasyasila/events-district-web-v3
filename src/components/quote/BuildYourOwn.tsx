@@ -40,6 +40,7 @@ import { ItemThumbnail } from './ItemThumbnail'
 import { AssistedQuoteRequest } from './AssistedQuoteRequest'
 import { sortCatalogItemsByCategoryAndName } from '@/lib/catalogOrdering'
 import { readCatalogDraft, writeCatalogDraft } from '@/lib/catalogDraft'
+import { clampPublicQuoteItemQuantity, MAX_PUBLIC_QUOTE_ITEM_QUANTITY } from '@/lib/quoteLimits'
 // ─── Add this import for quote calculations ───
 import {
   calculatePackageItem,
@@ -618,7 +619,9 @@ export function BuildYourOwn({
 
       if (existingIndex >= 0) {
         const updated = [...cart]
-        updated[existingIndex].quantity += quantity
+        updated[existingIndex].quantity = clampPublicQuoteItemQuantity(
+          updated[existingIndex].quantity + quantity
+        )
         updated[existingIndex].total =
           updated[existingIndex].unitPrice * updated[existingIndex].quantity
         setCart(updated)
@@ -702,15 +705,16 @@ export function BuildYourOwn({
         removeFromCart(itemId)
         return
       }
+      const safeQuantity = clampPublicQuoteItemQuantity(newQuantity)
       setCart(
         cart.map((c) => {
           if (c.itemId === itemId) {
             return {
               ...c,
-              quantity: newQuantity,
-              manualQuantity: newQuantity, // ← NEW: Update manualQuantity
+              quantity: safeQuantity,
+              manualQuantity: safeQuantity,
               isManual: true, // ← NEW: Set isManual to true
-              total: c.unitPrice * newQuantity,
+              total: c.unitPrice * safeQuantity,
             }
           }
           return c
@@ -1495,6 +1499,8 @@ export function BuildYourOwn({
                                   onClick={() =>
                                     updateQuantity(item.itemId, item.quantity + 1, item)
                                   }
+                                  disabled={item.quantity >= MAX_PUBLIC_QUOTE_ITEM_QUANTITY}
+                                  aria-label={`Increase ${item.name} quantity`}
                                   className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-foreground/10 transition-colors flex-shrink-0"
                                 >
                                   <Plus size={10} className="text-foreground/50" />

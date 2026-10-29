@@ -18,6 +18,12 @@ import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { useGold } from '@/hooks/useGold'
 import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
+import {
+  clampQuoteQuantity,
+  isValidQuoteGuestCount,
+  MAX_QUOTE_GUEST_COUNT,
+  MAX_QUOTE_ITEM_QUANTITY,
+} from '@/lib/quoteLimits'
 import { useParams } from 'next/navigation'
 import type { CartItem, ExtraService } from '@/types/quote'
 
@@ -360,7 +366,7 @@ export default function EditAdminQuotePage() {
   }, [quoteId])
 
   function updateQuantity(itemId: number, value: string) {
-    const quantity = Math.max(1, Math.min(1000, Number(value) || 1))
+    const quantity = clampQuoteQuantity(Number(value) || 1)
     setItems((previous) =>
       previous.map((item) =>
         item.itemId === itemId
@@ -467,7 +473,9 @@ export default function EditAdminQuotePage() {
         const next =
           field === 'name'
             ? { ...service, name: value }
-            : { ...service, [field]: Math.max(field === 'quantity' ? 1 : 0, Number(value) || 0) }
+            : field === 'quantity'
+              ? { ...service, quantity: clampQuoteQuantity(Number(value) || 0) }
+              : { ...service, unitPrice: Math.max(0, Number(value) || 0) }
         return { ...next, total: calculateExtraServiceTotal(next.quantity, next.unitPrice) }
       })
     )
@@ -546,18 +554,22 @@ export default function EditAdminQuotePage() {
   ): Promise<{ expiresAt: string; revisionId: number } | null> {
     if (!quote) return null
     const guests = Number(guestCount)
-    if (!Number.isInteger(guests) || guests < 1 || guests > 500 || items.length === 0) {
+    if (!isValidQuoteGuestCount(guests) || items.length === 0) {
       toast.error('Enter a valid guest count and keep at least one item')
       return null
     }
     const savedExtraServices = extraServices
       .filter((service) => service.name.trim())
-      .map((service) => ({
-        name: service.name.trim(),
-        quantity: Math.max(1, Math.min(1000, Math.floor(service.quantity))),
-        unitPrice: Math.max(0, service.unitPrice),
-        total: calculateExtraServiceTotal(service.quantity, service.unitPrice),
-      }))
+      .map((service) => {
+        const quantity = clampQuoteQuantity(service.quantity)
+        const unitPrice = Math.max(0, service.unitPrice)
+        return {
+          name: service.name.trim(),
+          quantity,
+          unitPrice,
+          total: calculateExtraServiceTotal(quantity, unitPrice),
+        }
+      })
     setSaving(true)
     try {
       const { data: latest, error: latestError } = await supabase
@@ -986,7 +998,7 @@ export default function EditAdminQuotePage() {
               <input
                 type="number"
                 min="1"
-                max="500"
+                max={MAX_QUOTE_GUEST_COUNT}
                 value={guestCount}
                 onChange={(event) => setGuestCount(event.target.value)}
                 className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
@@ -1051,7 +1063,7 @@ export default function EditAdminQuotePage() {
                   <input
                     type="number"
                     min="1"
-                    max="1000"
+                    max={MAX_QUOTE_ITEM_QUANTITY}
                     value={service.quantity}
                     onChange={(event) => updateExtraService(index, 'quantity', event.target.value)}
                     className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
@@ -1163,7 +1175,7 @@ export default function EditAdminQuotePage() {
                   aria-label={`Quantity for ${item.name}`}
                   type="number"
                   min="1"
-                  max="1000"
+                  max={MAX_QUOTE_ITEM_QUANTITY}
                   value={item.quantity}
                   onChange={(event) => updateQuantity(item.itemId, event.target.value)}
                   className="w-20 shrink-0 border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"

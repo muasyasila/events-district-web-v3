@@ -4,6 +4,7 @@ import { getDefaultCcRecipients, sendEmail } from '@/lib/emailSender'
 import { getQuoteReadyEmail } from '@/lib/emailTemplates'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { validateText } from '@/lib/security'
+import { clampAdminQuoteItemQuantity } from '@/lib/quoteLimits'
 import { supabase } from '@/lib/supabase'
 import { createClient } from '@supabase/supabase-js'
 import { getQuoteEventDeadline, planQuoteFollowups } from '@/lib/quoteFollowupSchedule'
@@ -67,7 +68,7 @@ function normalizeExtraServices(value: unknown): ExtraService[] {
       unitPrice < 0
     )
       return []
-    const safeQuantity = Math.min(1000, Math.floor(quantity))
+    const safeQuantity = clampAdminQuoteItemQuantity(quantity)
     const safeUnitPrice = Math.min(100000000, unitPrice)
     return [
       {
