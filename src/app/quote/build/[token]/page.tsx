@@ -225,8 +225,7 @@ I would like to reactivate my expired quote.
 
 Quote Token: ${fullToken}.
 Customer Name: ${customerName}.
-Customer Email: ${customerEmail}.
-Original Total: KES ${totalAmount.toLocaleString()}.
+${customerEmail ? `Customer Email: ${customerEmail}.\n` : ''}Original Total: KES ${totalAmount.toLocaleString()}.
 Expired On: ${expiryDate}.
 
 Thank you!`
@@ -239,8 +238,7 @@ I would like to reactivate my expired quote.
 
 Quote Token: ${fullToken}.
 Customer Name: ${customerName}.
-Customer Email: ${customerEmail}.
-Original Total: KES ${totalAmount.toLocaleString()}.
+${customerEmail ? `Customer Email: ${customerEmail}.\n` : ''}Original Total: KES ${totalAmount.toLocaleString()}.
 Expired On: ${expiryDate}.
 
 Thank you!`

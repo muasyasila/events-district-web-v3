@@ -2,7 +2,17 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Check, Download, Loader2, Mail, Plus, Save, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Check,
+  Download,
+  Loader2,
+  Mail,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
@@ -70,6 +80,8 @@ interface PendingRevision {
 interface DraftItem extends CartItem {
   catalogAvailable: boolean
   originalUnitPrice: number
+  originalBasePrice: number
+  currentCatalogPrice: number
 }
 
 interface RevisionComparison {
@@ -172,7 +184,7 @@ function stripDraftMetadata(item: DraftItem): CartItem {
     unitType: item.unitType,
     categoryName: item.categoryName,
     description: item.description || null,
-    basePrice: item.basePrice ?? item.originalUnitPrice ?? item.unitPrice,
+    basePrice: item.currentCatalogPrice,
     negotiatedPrice: item.negotiatedPrice,
     discountAmount: item.discountAmount ?? 0,
     discountReason: item.discountReason || '',
@@ -205,6 +217,9 @@ export default function EditAdminQuotePage() {
   const extraServicesTotal = extraServices.reduce((sum, service) => sum + service.total, 0)
   const total = items.reduce((sum, item) => sum + item.total, 0) + extraServicesTotal
   const priceDifference = total - (quote?.total_price || 0)
+  const hasChangedSystemPrices = items.some(
+    (item) => item.catalogAvailable && item.unitPrice !== item.currentCatalogPrice
+  )
   const availableToAdd = catalog.filter(
     (item) => !items.some((selected) => selected.itemId === item.id)
   )
@@ -298,6 +313,8 @@ export default function EditAdminQuotePage() {
           total: unitPrice * savedItem.quantity,
           catalogAvailable: Boolean(current),
           originalUnitPrice: savedItem.unitPrice,
+          originalBasePrice: savedItem.basePrice ?? savedItem.unitPrice,
+          currentCatalogPrice: current?.base_price ?? savedItem.basePrice ?? savedItem.unitPrice,
           imageUrl: current?.image_url || savedItem.imageUrl || null,
           categoryName: current?.category_name || savedItem.categoryName || 'Uncategorised',
           description: current?.description || savedItem.description || null,
@@ -366,7 +383,7 @@ export default function EditAdminQuotePage() {
     setItems((previous) =>
       previous.map((item) => {
         if (item.itemId !== itemId) return item
-        const resolvedBase = item.originalUnitPrice || item.unitPrice
+        const resolvedBase = item.currentCatalogPrice
         const negotiatedPrice = safeValue > 0 ? safeValue : undefined
         const effectivePrice = negotiatedPrice ?? resolvedBase
         return {
@@ -386,6 +403,53 @@ export default function EditAdminQuotePage() {
       delete next[itemId]
       return next
     })
+  }
+
+  function resetItemPriceToCurrent(itemId: number) {
+    const item = items.find((selected) => selected.itemId === itemId)
+    if (!item?.catalogAvailable) {
+      toast.error('The current catalog price is unavailable')
+      return
+    }
+    setItems((previous) =>
+      previous.map((selected) =>
+        selected.itemId === itemId
+          ? {
+              ...selected,
+              basePrice: item.currentCatalogPrice,
+              unitPrice: item.currentCatalogPrice,
+              total: item.currentCatalogPrice * selected.quantity,
+              negotiatedPrice: undefined,
+              discountAmount: 0,
+              discountReason: '',
+            }
+          : selected
+      )
+    )
+    setPriceDrafts((previous) => {
+      const next = { ...previous }
+      delete next[itemId]
+      return next
+    })
+  }
+
+  function resetAllPricesToCurrent() {
+    setItems((previous) =>
+      previous.map((item) => ({
+        ...item,
+        ...(item.catalogAvailable
+          ? {
+              basePrice: item.currentCatalogPrice,
+              unitPrice: item.currentCatalogPrice,
+              total: item.currentCatalogPrice * item.quantity,
+              negotiatedPrice: undefined,
+              discountAmount: 0,
+              discountReason: '',
+            }
+          : {}),
+      }))
+    )
+    setPriceDrafts({})
   }
 
   function removeItem(itemId: number) {
@@ -436,6 +500,8 @@ export default function EditAdminQuotePage() {
         unitType: item.unit_type,
         catalogAvailable: true,
         originalUnitPrice: item.base_price,
+        originalBasePrice: item.base_price,
+        currentCatalogPrice: item.base_price,
         imageUrl: item.image_url || null,
         categoryName: item.category_name || 'Uncategorised',
         description: item.description || null,
@@ -1023,6 +1089,23 @@ export default function EditAdminQuotePage() {
               </div>
             ))}
           </section>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-sm font-medium text-foreground">Quote items</h2>
+              <p className="mt-1 text-[10px] text-foreground/45">
+                Compare saved catalog prices with today’s system prices before approving.
+              </p>
+            </div>
+            {hasChangedSystemPrices && (
+              <button
+                type="button"
+                onClick={resetAllPricesToCurrent}
+                className="inline-flex items-center gap-1 self-start text-[9px] uppercase tracking-wider text-foreground/60 hover:text-foreground sm:self-auto"
+              >
+                <RotateCcw size={12} /> Reset all to current system prices
+              </button>
+            )}
+          </div>
           <div className="space-y-3">
             {items.map((item) => (
               <div
@@ -1061,6 +1144,12 @@ export default function EditAdminQuotePage() {
                     {formatCurrency(item.unitPrice)}
                     {item.catalogAvailable ? '' : ' · no longer active'}
                   </p>
+                  {item.catalogAvailable && item.originalBasePrice !== item.currentCatalogPrice && (
+                    <p className="mt-1 text-[10px] text-amber-500">
+                      System price changed: {formatCurrency(item.originalBasePrice)} →{' '}
+                      {formatCurrency(item.currentCatalogPrice)}
+                    </p>
+                  )}
                   {item.description && (
                     <p
                       title={item.description}
@@ -1085,10 +1174,7 @@ export default function EditAdminQuotePage() {
                     aria-label={`Client price for ${item.name}`}
                     type="number"
                     min="0"
-                    value={
-                      priceDrafts[item.itemId] ??
-                      String(item.negotiatedPrice ?? item.basePrice ?? item.unitPrice)
-                    }
+                    value={priceDrafts[item.itemId] ?? String(item.unitPrice)}
                     onFocus={(event) => {
                       setPriceDrafts((previous) => ({
                         ...previous,
@@ -1100,6 +1186,16 @@ export default function EditAdminQuotePage() {
                     onBlur={() => commitNegotiatedPrice(item.itemId)}
                     className="mt-1 w-24 border-b border-foreground/20 bg-transparent py-1 text-right text-[11px] text-foreground outline-none"
                   />
+                  {item.catalogAvailable && item.unitPrice !== item.currentCatalogPrice && (
+                    <button
+                      type="button"
+                      onClick={() => resetItemPriceToCurrent(item.itemId)}
+                      className="mt-1 inline-flex items-center gap-1 text-[9px] text-foreground/45 hover:text-foreground"
+                      aria-label={`Reset ${item.name} to current system price`}
+                    >
+                      <RotateCcw size={11} /> Reset
+                    </button>
+                  )}
                 </label>
                 <span
                   className="w-28 shrink-0 text-right text-sm"

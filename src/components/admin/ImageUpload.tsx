@@ -19,6 +19,7 @@ const gold = {
 
 interface ImageUploadProps {
   onImageUploaded: (url: string) => void
+  onUploadingChange?: (uploading: boolean) => void
   existingImage?: string
   folder?: string
   preset?: ImageUploadPreset
@@ -27,6 +28,7 @@ interface ImageUploadProps {
 
 export function ImageUpload({
   onImageUploaded,
+  onUploadingChange,
   existingImage,
   folder = 'items',
   preset = 'content',
@@ -57,6 +59,7 @@ export function ImageUpload({
     }
 
     setUploading(true)
+    onUploadingChange?.(true)
     setError(null)
 
     try {
@@ -92,6 +95,7 @@ export function ImageUpload({
       toast.error(message)
     } finally {
       setUploading(false)
+      onUploadingChange?.(false)
     }
   }
 

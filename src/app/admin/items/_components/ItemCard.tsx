@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useGold } from '@/hooks/useGold'
+import { formatCatalogPrice, formatNairobiDateTime } from '@/lib/catalogAuditHistory'
 import { EnrichedItem } from './types'
 
 interface ItemCardProps {
@@ -75,6 +76,16 @@ export function ItemCard({ item, onToggleActive, onEdit, onDelete, onView }: Ite
             <p className="text-sm font-medium" style={{ color: gold.colors.light }}>
               KES {item.base_price.toLocaleString()}
             </p>
+            {item.latestPriceChange && (
+              <p className="text-[10px] text-foreground/40">
+                {item.latestPriceChange.action === 'update' ? 'Last changed' : 'Price recorded'}{' '}
+                {formatNairobiDateTime(item.latestPriceChange.created_at)} EAT
+                {' · '}
+                {formatCatalogPrice(item.latestPriceChange.previous_price)}
+                {' → '}
+                {formatCatalogPrice(item.latestPriceChange.current_price)}
+              </p>
+            )}
             {item.quantity_rule === 'per_capacity' && item.max_capacity > 0 && (
               <p className="text-xs text-foreground/40">Max Capacity: {item.max_capacity} guests</p>
             )}

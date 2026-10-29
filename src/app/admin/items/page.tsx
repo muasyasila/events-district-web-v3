@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { Download, FileText, Plus, Package as PackageIcon, Search, X } from 'lucide-react'
@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
 import { getTableSize } from '@/lib/settings'
+import { type CatalogAuditEntry, type CatalogPriceHistory } from '@/lib/catalogAuditHistory'
 import {
   calculatePackageTierTotal,
   DEFAULT_PACKAGE_GUEST_COUNT,
@@ -31,7 +32,6 @@ import {
   Package,
   PackageItem,
   PackageImpactPreview,
-  getItemPricingDescription,
   Service,
 } from './_components/types'
 
@@ -53,6 +53,12 @@ export default function AdminItemsPage() {
   const [showImportPanel, setShowImportPanel] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | null>(null)
   const [viewingItem, setViewingItem] = useState<EnrichedItem | null>(null)
+  const [itemHistory, setItemHistory] = useState<CatalogAuditEntry[]>([])
+  const [itemHistoryLoading, setItemHistoryLoading] = useState(false)
+  const itemHistoryRequestRef = useRef(0)
+  const [priceHistoryByItem, setPriceHistoryByItem] = useState<Record<number, CatalogPriceHistory>>(
+    {}
+  )
   const [page, setPage] = useState(1)
   const [exporting, setExporting] = useState(false)
   const [tableSize, setTableSize] = useState(9)
@@ -107,9 +113,10 @@ export default function AdminItemsPage() {
     return matchesSearch && matchesCategory && matchesTier && matchesStatus && matchesPackage
   })
 
-  const enrichedItems = filteredItems.map((item) =>
-    enrichItem(item, categories, packages, packageItems)
-  )
+  const enrichedItems = filteredItems.map((item) => ({
+    ...enrichItem(item, categories, packages, packageItems),
+    latestPriceChange: priceHistoryByItem[item.id] || null,
+  }))
   const pagedItems = enrichedItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const hasActiveFilters = Boolean(
     searchTerm ||
@@ -119,23 +126,8 @@ export default function AdminItemsPage() {
     filterPackage !== 'all'
   )
   const selectedService = services.find((service) => service.id === selectedServiceId)
-  const selectedServiceName = selectedService?.name.toLowerCase()
-  const isTraditionalCeremonyService =
-    selectedServiceName === 'traditional ceremony' ||
-    selectedServiceName === 'traditional ceremonies'
   const importSourceServices = selectedService
-    ? services.filter((service) => {
-        if (service.id === selectedService.id) return false
-        const candidateName = service.name.toLowerCase()
-        const isTraditionalCeremonyCandidate =
-          candidateName === 'traditional ceremony' || candidateName === 'traditional ceremonies'
-        const isBirthdayGraduationPair =
-          (selectedServiceName === 'birthday' && candidateName === 'graduation') ||
-          (selectedServiceName === 'graduation' && candidateName === 'birthday')
-        return (
-          isTraditionalCeremonyService || isTraditionalCeremonyCandidate || isBirthdayGraduationPair
-        )
-      })
+    ? services.filter((service) => service.id !== selectedService.id)
     : []
   const importSourceService =
     importSourceServices.find((service) => service.id === importSourceServiceId) ||
@@ -255,7 +247,51 @@ export default function AdminItemsPage() {
 
     if (!error && data) {
       setItems(data)
+      const itemIds = data.map((item) => item.id)
+      if (itemIds.length === 0) {
+        setPriceHistoryByItem({})
+        return
+      }
+
+      const { data: historyData, error: historyError } = await supabase.rpc(
+        'get_latest_catalog_price_history',
+        {
+          p_resource_type: 'items',
+          p_record_ids: itemIds,
+        }
+      )
+      if (historyError) {
+        toast.error('Unable to load item price history')
+        setPriceHistoryByItem({})
+        return
+      }
+
+      setPriceHistoryByItem(
+        Object.fromEntries(
+          ((historyData || []) as CatalogPriceHistory[]).map((entry) => [entry.record_id, entry])
+        )
+      )
     }
+  }
+
+  async function openItemDetails(item: EnrichedItem) {
+    const requestId = ++itemHistoryRequestRef.current
+    setViewingItem(item)
+    setItemHistory([])
+    setItemHistoryLoading(true)
+    const { data, error } = await supabase.rpc('get_catalog_audit_history', {
+      p_record_type: 'item',
+      p_record_id: item.id,
+    })
+
+    if (requestId !== itemHistoryRequestRef.current) return
+
+    if (error) {
+      toast.error('Unable to load item change history')
+    } else {
+      setItemHistory((data || []) as CatalogAuditEntry[])
+    }
+    setItemHistoryLoading(false)
   }
 
   async function fetchPackages() {
@@ -600,7 +636,7 @@ export default function AdminItemsPage() {
                 onToggleActive={toggleActive}
                 onEdit={openEditModal}
                 onDelete={deleteItem}
-                onView={setViewingItem}
+                onView={openItemDetails}
               />
             ))}
           </div>
@@ -609,7 +645,7 @@ export default function AdminItemsPage() {
             onToggleActive={toggleActive}
             onEdit={openEditModal}
             onDelete={deleteItem}
-            onView={setViewingItem}
+            onView={openItemDetails}
           />
 
           <Pagination
@@ -635,6 +671,8 @@ export default function AdminItemsPage() {
 
       <ItemDetailsModal
         item={viewingItem}
+        history={itemHistory}
+        historyLoading={itemHistoryLoading}
         onClose={() => setViewingItem(null)}
         onEdit={(item) => {
           setViewingItem(null)

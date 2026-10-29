@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react'
 import {
   Calendar,
   Check,
+  Clock3,
+  Copy,
+  ExternalLink,
   FileText,
   Loader2,
   Mail,
@@ -11,13 +14,22 @@ import {
   RotateCcw,
   Search,
   Trash2,
+  X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
+import { ImageUpload } from '@/components/admin/ImageUpload'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
+import {
+  getItemPricingDescription,
+  quantityRules,
+  sourceTiers,
+  unitTypes,
+} from '@/app/admin/items/_components/types'
 import type { CartItem, ExtraService } from '@/types/quote'
 
 interface Service {
@@ -54,6 +66,7 @@ interface DraftCartItem extends CartItem {
   quantityRule: string
   maxCapacity: number
   defaultAutoCalculate: boolean
+  sourceSystemPrice?: number
 }
 
 interface ClientRow {
@@ -76,6 +89,56 @@ interface AssistedRequest {
   budget_range: string | null
   message: string | null
   requested_items_snapshot: CartItem[]
+}
+
+interface PriorQuote {
+  id: number
+  service_id: number
+  customer_name: string | null
+  guest_count: number
+  total_price: number
+  created_at: string
+  items_snapshot: CartItem[]
+  extra_services: ExtraService[]
+  transport_status: 'not_included' | 'pending' | 'quoted' | 'included'
+  transport_amount: number
+  transport_note: string | null
+}
+
+interface DraftQuote extends PriorQuote {
+  token: string
+  client_id: string | null
+  customer_email: string | null
+  customer_phone: string | null
+  event_date: string | null
+  client_note: string | null
+  prepared_by_name: string | null
+  automation_profile: AutomationProfile
+  updated_at: string
+}
+
+interface LinkOnlyQuote {
+  id: number
+  token: string
+  customer_name: string | null
+  service_id: number
+  total_price: number
+  created_at: string
+  expires_at: string | null
+}
+
+interface QuickItemForm {
+  category_id: string
+  name: string
+  description: string
+  image_url: string
+  base_price: string
+  unit_type: 'each' | 'per_guest' | 'set'
+  source_tier: 'essential' | 'signature' | 'luxury' | 'standalone'
+  quantity_rule: 'fixed' | 'per_guest' | 'per_table' | 'per_capacity'
+  max_capacity: string
+  default_auto_calculate: boolean
+  popular: boolean
 }
 
 const AUTOMATION_OPTIONS = [
@@ -140,14 +203,46 @@ function toSnapshotItem(item: DraftCartItem): CartItem {
 
 export default function AdminQuotesPage() {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const requestId = searchParams.get('requestId')
+  const requestedDraftId = Number(searchParams.get('draftId'))
   const [services, setServices] = useState<Service[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [items, setItems] = useState<BuilderItem[]>([])
+  const [catalogServiceId, setCatalogServiceId] = useState<number | null>(null)
   const [cart, setCart] = useState<DraftCartItem[]>([])
+  const [drafts, setDrafts] = useState<DraftQuote[]>([])
+  const [linkOnlyQuotes, setLinkOnlyQuotes] = useState<LinkOnlyQuote[]>([])
+  const [priorQuotes, setPriorQuotes] = useState<PriorQuote[]>([])
+  const [selectedPriorQuoteId, setSelectedPriorQuoteId] = useState('')
+  const [editingDraftId, setEditingDraftId] = useState<number | null>(null)
+  const [editingDraftToken, setEditingDraftToken] = useState<string | null>(null)
+  const [pendingDraft, setPendingDraft] = useState<DraftQuote | null>(null)
+  const [pendingTemplate, setPendingTemplate] = useState<PriorQuote | null>(null)
+  const [sourceQuoteId, setSourceQuoteId] = useState<number | null>(null)
+  const [sourcePricesByItemId, setSourcePricesByItemId] = useState<Record<number, number>>({})
+  const [unavailableItemNames, setUnavailableItemNames] = useState<string[]>([])
   const [priceDrafts, setPriceDrafts] = useState<Record<number, string>>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [showNoEmailConfirmation, setShowNoEmailConfirmation] = useState(false)
+  const [shareableProposal, setShareableProposal] = useState<LinkOnlyQuote | null>(null)
+  const [quickAddOpen, setQuickAddOpen] = useState(false)
+  const [quickAddSaving, setQuickAddSaving] = useState(false)
+  const [quickAddImageUploading, setQuickAddImageUploading] = useState(false)
+  const [quickItem, setQuickItem] = useState<QuickItemForm>({
+    category_id: '',
+    name: '',
+    description: '',
+    image_url: '',
+    base_price: '',
+    unit_type: 'each',
+    source_tier: 'standalone',
+    quantity_rule: 'fixed',
+    max_capacity: '',
+    default_auto_calculate: true,
+    popular: false,
+  })
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState<'all' | number>('all')
   const [serviceId, setServiceId] = useState<number | null>(null)
@@ -181,17 +276,206 @@ export default function AdminQuotesPage() {
     transportStatus === 'quoted' || transportStatus === 'included' ? transportAmount : 0
   const extraServicesTotal = extraServices.reduce((sum, service) => sum + service.total, 0)
   const total = baseTotal + effectiveTransportAmount + extraServicesTotal
+  const hasChangedSystemPrices = cart.some((item) => {
+    const currentPrice = items.find(
+      (catalogItem) => catalogItem.id === item.catalogItemId
+    )?.base_price
+    return typeof currentPrice === 'number' && item.unitPrice !== currentPrice
+  })
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/immutability -- load-on-mount helper
+    async function loadServices() {
+      const { data, error } = await supabase
+        .from('services')
+        .select('id, name')
+        .eq('is_active', true)
+        .order('display_order')
+      if (error || !data?.length) {
+        toast.error('Unable to load event services')
+        setLoading(false)
+        return
+      }
+      setServices(data as Service[])
+      if (!Number.isInteger(requestedDraftId) || requestedDraftId < 1) setServiceId(data[0].id)
+      setLoading(false)
+    }
+
     void loadServices()
+  }, [requestedDraftId])
+
+  useEffect(() => {
+    if (serviceId === null || catalogServiceId === serviceId) return
+    void loadCatalog(serviceId)
+  }, [catalogServiceId, serviceId])
+
+  useEffect(() => {
+    void loadDraftsAndPriorQuotes()
   }, [])
 
   useEffect(() => {
-    if (serviceId === null) return
-    // eslint-disable-next-line react-hooks/immutability -- reload catalog when service changes
-    void loadCatalog(serviceId)
-  }, [serviceId])
+    if (!Number.isInteger(requestedDraftId) || requestedDraftId < 1) return
+    async function loadDraft() {
+      const { data, error } = await supabase
+        .from('quotes')
+        .select(
+          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
+        )
+        .eq('id', requestedDraftId)
+        .eq('status', 'draft')
+        .eq('created_by_type', 'admin')
+        .maybeSingle()
+      if (error || !data) {
+        toast.error('This saved draft is no longer available')
+        router.replace('/admin/quotes')
+        return
+      }
+
+      const draft = data as DraftQuote
+      const { data: activity, error: activityError } = await supabase
+        .from('quote_activity')
+        .select('metadata')
+        .eq('quote_id', draft.id)
+        .eq('activity_type', 'quote_draft_saved')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (activityError) {
+        toast.error('Unable to load quote draft history')
+        return
+      }
+
+      const metadata = activity?.metadata as
+        { source_quote_id?: number; source_prices_by_item_id?: Record<string, number> } | undefined
+      const sourcePrices = Object.fromEntries(
+        Object.entries(metadata?.source_prices_by_item_id || {}).flatMap(([itemId, price]) => {
+          const parsedId = Number(itemId)
+          return Number.isInteger(parsedId) && Number.isFinite(price) ? [[parsedId, price]] : []
+        })
+      )
+      setEditingDraftId(draft.id)
+      setEditingDraftToken(draft.token)
+      setSourceQuoteId(metadata?.source_quote_id || null)
+      setSourcePricesByItemId(sourcePrices)
+      setClient({
+        name: draft.customer_name || '',
+        email: draft.customer_email || '',
+        phone: draft.customer_phone || '',
+      })
+      setQuoteDetails({
+        guestCount: String(draft.guest_count || 50),
+        eventDate: draft.event_date || '',
+        clientNote: draft.client_note || '',
+        preparedByName: draft.prepared_by_name || 'Events District',
+      })
+      setTransportStatus(draft.transport_status || 'not_included')
+      setTransportAmount(draft.transport_amount || 0)
+      setTransportNote(draft.transport_note || '')
+      setExtraServices(draft.extra_services || [])
+      setAutomationProfile(draft.automation_profile || 'assisted')
+      setSendNow(false)
+      setPendingDraft(draft)
+      setServiceId(draft.service_id)
+    }
+    void loadDraft()
+  }, [requestedDraftId, router])
+
+  useEffect(() => {
+    if (!pendingDraft || catalogServiceId !== pendingDraft.service_id) return
+    const catalogById = new Map(items.map((item) => [item.id, item]))
+    const missingNames: string[] = []
+    const restoredCart = pendingDraft.items_snapshot.flatMap((savedItem) => {
+      const catalogItem = catalogById.get(savedItem.itemId)
+      if (!catalogItem) {
+        missingNames.push(savedItem.name)
+        return []
+      }
+      const quantity = Math.max(1, savedItem.quantity || 1)
+      return [
+        {
+          itemId: catalogItem.id,
+          catalogItemId: catalogItem.id,
+          name: catalogItem.name,
+          quantity,
+          manualQuantity: Math.max(1, savedItem.manualQuantity || quantity),
+          isManual: savedItem.isManual,
+          unitPrice: savedItem.unitPrice,
+          total: savedItem.unitPrice * quantity,
+          sourceTier: catalogItem.source_tier,
+          unitType: catalogItem.unit_type,
+          categoryName: catalogItem.categoryName,
+          quantityRule: catalogItem.quantity_rule,
+          maxCapacity: catalogItem.max_capacity,
+          defaultAutoCalculate: catalogItem.default_auto_calculate,
+          imageUrl: catalogItem.image_url || null,
+          basePrice: catalogItem.base_price,
+          negotiatedPrice: savedItem.negotiatedPrice,
+          discountAmount: savedItem.discountAmount || 0,
+          discountReason: savedItem.discountReason || '',
+          sourceSystemPrice: savedItem.basePrice ?? savedItem.unitPrice,
+        },
+      ]
+    })
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restore the persisted admin draft once its catalog is ready
+    setCart(restoredCart)
+    setUnavailableItemNames(missingNames)
+    setPendingDraft(null)
+  }, [catalogServiceId, items, pendingDraft])
+
+  useEffect(() => {
+    if (!pendingTemplate || catalogServiceId !== pendingTemplate.service_id) return
+    const catalogById = new Map(items.map((item) => [item.id, item]))
+    const sourcePrices: Record<number, number> = {}
+    const missingNames: string[] = []
+    const templateCart = pendingTemplate.items_snapshot.flatMap((savedItem) => {
+      const catalogItem = catalogById.get(savedItem.itemId)
+      if (!catalogItem) {
+        missingNames.push(savedItem.name)
+        return []
+      }
+      const quantity = Math.max(1, savedItem.quantity || 1)
+      sourcePrices[catalogItem.id] = savedItem.unitPrice
+      return [
+        {
+          itemId: catalogItem.id,
+          catalogItemId: catalogItem.id,
+          name: catalogItem.name,
+          quantity,
+          manualQuantity: Math.max(1, savedItem.manualQuantity || quantity),
+          isManual: savedItem.isManual,
+          unitPrice: catalogItem.base_price,
+          total: catalogItem.base_price * quantity,
+          sourceTier: catalogItem.source_tier,
+          unitType: catalogItem.unit_type,
+          categoryName: catalogItem.categoryName,
+          quantityRule: catalogItem.quantity_rule,
+          maxCapacity: catalogItem.max_capacity,
+          defaultAutoCalculate: catalogItem.default_auto_calculate,
+          imageUrl: catalogItem.image_url || null,
+          basePrice: catalogItem.base_price,
+          negotiatedPrice: undefined,
+          discountAmount: 0,
+          discountReason: '',
+          sourceSystemPrice: savedItem.basePrice ?? savedItem.unitPrice,
+        },
+      ]
+    })
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- apply a selected quote template after its catalog is ready
+    setCart(templateCart)
+    setSourceQuoteId(pendingTemplate.id)
+    setSourcePricesByItemId(sourcePrices)
+    setUnavailableItemNames(missingNames)
+    setQuoteDetails((previous) => ({
+      ...previous,
+      guestCount: String(pendingTemplate.guest_count || previous.guestCount),
+      eventDate: '',
+      clientNote: '',
+    }))
+    setTransportStatus(pendingTemplate.transport_status || 'not_included')
+    setTransportAmount(pendingTemplate.transport_amount || 0)
+    setTransportNote(pendingTemplate.transport_note || '')
+    setExtraServices(pendingTemplate.extra_services || [])
+    setPendingTemplate(null)
+  }, [catalogServiceId, items, pendingTemplate])
 
   useEffect(() => {
     if (!requestId) return
@@ -273,20 +557,59 @@ export default function AdminQuotesPage() {
     setPrefilledRequestId(assistedRequest.id)
   }, [assistedRequest, cart.length, items, prefilledRequestId, serviceId])
 
-  async function loadServices() {
-    const { data, error } = await supabase
-      .from('services')
-      .select('id, name')
-      .eq('is_active', true)
-      .order('display_order')
-    if (error || !data?.length) {
-      toast.error('Unable to load event services')
-      setLoading(false)
+  async function loadDraftsAndPriorQuotes() {
+    const [draftResult, quoteResult, linkOnlyResult] = await Promise.all([
+      supabase
+        .from('quotes')
+        .select(
+          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
+        )
+        .eq('status', 'draft')
+        .eq('created_by_type', 'admin')
+        .order('updated_at', { ascending: false }),
+      supabase
+        .from('quotes')
+        .select(
+          'id, service_id, customer_name, guest_count, total_price, created_at, items_snapshot, extra_services, transport_status, transport_amount, transport_note'
+        )
+        .neq('status', 'draft')
+        .not('service_id', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(100),
+      supabase
+        .from('quotes')
+        .select('id, token, customer_name, service_id, total_price, created_at, expires_at')
+        .eq('source', 'admin_builder')
+        .eq('created_by_type', 'admin')
+        .eq('status', 'active')
+        .is('customer_email', null)
+        .order('created_at', { ascending: false })
+        .limit(20),
+    ])
+    if (draftResult.error || quoteResult.error || linkOnlyResult.error) {
+      console.error('[AdminQuotes] Failed to load saved quotes:', {
+        drafts: draftResult.error,
+        priorQuotes: quoteResult.error,
+        linkOnlyQuotes: linkOnlyResult.error,
+      })
+      toast.error('Unable to load saved quotes')
       return
     }
-    setServices(data as Service[])
-    setServiceId(data[0].id)
-    setLoading(false)
+    setDrafts((draftResult.data || []) as DraftQuote[])
+    setPriorQuotes((quoteResult.data || []) as PriorQuote[])
+    setLinkOnlyQuotes((linkOnlyResult.data || []) as LinkOnlyQuote[])
+  }
+
+  async function copyProposalLink(token: string) {
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/quote/build/${encodeURIComponent(token)}`
+      )
+      toast.success('Proposal link copied')
+    } catch (error) {
+      console.error('[AdminQuotes] Failed to copy proposal link:', error)
+      toast.error('Unable to copy the proposal link. Open it and copy the URL from your browser.')
+    }
   }
 
   async function loadCatalog(selectedServiceId: number) {
@@ -319,8 +642,23 @@ export default function AdminQuotesPage() {
         categoryName: categoryNames.get(item.category_id || 0) || 'Uncategorised',
       }))
     )
+    setCatalogServiceId(selectedServiceId)
     setCart([])
     setCategoryId('all')
+  }
+
+  function usePriorQuote() {
+    const selectedQuote = priorQuotes.find((quote) => quote.id === Number(selectedPriorQuoteId))
+    if (!selectedQuote) {
+      toast.error('Choose a previous quote first')
+      return
+    }
+    if (cart.length > 0 || editingDraftId !== null) {
+      toast.error('Save or clear the current draft before reusing a previous quote')
+      return
+    }
+    setPendingTemplate(selectedQuote)
+    if (selectedQuote.service_id !== serviceId) setServiceId(selectedQuote.service_id)
   }
 
   async function addItem(item: BuilderItem) {
@@ -348,12 +686,128 @@ export default function AdminQuotesPage() {
         maxCapacity: item.max_capacity,
         defaultAutoCalculate: item.default_auto_calculate,
         basePrice: item.base_price,
-        negotiatedPrice: item.base_price,
+        negotiatedPrice: undefined,
         discountAmount: 0,
         discountReason: '',
         imageUrl: item.image_url || null,
+        sourceSystemPrice: item.base_price,
       },
     ])
+  }
+
+  function openQuickAddItem() {
+    setQuickItem({
+      category_id: categoryId === 'all' ? '' : String(categoryId),
+      name: '',
+      description: '',
+      image_url: '',
+      base_price: '',
+      unit_type: 'each',
+      source_tier: 'standalone',
+      quantity_rule: 'fixed',
+      max_capacity: '',
+      default_auto_calculate: true,
+      popular: false,
+    })
+    setQuickAddOpen(true)
+  }
+
+  async function createCatalogItemForQuote() {
+    const name = quickItem.name.trim()
+    const description = quickItem.description.trim()
+    const basePrice = Number(quickItem.base_price)
+    const maxCapacity = Number(quickItem.max_capacity)
+    const categoryIdValue = quickItem.category_id ? Number(quickItem.category_id) : null
+    if (!serviceId || catalogServiceId !== serviceId) {
+      toast.error('Wait for the selected event catalog to finish loading')
+      return
+    }
+    if (!name || name.length > 120) {
+      toast.error('Enter an item name of 1 to 120 characters')
+      return
+    }
+    if (description.length > 1000) {
+      toast.error('Keep the item description to 1000 characters or fewer')
+      return
+    }
+    if (!Number.isInteger(basePrice) || basePrice < 0 || basePrice > 100000000) {
+      toast.error('Enter a valid whole-number price in KES')
+      return
+    }
+    if (
+      categoryIdValue !== null &&
+      !categories.some((category) => category.id === categoryIdValue)
+    ) {
+      toast.error('Choose a category from the selected event type')
+      return
+    }
+    if (
+      quickItem.quantity_rule === 'per_capacity' &&
+      (!Number.isInteger(maxCapacity) || maxCapacity < 1 || maxCapacity > 10000)
+    ) {
+      toast.error('Enter the guest capacity for this item')
+      return
+    }
+
+    setQuickAddSaving(true)
+    try {
+      const { data, error } = await supabase
+        .from('items')
+        .insert({
+          service_id: serviceId,
+          category_id: categoryIdValue,
+          name,
+          description,
+          base_price: basePrice,
+          unit_type: quickItem.unit_type,
+          source_tier: quickItem.source_tier,
+          image_url: quickItem.image_url,
+          popular: quickItem.popular,
+          is_active: true,
+          quantity_rule: quickItem.quantity_rule,
+          max_capacity: quickItem.quantity_rule === 'per_capacity' ? maxCapacity : 0,
+          default_auto_calculate: quickItem.default_auto_calculate,
+        })
+        .select(
+          'id, name, category_id, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, description, image_url'
+        )
+        .single()
+
+      if (error || !data) {
+        console.error('[AdminQuotes] Failed to create catalog item:', error)
+        toast.error('Could not create the catalog item. Check your access and try again.')
+        return
+      }
+
+      const categoryName =
+        categories.find((category) => category.id === categoryIdValue)?.name || 'Uncategorised'
+      const createdItem: BuilderItem = {
+        ...(data as CatalogItem),
+        categoryName,
+      }
+      setItems((previous) => [...previous, createdItem])
+      await addItem(createdItem)
+      setQuickAddOpen(false)
+      setQuickItem({
+        category_id: '',
+        name: '',
+        description: '',
+        image_url: '',
+        base_price: '',
+        unit_type: 'each',
+        source_tier: 'standalone',
+        quantity_rule: 'fixed',
+        max_capacity: '',
+        default_auto_calculate: true,
+        popular: false,
+      })
+      toast.success('Catalog item created and added to this quote')
+    } catch (error) {
+      console.error('[AdminQuotes] Failed to add catalog item to quote:', error)
+      toast.error('The catalog item was created, but could not be added to this quote')
+    } finally {
+      setQuickAddSaving(false)
+    }
   }
 
   function updateCartItem(itemId: number, quantity: number) {
@@ -366,7 +820,7 @@ export default function AdminQuotesPage() {
               quantity: safeQuantity,
               manualQuantity: safeQuantity,
               isManual: true,
-              total: (item.negotiatedPrice ?? item.basePrice ?? item.unitPrice) * safeQuantity,
+              total: item.unitPrice * safeQuantity,
             }
           : item
       )
@@ -400,6 +854,54 @@ export default function AdminQuotesPage() {
       delete next[itemId]
       return next
     })
+  }
+
+  function resetItemPriceToSystem(itemId: number) {
+    const currentPrice = items.find((item) => item.id === itemId)?.base_price
+    if (typeof currentPrice !== 'number') {
+      toast.error('The current catalog price is unavailable')
+      return
+    }
+    setCart((previous) =>
+      previous.map((item) =>
+        item.catalogItemId === itemId
+          ? {
+              ...item,
+              basePrice: currentPrice,
+              unitPrice: currentPrice,
+              total: currentPrice * item.quantity,
+              negotiatedPrice: undefined,
+              discountAmount: 0,
+              discountReason: '',
+            }
+          : item
+      )
+    )
+    setPriceDrafts((previous) => {
+      const next = { ...previous }
+      delete next[itemId]
+      return next
+    })
+  }
+
+  function resetAllPricesToSystem() {
+    const currentPrices = new Map(items.map((item) => [item.id, item.base_price]))
+    setCart((previous) =>
+      previous.map((item) => {
+        const currentPrice = currentPrices.get(item.catalogItemId)
+        if (typeof currentPrice !== 'number') return item
+        return {
+          ...item,
+          basePrice: currentPrice,
+          unitPrice: currentPrice,
+          total: currentPrice * item.quantity,
+          negotiatedPrice: undefined,
+          discountAmount: 0,
+          discountReason: '',
+        }
+      })
+    )
+    setPriceDrafts({})
   }
 
   function removeItem(itemId: number) {
@@ -461,10 +963,24 @@ export default function AdminQuotesPage() {
 
   async function handleSave(event: React.FormEvent) {
     event.preventDefault()
-    const emailValidation = validateAndFormatEmail(client.email)
+    await saveQuote()
+  }
+
+  async function saveQuote(confirmedNoEmail = false) {
+    const emailInput = client.email.trim()
+    const emailValidation = emailInput ? validateAndFormatEmail(emailInput) : null
+    const formattedEmail = emailValidation?.formattedEmail
     const guestCount = Number(quoteDetails.guestCount)
-    if (!client.name.trim() || !emailValidation.valid || !emailValidation.formattedEmail) {
-      toast.error('Enter the client name and a valid email address')
+    if (!client.name.trim()) {
+      toast.error('Enter the client name')
+      return
+    }
+    if (emailInput && (!emailValidation?.valid || !formattedEmail)) {
+      toast.error(emailValidation?.error || 'Enter a valid email address')
+      return
+    }
+    if (sendNow && !formattedEmail && !confirmedNoEmail) {
+      setShowNoEmailConfirmation(true)
       return
     }
     if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 500) {
@@ -486,53 +1002,82 @@ export default function AdminQuotesPage() {
 
     setSaving(true)
     try {
-      const clientRow = await findOrCreateClient(emailValidation.formattedEmail)
-      if (!clientRow) throw new Error('Client could not be created')
-      const token = `qt_${crypto.randomUUID()}`
+      const clientRow = formattedEmail ? await findOrCreateClient(formattedEmail) : null
+      if (formattedEmail && !clientRow) throw new Error('Client could not be created')
+      const token = editingDraftId ? editingDraftToken : `qt_${crypto.randomUUID()}`
+      if (!token) throw new Error('The saved draft token could not be loaded')
       const expiresAt = new Date()
       expiresAt.setDate(expiresAt.getDate() + 15)
       const session = await supabase.auth.getSession()
-      const { data: quote, error: quoteError } = await supabase
-        .from('quotes')
-        .insert({
-          token,
-          client_id: clientRow.id,
-          created_by_type: 'admin',
-          created_by_admin_id: session.data.session?.user.id || null,
-          source: 'admin_builder',
-          customer_name: client.name.trim(),
-          customer_email: emailValidation.formattedEmail,
-          customer_phone: client.phone.trim() || null,
-          service_id: serviceId,
-          quote_type: 'build_your_own',
-          guest_count: guestCount,
-          items_snapshot: cart.map(toSnapshotItem),
-          total_price: total,
-          transport_status: transportStatus,
-          transport_amount: effectiveTransportAmount,
-          transport_note: transportNote.trim() || null,
-          extra_services: savedExtraServices,
-          setup_type: 'theater',
-          event_date: quoteDetails.eventDate || null,
-          client_note: quoteDetails.clientNote.trim() || null,
-          prepared_by_name: quoteDetails.preparedByName.trim() || 'Events District',
-          automation_profile: automationProfile,
-          automation_status: sendNow ? 'active' : 'paused',
-          expires_at: expiresAt.toISOString(),
-          status: 'active',
-        })
-        .select('id, token, expires_at')
-        .single()
+      const quoteValues = {
+        token,
+        client_id: clientRow?.id || null,
+        created_by_type: 'admin',
+        created_by_admin_id: session.data.session?.user.id || null,
+        source: 'admin_builder',
+        customer_name: client.name.trim(),
+        customer_email: formattedEmail || null,
+        customer_phone: client.phone.trim() || null,
+        service_id: serviceId,
+        quote_type: 'build_your_own',
+        guest_count: guestCount,
+        items_snapshot: cart.map(toSnapshotItem),
+        total_price: total,
+        transport_status: transportStatus,
+        transport_amount: effectiveTransportAmount,
+        transport_note: transportNote.trim() || null,
+        extra_services: savedExtraServices,
+        setup_type: 'theater',
+        event_date: quoteDetails.eventDate || null,
+        client_note: quoteDetails.clientNote.trim() || null,
+        prepared_by_name: quoteDetails.preparedByName.trim() || 'Events District',
+        automation_profile: automationProfile,
+        automation_status: 'paused',
+        expires_at: sendNow ? expiresAt.toISOString() : null,
+        status: sendNow && !formattedEmail ? 'active' : 'draft',
+        updated_at: new Date().toISOString(),
+      }
+      const { data: quote, error: quoteError } = editingDraftId
+        ? await supabase
+            .from('quotes')
+            .update(quoteValues)
+            .eq('id', editingDraftId)
+            .eq('status', 'draft')
+            .select('id, token, expires_at')
+            .single()
+        : await supabase.from('quotes').insert(quoteValues).select('id, token, expires_at').single()
       if (quoteError || !quote) throw quoteError || new Error('Quote could not be saved')
 
-      await supabase.from('quote_activity').insert({
-        quote_id: quote.id,
-        client_id: clientRow.id,
-        activity_type: 'quote_created',
-        metadata: { source: 'admin_builder', automation_profile: automationProfile },
-      })
+      if (!editingDraftId) {
+        const { error: createdActivityError } = await supabase.from('quote_activity').insert({
+          quote_id: quote.id,
+          client_id: clientRow?.id || null,
+          activity_type: 'quote_created',
+          metadata: {
+            source: 'admin_builder',
+            automation_profile: automationProfile,
+            source_quote_id: sourceQuoteId,
+          },
+        })
+        if (createdActivityError) {
+          console.error('[AdminQuotes] Failed to record quote creation:', createdActivityError)
+        }
+      }
 
-      if (sendNow) {
+      const { error: draftActivityError } = await supabase.from('quote_activity').insert({
+        quote_id: quote.id,
+        client_id: clientRow?.id || null,
+        activity_type: sendNow && !formattedEmail ? 'quote_link_created' : 'quote_draft_saved',
+        metadata: {
+          source_quote_id: sourceQuoteId,
+          source_prices_by_item_id: sourcePricesByItemId,
+        },
+      })
+      if (draftActivityError) {
+        console.error('[AdminQuotes] Failed to record draft source details:', draftActivityError)
+      }
+
+      if (sendNow && formattedEmail && clientRow) {
         const response = await adminFetch('/api/admin/quotes/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -541,7 +1086,7 @@ export default function AdminQuotesPage() {
             quoteId: quote.id,
             clientId: clientRow.id,
             customerName: client.name.trim(),
-            customerEmail: emailValidation.formattedEmail,
+            customerEmail: formattedEmail,
             quoteTotal: total,
             expiresAt: expiresAt.toISOString(),
             eventDate: quoteDetails.eventDate || null,
@@ -563,7 +1108,7 @@ export default function AdminQuotesPage() {
             quote_id: quote.id,
             client_id: clientRow.id,
             quote_token: token,
-            customer_email: emailValidation.formattedEmail,
+            customer_email: formattedEmail,
             customer_name: client.name.trim(),
             email_type: 'quote_ready',
             scheduled_for: new Date().toISOString(),
@@ -585,7 +1130,7 @@ export default function AdminQuotesPage() {
           quote_id: quote.id,
           client_id: clientRow.id,
           quote_token: token,
-          customer_email: emailValidation.formattedEmail,
+          customer_email: formattedEmail,
           customer_name: client.name.trim(),
           email_type: 'quote_ready',
           scheduled_for: sentAt,
@@ -607,15 +1152,42 @@ export default function AdminQuotesPage() {
           .from('custom_quote_requests')
           .update({
             linked_quote_id: quote.id,
-            status: sendNow ? 'sent' : 'quote_ready',
+            status: sendNow && formattedEmail ? 'sent' : 'quote_ready',
             contacted_at: new Date().toISOString(),
           })
           .eq('id', assistedRequest.id)
       }
 
-      toast.success(sendNow ? 'Quote saved and sent to the client' : 'Quote saved as a draft')
+      const linkOnlyProposal =
+        sendNow && !formattedEmail
+          ? {
+              id: quote.id,
+              token,
+              customer_name: client.name.trim(),
+              service_id: serviceId,
+              total_price: total,
+              created_at: new Date().toISOString(),
+              expires_at: expiresAt.toISOString(),
+            }
+          : null
+      setShareableProposal(linkOnlyProposal)
+      setShowNoEmailConfirmation(false)
+      toast.success(
+        linkOnlyProposal
+          ? 'Proposal saved. Copy and share its private link.'
+          : sendNow
+            ? 'Quote saved and sent to the client'
+            : 'Quote saved as a draft'
+      )
       setCart([])
       setPriceDrafts({})
+      setEditingDraftId(null)
+      setEditingDraftToken(null)
+      setPendingDraft(null)
+      setPendingTemplate(null)
+      setSourceQuoteId(null)
+      setSourcePricesByItemId({})
+      setUnavailableItemNames([])
       setClient({ name: '', email: '', phone: '' })
       setQuoteDetails({
         guestCount: '50',
@@ -635,6 +1207,9 @@ export default function AdminQuotesPage() {
       setAssistedRequest(null)
       setPrefilledRequestId(null)
       setServiceId(services[0]?.id || null)
+      setCatalogServiceId(null)
+      await loadDraftsAndPriorQuotes()
+      router.replace('/admin/quotes')
     } catch (error) {
       console.error('[AdminQuotes] Failed to save quote:', error)
       toast.error(error instanceof Error ? error.message : 'Failed to save quote')
@@ -700,6 +1275,195 @@ export default function AdminQuotesPage() {
           <FileText size={15} /> 15-day quote validity
         </div>
       </div>
+
+      {shareableProposal && (
+        <section
+          className="rounded-xl border p-5"
+          style={{ borderColor: gold.border, background: gold.glow }}
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-[0.25em]" style={{ color: gold.light }}>
+                Proposal link ready
+              </p>
+              <h2 className="mt-1 truncate text-sm font-medium text-foreground">
+                {shareableProposal.customer_name}
+              </h2>
+              <p className="mt-1 text-xs text-foreground/50">
+                No email was sent. Share this private link before it expires
+                {shareableProposal.expires_at
+                  ? ` on ${new Date(shareableProposal.expires_at).toLocaleDateString('en-KE')}.`
+                  : '.'}
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <a
+                href={`/quote/build/${encodeURIComponent(shareableProposal.token)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-[9px] font-bold uppercase tracking-widest text-foreground/75"
+                style={{ borderColor: gold.border }}
+              >
+                <ExternalLink size={13} /> View proposal
+              </a>
+              <button
+                type="button"
+                onClick={() => void copyProposalLink(shareableProposal.token)}
+                className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[9px] font-bold uppercase tracking-widest text-black"
+                style={{ background: gold.metallic }}
+              >
+                <Copy size={13} /> Copy link
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {linkOnlyQuotes.length > 0 && (
+        <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
+          <div className="mb-4 flex items-center gap-2">
+            <Copy size={15} style={{ color: gold.light }} />
+            <h2 className="text-sm font-medium text-foreground">Recent link-only proposals</h2>
+          </div>
+          <div className="grid gap-2 md:grid-cols-2">
+            {linkOnlyQuotes.map((quote) => (
+              <div
+                key={quote.id}
+                className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                style={{ borderColor: gold.border }}
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-foreground">
+                    {quote.customer_name || 'Unnamed client'}
+                  </p>
+                  <p className="mt-1 text-[10px] text-foreground/45">
+                    {services.find((service) => service.id === quote.service_id)?.name ||
+                      'Event quote'}{' '}
+                    · {formatCurrency(quote.total_price)}
+                    {quote.expires_at
+                      ? ` · Expires ${new Date(quote.expires_at).toLocaleDateString('en-KE')}`
+                      : ''}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <a
+                    href={`/quote/build/${encodeURIComponent(quote.token)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`View ${quote.customer_name || 'client'} proposal`}
+                    className="rounded-full border p-2 text-foreground/60 hover:text-foreground"
+                    style={{ borderColor: gold.border }}
+                  >
+                    <ExternalLink size={13} />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void copyProposalLink(quote.token)}
+                    aria-label={`Copy ${quote.customer_name || 'client'} proposal link`}
+                    className="rounded-full border p-2 text-foreground/60 hover:text-foreground"
+                    style={{ borderColor: gold.border }}
+                  >
+                    <Copy size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {drafts.length > 0 && (
+        <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
+          <div className="mb-4 flex items-center gap-2">
+            <Clock3 size={15} style={{ color: gold.light }} />
+            <h2 className="text-sm font-medium text-foreground">Saved quote drafts</h2>
+          </div>
+          <div className="grid gap-2 md:grid-cols-2">
+            {drafts.map((draft) => (
+              <div
+                key={draft.id}
+                className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                style={{ borderColor: gold.border }}
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-foreground">
+                    {draft.customer_name || draft.customer_email || 'Unnamed client'}
+                  </p>
+                  <p className="mt-1 text-[10px] text-foreground/45">
+                    {services.find((service) => service.id === draft.service_id)?.name ||
+                      'Event quote'}{' '}
+                    · Updated{' '}
+                    {new Intl.DateTimeFormat('en-KE', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }).format(new Date(draft.updated_at))}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => router.push(`/admin/quotes?draftId=${draft.id}`)}
+                  className="shrink-0 rounded-full border px-3 py-2 text-[9px] font-medium uppercase tracking-wider"
+                  style={{ borderColor: gold.border, color: gold.light }}
+                >
+                  Resume
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          <label className="text-xs text-foreground/50">
+            Start from a previous quote
+            <select
+              value={selectedPriorQuoteId}
+              onChange={(event) => setSelectedPriorQuoteId(event.target.value)}
+              className="mt-2 w-full border-b border-foreground/20 bg-background px-1 py-2 text-sm text-foreground outline-none"
+            >
+              <option value="">Choose a saved quote</option>
+              {priorQuotes.map((quote) => (
+                <option key={quote.id} value={quote.id}>
+                  {(quote.customer_name || 'Previous client') +
+                    ` · ${services.find((service) => service.id === quote.service_id)?.name || 'Event'} · ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(quote.created_at))} · ${formatCurrency(quote.total_price)}`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            disabled={!selectedPriorQuoteId || cart.length > 0 || editingDraftId !== null}
+            onClick={usePriorQuote}
+            className="inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[9px] uppercase tracking-wider text-foreground disabled:opacity-40"
+            style={{ borderColor: gold.border }}
+          >
+            <Copy size={13} /> Use as starting point
+          </button>
+        </div>
+        <p className="mt-2 text-[10px] leading-5 text-foreground/40">
+          Item quantities, transport, and extra services are copied for review. The new client’s
+          details, event date, note, consent, and delivery settings are never copied. Items use
+          current catalog prices; unavailable items are listed below the quote.
+        </p>
+      </section>
+
+      {unavailableItemNames.length > 0 && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-xs text-foreground/70"
+        >
+          <p className="font-medium text-amber-500">
+            {unavailableItemNames.length} copied item
+            {unavailableItemNames.length === 1 ? ' is' : 's are'} no longer available in this
+            catalog.
+          </p>
+          <p className="mt-1">
+            {unavailableItemNames.join(', ')}. Add a replacement or remove these from the new quote
+            before sending.
+          </p>
+        </div>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
@@ -836,12 +1600,19 @@ export default function AdminQuotesPage() {
               <label className="text-xs text-foreground/50">
                 Email
                 <input
-                  required
                   type="email"
+                  autoComplete="email"
                   value={client.email}
-                  onChange={(event) => setClient({ ...client, email: event.target.value })}
+                  onChange={(event) => {
+                    const email = event.target.value
+                    setClient({ ...client, email })
+                    if (!email.trim()) setMarketingConsent(false)
+                  }}
                   className="mt-1 w-full border-b border-foreground/20 bg-transparent px-1 py-2 text-sm text-foreground outline-none focus:border-foreground"
                 />
+                <span className="mt-1 block text-[10px] text-foreground/40">
+                  Optional. Without an email, you can share a private proposal link instead.
+                </span>
               </label>
               <label className="text-xs text-foreground/50">
                 Phone
@@ -851,14 +1622,16 @@ export default function AdminQuotesPage() {
                   className="mt-1 w-full border-b border-foreground/20 bg-transparent px-1 py-2 text-sm text-foreground outline-none focus:border-foreground"
                 />
               </label>
-              <label className="flex items-end gap-2 pb-2 text-xs text-foreground/60">
-                <input
-                  type="checkbox"
-                  checked={marketingConsent}
-                  onChange={(event) => setMarketingConsent(event.target.checked)}
-                />{' '}
-                Opt in to newsletter marketing
-              </label>
+              {client.email.trim() && (
+                <label className="flex items-end gap-2 pb-2 text-xs text-foreground/60">
+                  <input
+                    type="checkbox"
+                    checked={marketingConsent}
+                    onChange={(event) => setMarketingConsent(event.target.checked)}
+                  />{' '}
+                  Opt in to newsletter marketing
+                </label>
+              )}
             </div>
           </section>
 
@@ -936,6 +1709,15 @@ export default function AdminQuotesPage() {
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                disabled={!serviceId || catalogServiceId !== serviceId}
+                onClick={openQuickAddItem}
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-foreground/70 transition-colors hover:bg-foreground/5 disabled:opacity-40"
+                style={{ borderColor: gold.border }}
+              >
+                <Plus size={13} /> Create catalog item
+              </button>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {filteredItems.map((item) => (
@@ -1022,6 +1804,15 @@ export default function AdminQuotesPage() {
               </span>
             </div>
             <div className="space-y-2">
+              {hasChangedSystemPrices && (
+                <button
+                  type="button"
+                  onClick={resetAllPricesToSystem}
+                  className="mb-2 inline-flex items-center gap-1 text-[9px] uppercase tracking-wider text-foreground/60 hover:text-foreground"
+                >
+                  <RotateCcw size={12} /> Reset all to current system prices
+                </button>
+              )}
               {cart.length === 0 ? (
                 <p className="py-8 text-center text-sm text-foreground/40">
                   Add catalog items to begin.
@@ -1061,6 +1852,25 @@ export default function AdminQuotesPage() {
                         <p className="text-[10px] text-foreground/40">
                           {formatCurrency(item.unitPrice)} each
                         </p>
+                        {(sourcePricesByItemId[item.catalogItemId] ?? item.sourceSystemPrice) !==
+                          undefined &&
+                          (sourcePricesByItemId[item.catalogItemId] ?? item.sourceSystemPrice) !==
+                            items.find((catalogItem) => catalogItem.id === item.catalogItemId)
+                              ?.base_price && (
+                            <p className="mt-1 text-[10px] text-amber-500">
+                              Previous quote price{' '}
+                              {formatCurrency(
+                                sourcePricesByItemId[item.catalogItemId] ??
+                                  item.sourceSystemPrice ??
+                                  0
+                              )}{' '}
+                              · current{' '}
+                              {formatCurrency(
+                                items.find((catalogItem) => catalogItem.id === item.catalogItemId)
+                                  ?.base_price || 0
+                              )}
+                            </p>
+                          )}
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-2">
@@ -1090,10 +1900,7 @@ export default function AdminQuotesPage() {
                         <input
                           type="number"
                           min="0"
-                          value={
-                            priceDrafts[item.catalogItemId] ??
-                            String(item.negotiatedPrice ?? item.basePrice ?? item.unitPrice)
-                          }
+                          value={priceDrafts[item.catalogItemId] ?? String(item.unitPrice)}
                           onFocus={(event) => {
                             setPriceDrafts((previous) => ({
                               ...previous,
@@ -1108,6 +1915,18 @@ export default function AdminQuotesPage() {
                           className="mt-1 w-24 border-b border-foreground/20 bg-transparent py-1 text-right text-[11px] text-foreground outline-none"
                         />
                       </label>
+                      {item.unitPrice !==
+                        items.find((catalogItem) => catalogItem.id === item.catalogItemId)
+                          ?.base_price && (
+                        <button
+                          type="button"
+                          onClick={() => resetItemPriceToSystem(item.catalogItemId)}
+                          className="inline-flex items-center gap-1 text-[9px] text-foreground/45 hover:text-foreground"
+                          aria-label={`Reset ${item.name} to current system price`}
+                        >
+                          <RotateCcw size={11} /> Reset
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))
@@ -1140,6 +1959,335 @@ export default function AdminQuotesPage() {
               </div>
             </div>
           </section>
+          {quickAddOpen && (
+            <div
+              className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+              role="presentation"
+              onClick={() => {
+                if (!quickAddSaving && !quickAddImageUploading) setQuickAddOpen(false)
+              }}
+            >
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="quick-add-item-title"
+                className="flex h-full w-full flex-col rounded-none border bg-background sm:h-auto sm:max-w-md sm:rounded-2xl"
+                style={{ borderColor: gold.border }}
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === 'Enter' &&
+                    (event.target as HTMLElement).tagName !== 'TEXTAREA'
+                  ) {
+                    event.preventDefault()
+                  }
+                }}
+              >
+                <div
+                  className="flex shrink-0 items-center justify-between border-b p-4"
+                  style={{ borderColor: gold.border }}
+                >
+                  <div>
+                    <h2 id="quick-add-item-title" className="text-lg font-light text-foreground">
+                      New Item
+                    </h2>
+                    <p className="mt-1 text-[10px] text-foreground/40">
+                      Saved to{' '}
+                      {services.find((service) => service.id === serviceId)?.name ||
+                        'the selected event'}{' '}
+                      catalog and added to this quote.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={quickAddSaving || quickAddImageUploading}
+                    onClick={() => setQuickAddOpen(false)}
+                    aria-label="Close create catalog item"
+                    className="rounded-full p-2 text-foreground/50 hover:bg-foreground/5 disabled:opacity-40"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="flex-1 space-y-4 overflow-y-auto p-5 sm:max-h-[70vh]">
+                  <div>
+                    <label className="mb-1 block text-xs text-foreground/50">Service *</label>
+                    <input
+                      value={services.find((service) => service.id === serviceId)?.name || ''}
+                      readOnly
+                      className="w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-foreground/50">Category</label>
+                    <select
+                      value={quickItem.category_id}
+                      onChange={(event) =>
+                        setQuickItem((previous) => ({
+                          ...previous,
+                          category_id: event.target.value,
+                        }))
+                      }
+                      className="w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none transition-colors focus:border-foreground"
+                    >
+                      <option value="" className="bg-background">
+                        Uncategorised
+                      </option>
+                      {categories.map((category) => (
+                        <option key={category.id} value={category.id} className="bg-background">
+                          {category.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-foreground/50">Item Name *</label>
+                    <input
+                      autoFocus
+                      required
+                      maxLength={120}
+                      value={quickItem.name}
+                      onChange={(event) =>
+                        setQuickItem((previous) => ({ ...previous, name: event.target.value }))
+                      }
+                      className="w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none transition-colors focus:border-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-foreground/50">Description</label>
+                    <textarea
+                      maxLength={1000}
+                      rows={2}
+                      value={quickItem.description}
+                      onChange={(event) =>
+                        setQuickItem((previous) => ({
+                          ...previous,
+                          description: event.target.value,
+                        }))
+                      }
+                      className="w-full resize-none border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none transition-colors focus:border-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-foreground/50">
+                      Base Price (KES) *
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100000000"
+                      step="1"
+                      required
+                      value={quickItem.base_price}
+                      onChange={(event) =>
+                        setQuickItem((previous) => ({
+                          ...previous,
+                          base_price: event.target.value,
+                        }))
+                      }
+                      className="w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none transition-colors focus:border-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-foreground/50">Unit Type *</label>
+                    <select
+                      value={quickItem.unit_type}
+                      onChange={(event) =>
+                        setQuickItem((previous) => ({
+                          ...previous,
+                          unit_type: event.target.value as QuickItemForm['unit_type'],
+                        }))
+                      }
+                      className="w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none transition-colors focus:border-foreground"
+                    >
+                      {unitTypes.map((unit) => (
+                        <option key={unit.value} value={unit.value} className="bg-background">
+                          {unit.label}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-1 text-[10px] text-foreground/40">
+                      Price unit: {quickItem.unit_type.replace(/_/g, ' ')}. The quantity rule below
+                      decides how many units a quote needs.
+                    </p>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-foreground/50">Source Tier</label>
+                    <select
+                      value={quickItem.source_tier}
+                      onChange={(event) =>
+                        setQuickItem((previous) => ({
+                          ...previous,
+                          source_tier: event.target.value as QuickItemForm['source_tier'],
+                        }))
+                      }
+                      className="w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none transition-colors focus:border-foreground"
+                    >
+                      {sourceTiers.map((tier) => (
+                        <option key={tier.value} value={tier.value} className="bg-background">
+                          {tier.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-foreground/50">Item Image</label>
+                    <ImageUpload
+                      onImageUploaded={(url) =>
+                        setQuickItem((previous) => ({ ...previous, image_url: url }))
+                      }
+                      onUploadingChange={setQuickAddImageUploading}
+                      existingImage={quickItem.image_url}
+                      folder="items"
+                      preset="card"
+                      square
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-foreground/50">Quantity Rule</label>
+                    <select
+                      value={quickItem.quantity_rule}
+                      onChange={(event) =>
+                        setQuickItem((previous) => ({
+                          ...previous,
+                          quantity_rule: event.target.value as QuickItemForm['quantity_rule'],
+                        }))
+                      }
+                      className="w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none transition-colors focus:border-foreground"
+                    >
+                      {quantityRules.map((rule) => (
+                        <option key={rule.value} value={rule.value} className="bg-background">
+                          {rule.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="rounded-lg border p-3" style={{ borderColor: gold.border }}>
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/40">
+                      Pricing rule preview
+                    </p>
+                    <p className="mt-1 text-sm text-foreground/70">
+                      {getItemPricingDescription({
+                        base_price: Number(quickItem.base_price) || 0,
+                        unit_type: quickItem.unit_type,
+                        quantity_rule: quickItem.quantity_rule,
+                        max_capacity: Number(quickItem.max_capacity) || 0,
+                        default_auto_calculate: quickItem.default_auto_calculate,
+                      })}
+                    </p>
+                  </div>
+                  {quickItem.quantity_rule !== 'fixed' && (
+                    <label className="flex items-start gap-3 text-xs text-foreground/60">
+                      <input
+                        type="checkbox"
+                        checked={quickItem.default_auto_calculate}
+                        onChange={(event) =>
+                          setQuickItem((previous) => ({
+                            ...previous,
+                            default_auto_calculate: event.target.checked,
+                          }))
+                        }
+                        className="mt-0.5 h-4 w-4 accent-amber-500"
+                      />
+                      <span>
+                        Calculate from guest count by default
+                        <span className="mt-1 block text-[10px] text-foreground/40">
+                          Turn off to use the quantity saved in each package unless that package has
+                          an explicit override.
+                        </span>
+                      </span>
+                    </label>
+                  )}
+                  {quickItem.quantity_rule === 'per_capacity' && (
+                    <div>
+                      <label className="mb-1 block text-xs text-foreground/50">
+                        Max Capacity (guests per item)
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        max="10000"
+                        step="1"
+                        value={quickItem.max_capacity}
+                        onChange={(event) =>
+                          setQuickItem((previous) => ({
+                            ...previous,
+                            max_capacity: event.target.value,
+                          }))
+                        }
+                        placeholder="e.g., 100 for a 100-guest tent"
+                        className="w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none transition-colors focus:border-foreground"
+                      />
+                      <p className="mt-1 text-[9px] text-foreground/30">
+                        Example: 150 guests ÷ 100 capacity = 2 tents needed
+                      </p>
+                    </div>
+                  )}
+                  {quickItem.quantity_rule === 'per_table' && (
+                    <p className="text-[9px] text-foreground/30">
+                      Applies to tables, centerpieces, tablecloths. 9 guests per table.
+                    </p>
+                  )}
+                  {quickItem.quantity_rule === 'per_guest' && (
+                    <p className="text-[9px] text-foreground/30">
+                      Quantity equals guest count (e.g., 150 guests = 150 chairs).
+                    </p>
+                  )}
+                  {quickItem.quantity_rule === 'fixed' && (
+                    <p className="text-[9px] text-foreground/30">
+                      Fixed quantity of 1 item (e.g., arch, stage, backdrop).
+                    </p>
+                  )}
+                  <label className="flex cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={quickItem.popular}
+                      onChange={(event) =>
+                        setQuickItem((previous) => ({
+                          ...previous,
+                          popular: event.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 rounded border-foreground/20 accent-amber-500"
+                    />
+                    <span className="text-sm text-foreground/60">Mark as Popular</span>
+                  </label>
+                </div>
+                <div
+                  className="flex shrink-0 gap-3 border-t p-4"
+                  style={{ borderColor: gold.border }}
+                >
+                  <button
+                    type="button"
+                    disabled={quickAddSaving || quickAddImageUploading}
+                    onClick={() => setQuickAddOpen(false)}
+                    className="flex-1 rounded-full border py-2 text-[10px] font-medium uppercase tracking-wider text-foreground/60 disabled:opacity-40"
+                    style={{ borderColor: gold.border }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      quickAddSaving ||
+                      quickAddImageUploading ||
+                      !quickItem.name.trim() ||
+                      !quickItem.base_price
+                    }
+                    onClick={() => void createCatalogItemForQuote()}
+                    className="flex-1 rounded-full py-2 text-[10px] font-bold uppercase tracking-wider text-black disabled:opacity-40"
+                    style={{ background: gold.metallic }}
+                  >
+                    {quickAddSaving ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Check size={12} className="mr-1 inline" />
+                    )}
+                    Save
+                  </button>
+                </div>
+              </section>
+            </div>
+          )}
           <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
             <h2 className="mb-3 text-sm font-medium text-foreground">Delivery</h2>
             <div className="space-y-2">
@@ -1164,6 +2312,12 @@ export default function AdminQuotesPage() {
                 </label>
               ))}
             </div>
+            {!client.email.trim() && (
+              <p className="mt-3 text-[10px] leading-5 text-foreground/45">
+                Without an email address, no proposal or follow-up emails are sent. The confirmed
+                proposal is available as a private link to copy and share.
+              </p>
+            )}
             <label className="mt-4 flex items-center gap-2 text-xs text-foreground/60">
               <input
                 type="checkbox"
@@ -1178,7 +2332,7 @@ export default function AdminQuotesPage() {
               style={{ background: gold.metallic }}
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-              {sendNow ? 'Save and send proposal' : 'Save quote draft'}
+              {sendNow ? 'Save and send proposal' : editingDraftId ? 'Save progress' : 'Save draft'}
             </button>
           </section>
           <div className="flex items-start gap-2 px-1 text-[11px] text-foreground/40">
@@ -1187,6 +2341,16 @@ export default function AdminQuotesPage() {
           </div>
         </aside>
       </div>
+      <ConfirmDialog
+        open={showNoEmailConfirmation}
+        title="No email address entered"
+        description="No proposal or follow-up emails will be sent. Continue to save this proposal and create a private link that you can copy and share? Anyone with the link can view it until it expires in 15 days."
+        confirmLabel="Create share link"
+        cancelLabel="Go back"
+        loading={saving}
+        onConfirm={() => void saveQuote(true)}
+        onCancel={() => setShowNoEmailConfirmation(false)}
+      />
     </form>
   )
 }

@@ -316,7 +316,7 @@ export async function POST(request: Request) {
         })
 
         // Send immediately
-        const result = await sendEmail(data.customer_email, emailContent.subject, emailContent.html)
+        const result = await sendEmail(formattedEmail, emailContent.subject, emailContent.html)
 
         if (result.success) {
           emailSent = true
@@ -324,8 +324,8 @@ export async function POST(request: Request) {
             p_client_id: data.client_id || null,
             p_quote_id: data.id || null,
             p_email_queue_id: null,
-            p_customer_email: data.customer_email,
-            p_cc_emails: getDefaultCcRecipients(data.customer_email),
+            p_customer_email: formattedEmail,
+            p_cc_emails: getDefaultCcRecipients(formattedEmail),
             p_subject: emailContent.subject,
             p_html_body: emailContent.html,
             p_text_body: null,
@@ -333,7 +333,7 @@ export async function POST(request: Request) {
             p_provider_message_id: result.data?.id || null,
             p_sent_at: new Date().toISOString(),
           })
-          console.log(`[SaveQuote] ✅ Quote ready email sent to ${data.customer_email}`)
+          console.log(`[SaveQuote] ✅ Quote ready email sent to ${formattedEmail}`)
         } else {
           console.error(`[SaveQuote] ❌ Failed to send quote ready email:`, result.error)
         }
@@ -345,7 +345,7 @@ export async function POST(request: Request) {
       try {
         await sendAdminNotification({
           customer_name: data.customer_name || undefined,
-          customer_email: data.customer_email,
+          customer_email: formattedEmail,
           total_price: data.total_price,
           quote_type: quote_type || 'build_your_own',
           token: data.token,
@@ -358,7 +358,7 @@ export async function POST(request: Request) {
       // ─── 3. Schedule the remaining emails (Day 3, 7, 9, 12, 14, 15) ──────
       await scheduleFutureQuoteEmails(
         data.token,
-        data.customer_email,
+        formattedEmail,
         data.customer_name || '',
         data.expires_at,
         body.event_date || null

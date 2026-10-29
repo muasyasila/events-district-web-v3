@@ -1,5 +1,31 @@
 # Progress Tracker: Events District
 
+## Catalog Transfers and Change History — Production Migration Applied (2026-10-28)
+
+- [x] Confirmed approved scope: transfers between any two different active services; explicit field-by-field updates; append-only history for item prices, package prices, package contents/quantities, and transfer changes; record-level history UI; preserve transfer snapshots rather than live-syncing.
+- [x] Captured a schema-only baseline with grants/ACLs in `scripts/sql/migrations/0000_baseline_schema.sql`; no customer table data was copied.
+- [x] Verified existing audit evidence: 88 item base-price updates from September 16 through October 27, 2026; no package base-price updates were present. No unsupported pre-audit history is backfilled.
+- [x] Added the migration to support transfers across active services, preserve transfer metadata and row snapshots, record no-op transfers, reject ambiguous matches, and expose Owner/Admin history RPCs. A disposable local PostgreSQL check verified item price snapshots, item transfers, package contents, linked item-price history, and the history RPCs.
+- [x] Added item latest-price summaries and item-level audit history in the admin UI.
+- [x] Added arbitrary active-service source selection for package imports, plus package price summaries and package-level price/content/transfer history.
+- [x] Updated the schema inventory and recovery documentation; `npm run lint`, `npm run build`, and focused catalog unit tests pass.
+- [x] Applied the catalog-history migration to production. Verified the import/history RPCs, authenticated-only execution, history index, audit trigger, and that RLS remains enabled for catalog and audit tables.
+- [x] Captured the required post-migration database backup locally; it is Git-ignored. Copied all four backup files into the configured OneDrive Documents folder and verified each copy against its local SHA-256 checksum.
+- [x] Signed into the local admin UI and verified item/package screens render, all other active services are available as import sources, item latest/previous price entries show dates, and package contents history shows dated snapshots. No live import was triggered to avoid changing production catalog records during verification.
+- [x] Confirmed the primary `database.dump` is visible in the OneDrive cloud folder; all four OneDrive copies match the source backup checksums locally. The OneDrive client reports `Up to date`. Windows still labels the local files `Sync pending`, so only the primary archive's cloud visibility was independently confirmed.
+
+## Admin Quote Drafts and Reuse — Implementation Complete, Deployment Pending
+
+- [x] Confirmed scope: explicit save/resume; any saved quote may seed a new quote; current catalog prices are the default; transport and extra-service charges copy as editable values.
+- [x] Added an ordered migration to distinguish private admin drafts, backfill unsent admin-builder drafts, and exclude drafts from public token/edit-state RPCs.
+- [x] Added admin draft resume/save controls, prior-quote reuse with current prices and unavailable-item warnings, historical price comparison/reset actions, and client-history draft actions.
+- [x] Added optional-email link-only proposals in the same builder, with explicit confirmation, no client profile or email/follow-up records, 15-day token access, copy/view actions, and a recent-link list.
+- [x] Added a migration that makes only `quotes.customer_email` nullable; `clients.email` and public quote submission requirements remain unchanged.
+- [x] Added inline catalog item creation to the quote builder; new items, including optional uploaded images, are saved to the selected service catalog and added to the current quote without leaving the builder. The dialog follows the familiar Admin → Items form layout and pricing guidance.
+- [x] Verified `npm run build`, all 129 tests, `npx tsc --noEmit`, and workspace lint with 0 errors (140 warnings, consistent with the existing warning baseline).
+- [ ] Complete authenticated browser verification for draft save/resume, quote reuse, link-only confirmation/copy/view, inline catalog item creation, and email delivery; the integrated browser connection timed out during this session.
+- [ ] Apply and verify the quote draft migration followed by the link-only email-nullability migration in Supabase after a fresh backup; repository migrations do not deploy themselves.
+
 ## Quote Email Cart Reset — 2026-10-21
 
 - [x] Added an explicit email-delivery result to the saved-quote response so the builder only confirms delivery when the email provider accepts the message.

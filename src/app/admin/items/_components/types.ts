@@ -1,3 +1,5 @@
+import type { CatalogPriceHistory } from '@/lib/catalogAuditHistory'
+
 export type Service = {
   id: number
   name: string
@@ -112,6 +114,7 @@ export type EnrichedItem = Item & {
   unitLabel: string
   ruleLabel: string
   itemPackages: Package[]
+  latestPriceChange?: CatalogPriceHistory | null
 }
 
 export function enrichItem(

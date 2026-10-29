@@ -1,6 +1,6 @@
 # Database Source of Truth and Recovery
 
-This directory is the checked-in record of the Events District Supabase database. The live database is not fully represented here yet; the one-time baseline procedure below is required before this can be considered a complete rebuild system.
+This directory is the checked-in record of the Events District Supabase database. A schema-only baseline has been captured in `migrations/0000_baseline_schema.sql`; it still needs a full object-by-object inventory review before Git can be considered a complete rebuild system. The live database remains authoritative.
 
 ## Rules
 
@@ -14,6 +14,8 @@ This directory is the checked-in record of the Events District Supabase database
 ## Current SQL files
 
 - `migrations/` - canonical future schema changes.
+- `migrations/20261028_181000_admin_quote_drafts_reuse.sql` - resumable admin drafts, public token-RPC draft exclusion, and backfill of unsent admin-builder drafts.
+- `migrations/20261028_214000_admin_link_only_quotes.sql` - permits null `quotes.customer_email` for admin link-only proposals; leaves `clients.email` and public submission validation unchanged.
 - `SCHEMA_INVENTORY.md` - object catalog, ownership, access boundaries, and recovery notes.
 - `catalog_import.sql` - legacy function deployment script for the Birthday/Graduation importer.
 - `hero_slides_schema.sql` - legacy hero CMS table, policies, and fallback rows.
@@ -29,15 +31,15 @@ Legacy files remain for traceability. New changes to those features must be repr
 
 ## One-time baseline capture
 
-The repository currently has no complete dump of the remote Supabase schema. An administrator with the production database connection string must create the baseline before relying on Git for a full rebuild:
+The schema-only dump was captured from the remote Supabase database on October 28, 2026, before the catalog-history migration, and includes grants/ACLs. It contains no customer table data and is not an incremental migration to apply to the existing production project. On a clean restore, apply the baseline and then only migrations created after the snapshot; do not replay older migrations already represented by the baseline. To recapture the baseline, an administrator with the production database connection string can run:
 
 ```powershell
 $env:SUPABASE_DB_URL = 'postgresql://...'
-pg_dump --dbname=$env:SUPABASE_DB_URL --schema-only --no-owner --no-privileges --file scripts/sql/migrations/0000_baseline_schema.sql
+pg_dump --dbname=$env:SUPABASE_DB_URL --schema-only --no-owner --file scripts/sql/migrations/0000_baseline_schema.sql
 pg_dump --dbname=$env:SUPABASE_DB_URL --data-only --no-owner --no-privileges --file scripts/sql/migrations/0000_baseline_data.sql
 ```
 
-Review the files for secrets or unnecessary production rows before committing. Do not put customer PII or large operational data in Git. For a large or sensitive production database, keep the baseline schema in Git and store the encrypted baseline data backup off-site, with its checksum and location recorded in the inventory.
+The schema-only dump must retain grants/ACLs so the baseline captures database access boundaries; do not pass `--no-privileges` for that command. Review the schema file for secrets before committing. Do not put customer PII or large operational data in Git. For a large or sensitive production database, keep the baseline schema in Git and store the encrypted baseline data backup off-site, with its checksum and location recorded in the inventory.
 
 The baseline must include, or explicitly account for:
 
@@ -72,7 +74,7 @@ A PostgreSQL dump does not include:
 
 1. Create a new Supabase project and record its project URL, anon key, database URL, and region.
 2. Restore the PostgreSQL custom-format archive with `pg_restore` using the target database URL.
-3. If a clean rebuild is required, apply `0000_baseline_schema.sql`, then ordered migrations, then approved seed data. Never restore customer data before the schema and RLS are verified.
+3. If a clean rebuild is required, apply `0000_baseline_schema.sql`, then only migrations created after that snapshot, then approved seed data. Never restore customer data before the schema and RLS are verified.
 4. Verify RLS is enabled on every application table and run every migration verification query.
 5. Restore Storage buckets, objects, and bucket policies from the separate media backup.
 6. Configure environment variables and external services from the deployment inventory. Rotate secrets if the incident involved credential exposure.

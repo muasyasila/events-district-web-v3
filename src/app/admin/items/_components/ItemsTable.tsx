@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Edit2, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { useGold } from '@/hooks/useGold'
+import { formatCatalogPrice, formatNairobiDateTime } from '@/lib/catalogAuditHistory'
 import { EnrichedItem } from './types'
 
 interface ItemsTableProps {
@@ -116,7 +117,16 @@ export function ItemsTable({ items, onToggleActive, onEdit, onDelete, onView }: 
                 className="px-4 py-3 align-middle whitespace-nowrap"
                 style={{ color: gold.colors.light }}
               >
-                KES {item.base_price.toLocaleString()}
+                <p>KES {item.base_price.toLocaleString()}</p>
+                {item.latestPriceChange && (
+                  <p className="mt-1 text-[9px] text-foreground/40">
+                    {item.latestPriceChange.action === 'update' ? 'Changed' : 'Recorded'}{' '}
+                    {formatNairobiDateTime(item.latestPriceChange.created_at)} EAT ·{' '}
+                    {formatCatalogPrice(item.latestPriceChange.previous_price)}
+                    {' → '}
+                    {formatCatalogPrice(item.latestPriceChange.current_price)}
+                  </p>
+                )}
               </td>
               <td className="px-4 py-3 align-middle">
                 <div className="flex items-center gap-1.5 flex-wrap">

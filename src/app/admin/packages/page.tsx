@@ -30,6 +30,13 @@ import {
 } from 'lucide-react'
 import { adminFetch } from '@/lib/adminFetch'
 import { toast } from 'sonner'
+import { CatalogAuditTimeline } from '@/components/admin/CatalogAuditTimeline'
+import {
+  formatCatalogPrice,
+  formatNairobiDateTime,
+  type CatalogAuditEntry,
+  type CatalogPriceHistory,
+} from '@/lib/catalogAuditHistory'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -46,6 +53,7 @@ type Package = {
   display_order: number
   is_active: boolean
   source_tier: string | null
+  latestPriceChange?: CatalogPriceHistory | null
 }
 
 type Service = { id: number; name: string }
@@ -169,6 +177,9 @@ export default function AdminPackagesPage() {
   const [previewGuestCount, setPreviewGuestCount] = useState(DEFAULT_PACKAGE_GUEST_COUNT)
   const [exporting, setExporting] = useState(false)
   const [importingPackages, setImportingPackages] = useState(false)
+  const [packageImportSourceId, setPackageImportSourceId] = useState<number | null>(null)
+  const [packageHistory, setPackageHistory] = useState<CatalogAuditEntry[]>([])
+  const [packageHistoryLoading, setPackageHistoryLoading] = useState(false)
 
   // ─── Search and Filter States ──────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
@@ -180,6 +191,7 @@ export default function AdminPackagesPage() {
   const itemsContainerRef = useRef<HTMLDivElement>(null)
   const theaterItemsRef = useRef<HTMLDivElement>(null)
   const restaurantItemsRef = useRef<HTMLDivElement>(null)
+  const packageHistoryRequestRef = useRef(0)
 
   const [formData, setFormData] = useState({
     name: '',
@@ -251,7 +263,10 @@ export default function AdminPackagesPage() {
   }
   const duplicatePackageItems = [...packageItemKeyCounts.entries()].filter(([, count]) => count > 1)
   const selectedService = services.find((service) => service.id === selectedServiceId)
-  const weddingService = services.find((service) => service.name.toLowerCase() === 'wedding')
+  const availableImportSources = services.filter((service) => service.id !== selectedServiceId)
+  const importSourceService =
+    availableImportSources.find((service) => service.id === packageImportSourceId) ||
+    availableImportSources[0]
   const selectedServiceHasTiers = TIERED_PACKAGE_SERVICES.has(
     selectedService?.name.toLowerCase() || ''
   )
@@ -318,18 +333,51 @@ export default function AdminPackagesPage() {
       .eq('service_id', selectedServiceId)
       .order('display_order')
 
-    if (!error && data) {
-      setPackages(data)
+    if (error || !data) {
+      toast.error('Unable to load packages')
+      setLoading(false)
+      return
     }
+
+    const packageIds = data.map((pkg) => pkg.id)
+    if (packageIds.length === 0) {
+      setPackages([])
+      setLoading(false)
+      return
+    }
+
+    const { data: historyData, error: historyError } = await supabase.rpc(
+      'get_latest_catalog_price_history',
+      {
+        p_resource_type: 'packages',
+        p_record_ids: packageIds,
+      }
+    )
+    if (historyError) {
+      toast.error('Unable to load package price history')
+      setPackages(data)
+      setLoading(false)
+      return
+    }
+
+    const historyByPackage = Object.fromEntries(
+      ((historyData || []) as CatalogPriceHistory[]).map((entry) => [entry.record_id, entry])
+    )
+    setPackages(
+      data.map((pkg) => ({
+        ...pkg,
+        latestPriceChange: historyByPackage[pkg.id] || null,
+      }))
+    )
     setLoading(false)
   }
 
-  async function importWeddingPackages() {
-    if (!weddingService || !selectedServiceId || !selectedService) return
+  async function importPackages() {
+    if (!importSourceService || !selectedServiceId || !selectedService) return
     setImportingPackages(true)
     try {
       const { data, error } = await supabase.rpc('import_catalog_packages', {
-        p_source_service_id: weddingService.id,
+        p_source_service_id: importSourceService.id,
         p_destination_service_id: selectedServiceId,
       })
       if (error) throw error
@@ -343,11 +391,11 @@ export default function AdminPackagesPage() {
       }
       await Promise.all([fetchPackages(), fetchAllPackageItems()])
     } catch (error) {
-      console.error('[AdminPackages] Wedding package import failed:', error)
+      console.error('[AdminPackages] Package import failed:', error)
       toast.error(
         error instanceof Error
           ? error.message
-          : 'Import Wedding catalog items first, then try importing packages again.'
+          : `Import ${importSourceService.name} catalog items first, then try importing packages again.`
       )
     } finally {
       setImportingPackages(false)
@@ -679,12 +727,33 @@ export default function AdminPackagesPage() {
 
   function openItemsModal(packageId: number) {
     setSelectedPackageId(packageId)
+    setPackageHistory([])
+    setPackageHistoryLoading(true)
+    void loadPackageHistory(packageId)
     setSearchTerm('')
     setIncludedItemsSearchTerm('')
     setFilterCategory('all')
     setFilterPackage('all')
     fetchPackageItems(packageId)
     setShowItemsModal(true)
+  }
+
+  async function loadPackageHistory(packageId: number) {
+    const requestId = ++packageHistoryRequestRef.current
+    const { data, error } = await supabase.rpc('get_catalog_audit_history', {
+      p_record_type: 'package',
+      p_record_id: packageId,
+    })
+
+    if (requestId !== packageHistoryRequestRef.current) return
+
+    if (error) {
+      toast.error('Unable to load package change history')
+      setPackageHistory([])
+    } else {
+      setPackageHistory((data || []) as CatalogAuditEntry[])
+    }
+    setPackageHistoryLoading(false)
   }
 
   function openEditItemModal(item: PackageItem) {
@@ -798,31 +867,50 @@ export default function AdminPackagesPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-light text-foreground">Packages</h1>
           <p className="text-foreground/40 text-sm mt-1">
             Manage {selectedService?.name || 'event'} packages and included items
           </p>
-          {selectedService?.name.toLowerCase() === 'traditional ceremony' && (
+          {availableImportSources.length > 0 && (
             <p className="mt-2 text-xs text-foreground/45">
-              Import Wedding items first, then bring across all package tiers and both setup
-              variants. Review imported prices before using them in client quotes.
+              Package transfers copy missing packages and setup items only. Import the source
+              service&apos;s catalog items first; existing package prices and contents are not
+              overwritten.
             </p>
           )}
         </div>
-        <div className="flex gap-2">
-          {selectedService?.name.toLowerCase() === 'traditional ceremony' && weddingService && (
-            <button
-              type="button"
-              onClick={() => void importWeddingPackages()}
-              disabled={importingPackages}
-              className="flex items-center gap-2 rounded-full border px-4 py-2 text-[10px] font-medium uppercase tracking-wider disabled:opacity-50"
-              style={{ borderColor: gold.border }}
-            >
-              <Copy size={14} />
-              {importingPackages ? 'Importing...' : 'Import Wedding Packages'}
-            </button>
+        <div className="flex flex-wrap gap-2">
+          {availableImportSources.length > 0 && importSourceService && (
+            <>
+              <label className="sr-only" htmlFor="package-import-source">
+                Package source service
+              </label>
+              <select
+                id="package-import-source"
+                value={importSourceService.id}
+                onChange={(event) => setPackageImportSourceId(Number(event.target.value))}
+                className="max-w-40 rounded-full border bg-background px-3 py-2 text-[10px] text-foreground/70"
+                style={{ borderColor: gold.border }}
+              >
+                {availableImportSources.map((service) => (
+                  <option key={service.id} value={service.id}>
+                    From: {service.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => void importPackages()}
+                disabled={importingPackages}
+                className="flex items-center gap-2 rounded-full border px-4 py-2 text-[10px] font-medium uppercase tracking-wider disabled:opacity-50"
+                style={{ borderColor: gold.border }}
+              >
+                <Copy size={14} />
+                {importingPackages ? 'Importing...' : 'Import Packages'}
+              </button>
+            </>
           )}
           <button
             onClick={() => exportPackagesPdf({ serviceId: selectedServiceId || undefined })}
@@ -883,6 +971,16 @@ export default function AdminPackagesPage() {
                 </div>
                 {pkg.description && (
                   <p className="text-foreground/60 text-sm mt-2">{pkg.description}</p>
+                )}
+                {pkg.latestPriceChange && (
+                  <p className="mt-2 text-[10px] text-foreground/40">
+                    {pkg.latestPriceChange.action === 'update'
+                      ? 'Last base-price change'
+                      : 'Base price recorded'}{' '}
+                    {formatCatalogPrice(pkg.latestPriceChange.previous_price)} →{' '}
+                    {formatCatalogPrice(pkg.latestPriceChange.current_price)} ·{' '}
+                    {formatNairobiDateTime(pkg.latestPriceChange.created_at)} EAT
+                  </p>
                 )}
                 <div className="mt-3 grid grid-cols-2 gap-3 max-w-md">
                   {(['theater', 'restaurant'] as const).map((setupType) => (
@@ -1141,6 +1239,17 @@ export default function AdminPackagesPage() {
 
               {/* Scrollable Content */}
               <div className="p-5 overflow-y-auto flex-1" ref={itemsContainerRef}>
+                <section className="mb-6 border-b pb-5" style={{ borderColor: gold.border }}>
+                  <h3 className="mb-3 text-sm font-medium text-foreground">
+                    Package price and contents history
+                  </h3>
+                  <CatalogAuditTimeline
+                    entries={packageHistory}
+                    loading={packageHistoryLoading}
+                    itemNames={new Map(items.map((item) => [item.id, item.name] as const))}
+                  />
+                </section>
+
                 {/* Setup Type Selector for adding items */}
                 <div className="mb-6 flex-shrink-0">
                   <h3 className="text-sm font-medium text-foreground mb-3">

@@ -182,7 +182,7 @@ export interface QuoteRow {
   created_by_type?: 'customer' | 'admin'
   source?: string
   customer_name?: string
-  customer_email: string
+  customer_email: string | null
   customer_phone?: string
   event_date?: string | null
   client_note?: string | null

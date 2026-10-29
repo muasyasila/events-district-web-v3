@@ -138,6 +138,26 @@ export async function POST(request: Request) {
     const authenticatedSupabase = getAuthenticatedSupabase(request)
     let claimedRevisionId: number | null = null
     let claimedQuoteId: number | null = null
+    let quoteWasDraft = false
+    if (!Number.isInteger(body.revisionId)) {
+      const { data: targetQuote, error: targetQuoteError } = await authenticatedSupabase
+        .from('quotes')
+        .select('id, token, status')
+        .eq('id', body.quoteId as number)
+        .maybeSingle()
+      if (targetQuoteError) {
+        console.error('[AdminQuoteSend] Quote lookup failed:', targetQuoteError)
+        return NextResponse.json(
+          { error: 'Unable to verify this quote for delivery' },
+          { status: 503 }
+        )
+      }
+      if (!targetQuote || targetQuote.token !== token) {
+        return NextResponse.json({ error: 'The quote could not be found' }, { status: 404 })
+      }
+      quoteWasDraft = targetQuote.status === 'draft'
+    }
+
     if (Number.isInteger(body.revisionId)) {
       const { data: claimedRevision, error: claimError } = await authenticatedSupabase
         .from('quote_revisions')
@@ -185,6 +205,13 @@ export async function POST(request: Request) {
       const { data: claimedQuote, error: quoteClaimError } = await authenticatedSupabase
         .from('quotes')
         .update({
+          ...(quoteWasDraft
+            ? {
+                status: 'active',
+                automation_status: 'active',
+                expires_at: body.expiresAt,
+              }
+            : {}),
           admin_email_status: 'sending',
           admin_email_started_at: new Date().toISOString(),
           admin_email_error: null,
@@ -238,6 +265,7 @@ export async function POST(request: Request) {
         await authenticatedSupabase
           .from('quotes')
           .update({
+            ...(quoteWasDraft ? { status: 'draft', automation_status: 'paused' } : {}),
             admin_email_status: 'failed',
             admin_email_error: 'The email provider rejected this recipient.',
           })

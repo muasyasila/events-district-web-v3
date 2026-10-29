@@ -7,7 +7,14 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 ## Approved Decisions
 
 - Every quote may be linked to a lightweight client profile by normalized email.
+- Admins may leave email blank. Sending without an email requires confirmation, creates an active 15-day token link, and does not create a client profile, send email, or schedule follow-ups. The client name remains required; phone stays optional.
 - Admin-created quotes are marked separately from public self-service quotes.
+- An admin may save a quote as a staff-only draft and resume it later from the quote builder or client history.
+- Draft tokens are never returned by public token lookup; a draft becomes client-accessible only after an explicit send action.
+- Admins may reuse any saved quote as a starting point for another client. Reuse creates a new quote and never carries over the previous client's identity, consent, event date, client note, token, or revision history.
+- Reused catalog items keep their quantities but start at current system prices. The admin sees historical versus current system prices and can reset an item or all items to current catalog prices after applying overrides.
+- Unavailable catalog items are flagged for staff review instead of being silently represented as active catalog items.
+- Reused transport and extra-service charges remain editable and require staff review.
 - Admin-created quotes use a 15-day expiry by default.
 - The default admin automation profile is `assisted`: immediate delivery, then day 3, day 7, and day 14 follow-up emails.
 - Admins may choose `one_time`, `assisted`, or `full_nurture` automation.
@@ -26,7 +33,11 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 ### Included
 
 - Admin quote creation from the existing catalog and quote calculation rules.
+- Quick creation of a catalog item from the quote builder; the item is saved to the selected service catalog and added to the current quote without leaving the builder.
+- Staff-only saved drafts with explicit save/resume and a last-saved timestamp.
+- Reuse of prior quote composition for a new client, with current catalog repricing and historical-price comparison.
 - Client creation/linking by email.
+- Link-only proposal creation, retrieval, and sharing from the existing quote builder.
 - Admin-created quote metadata and source attribution.
 - Event date, client-facing note, and prepared-by display name.
 - Quote email delivery and configurable follow-up profile.
@@ -54,16 +65,42 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 1. Staff select or create a client.
 2. Staff build the quote using the shared catalog and pricing rules.
 3. Staff choose expiry, automation profile, client-facing note, event date, and optional newsletter consent.
-4. The quote is saved with a cryptographically random token.
-5. The proposal email is sent immediately or queued for a later send.
-6. Follow-up emails are scheduled according to the selected profile.
-7. Any future email can be paused, resumed, or cancelled by staff.
-8. Quote activity records creation, delivery, views, downloads, automation changes, and booking conversion.
-9. A quote may be converted to a booking without losing the source token or client history.
-10. Staff may open an existing quote in the admin editor. This pauses future automation, creates a draft revision, and compares the saved snapshot with current catalog prices.
-11. Staff may open a 48-hour client edit window. The client uses the existing token page to enter an edit mode, then submits a pending revision for staff review.
-12. Staff review and approve or reject client revisions. Approval makes the revision the current token-page version but does not send it.
-13. Staff explicitly send the approved revision. The default is one-time delivery; restarting follow-up is a separate choice.
+4. Staff may save a staff-only draft at any point after adding an item. Drafts can be resumed later and do not start an expiry window or automation.
+5. When ready, the quote is sent with a cryptographically random token; the explicit send action activates the quote and starts its validity period.
+6. The proposal email is sent immediately or queued for a later send.
+7. Follow-up emails are scheduled according to the selected profile.
+8. Any future email can be paused, resumed, or cancelled by staff.
+9. Quote activity records creation, delivery, views, downloads, automation changes, and booking conversion.
+10. A quote may be converted to a booking without losing the source token or client history.
+11. Staff may open an existing quote in the admin editor. This pauses future automation, creates a draft revision, and compares the saved snapshot with current catalog prices.
+12. Staff may open a 48-hour client edit window. The client uses the existing token page to enter an edit mode, then submits a pending revision for staff review.
+13. Staff review and approve or reject client revisions. Approval makes the revision the current token-page version but does not send it.
+14. Staff explicitly send the approved revision. The default is one-time delivery; restarting follow-up is a separate choice.
+
+### Link-Only Proposal
+
+1. The admin may leave the email field blank; the client name is still required and phone is optional.
+2. Saving progress without an email keeps the quote as a staff-only draft, with no validity period.
+3. Choosing **Save and send proposal** without an email opens a confirmation that explains no email or follow-up will be sent and that anyone with the link can view the quote until its 15-day expiry.
+4. On confirmation, the quote is saved as active with a new cryptographically random token and an expiry. `customer_email` and `client_id` remain null; no placeholder identity, client row, email-queue row, or follow-up is created.
+5. The builder displays **Copy link** and **View proposal** actions and lists recent active link-only proposals so staff can retrieve the token again. Link-only quotes are not in the email-keyed Clients history.
+6. Public access remains token-scoped through `get_quote_by_token`. An expired token follows the existing expired-quote experience.
+
+## Reusing a Previous Quote
+
+1. Staff choose any saved quote as a starting point while building a new quote.
+2. The builder retains only catalog items that are compatible with the selected service and flags missing/inactive items for review.
+3. Quantities are copied, but every compatible item starts at its current catalog price. Previous system prices are shown beside current prices when they differ.
+4. Transport and extra-service lines are copied as editable values for review. The previous client's identity, event date, client note, marketing consent, quote token, automation settings, and revision history are not copied.
+5. Staff may override client prices. Per-item and reset-all actions restore the current system price without changing quantities.
+6. The new draft records its source quote in staff-only activity metadata; the new client receives a fresh quote record and token only after an explicit send.
+
+## Adding a Catalog Item While Building a Quote
+
+1. Staff select the event service and choose **Create catalog item** beside the catalog search.
+2. They enter the item name, base price, unit, tier, quantity rule, and optional category, description, image, or capacity. The form follows the familiar Admin → Items layout, including the pricing-rule preview, auto-calculation choice, and popular flag.
+3. Saving creates an active item in the selected service's shared catalog using the existing authenticated admin RLS boundary, then immediately adds it to the current quote using the shared quote quantity calculation.
+4. The builder stays open with the existing quote/client selections intact. The new item is available to future quotes and can be edited later from Admin → Items.
 
 ## Automation Profiles
 
@@ -93,14 +130,19 @@ Internal notes, admin email addresses, automation settings, and audit metadata m
 
 - Admin CRUD remains protected by authenticated Supabase sessions and RLS.
 - Public token retrieval remains through the token-scoped `get_quote_by_token` RPC.
+- `get_quote_by_token` and `get_quote_edit_state` must exclude `status = 'draft'`; admin-created drafts remain behind authenticated admin RLS and are not emailed or scheduled.
 - New public write paths must use narrow security-definer RPCs rather than broader anon table grants.
 - Client, activity, automation, and admin metadata are never exposed through public queries.
 - Client-facing note and display fields are escaped before email HTML rendering and rendered as text on the token page.
 - Newsletter consent is stored separately from quote delivery and is not implied by receiving a quote.
+- The `quotes.customer_email` field may be null for admin link-only proposals; the `clients.email` field and public quote submission requirements remain unchanged.
 
 ## Pricing and Revision Rules
 
 - A saved quote is a price snapshot. Routine catalog edits never change its displayed total.
+- A new quote copied from a prior quote uses the current active catalog price as its initial system price; historical source prices are comparison context only.
+- An admin draft is not a client quote: it has no active validity period or follow-up schedule and is not public until the explicit send path activates it.
+- A confirmed link-only proposal is active and public only to holders of its random token until expiry; automation remains paused and no email is sent.
 - An intentional admin edit or quote reactivation recalculates against the current active catalog.
 - If an item is inactive or missing during recalculation, it is flagged for staff review and is not silently removed from the revision.
 - The comparison must show changed item prices, quantity changes, removed items, and the total difference before approval.
@@ -117,6 +159,13 @@ Internal notes, admin email addresses, automation settings, and audit metadata m
 5. Staff choose **Send updated quote**. This cancels pending messages for the previous revision and records a new delivery.
 6. Sending defaults to one-time delivery. Staff may explicitly restart assisted/full-nurture follow-up after confirming the client should receive it.
 
+## Admin Draft Workflow
+
+1. Staff may save progress after adding a quote item; the draft is stored with its client and current work.
+2. The draft appears in the saved-drafts list and the client’s staff-only quote history with a last-saved time.
+3. Staff resume the draft in the builder, continue editing, and save again or explicitly send it.
+4. A draft can never be opened through the public token page or start a follow-up sequence. A draft send failure leaves it resumable for correction and retry.
+
 ## Client Edit Workflow
 
 1. Staff choose **Open client editing** from the quote history.
@@ -131,5 +180,5 @@ Internal notes, admin email addresses, automation settings, and audit metadata m
 
 - Apply the migration only after a fresh database backup.
 - Verify RLS, policies, constraints, indexes, and the `get_quote_by_token` result shape in Supabase.
-- Browser-test admin quote creation, immediate delivery, each automation profile, pause/resume/cancel, token personalization, and client history.
+- Browser-test admin quote creation, draft save/resume, reusing a prior quote for a different client, changed-price comparison/reset, unavailable items, explicit delivery, each automation profile, pause/resume/cancel, token personalization, and client history.
 - Confirm old public quotes and localStorage fallback quotes still render.

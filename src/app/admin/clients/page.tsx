@@ -39,7 +39,7 @@ interface Quote {
   status: string
   source: string
   created_at: string
-  expires_at: string
+  expires_at: string | null
   event_date: string | null
   client_note: string | null
   prepared_by_name: string | null
@@ -640,193 +640,233 @@ export default function AdminClientsPage() {
                           className="rounded-lg border p-3"
                           style={{ borderColor: gold.border }}
                         >
-                          <a
-                            href={`/quote/build/${quote.token}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="block transition-colors hover:opacity-80"
-                          >
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-sm text-foreground">
-                                {formatCurrency(quote.total_price)}
-                              </span>
-                              <span className="text-[10px] capitalize text-foreground/40">
-                                {quote.status}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-[10px] text-foreground/40">
-                              {formatDate(quote.created_at)} · {quote.source.replaceAll('_', ' ')}
-                            </p>
-                            {quote.event_date && (
-                              <p className="mt-1 text-[10px] text-foreground/50">
-                                Event date: {formatDate(`${quote.event_date}T12:00:00`)}
+                          {quote.status === 'draft' ? (
+                            <div className="block">
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-sm text-foreground">
+                                  {formatCurrency(quote.total_price)}
+                                </span>
+                                <span className="text-[10px] font-medium text-amber-500">
+                                  Draft · staff only
+                                </span>
+                              </div>
+                              <p className="mt-1 text-[10px] text-foreground/40">
+                                {formatDate(quote.created_at)} · {quote.source.replaceAll('_', ' ')}
                               </p>
-                            )}
-                          </a>
+                            </div>
+                          ) : (
+                            <a
+                              href={`/quote/build/${quote.token}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="block transition-colors hover:opacity-80"
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-sm text-foreground">
+                                  {formatCurrency(quote.total_price)}
+                                </span>
+                                <span className="text-[10px] capitalize text-foreground/40">
+                                  {quote.status}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-[10px] text-foreground/40">
+                                {formatDate(quote.created_at)} · {quote.source.replaceAll('_', ' ')}
+                              </p>
+                              {quote.event_date && (
+                                <p className="mt-1 text-[10px] text-foreground/50">
+                                  Event date: {formatDate(`${quote.event_date}T12:00:00`)}
+                                </p>
+                              )}
+                            </a>
+                          )}
                           <div
                             className="mt-3 flex flex-col gap-3 border-t pt-3"
                             style={{ borderColor: gold.border }}
                           >
                             <div className="flex items-center justify-between gap-3 text-[10px] text-foreground/50">
-                              <span className="capitalize">
-                                {quote.source.replaceAll('_', ' ')} · {quote.automation_status}
-                              </span>
-                              <span
-                                className={
-                                  quote.client_edit_status === 'pending_review'
-                                    ? 'font-medium text-amber-500'
-                                    : ''
-                                }
-                              >
-                                {clientEditLabel(quote.client_edit_status)}
-                              </span>
-                            </div>
-                            {quote.latest_revision_status && (
-                              <div className="flex items-center justify-between gap-3 text-[10px] text-foreground/50">
-                                <span>Latest revision {quote.latest_revision_number}</span>
+                              {quote.status === 'draft' ? (
+                                <span className="text-amber-500">Not shared with the client</span>
+                              ) : (
+                                <span className="capitalize">
+                                  {quote.source.replaceAll('_', ' ')} · {quote.automation_status}
+                                </span>
+                              )}
+                              {quote.status === 'draft' ? null : (
                                 <span
                                   className={
-                                    quote.latest_revision_status === 'sent'
-                                      ? 'font-medium text-green-600'
-                                      : quote.latest_revision_status === 'failed'
-                                        ? 'font-medium text-danger'
-                                        : quote.latest_revision_status === 'sending'
-                                          ? 'font-medium text-amber-500'
-                                          : ''
+                                    quote.client_edit_status === 'pending_review'
+                                      ? 'font-medium text-amber-500'
+                                      : ''
                                   }
                                 >
-                                  {quote.latest_revision_status === 'sent'
-                                    ? `Sent${quote.latest_revision_sent_at ? ` ${formatDate(quote.latest_revision_sent_at)}` : ''}`
-                                    : quote.latest_revision_status === 'sending'
-                                      ? 'Sending now'
-                                      : quote.latest_revision_status === 'failed'
-                                        ? 'Not sent - delivery failed'
-                                        : quote.latest_revision_status.replaceAll('_', ' ')}
+                                  {clientEditLabel(quote.client_edit_status)}
                                 </span>
-                              </div>
-                            )}
-                            {quote.client_edit_status === 'pending_review' && (
-                              <div
-                                className="flex flex-col gap-2 rounded-lg border px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
-                                style={{ borderColor: gold.border, background: 'var(--gold-glow)' }}
-                              >
-                                <span className="text-foreground/70">
-                                  This client has submitted requested changes. Review the pending
-                                  revision before sending a new version.
-                                </span>
-                                <a
-                                  href={`/admin/quotes/${quote.id}/edit`}
-                                  className="inline-flex shrink-0 items-center gap-1 font-medium"
-                                  style={{ color: gold.light }}
-                                >
-                                  <Pencil size={12} /> Review request
-                                </a>
-                              </div>
-                            )}
-                            {quote.approved_revision_awaiting_send && (
-                              <div className="flex flex-col gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between">
-                                <span className="text-foreground/75">
-                                  Approved revision {quote.approved_revision_number} has not been
-                                  sent to the client.
-                                </span>
-                                <a
-                                  href={`/admin/quotes/${quote.id}/edit`}
-                                  className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-500"
-                                >
-                                  <Mail size={12} /> Review &amp; send
-                                </a>
-                              </div>
-                            )}
-                            <div className="space-y-2 text-[10px] text-foreground/50">
-                              {quote.event_date && (
-                                <p>Event date: {formatDate(`${quote.event_date}T12:00:00`)}</p>
-                              )}
-                              <p>Items: {quote.items_snapshot?.length || 0}</p>
-                              {quote.client_note && (
-                                <p className="line-clamp-2 text-foreground/60">
-                                  Note: {quote.client_note}
-                                </p>
                               )}
                             </div>
-                            <div className="flex flex-wrap justify-end gap-2">
-                              <a
-                                href={`/admin/quotes/${quote.id}/edit`}
-                                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
-                                style={{ borderColor: gold.border, color: gold.light }}
-                              >
-                                {quote.approved_revision_awaiting_send ? (
-                                  <Mail size={11} />
-                                ) : (
-                                  <Pencil size={11} />
-                                )}
-                                {quote.approved_revision_awaiting_send
-                                  ? 'Send approved update'
-                                  : quote.client_edit_status === 'pending_review'
-                                    ? 'Review client request'
-                                    : 'Edit quote'}
-                              </a>
-                              {quote.client_edit_status === 'open' ? (
-                                <button
-                                  type="button"
-                                  onClick={() => void closeClientEditing(quote)}
-                                  className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-foreground"
-                                  style={{ borderColor: gold.border }}
-                                >
-                                  Close client editing
-                                </button>
-                              ) : quote.client_edit_status !== 'pending_review' ? (
-                                <button
-                                  type="button"
-                                  onClick={() => void openClientEditing(quote)}
+                            {quote.status === 'draft' ? (
+                              <div className="flex justify-end">
+                                <a
+                                  href={`/admin/quotes?draftId=${quote.id}`}
                                   className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-wider"
-                                  style={{ borderColor: gold.light, color: gold.light }}
-                                >
-                                  <Pencil size={11} /> Open editing for client
-                                </button>
-                              ) : null}
-                              {emails.some(
-                                (email) => email.quote_id === quote.id && email.status === 'failed'
-                              ) && (
-                                <button
-                                  type="button"
-                                  onClick={() => void retryQuoteEmail(quote)}
-                                  className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
                                   style={{ borderColor: gold.border, color: gold.light }}
                                 >
-                                  Retry email
-                                </button>
-                              )}
-                              {quote.automation_status === 'active' && (
-                                <button
-                                  type="button"
-                                  onClick={() => void updateAutomation(quote, 'paused')}
-                                  className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
-                                  style={{ borderColor: gold.border, color: gold.light }}
-                                >
-                                  Pause
-                                </button>
-                              )}
-                              {quote.automation_status === 'paused' && (
-                                <button
-                                  type="button"
-                                  onClick={() => void updateAutomation(quote, 'active')}
-                                  className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
-                                  style={{ borderColor: gold.border, color: gold.light }}
-                                >
-                                  Resume
-                                </button>
-                              )}
-                              {quote.automation_status !== 'cancelled' && (
-                                <button
-                                  type="button"
-                                  onClick={() => void updateAutomation(quote, 'cancelled')}
-                                  className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-danger"
-                                  style={{ borderColor: 'rgba(239,68,68,0.35)' }}
-                                >
-                                  Cancel
-                                </button>
-                              )}
-                            </div>
+                                  <Pencil size={11} /> Resume draft
+                                </a>
+                              </div>
+                            ) : (
+                              <>
+                                {quote.latest_revision_status && (
+                                  <div className="flex items-center justify-between gap-3 text-[10px] text-foreground/50">
+                                    <span>Latest revision {quote.latest_revision_number}</span>
+                                    <span
+                                      className={
+                                        quote.latest_revision_status === 'sent'
+                                          ? 'font-medium text-green-600'
+                                          : quote.latest_revision_status === 'failed'
+                                            ? 'font-medium text-danger'
+                                            : quote.latest_revision_status === 'sending'
+                                              ? 'font-medium text-amber-500'
+                                              : ''
+                                      }
+                                    >
+                                      {quote.latest_revision_status === 'sent'
+                                        ? `Sent${quote.latest_revision_sent_at ? ` ${formatDate(quote.latest_revision_sent_at)}` : ''}`
+                                        : quote.latest_revision_status === 'sending'
+                                          ? 'Sending now'
+                                          : quote.latest_revision_status === 'failed'
+                                            ? 'Not sent - delivery failed'
+                                            : quote.latest_revision_status.replaceAll('_', ' ')}
+                                    </span>
+                                  </div>
+                                )}
+                                {quote.client_edit_status === 'pending_review' && (
+                                  <div
+                                    className="flex flex-col gap-2 rounded-lg border px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
+                                    style={{
+                                      borderColor: gold.border,
+                                      background: 'var(--gold-glow)',
+                                    }}
+                                  >
+                                    <span className="text-foreground/70">
+                                      This client has submitted requested changes. Review the
+                                      pending revision before sending a new version.
+                                    </span>
+                                    <a
+                                      href={`/admin/quotes/${quote.id}/edit`}
+                                      className="inline-flex shrink-0 items-center gap-1 font-medium"
+                                      style={{ color: gold.light }}
+                                    >
+                                      <Pencil size={12} /> Review request
+                                    </a>
+                                  </div>
+                                )}
+                                {quote.approved_revision_awaiting_send && (
+                                  <div className="flex flex-col gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between">
+                                    <span className="text-foreground/75">
+                                      Approved revision {quote.approved_revision_number} has not
+                                      been sent to the client.
+                                    </span>
+                                    <a
+                                      href={`/admin/quotes/${quote.id}/edit`}
+                                      className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-500"
+                                    >
+                                      <Mail size={12} /> Review &amp; send
+                                    </a>
+                                  </div>
+                                )}
+                                <div className="space-y-2 text-[10px] text-foreground/50">
+                                  {quote.event_date && (
+                                    <p>Event date: {formatDate(`${quote.event_date}T12:00:00`)}</p>
+                                  )}
+                                  <p>Items: {quote.items_snapshot?.length || 0}</p>
+                                  {quote.client_note && (
+                                    <p className="line-clamp-2 text-foreground/60">
+                                      Note: {quote.client_note}
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="flex flex-wrap justify-end gap-2">
+                                  <a
+                                    href={`/admin/quotes/${quote.id}/edit`}
+                                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
+                                    style={{ borderColor: gold.border, color: gold.light }}
+                                  >
+                                    {quote.approved_revision_awaiting_send ? (
+                                      <Mail size={11} />
+                                    ) : (
+                                      <Pencil size={11} />
+                                    )}
+                                    {quote.approved_revision_awaiting_send
+                                      ? 'Send approved update'
+                                      : quote.client_edit_status === 'pending_review'
+                                        ? 'Review client request'
+                                        : 'Edit quote'}
+                                  </a>
+                                  {quote.client_edit_status === 'open' ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => void closeClientEditing(quote)}
+                                      className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-foreground"
+                                      style={{ borderColor: gold.border }}
+                                    >
+                                      Close client editing
+                                    </button>
+                                  ) : quote.client_edit_status !== 'pending_review' ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => void openClientEditing(quote)}
+                                      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-wider"
+                                      style={{ borderColor: gold.light, color: gold.light }}
+                                    >
+                                      <Pencil size={11} /> Open editing for client
+                                    </button>
+                                  ) : null}
+                                  {emails.some(
+                                    (email) =>
+                                      email.quote_id === quote.id && email.status === 'failed'
+                                  ) && (
+                                    <button
+                                      type="button"
+                                      onClick={() => void retryQuoteEmail(quote)}
+                                      className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
+                                      style={{ borderColor: gold.border, color: gold.light }}
+                                    >
+                                      Retry email
+                                    </button>
+                                  )}
+                                  {quote.automation_status === 'active' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => void updateAutomation(quote, 'paused')}
+                                      className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
+                                      style={{ borderColor: gold.border, color: gold.light }}
+                                    >
+                                      Pause
+                                    </button>
+                                  )}
+                                  {quote.automation_status === 'paused' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => void updateAutomation(quote, 'active')}
+                                      className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
+                                      style={{ borderColor: gold.border, color: gold.light }}
+                                    >
+                                      Resume
+                                    </button>
+                                  )}
+                                  {quote.automation_status !== 'cancelled' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => void updateAutomation(quote, 'cancelled')}
+                                      className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-danger"
+                                      style={{ borderColor: 'rgba(239,68,68,0.35)' }}
+                                    >
+                                      Cancel
+                                    </button>
+                                  )}
+                                </div>
+                              </>
+                            )}
                           </div>
                         </div>
                       ))

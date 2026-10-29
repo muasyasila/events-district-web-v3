@@ -4,15 +4,25 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Eye, EyeOff, Image as ImageIcon, Package as PackageIcon, X } from 'lucide-react'
 import Image from 'next/image'
 import { useGold } from '@/hooks/useGold'
+import type { CatalogAuditEntry } from '@/lib/catalogAuditHistory'
+import { CatalogAuditTimeline } from '@/components/admin/CatalogAuditTimeline'
 import { EnrichedItem } from './types'
 
 interface ItemDetailsModalProps {
   item: EnrichedItem | null
+  history: CatalogAuditEntry[]
+  historyLoading: boolean
   onClose: () => void
   onEdit: (item: EnrichedItem) => void
 }
 
-export function ItemDetailsModal({ item, onClose, onEdit }: ItemDetailsModalProps) {
+export function ItemDetailsModal({
+  item,
+  history,
+  historyLoading,
+  onClose,
+  onEdit,
+}: ItemDetailsModalProps) {
   const gold = useGold()
 
   return (
@@ -161,6 +171,13 @@ export function ItemDetailsModal({ item, onClose, onEdit }: ItemDetailsModalProp
                   </div>
                 </div>
               )}
+
+              <section className="mt-5 border-t pt-4" style={{ borderColor: gold.colors.border }}>
+                <h3 className="mb-3 text-[10px] uppercase tracking-wider text-foreground/45">
+                  Price and change history
+                </h3>
+                <CatalogAuditTimeline entries={history} loading={historyLoading} />
+              </section>
             </div>
 
             <div
