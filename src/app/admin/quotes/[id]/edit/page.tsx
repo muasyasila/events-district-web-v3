@@ -5,6 +5,7 @@ import Link from 'next/link'
 import {
   ArrowLeft,
   Check,
+  Copy,
   Download,
   Loader2,
   Mail,
@@ -18,12 +19,7 @@ import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { useGold } from '@/hooks/useGold'
 import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
-import {
-  clampQuoteQuantity,
-  isValidQuoteGuestCount,
-  MAX_QUOTE_GUEST_COUNT,
-  MAX_QUOTE_ITEM_QUANTITY,
-} from '@/lib/quoteLimits'
+import { clampAdminQuoteItemQuantity, MAX_ADMIN_QUOTE_ITEM_QUANTITY } from '@/lib/quoteLimits'
 import { useParams } from 'next/navigation'
 import type { CartItem, ExtraService } from '@/types/quote'
 
@@ -32,8 +28,11 @@ interface QuoteRow {
   token: string
   client_id: string | null
   customer_name: string | null
-  customer_email: string
+  customer_email: string | null
   customer_phone: string | null
+  transport_status: 'not_included' | 'pending' | 'quoted' | 'included'
+  transport_amount: number
+  transport_note: string | null
   service_id: number
   guest_count: number
   total_price: number
@@ -221,7 +220,12 @@ export default function EditAdminQuotePage() {
 
   const goldColors = { light: goldTheme.colors.light, border: goldTheme.colors.border }
   const extraServicesTotal = extraServices.reduce((sum, service) => sum + service.total, 0)
-  const total = items.reduce((sum, item) => sum + item.total, 0) + extraServicesTotal
+  const effectiveTransportAmount =
+    quote?.transport_status === 'quoted' || quote?.transport_status === 'included'
+      ? quote.transport_amount
+      : 0
+  const total =
+    items.reduce((sum, item) => sum + item.total, 0) + extraServicesTotal + effectiveTransportAmount
   const priceDifference = total - (quote?.total_price || 0)
   const hasChangedSystemPrices = items.some(
     (item) => item.catalogAvailable && item.unitPrice !== item.currentCatalogPrice
@@ -253,7 +257,7 @@ export default function EditAdminQuotePage() {
       const { data, error } = await supabase
         .from('quotes')
         .select(
-          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, guest_count, total_price, items_snapshot, extra_services, event_date, client_note, prepared_by_name, expires_at, automation_profile'
+          'id, token, client_id, customer_name, customer_email, customer_phone, transport_status, transport_amount, transport_note, service_id, guest_count, total_price, items_snapshot, extra_services, event_date, client_note, prepared_by_name, expires_at, automation_profile'
         )
         .eq('id', quoteId)
         .single()
@@ -335,10 +339,14 @@ export default function EditAdminQuotePage() {
       setItems(draftItems)
       setIsReviewingClientRevision(sourceRevision?.status === 'pending_review')
       setApprovedRevisionAwaitingSend(
-        sourceRevision?.status === 'approved' && !sourceRevision.sent_at
+        Boolean(
+          row.customer_email && sourceRevision?.status === 'approved' && !sourceRevision.sent_at
+        )
       )
       setApprovedRevisionId(
-        sourceRevision?.status === 'approved' && !sourceRevision.sent_at ? sourceRevision.id : null
+        row.customer_email && sourceRevision?.status === 'approved' && !sourceRevision.sent_at
+          ? sourceRevision.id
+          : null
       )
       setRevisionComparison(
         sourceRevision?.status === 'pending_review'
@@ -366,7 +374,7 @@ export default function EditAdminQuotePage() {
   }, [quoteId])
 
   function updateQuantity(itemId: number, value: string) {
-    const quantity = clampQuoteQuantity(Number(value) || 1)
+    const quantity = clampAdminQuoteItemQuantity(Number(value) || 1)
     setItems((previous) =>
       previous.map((item) =>
         item.itemId === itemId
@@ -474,7 +482,7 @@ export default function EditAdminQuotePage() {
           field === 'name'
             ? { ...service, name: value }
             : field === 'quantity'
-              ? { ...service, quantity: clampQuoteQuantity(Number(value) || 0) }
+              ? { ...service, quantity: clampAdminQuoteItemQuantity(Number(value) || 0) }
               : { ...service, unitPrice: Math.max(0, Number(value) || 0) }
         return { ...next, total: calculateExtraServiceTotal(next.quantity, next.unitPrice) }
       })
@@ -554,14 +562,14 @@ export default function EditAdminQuotePage() {
   ): Promise<{ expiresAt: string; revisionId: number } | null> {
     if (!quote) return null
     const guests = Number(guestCount)
-    if (!isValidQuoteGuestCount(guests) || items.length === 0) {
+    if (!Number.isInteger(guests) || guests < 1 || guests > 500 || items.length === 0) {
       toast.error('Enter a valid guest count and keep at least one item')
       return null
     }
     const savedExtraServices = extraServices
       .filter((service) => service.name.trim())
       .map((service) => {
-        const quantity = clampQuoteQuantity(service.quantity)
+        const quantity = clampAdminQuoteItemQuantity(service.quantity)
         const unitPrice = Math.max(0, service.unitPrice)
         return {
           name: service.name.trim(),
@@ -603,8 +611,9 @@ export default function EditAdminQuotePage() {
       if (revisionError || !revision)
         throw revisionError || new Error('Revision could not be saved')
 
-      setApprovedRevisionAwaitingSend(status === 'approved')
-      setApprovedRevisionId(status === 'approved' ? revision.id : null)
+      const needsEmailDelivery = status === 'approved' && Boolean(quote.customer_email)
+      setApprovedRevisionAwaitingSend(needsEmailDelivery)
+      setApprovedRevisionId(needsEmailDelivery ? revision.id : null)
       setLatestRevision({
         id: revision.id,
         revision_number: revisionNumber,
@@ -664,7 +673,9 @@ export default function EditAdminQuotePage() {
       })
       toast.success(
         status === 'approved'
-          ? 'Revision approved. Send it when you are ready.'
+          ? quote.customer_email
+            ? 'Revision approved. Send it when you are ready.'
+            : 'Proposal link updated with the approved revision.'
           : 'Draft revision saved'
       )
       return { expiresAt: expiresAt.toISOString(), revisionId: revision.id }
@@ -679,6 +690,10 @@ export default function EditAdminQuotePage() {
 
   async function sendUpdatedQuote() {
     if (!quote) return
+    if (!quote.customer_email) {
+      toast.error('This proposal has no email address. Approve the revision to update its link.')
+      return
+    }
     const approvedRevision =
       approvedRevisionAwaitingSend && approvedRevisionId
         ? { expiresAt: quote.expires_at, revisionId: approvedRevisionId }
@@ -702,6 +717,11 @@ export default function EditAdminQuotePage() {
           clientNote: clientNote.trim() || null,
           preparedByName: quote.prepared_by_name || 'Events District',
           automationProfile: 'one_time',
+          transport: {
+            status: quote.transport_status,
+            amount: effectiveTransportAmount,
+            note: quote.transport_note || '',
+          },
           extraServices,
         }),
       })
@@ -722,6 +742,19 @@ export default function EditAdminQuotePage() {
     }
   }
 
+  async function copyProposalLink() {
+    if (!quote) return
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/quote/build/${encodeURIComponent(quote.token)}`
+      )
+      toast.success('Proposal link copied')
+    } catch (error) {
+      console.error('[AdminQuoteEdit] Failed to copy proposal link:', error)
+      toast.error('Unable to copy the proposal link')
+    }
+  }
+
   if (loading)
     return (
       <div className="flex h-64 items-center justify-center">
@@ -735,10 +768,11 @@ export default function EditAdminQuotePage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Link
-            href="/admin/clients"
+            href={quote.customer_email ? '/admin/clients' : '/admin/quotes'}
             className="mb-3 inline-flex items-center gap-2 text-xs text-foreground/50"
           >
-            <ArrowLeft size={13} /> Back to client history
+            <ArrowLeft size={13} /> Back to{' '}
+            {quote.customer_email ? 'client history' : 'quote builder'}
           </Link>
           <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: goldColors.light }}>
             Quote revision
@@ -779,6 +813,26 @@ export default function EditAdminQuotePage() {
               </button>
             </div>
           )}
+          {!quote.customer_email &&
+            latestRevision?.status === 'approved' &&
+            !latestRevision.sent_at && (
+              <div
+                className="mt-3 flex max-w-2xl flex-col gap-3 rounded-lg border px-3 py-3 text-xs text-foreground/70 sm:flex-row sm:items-center sm:justify-between"
+                style={{ borderColor: goldColors.border, background: 'var(--gold-glow)' }}
+              >
+                <span>
+                  This revision is approved and now appears on the existing private proposal link.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void copyProposalLink()}
+                  className="inline-flex shrink-0 items-center justify-center rounded-full border px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground"
+                  style={{ borderColor: goldColors.border }}
+                >
+                  <Copy size={12} className="mr-1" /> Copy link
+                </button>
+              </div>
+            )}
           {latestRevision && latestRevision.status !== 'approved' && (
             <div
               className="mt-3 max-w-2xl rounded-lg border px-3 py-2 text-xs text-foreground/70"
@@ -998,7 +1052,7 @@ export default function EditAdminQuotePage() {
               <input
                 type="number"
                 min="1"
-                max={MAX_QUOTE_GUEST_COUNT}
+                max="500"
                 value={guestCount}
                 onChange={(event) => setGuestCount(event.target.value)}
                 className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
@@ -1063,7 +1117,7 @@ export default function EditAdminQuotePage() {
                   <input
                     type="number"
                     min="1"
-                    max={MAX_QUOTE_ITEM_QUANTITY}
+                    max={MAX_ADMIN_QUOTE_ITEM_QUANTITY}
                     value={service.quantity}
                     onChange={(event) => updateExtraService(index, 'quantity', event.target.value)}
                     className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
@@ -1175,7 +1229,7 @@ export default function EditAdminQuotePage() {
                   aria-label={`Quantity for ${item.name}`}
                   type="number"
                   min="1"
-                  max={MAX_QUOTE_ITEM_QUANTITY}
+                  max={MAX_ADMIN_QUOTE_ITEM_QUANTITY}
                   value={item.quantity}
                   onChange={(event) => updateQuantity(item.itemId, event.target.value)}
                   className="w-20 shrink-0 border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
@@ -1283,6 +1337,11 @@ export default function EditAdminQuotePage() {
             <p className="mt-2 text-3xl font-light" style={{ color: goldColors.light }}>
               {formatCurrency(total)}
             </p>
+            {effectiveTransportAmount > 0 && (
+              <p className="mt-1 text-xs text-foreground/50">
+                Includes transport: {formatCurrency(effectiveTransportAmount)}
+              </p>
+            )}
             <p className="mt-3 text-xs leading-5 text-foreground/50">
               The client sees this only after approval. Approval updates the private token page;
               sending is a separate one-time email action.
@@ -1304,17 +1363,29 @@ export default function EditAdminQuotePage() {
                 className="flex w-full items-center justify-center gap-2 rounded-full py-3 text-[10px] font-bold uppercase tracking-widest text-black disabled:opacity-50"
                 style={{ background: gold.metallic }}
               >
-                <Check size={13} /> Approve revision
+                <Check size={13} />{' '}
+                {quote.customer_email ? 'Approve revision' : 'Approve and update proposal link'}
               </button>
-              <button
-                type="button"
-                disabled={saving || sending}
-                onClick={() => void sendUpdatedQuote()}
-                className="flex w-full items-center justify-center gap-2 rounded-full border py-3 text-[10px] uppercase tracking-widest text-foreground disabled:opacity-50"
-                style={{ borderColor: goldColors.border }}
-              >
-                <Mail size={13} /> Send updated quote
-              </button>
+              {quote.customer_email ? (
+                <button
+                  type="button"
+                  disabled={saving || sending}
+                  onClick={() => void sendUpdatedQuote()}
+                  className="flex w-full items-center justify-center gap-2 rounded-full border py-3 text-[10px] uppercase tracking-widest text-foreground disabled:opacity-50"
+                  style={{ borderColor: goldColors.border }}
+                >
+                  <Mail size={13} /> Send updated quote
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void copyProposalLink()}
+                  className="flex w-full items-center justify-center gap-2 rounded-full border py-3 text-[10px] uppercase tracking-widest text-foreground"
+                  style={{ borderColor: goldColors.border }}
+                >
+                  <Copy size={13} /> Copy proposal link
+                </button>
+              )}
             </div>
           </section>
         </aside>

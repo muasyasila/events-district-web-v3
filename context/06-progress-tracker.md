@@ -1,11 +1,20 @@
 # Progress Tracker: Events District
 
-## Quote Scale Limits — 2026-10-29
+## Admin Quote Quantity Limit — 2026-10-29
 
-- [x] Raised the quote guest-count ceiling to 10,000 in public quote builders, quote saves/emails, client revisions, admin quotes, and package previews/exports.
-- [x] Raised manual item and extra-service quantity handling to 10,000, with shared validation/clamping and matching input limits.
-- [x] Added boundary tests for accepted guest counts and item quantities through 10,000.
-- [x] Verified the wedding quote page recalculates for 2,000 and 10,000 guests; focused quote tests pass (57 tests), as do `npm run lint` and `npm run build`.
+- [x] Kept guest-count limits at their existing values; the 10,000 limit applies to item quantities in admin-created quotes only.
+- [x] Added shared admin quantity clamping and public quote validation to keep public item quantities capped at 1,000.
+- [x] Added boundary tests confirming admin item quantities reach 10,000 while public quantities remain capped at 1,000.
+
+## Admin Quote Continuation and Client Linking — 2026-10-29
+
+- [x] Drafts now persist the entered transport amount independently of whether it is currently included in the quote total; extra services continue to round-trip through the draft snapshot.
+- [x] Resuming a draft gives an explicit confirmation and changes its action to **Resumed**.
+- [x] Added **Edit proposal** entry points for link-only quotes and made approved revisions update the existing private link without attempting email delivery.
+- [x] Admin proposals without an email now require a phone number and create or reuse a client profile; the client history supports profiles with no email.
+- [x] Added a migration to allow nullable client emails, backfill unlinked admin-builder proposals into client profiles, and retain unique normalized emails when present.
+- [ ] Apply and verify the client-profile migration after a fresh backup; quote draft and link-only migrations also remain deployment-pending.
+- [ ] Complete focused browser verification of draft round-trip, resumed state, link-only editing, and phone-only client history.
 
 ## Catalog Transfers and Change History — Production Migration Applied (2026-10-28)
 
@@ -26,7 +35,7 @@
 - [x] Confirmed scope: explicit save/resume; any saved quote may seed a new quote; current catalog prices are the default; transport and extra-service charges copy as editable values.
 - [x] Added an ordered migration to distinguish private admin drafts, backfill unsent admin-builder drafts, and exclude drafts from public token/edit-state RPCs.
 - [x] Added admin draft resume/save controls, prior-quote reuse with current prices and unavailable-item warnings, historical price comparison/reset actions, and client-history draft actions.
-- [x] Added optional-email link-only proposals in the same builder, with explicit confirmation, no client profile or email/follow-up records, 15-day token access, copy/view actions, and a recent-link list.
+- [x] Added optional-email link-only proposals in the same builder, with explicit confirmation, no email/follow-up records, 15-day token access, copy/view actions, and a recent-link list. Client profiles are now created or reused by phone when email is absent; see the continuation update above.
 - [x] Added a migration that makes only `quotes.customer_email` nullable; `clients.email` and public quote submission requirements remain unchanged.
 - [x] Added inline catalog item creation to the quote builder; new items, including optional uploaded images, are saved to the selected service catalog and added to the current quote without leaving the builder. The dialog follows the familiar Admin → Items form layout and pricing guidance.
 - [x] Made draft saving discoverable with a top-of-page **Save progress** action and an always-visible saved-drafts panel with clear empty/loading/migration-error states; the action saves as a draft even when immediate delivery is selected.

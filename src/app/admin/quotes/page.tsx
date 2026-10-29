@@ -10,6 +10,7 @@ import {
   FileText,
   Loader2,
   Mail,
+  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -23,12 +24,7 @@ import { ImageUpload } from '@/components/admin/ImageUpload'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
-import {
-  clampQuoteQuantity,
-  isValidQuoteGuestCount,
-  MAX_QUOTE_GUEST_COUNT,
-  MAX_QUOTE_ITEM_QUANTITY,
-} from '@/lib/quoteLimits'
+import { clampAdminQuoteItemQuantity, MAX_ADMIN_QUOTE_ITEM_QUANTITY } from '@/lib/quoteLimits'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import {
   getItemPricingDescription,
@@ -78,9 +74,10 @@ interface DraftCartItem extends CartItem {
 interface ClientRow {
   id: string
   name: string | null
-  email: string
+  email: string | null
   phone: string | null
   marketing_consent: boolean
+  marketing_consent_at?: string | null
 }
 
 interface AssistedRequest {
@@ -426,6 +423,7 @@ export default function AdminQuotesPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restore the persisted admin draft once its catalog is ready
     setCart(restoredCart)
     setUnavailableItemNames(missingNames)
+    toast.success('Draft resumed and ready to continue')
     setPendingDraft(null)
   }, [catalogServiceId, items, pendingDraft])
 
@@ -824,7 +822,7 @@ export default function AdminQuotesPage() {
   }
 
   function updateCartItem(itemId: number, quantity: number) {
-    const safeQuantity = clampQuoteQuantity(quantity || 1)
+    const safeQuantity = clampAdminQuoteItemQuantity(quantity || 1)
     setCart((previous) =>
       previous.map((item) =>
         item.catalogItemId === itemId
@@ -933,26 +931,34 @@ export default function AdminQuotesPage() {
           field === 'name'
             ? { ...service, name: value }
             : field === 'quantity'
-              ? { ...service, quantity: clampQuoteQuantity(Number(value) || 0) }
+              ? { ...service, quantity: clampAdminQuoteItemQuantity(Number(value) || 0) }
               : { ...service, unitPrice: Math.max(0, Number(value) || 0) }
         return { ...next, total: calculateExtraServiceTotal(next.quantity, next.unitPrice) }
       })
     )
   }
 
-  async function findOrCreateClient(formattedEmail: string): Promise<ClientRow | null> {
-    const { data: existing, error: lookupError } = await supabase
+  async function findOrCreateClient(formattedEmail: string | null): Promise<ClientRow> {
+    const phone = client.phone.trim()
+    const clientLookup = supabase
       .from('clients')
-      .select('id, name, email, phone, marketing_consent')
-      .eq('email', formattedEmail)
-      .maybeSingle()
+      .select('id, name, email, phone, marketing_consent, marketing_consent_at')
+    const { data: existing, error: lookupError } = formattedEmail
+      ? await clientLookup.eq('email', formattedEmail).maybeSingle()
+      : await clientLookup
+          .eq('phone', phone)
+          .order('last_activity_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
     if (lookupError) throw lookupError
 
     const values = {
       name: client.name.trim(),
-      phone: client.phone.trim() || null,
+      phone: phone || null,
       marketing_consent: marketingConsent || Boolean(existing?.marketing_consent),
-      marketing_consent_at: marketingConsent ? new Date().toISOString() : null,
+      marketing_consent_at: marketingConsent
+        ? new Date().toISOString()
+        : existing?.marketing_consent_at || null,
       last_activity_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }
@@ -969,7 +975,11 @@ export default function AdminQuotesPage() {
 
     const { data, error } = await supabase
       .from('clients')
-      .insert({ email: formattedEmail, ...values })
+      .insert({
+        email: formattedEmail,
+        preferred_channel: formattedEmail ? 'email' : 'phone',
+        ...values,
+      })
       .select('id, name, email, phone, marketing_consent')
       .single()
     if (error) throw error
@@ -984,6 +994,7 @@ export default function AdminQuotesPage() {
   async function saveQuote(confirmedNoEmail = false, forceDraft = false) {
     const shouldSend = sendNow && !forceDraft
     const emailInput = client.email.trim()
+    const phoneInput = client.phone.trim()
     const emailValidation = emailInput ? validateAndFormatEmail(emailInput) : null
     const formattedEmail = emailValidation?.formattedEmail
     const guestCount = Number(quoteDetails.guestCount)
@@ -995,12 +1006,16 @@ export default function AdminQuotesPage() {
       toast.error(emailValidation?.error || 'Enter a valid email address')
       return
     }
+    if (!formattedEmail && !phoneInput) {
+      toast.error('Enter a phone number when the client has no email address')
+      return
+    }
     if (shouldSend && !formattedEmail && !confirmedNoEmail) {
       setShowNoEmailConfirmation(true)
       return
     }
-    if (!isValidQuoteGuestCount(guestCount)) {
-      toast.error(`Guest count must be between 1 and ${MAX_QUOTE_GUEST_COUNT.toLocaleString()}`)
+    if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 500) {
+      toast.error('Guest count must be between 1 and 500')
       return
     }
     if (cart.length === 0 || serviceId === null) {
@@ -1010,7 +1025,7 @@ export default function AdminQuotesPage() {
     const savedExtraServices = extraServices
       .filter((service) => service.name.trim())
       .map((service) => {
-        const quantity = clampQuoteQuantity(service.quantity)
+        const quantity = clampAdminQuoteItemQuantity(service.quantity)
         const unitPrice = Math.max(0, service.unitPrice)
         return {
           name: service.name.trim(),
@@ -1022,8 +1037,7 @@ export default function AdminQuotesPage() {
 
     setSaving(true)
     try {
-      const clientRow = formattedEmail ? await findOrCreateClient(formattedEmail) : null
-      if (formattedEmail && !clientRow) throw new Error('Client could not be created')
+      const clientRow = await findOrCreateClient(formattedEmail || null)
       const token = editingDraftId ? editingDraftToken : `qt_${crypto.randomUUID()}`
       if (!token) throw new Error('The saved draft token could not be loaded')
       const expiresAt = new Date()
@@ -1031,7 +1045,7 @@ export default function AdminQuotesPage() {
       const session = await supabase.auth.getSession()
       const quoteValues = {
         token,
-        client_id: clientRow?.id || null,
+        client_id: clientRow.id,
         created_by_type: 'admin',
         created_by_admin_id: session.data.session?.user.id || null,
         source: 'admin_builder',
@@ -1044,7 +1058,7 @@ export default function AdminQuotesPage() {
         items_snapshot: cart.map(toSnapshotItem),
         total_price: total,
         transport_status: transportStatus,
-        transport_amount: effectiveTransportAmount,
+        transport_amount: transportAmount,
         transport_note: transportNote.trim() || null,
         extra_services: savedExtraServices,
         setup_type: 'theater',
@@ -1071,7 +1085,7 @@ export default function AdminQuotesPage() {
       if (!editingDraftId) {
         const { error: createdActivityError } = await supabase.from('quote_activity').insert({
           quote_id: quote.id,
-          client_id: clientRow?.id || null,
+          client_id: clientRow.id,
           activity_type: 'quote_created',
           metadata: {
             source: 'admin_builder',
@@ -1086,7 +1100,7 @@ export default function AdminQuotesPage() {
 
       const { error: draftActivityError } = await supabase.from('quote_activity').insert({
         quote_id: quote.id,
-        client_id: clientRow?.id || null,
+        client_id: clientRow.id,
         activity_type: shouldSend && !formattedEmail ? 'quote_link_created' : 'quote_draft_saved',
         metadata: {
           source_quote_id: sourceQuoteId,
@@ -1366,11 +1380,12 @@ export default function AdminQuotesPage() {
                 </div>
                 <button
                   type="button"
+                  disabled={editingDraftId === draft.id}
                   onClick={() => router.push(`/admin/quotes?draftId=${draft.id}`)}
-                  className="shrink-0 rounded-full border px-3 py-2 text-[9px] font-medium uppercase tracking-wider"
+                  className="shrink-0 rounded-full border px-3 py-2 text-[9px] font-medium uppercase tracking-wider disabled:cursor-default disabled:opacity-70"
                   style={{ borderColor: gold.border, color: gold.light }}
                 >
-                  Resume
+                  {editingDraftId === draft.id ? 'Resumed' : 'Resume'}
                 </button>
               </div>
             ))}
@@ -1399,6 +1414,14 @@ export default function AdminQuotesPage() {
               </p>
             </div>
             <div className="flex shrink-0 gap-2">
+              <button
+                type="button"
+                onClick={() => router.push(`/admin/quotes/${shareableProposal.id}/edit`)}
+                className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-[9px] font-bold uppercase tracking-widest text-foreground/75"
+                style={{ borderColor: gold.border }}
+              >
+                <Pencil size={13} /> Edit proposal
+              </button>
               <a
                 href={`/quote/build/${encodeURIComponent(shareableProposal.token)}`}
                 target="_blank"
@@ -1448,6 +1471,15 @@ export default function AdminQuotesPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => router.push(`/admin/quotes/${quote.id}/edit`)}
+                    aria-label={`Edit ${quote.customer_name || 'client'} proposal`}
+                    className="rounded-full border p-2 text-foreground/60 hover:text-foreground"
+                    style={{ borderColor: gold.border }}
+                  >
+                    <Pencil size={13} />
+                  </button>
                   <a
                     href={`/quote/build/${encodeURIComponent(quote.token)}`}
                     target="_blank"
@@ -1601,7 +1633,7 @@ export default function AdminQuotesPage() {
                       <input
                         type="number"
                         min="1"
-                        max={MAX_QUOTE_ITEM_QUANTITY}
+                        max={MAX_ADMIN_QUOTE_ITEM_QUANTITY}
                         value={service.quantity}
                         onChange={(event) =>
                           updateExtraService(index, 'quantity', event.target.value)
@@ -1672,12 +1704,14 @@ export default function AdminQuotesPage() {
                   className="mt-1 w-full border-b border-foreground/20 bg-transparent px-1 py-2 text-sm text-foreground outline-none focus:border-foreground"
                 />
                 <span className="mt-1 block text-[10px] text-foreground/40">
-                  Optional. Without an email, you can share a private proposal link instead.
+                  Optional. Without an email, add a phone number to create the client profile and
+                  share a private proposal link.
                 </span>
               </label>
               <label className="text-xs text-foreground/50">
-                Phone
+                Phone {client.email.trim() ? '(optional)' : '(required without email)'}
                 <input
+                  required={!client.email.trim()}
                   value={client.phone}
                   onChange={(event) => setClient({ ...client, phone: event.target.value })}
                   className="mt-1 w-full border-b border-foreground/20 bg-transparent px-1 py-2 text-sm text-foreground outline-none focus:border-foreground"
@@ -1721,7 +1755,7 @@ export default function AdminQuotesPage() {
                   required
                   type="number"
                   min="1"
-                  max={MAX_QUOTE_GUEST_COUNT}
+                  max="500"
                   value={quoteDetails.guestCount}
                   onChange={(event) =>
                     setQuoteDetails({ ...quoteDetails, guestCount: event.target.value })
@@ -1940,7 +1974,7 @@ export default function AdminQuotesPage() {
                           aria-label={`Quantity for ${item.name}`}
                           type="number"
                           min="1"
-                          max={MAX_QUOTE_ITEM_QUANTITY}
+                          max={MAX_ADMIN_QUOTE_ITEM_QUANTITY}
                           value={item.quantity}
                           onChange={(event) =>
                             updateCartItem(item.catalogItemId, Number(event.target.value))

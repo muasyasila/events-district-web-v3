@@ -22,7 +22,7 @@ import type { ClientConversation, ConversationMessage } from '@/types/conversati
 interface Client {
   id: string
   name: string | null
-  email: string
+  email: string | null
   phone: string | null
   preferred_channel: string
   marketing_consent: boolean
@@ -136,7 +136,7 @@ export default function AdminClientsPage() {
     return (
       !value ||
       client.name?.toLowerCase().includes(value) ||
-      client.email.toLowerCase().includes(value) ||
+      client.email?.toLowerCase().includes(value) ||
       client.phone?.toLowerCase().includes(value)
     )
   })
@@ -361,7 +361,11 @@ export default function AdminClientsPage() {
   }
 
   async function retryQuoteEmail(quote: Quote) {
-    if (!selected) return
+    if (!selected?.email) {
+      toast.error('This client does not have an email address')
+      return
+    }
+    const customerEmail = selected.email
     const response = await adminFetch('/api/admin/quotes/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -370,7 +374,7 @@ export default function AdminClientsPage() {
         quoteId: quote.id,
         clientId: selected.id,
         customerName: selected.name || quote.customer_name || 'there',
-        customerEmail: selected.email,
+        customerEmail,
         quoteTotal: quote.total_price,
         expiresAt: quote.expires_at,
         eventDate: quote.event_date,
@@ -386,7 +390,7 @@ export default function AdminClientsPage() {
         quote_id: quote.id,
         client_id: selected.id,
         quote_token: quote.token,
-        customer_email: selected.email,
+        customer_email: customerEmail,
         customer_name: selected.name || quote.customer_name || 'there',
         email_type: 'quote_ready',
         scheduled_for: new Date().toISOString(),
@@ -411,7 +415,7 @@ export default function AdminClientsPage() {
       quote_id: quote.id,
       client_id: selected.id,
       quote_token: quote.token,
-      customer_email: selected.email,
+      customer_email: customerEmail,
       customer_name: selected.name || quote.customer_name || 'there',
       email_type: 'quote_ready',
       scheduled_for: sentAt,
@@ -480,7 +484,9 @@ export default function AdminClientsPage() {
                     <span className="block text-sm text-foreground">
                       {client.name || 'Unnamed client'}
                     </span>
-                    <span className="block text-xs text-foreground/40">{client.email}</span>
+                    <span className="block text-xs text-foreground/40">
+                      {client.email || (client.phone ? 'Phone-only client' : 'No email address')}
+                    </span>
                   </span>
                   <ChevronRight size={14} className="text-foreground/30" />
                 </button>
@@ -508,7 +514,7 @@ export default function AdminClientsPage() {
                   <div className="mt-2 flex flex-wrap gap-3 text-xs text-foreground/50">
                     <span className="flex items-center gap-1">
                       <Mail size={13} />
-                      {selected.email}
+                      {selected.email || 'No email address (proposal link only)'}
                     </span>
                     {selected.phone && (
                       <span className="flex items-center gap-1">
@@ -821,19 +827,20 @@ export default function AdminClientsPage() {
                                       <Pencil size={11} /> Open editing for client
                                     </button>
                                   ) : null}
-                                  {emails.some(
-                                    (email) =>
-                                      email.quote_id === quote.id && email.status === 'failed'
-                                  ) && (
-                                    <button
-                                      type="button"
-                                      onClick={() => void retryQuoteEmail(quote)}
-                                      className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
-                                      style={{ borderColor: gold.border, color: gold.light }}
-                                    >
-                                      Retry email
-                                    </button>
-                                  )}
+                                  {selected.email &&
+                                    emails.some(
+                                      (email) =>
+                                        email.quote_id === quote.id && email.status === 'failed'
+                                    ) && (
+                                      <button
+                                        type="button"
+                                        onClick={() => void retryQuoteEmail(quote)}
+                                        className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
+                                        style={{ borderColor: gold.border, color: gold.light }}
+                                      >
+                                        Retry email
+                                      </button>
+                                    )}
                                   {quote.automation_status === 'active' && (
                                     <button
                                       type="button"

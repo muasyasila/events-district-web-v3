@@ -6,8 +6,8 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 
 ## Approved Decisions
 
-- Every quote may be linked to a lightweight client profile by normalized email.
-- Admins may leave email blank. Sending without an email requires confirmation, creates an active 15-day token link, and does not create a client profile, send email, or schedule follow-ups. The client name remains required; phone stays optional.
+- Every quote is linked to a lightweight client profile by normalized email, or by phone when an admin quote has no email.
+- Admins may leave email blank. A missing email requires a phone number for new client records. Sending without an email requires confirmation, creates an active 15-day token link, creates or reuses the phone-identified client profile, and does not send email or schedule follow-ups. The client name remains required.
 - Admin-created quotes are marked separately from public self-service quotes.
 - An admin may save a quote as a staff-only draft and resume it later from the quote builder or client history.
 - Draft tokens are never returned by public token lookup; a draft becomes client-accessible only after an explicit send action.
@@ -23,7 +23,7 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 - The token page personalizes the experience with the client's name, event date when available, client-facing note when supplied, and a warm Events District attribution.
 - No customer login is required. The token remains the client's access credential.
 - Quote changes use immutable revisions. The original sent quote remains available to staff as a historical record.
-- Saving an edit never sends an email automatically. Admin review and an explicit send action are required.
+- Saving an edit never sends an email automatically. Email-addressed proposals require an explicit send action after approval; approving a link-only proposal updates its existing private token page without email delivery.
 - Editing or reactivating a quote pauses future automation before any changes are made.
 - Client edit windows default to 48 hours and allow item selection, quantities, guest count, event date, and client-facing note changes.
 - The existing token displays the latest approved revision; the client does not need a new link after an update.
@@ -37,7 +37,7 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 - Staff-only saved drafts with explicit save/resume and a last-saved timestamp.
 - A persistent, visible **Save progress** action and saved-draft panel on the admin quote builder, including empty and load-error states.
 - Reuse of prior quote composition for a new client, with current catalog repricing and historical-price comparison.
-- Client creation/linking by email.
+- Client creation/linking by normalized email, or by phone when an admin quote has no email.
 - Link-only proposal creation, retrieval, and sharing from the existing quote builder.
 - Admin-created quote metadata and source attribution.
 - Event date, client-facing note, and prepared-by display name.
@@ -76,16 +76,17 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 11. Staff may open an existing quote in the admin editor. This pauses future automation, creates a draft revision, and compares the saved snapshot with current catalog prices.
 12. Staff may open a 48-hour client edit window. The client uses the existing token page to enter an edit mode, then submits a pending revision for staff review.
 13. Staff review and approve or reject client revisions. Approval makes the revision the current token-page version but does not send it.
-14. Staff explicitly send the approved revision. The default is one-time delivery; restarting follow-up is a separate choice.
+14. Staff explicitly send an approved revision when the quote has an email address. A link-only proposal needs no email action because approval updates the existing token page; restarting follow-up is a separate choice.
 
 ### Link-Only Proposal
 
-1. The admin may leave the email field blank; the client name is still required and phone is optional.
+1. The admin may leave the email field blank; the client name and phone are required for new client records.
 2. Saving progress without an email keeps the quote as a staff-only draft, with no validity period.
 3. Choosing **Save and send proposal** without an email opens a confirmation that explains no email or follow-up will be sent and that anyone with the link can view the quote until its 15-day expiry.
-4. On confirmation, the quote is saved as active with a new cryptographically random token and an expiry. `customer_email` and `client_id` remain null; no placeholder identity, client row, email-queue row, or follow-up is created.
-5. The builder displays **Copy link** and **View proposal** actions and lists recent active link-only proposals so staff can retrieve the token again. Link-only quotes are not in the email-keyed Clients history.
+4. On confirmation, the quote is saved as active with a new cryptographically random token and an expiry. `customer_email` remains null and `client_id` links to the client profile found or created by phone; no email-queue row or follow-up is created.
+5. The builder displays **Copy link**, **View proposal**, and **Edit proposal** actions and lists recent active link-only proposals so staff can retrieve the token again. The profile appears in Clients history, where staff can continue editing the quote.
 6. Public access remains token-scoped through `get_quote_by_token`. An expired token follows the existing expired-quote experience.
+7. Approving an admin revision updates the same private token page; no email is sent.
 
 ## Reusing a Previous Quote
 
