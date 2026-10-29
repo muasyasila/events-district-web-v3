@@ -1,5 +1,12 @@
 export const MAX_ADMIN_QUOTE_ITEM_QUANTITY = 10_000
+export const MAX_ADMIN_QUOTE_GUEST_COUNT = 10_000
 export const MAX_PUBLIC_QUOTE_ITEM_QUANTITY = 1_000
+
+export function isValidAdminQuoteGuestCount(guestCount: number): boolean {
+  return (
+    Number.isInteger(guestCount) && guestCount >= 1 && guestCount <= MAX_ADMIN_QUOTE_GUEST_COUNT
+  )
+}
 
 export function clampAdminQuoteItemQuantity(quantity: number): number {
   if (!Number.isFinite(quantity)) return 1

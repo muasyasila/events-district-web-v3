@@ -3,7 +3,7 @@
 -- 20261028_214000_admin_link_only_quotes.sql.
 -- RLS/grants: no changes; existing authenticated admin RLS remains the access boundary.
 -- Verification: confirm clients.email is nullable, its nonblank constraint permits NULL,
--- the email index excludes NULL values, and no admin link-only quote remains unlinked.
+-- the email index excludes NULL values, and no admin-builder quote remains unlinked.
 -- Rollback: back up first; don't restore NOT NULL until every email-less client is assigned an
 -- email or removed and all link-only quotes are re-linked or removed.
 
@@ -58,7 +58,7 @@ begin
       select c.id
         into matched_client_id
         from public.clients c
-       where c.phone = quote_phone
+        where nullif(trim(both from c.phone), '') = quote_phone
        order by c.last_activity_at desc
        limit 1;
     end if;
@@ -69,13 +69,15 @@ begin
         name,
         phone,
         preferred_channel,
+        first_seen_at,
         last_activity_at
       )
       values (
         quote_email,
         quote_row.customer_name,
         quote_phone,
-        case when quote_email is null then 'phone' else 'email' end,
+        case when quote_email is null and quote_phone is not null then 'phone' else 'email' end,
+        coalesce(quote_row.created_at, now()),
         coalesce(quote_row.created_at, now())
       )
       returning id into matched_client_id;
@@ -94,7 +96,7 @@ end;
 $$;
 
 comment on column public.clients.email is
-  'Optional for admin-created clients identified by phone; public quote submission still requires a validated email.';
+  'Optional for admin-created client profiles; public quote submission still requires a validated email.';
 
 -- Verification queries:
 -- select is_nullable

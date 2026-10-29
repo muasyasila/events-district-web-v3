@@ -19,7 +19,12 @@ import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { useGold } from '@/hooks/useGold'
 import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
-import { clampAdminQuoteItemQuantity, MAX_ADMIN_QUOTE_ITEM_QUANTITY } from '@/lib/quoteLimits'
+import {
+  clampAdminQuoteItemQuantity,
+  isValidAdminQuoteGuestCount,
+  MAX_ADMIN_QUOTE_GUEST_COUNT,
+  MAX_ADMIN_QUOTE_ITEM_QUANTITY,
+} from '@/lib/quoteLimits'
 import { useParams } from 'next/navigation'
 import type { CartItem, ExtraService } from '@/types/quote'
 
@@ -562,8 +567,10 @@ export default function EditAdminQuotePage() {
   ): Promise<{ expiresAt: string; revisionId: number } | null> {
     if (!quote) return null
     const guests = Number(guestCount)
-    if (!Number.isInteger(guests) || guests < 1 || guests > 500 || items.length === 0) {
-      toast.error('Enter a valid guest count and keep at least one item')
+    if (!isValidAdminQuoteGuestCount(guests) || items.length === 0) {
+      toast.error(
+        `Enter a guest count from 1 to ${MAX_ADMIN_QUOTE_GUEST_COUNT.toLocaleString()} and keep at least one item`
+      )
       return null
     }
     const savedExtraServices = extraServices
@@ -1052,7 +1059,7 @@ export default function EditAdminQuotePage() {
               <input
                 type="number"
                 min="1"
-                max="500"
+                max={MAX_ADMIN_QUOTE_GUEST_COUNT}
                 value={guestCount}
                 onChange={(event) => setGuestCount(event.target.value)}
                 className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"

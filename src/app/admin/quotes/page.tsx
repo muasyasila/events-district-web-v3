@@ -24,7 +24,12 @@ import { ImageUpload } from '@/components/admin/ImageUpload'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
-import { clampAdminQuoteItemQuantity, MAX_ADMIN_QUOTE_ITEM_QUANTITY } from '@/lib/quoteLimits'
+import {
+  clampAdminQuoteItemQuantity,
+  isValidAdminQuoteGuestCount,
+  MAX_ADMIN_QUOTE_GUEST_COUNT,
+  MAX_ADMIN_QUOTE_ITEM_QUANTITY,
+} from '@/lib/quoteLimits'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import {
   getItemPricingDescription,
@@ -221,6 +226,7 @@ export default function AdminQuotesPage() {
   const [priorQuotes, setPriorQuotes] = useState<PriorQuote[]>([])
   const [selectedPriorQuoteId, setSelectedPriorQuoteId] = useState('')
   const [editingDraftId, setEditingDraftId] = useState<number | null>(null)
+  const [editingDraftClientId, setEditingDraftClientId] = useState<string | null>(null)
   const [editingDraftToken, setEditingDraftToken] = useState<string | null>(null)
   const [pendingDraft, setPendingDraft] = useState<DraftQuote | null>(null)
   const [pendingTemplate, setPendingTemplate] = useState<PriorQuote | null>(null)
@@ -358,6 +364,7 @@ export default function AdminQuotesPage() {
         })
       )
       setEditingDraftId(draft.id)
+      setEditingDraftClientId(draft.client_id)
       setEditingDraftToken(draft.token)
       setSourceQuoteId(metadata?.source_quote_id || null)
       setSourcePricesByItemId(sourcePrices)
@@ -940,17 +947,35 @@ export default function AdminQuotesPage() {
 
   async function findOrCreateClient(formattedEmail: string | null): Promise<ClientRow> {
     const phone = client.phone.trim()
-    const clientLookup = supabase
-      .from('clients')
-      .select('id, name, email, phone, marketing_consent, marketing_consent_at')
-    const { data: existing, error: lookupError } = formattedEmail
-      ? await clientLookup.eq('email', formattedEmail).maybeSingle()
-      : await clientLookup
-          .eq('phone', phone)
-          .order('last_activity_at', { ascending: false })
-          .limit(1)
-          .maybeSingle()
-    if (lookupError) throw lookupError
+    const clientSelection = 'id, name, email, phone, marketing_consent, marketing_consent_at'
+    let existing: ClientRow | null = null
+    if (formattedEmail) {
+      const { data, error } = await supabase
+        .from('clients')
+        .select(clientSelection)
+        .eq('email', formattedEmail)
+        .maybeSingle()
+      if (error) throw error
+      existing = data as ClientRow | null
+    } else if (phone) {
+      const { data, error } = await supabase
+        .from('clients')
+        .select(clientSelection)
+        .eq('phone', phone)
+        .order('last_activity_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (error) throw error
+      existing = data as ClientRow | null
+    } else if (editingDraftClientId) {
+      const { data, error } = await supabase
+        .from('clients')
+        .select(clientSelection)
+        .eq('id', editingDraftClientId)
+        .maybeSingle()
+      if (error) throw error
+      existing = data as ClientRow | null
+    }
 
     const values = {
       name: client.name.trim(),
@@ -977,7 +1002,7 @@ export default function AdminQuotesPage() {
       .from('clients')
       .insert({
         email: formattedEmail,
-        preferred_channel: formattedEmail ? 'email' : 'phone',
+        preferred_channel: formattedEmail ? 'email' : phone ? 'phone' : 'email',
         ...values,
       })
       .select('id, name, email, phone, marketing_consent')
@@ -994,7 +1019,6 @@ export default function AdminQuotesPage() {
   async function saveQuote(confirmedNoEmail = false, forceDraft = false) {
     const shouldSend = sendNow && !forceDraft
     const emailInput = client.email.trim()
-    const phoneInput = client.phone.trim()
     const emailValidation = emailInput ? validateAndFormatEmail(emailInput) : null
     const formattedEmail = emailValidation?.formattedEmail
     const guestCount = Number(quoteDetails.guestCount)
@@ -1006,16 +1030,14 @@ export default function AdminQuotesPage() {
       toast.error(emailValidation?.error || 'Enter a valid email address')
       return
     }
-    if (!formattedEmail && !phoneInput) {
-      toast.error('Enter a phone number when the client has no email address')
-      return
-    }
     if (shouldSend && !formattedEmail && !confirmedNoEmail) {
       setShowNoEmailConfirmation(true)
       return
     }
-    if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 500) {
-      toast.error('Guest count must be between 1 and 500')
+    if (!isValidAdminQuoteGuestCount(guestCount)) {
+      toast.error(
+        `Guest count must be between 1 and ${MAX_ADMIN_QUOTE_GUEST_COUNT.toLocaleString()}`
+      )
       return
     }
     if (cart.length === 0 || serviceId === null) {
@@ -1216,6 +1238,7 @@ export default function AdminQuotesPage() {
       setCart([])
       setPriceDrafts({})
       setEditingDraftId(null)
+      setEditingDraftClientId(null)
       setEditingDraftToken(null)
       setPendingDraft(null)
       setPendingTemplate(null)
@@ -1704,14 +1727,13 @@ export default function AdminQuotesPage() {
                   className="mt-1 w-full border-b border-foreground/20 bg-transparent px-1 py-2 text-sm text-foreground outline-none focus:border-foreground"
                 />
                 <span className="mt-1 block text-[10px] text-foreground/40">
-                  Optional. Without an email, add a phone number to create the client profile and
-                  share a private proposal link.
+                  Optional. If no email or phone is provided, a name-only client profile will be
+                  created for this proposal.
                 </span>
               </label>
               <label className="text-xs text-foreground/50">
-                Phone {client.email.trim() ? '(optional)' : '(required without email)'}
+                Phone (optional)
                 <input
-                  required={!client.email.trim()}
                   value={client.phone}
                   onChange={(event) => setClient({ ...client, phone: event.target.value })}
                   className="mt-1 w-full border-b border-foreground/20 bg-transparent px-1 py-2 text-sm text-foreground outline-none focus:border-foreground"
@@ -1755,7 +1777,7 @@ export default function AdminQuotesPage() {
                   required
                   type="number"
                   min="1"
-                  max="500"
+                  max={MAX_ADMIN_QUOTE_GUEST_COUNT}
                   value={quoteDetails.guestCount}
                   onChange={(event) =>
                     setQuoteDetails({ ...quoteDetails, guestCount: event.target.value })
@@ -2419,7 +2441,8 @@ export default function AdminQuotesPage() {
                 checked={sendNow}
                 onChange={(event) => setSendNow(event.target.checked)}
               />
-              <Mail size={14} /> Send proposal immediately
+              <Mail size={14} />{' '}
+              {client.email.trim() ? 'Send proposal immediately' : 'Create proposal link now'}
             </label>
             <button
               disabled={saving || cart.length === 0}
@@ -2427,7 +2450,13 @@ export default function AdminQuotesPage() {
               style={{ background: gold.metallic }}
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-              {sendNow ? 'Save and send proposal' : editingDraftId ? 'Save progress' : 'Save draft'}
+              {sendNow
+                ? client.email.trim()
+                  ? 'Save and send proposal'
+                  : 'Create proposal link'
+                : editingDraftId
+                  ? 'Save progress'
+                  : 'Save draft'}
             </button>
           </section>
           <div className="flex items-start gap-2 px-1 text-[11px] text-foreground/40">

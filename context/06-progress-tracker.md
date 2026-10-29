@@ -2,19 +2,20 @@
 
 ## Admin Quote Quantity Limit — 2026-10-29
 
-- [x] Kept guest-count limits at their existing values; the 10,000 limit applies to item quantities in admin-created quotes only.
+- [x] Admin quote guest counts and item quantities support up to 10,000; public guest and item limits remain unchanged.
 - [x] Added shared admin quantity clamping and public quote validation to keep public item quantities capped at 1,000.
-- [x] Added boundary tests confirming admin item quantities reach 10,000 while public quantities remain capped at 1,000.
+- [x] Added boundary tests confirming both admin quote limits reach 10,000 while public item quantities remain capped at 1,000.
 
 ## Admin Quote Continuation and Client Linking — 2026-10-29
 
 - [x] Drafts now persist the entered transport amount independently of whether it is currently included in the quote total; extra services continue to round-trip through the draft snapshot.
 - [x] Resuming a draft gives an explicit confirmation and changes its action to **Resumed**.
 - [x] Added **Edit proposal** entry points for link-only quotes and made approved revisions update the existing private link without attempting email delivery.
-- [x] Admin proposals without an email now require a phone number and create or reuse a client profile; the client history supports profiles with no email.
+- [x] Admin proposals require only a client name; email and phone are optional, and each name-only proposal gets a client profile.
+- [x] `/admin` now redirects to `/admin/dashboard` instead of returning a missing-route 404.
 - [x] Added a migration to allow nullable client emails, backfill unlinked admin-builder proposals into client profiles, and retain unique normalized emails when present.
 - [ ] Apply and verify the client-profile migration after a fresh backup; quote draft and link-only migrations also remain deployment-pending.
-- [ ] Complete focused browser verification of draft round-trip, resumed state, link-only editing, and phone-only client history.
+- [ ] Complete focused browser verification of draft round-trip, resumed state, link-only editing, and name-only client history.
 
 ## Catalog Transfers and Change History — Production Migration Applied (2026-10-28)
 
