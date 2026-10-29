@@ -35,6 +35,7 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 - Admin quote creation from the existing catalog and quote calculation rules.
 - Quick creation of a catalog item from the quote builder; the item is saved to the selected service catalog and added to the current quote without leaving the builder.
 - Staff-only saved drafts with explicit save/resume and a last-saved timestamp.
+- A persistent, visible **Save progress** action and saved-draft panel on the admin quote builder, including empty and load-error states.
 - Reuse of prior quote composition for a new client, with current catalog repricing and historical-price comparison.
 - Client creation/linking by email.
 - Link-only proposal creation, retrieval, and sharing from the existing quote builder.
@@ -65,7 +66,7 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 1. Staff select or create a client.
 2. Staff build the quote using the shared catalog and pricing rules.
 3. Staff choose expiry, automation profile, client-facing note, event date, and optional newsletter consent.
-4. Staff may save a staff-only draft at any point after adding an item. Drafts can be resumed later and do not start an expiry window or automation.
+4. Staff may use the visible **Save progress** action at any point after adding an item. Drafts can be resumed later and do not start an expiry window or automation.
 5. When ready, the quote is sent with a cryptographically random token; the explicit send action activates the quote and starts its validity period.
 6. The proposal email is sent immediately or queued for a later send.
 7. Follow-up emails are scheduled according to the selected profile.

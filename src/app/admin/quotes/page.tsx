@@ -212,6 +212,8 @@ export default function AdminQuotesPage() {
   const [catalogServiceId, setCatalogServiceId] = useState<number | null>(null)
   const [cart, setCart] = useState<DraftCartItem[]>([])
   const [drafts, setDrafts] = useState<DraftQuote[]>([])
+  const [draftsLoading, setDraftsLoading] = useState(true)
+  const [draftsLoadError, setDraftsLoadError] = useState(false)
   const [linkOnlyQuotes, setLinkOnlyQuotes] = useState<LinkOnlyQuote[]>([])
   const [priorQuotes, setPriorQuotes] = useState<PriorQuote[]>([])
   const [selectedPriorQuoteId, setSelectedPriorQuoteId] = useState('')
@@ -558,6 +560,8 @@ export default function AdminQuotesPage() {
   }, [assistedRequest, cart.length, items, prefilledRequestId, serviceId])
 
   async function loadDraftsAndPriorQuotes() {
+    setDraftsLoading(true)
+    setDraftsLoadError(false)
     const [draftResult, quoteResult, linkOnlyResult] = await Promise.all([
       supabase
         .from('quotes')
@@ -592,12 +596,15 @@ export default function AdminQuotesPage() {
         priorQuotes: quoteResult.error,
         linkOnlyQuotes: linkOnlyResult.error,
       })
+      setDraftsLoadError(true)
       toast.error('Unable to load saved quotes')
+      setDraftsLoading(false)
       return
     }
     setDrafts((draftResult.data || []) as DraftQuote[])
     setPriorQuotes((quoteResult.data || []) as PriorQuote[])
     setLinkOnlyQuotes((linkOnlyResult.data || []) as LinkOnlyQuote[])
+    setDraftsLoading(false)
   }
 
   async function copyProposalLink(token: string) {
@@ -966,7 +973,8 @@ export default function AdminQuotesPage() {
     await saveQuote()
   }
 
-  async function saveQuote(confirmedNoEmail = false) {
+  async function saveQuote(confirmedNoEmail = false, forceDraft = false) {
+    const shouldSend = sendNow && !forceDraft
     const emailInput = client.email.trim()
     const emailValidation = emailInput ? validateAndFormatEmail(emailInput) : null
     const formattedEmail = emailValidation?.formattedEmail
@@ -979,7 +987,7 @@ export default function AdminQuotesPage() {
       toast.error(emailValidation?.error || 'Enter a valid email address')
       return
     }
-    if (sendNow && !formattedEmail && !confirmedNoEmail) {
+    if (shouldSend && !formattedEmail && !confirmedNoEmail) {
       setShowNoEmailConfirmation(true)
       return
     }
@@ -1033,8 +1041,8 @@ export default function AdminQuotesPage() {
         prepared_by_name: quoteDetails.preparedByName.trim() || 'Events District',
         automation_profile: automationProfile,
         automation_status: 'paused',
-        expires_at: sendNow ? expiresAt.toISOString() : null,
-        status: sendNow && !formattedEmail ? 'active' : 'draft',
+        expires_at: shouldSend ? expiresAt.toISOString() : null,
+        status: shouldSend && !formattedEmail ? 'active' : 'draft',
         updated_at: new Date().toISOString(),
       }
       const { data: quote, error: quoteError } = editingDraftId
@@ -1067,7 +1075,7 @@ export default function AdminQuotesPage() {
       const { error: draftActivityError } = await supabase.from('quote_activity').insert({
         quote_id: quote.id,
         client_id: clientRow?.id || null,
-        activity_type: sendNow && !formattedEmail ? 'quote_link_created' : 'quote_draft_saved',
+        activity_type: shouldSend && !formattedEmail ? 'quote_link_created' : 'quote_draft_saved',
         metadata: {
           source_quote_id: sourceQuoteId,
           source_prices_by_item_id: sourcePricesByItemId,
@@ -1077,7 +1085,7 @@ export default function AdminQuotesPage() {
         console.error('[AdminQuotes] Failed to record draft source details:', draftActivityError)
       }
 
-      if (sendNow && formattedEmail && clientRow) {
+      if (shouldSend && formattedEmail && clientRow) {
         const response = await adminFetch('/api/admin/quotes/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1152,14 +1160,14 @@ export default function AdminQuotesPage() {
           .from('custom_quote_requests')
           .update({
             linked_quote_id: quote.id,
-            status: sendNow && formattedEmail ? 'sent' : 'quote_ready',
+            status: shouldSend && formattedEmail ? 'sent' : 'quote_ready',
             contacted_at: new Date().toISOString(),
           })
           .eq('id', assistedRequest.id)
       }
 
       const linkOnlyProposal =
-        sendNow && !formattedEmail
+        shouldSend && !formattedEmail
           ? {
               id: quote.id,
               token,
@@ -1175,7 +1183,7 @@ export default function AdminQuotesPage() {
       toast.success(
         linkOnlyProposal
           ? 'Proposal saved. Copy and share its private link.'
-          : sendNow
+          : shouldSend
             ? 'Quote saved and sent to the client'
             : 'Quote saved as a draft'
       )
@@ -1271,10 +1279,92 @@ export default function AdminQuotesPage() {
             Create a considered proposal, then share it through a private link.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-foreground/50">
-          <FileText size={15} /> 15-day quote validity
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 text-xs text-foreground/50">
+            <FileText size={15} /> 15-day quote validity
+          </div>
+          <button
+            type="button"
+            disabled={saving || cart.length === 0}
+            onClick={() => void saveQuote(false, true)}
+            className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+            style={{ borderColor: gold.border }}
+            title={cart.length === 0 ? 'Add at least one item before saving progress' : undefined}
+          >
+            {saving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+            Save progress
+          </button>
         </div>
       </div>
+
+      <section
+        id="saved-quote-drafts"
+        className="scroll-mt-6 rounded-xl border p-5"
+        style={{ borderColor: gold.border }}
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Clock3 size={15} style={{ color: gold.light }} />
+            <h2 className="text-sm font-medium text-foreground">Saved quote drafts</h2>
+          </div>
+          {drafts.length > 0 && (
+            <span className="text-[10px] text-foreground/40">{drafts.length} saved</span>
+          )}
+        </div>
+        {draftsLoadError ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-5 text-foreground/70"
+          >
+            Saved drafts could not be loaded. Check the browser or server error details; if the
+            admin quote drafts migration has not been applied, apply it before saving or resuming
+            drafts.
+          </div>
+        ) : draftsLoading ? (
+          <div className="flex items-center gap-2 py-2 text-xs text-foreground/45">
+            <Loader2 size={13} className="animate-spin" /> Loading saved drafts…
+          </div>
+        ) : drafts.length === 0 ? (
+          <p className="text-xs leading-5 text-foreground/45">
+            No saved drafts yet. Add at least one item to a quote, then click{' '}
+            <strong className="font-medium text-foreground/65">Save progress</strong> at the top of
+            this page. Your draft will appear here so you can resume it later.
+          </p>
+        ) : (
+          <div className="grid gap-2 md:grid-cols-2">
+            {drafts.map((draft) => (
+              <div
+                key={draft.id}
+                className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                style={{ borderColor: gold.border }}
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-foreground">
+                    {draft.customer_name || draft.customer_email || 'Unnamed client'}
+                  </p>
+                  <p className="mt-1 text-[10px] text-foreground/45">
+                    {services.find((service) => service.id === draft.service_id)?.name ||
+                      'Event quote'}{' '}
+                    · Updated{' '}
+                    {new Intl.DateTimeFormat('en-KE', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }).format(new Date(draft.updated_at))}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => router.push(`/admin/quotes?draftId=${draft.id}`)}
+                  className="shrink-0 rounded-full border px-3 py-2 text-[9px] font-medium uppercase tracking-wider"
+                  style={{ borderColor: gold.border, color: gold.light }}
+                >
+                  Resume
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {shareableProposal && (
         <section
@@ -1366,47 +1456,6 @@ export default function AdminQuotesPage() {
                     <Copy size={13} />
                   </button>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {drafts.length > 0 && (
-        <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
-          <div className="mb-4 flex items-center gap-2">
-            <Clock3 size={15} style={{ color: gold.light }} />
-            <h2 className="text-sm font-medium text-foreground">Saved quote drafts</h2>
-          </div>
-          <div className="grid gap-2 md:grid-cols-2">
-            {drafts.map((draft) => (
-              <div
-                key={draft.id}
-                className="flex items-center justify-between gap-3 rounded-lg border p-3"
-                style={{ borderColor: gold.border }}
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm text-foreground">
-                    {draft.customer_name || draft.customer_email || 'Unnamed client'}
-                  </p>
-                  <p className="mt-1 text-[10px] text-foreground/45">
-                    {services.find((service) => service.id === draft.service_id)?.name ||
-                      'Event quote'}{' '}
-                    · Updated{' '}
-                    {new Intl.DateTimeFormat('en-KE', {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    }).format(new Date(draft.updated_at))}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => router.push(`/admin/quotes?draftId=${draft.id}`)}
-                  className="shrink-0 rounded-full border px-3 py-2 text-[9px] font-medium uppercase tracking-wider"
-                  style={{ borderColor: gold.border, color: gold.light }}
-                >
-                  Resume
-                </button>
               </div>
             ))}
           </div>

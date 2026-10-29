@@ -22,6 +22,7 @@
 - [x] Added optional-email link-only proposals in the same builder, with explicit confirmation, no client profile or email/follow-up records, 15-day token access, copy/view actions, and a recent-link list.
 - [x] Added a migration that makes only `quotes.customer_email` nullable; `clients.email` and public quote submission requirements remain unchanged.
 - [x] Added inline catalog item creation to the quote builder; new items, including optional uploaded images, are saved to the selected service catalog and added to the current quote without leaving the builder. The dialog follows the familiar Admin → Items form layout and pricing guidance.
+- [x] Made draft saving discoverable with a top-of-page **Save progress** action and an always-visible saved-drafts panel with clear empty/loading/migration-error states; the action saves as a draft even when immediate delivery is selected.
 - [x] Verified `npm run build`, all 129 tests, `npx tsc --noEmit`, and workspace lint with 0 errors (140 warnings, consistent with the existing warning baseline).
 - [ ] Complete authenticated browser verification for draft save/resume, quote reuse, link-only confirmation/copy/view, inline catalog item creation, and email delivery; the integrated browser connection timed out during this session.
 - [ ] Apply and verify the quote draft migration followed by the link-only email-nullability migration in Supabase after a fresh backup; repository migrations do not deploy themselves.
