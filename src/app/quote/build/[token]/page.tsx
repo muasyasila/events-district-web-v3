@@ -53,6 +53,7 @@ interface ViewableQuote {
   extra_services?: ExtraService[]
   created_by_type?: string
   service_id?: number | null
+  event_type?: string | null
   client_edit_status?: 'closed' | 'open' | 'pending_review'
   client_edit_expires_at?: string | null
   current_revision_id?: number | null
@@ -110,15 +111,14 @@ export default function ViewBuildQuotePage() {
           }
 
           const snapshotItems = dbQuote.items_snapshot || []
-          if (dbQuote.service_id && snapshotItems.length > 0) {
-            const { data: catalogItems } = await supabase
-              .from('items')
-              .select('id, image_url, category_id')
-              .eq('service_id', dbQuote.service_id)
-              .in(
-                'id',
-                snapshotItems.map((item) => item.itemId)
-              )
+          if (snapshotItems.length > 0) {
+            const catalogQuery = supabase.from('items').select('id, image_url, category_id')
+            const { data: catalogItems } = await (
+              dbQuote.service_id ? catalogQuery.eq('service_id', dbQuote.service_id) : catalogQuery
+            ).in(
+              'id',
+              snapshotItems.map((item) => item.itemId)
+            )
             const catalogById = new Map((catalogItems || []).map((item) => [item.id, item]))
             dbQuote.items_snapshot = snapshotItems.map((item) => ({
               ...item,
@@ -351,6 +351,7 @@ Quote Token: ${fullToken}`
   const customerEmail = quote.customer_email || quote.customerEmail
   const customerPhone = quote.customer_phone || null
   const eventDate = quote.event_date
+  const eventType = quote.event_type?.trim()
   const clientNote = quote.client_note
   const preparedByName = quote.prepared_by_name || 'Events District'
   const transportStatus = quote.transport_status || 'not_included'
@@ -418,6 +419,7 @@ Quote Token: ${fullToken}`
                 <Package size={13} style={{ color: gold.light }} />
                 Personal proposal
               </span>
+              {eventType && <span>{eventType}</span>}
               {eventDate && (
                 <span className="inline-flex items-center gap-2">
                   <Calendar size={13} style={{ color: gold.light }} />
@@ -500,7 +502,7 @@ Quote Token: ${fullToken}`
             </p>
             <div className="mt-4">
               <AssistedQuoteRequest
-                eventType="Saved quote"
+                eventType={eventType || 'Saved quote'}
                 serviceId={quote.service_id ?? undefined}
                 guestCount={guestCount}
                 quoteToken={fullToken}
@@ -554,6 +556,9 @@ Quote Token: ${fullToken}`
                           {item.name}
                         </button>
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-foreground/40">
+                          {quote.service_id == null && item.serviceName && (
+                            <span>{item.serviceName}</span>
+                          )}
                           <span>
                             ×{' '}
                             {getItemPriceQuantityLabel(

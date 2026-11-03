@@ -2,20 +2,30 @@
 
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Edit2, Eye, EyeOff, Trash2 } from 'lucide-react'
+import { Copy, Edit2, Eye, EyeOff, Loader2, Trash2 } from 'lucide-react'
 import { useGold } from '@/hooks/useGold'
 import { formatCatalogPrice, formatNairobiDateTime } from '@/lib/catalogAuditHistory'
 import { EnrichedItem } from './types'
 
 interface ItemsTableProps {
   items: EnrichedItem[]
+  duplicatingItemId: number | null
   onToggleActive: (item: EnrichedItem) => void
+  onDuplicate: (item: EnrichedItem) => void
   onEdit: (item: EnrichedItem) => void
   onDelete: (item: EnrichedItem) => void
   onView: (item: EnrichedItem) => void
 }
 
-export function ItemsTable({ items, onToggleActive, onEdit, onDelete, onView }: ItemsTableProps) {
+export function ItemsTable({
+  items,
+  duplicatingItemId,
+  onToggleActive,
+  onDuplicate,
+  onEdit,
+  onDelete,
+  onView,
+}: ItemsTableProps) {
   const gold = useGold()
   const [hoveredItem, setHoveredItem] = useState<EnrichedItem | null>(null)
   const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 })
@@ -154,6 +164,28 @@ export function ItemsTable({ items, onToggleActive, onEdit, onDelete, onView }: 
               </td>
               <td className="px-4 py-3 align-middle">
                 <div className="flex items-center justify-end gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onDuplicate(item)}
+                    disabled={duplicatingItemId !== null}
+                    className="p-1.5 rounded-full hover:bg-foreground/10 transition-colors disabled:opacity-40"
+                    title={
+                      duplicatingItemId === item.id
+                        ? `Duplicating ${item.name}`
+                        : `Duplicate ${item.name}`
+                    }
+                    aria-label={
+                      duplicatingItemId === item.id
+                        ? `Duplicating ${item.name}`
+                        : `Duplicate ${item.name}`
+                    }
+                  >
+                    {duplicatingItemId === item.id ? (
+                      <Loader2 size={14} className="animate-spin text-foreground/40" />
+                    ) : (
+                      <Copy size={14} className="text-foreground/40" />
+                    )}
+                  </button>
                   <button
                     onClick={() => onToggleActive(item)}
                     className="p-1.5 rounded-full hover:bg-foreground/10 transition-colors"

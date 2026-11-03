@@ -7,6 +7,7 @@ import { Download, FileText, Plus, Package as PackageIcon, Search, X } from 'luc
 import { toast } from 'sonner'
 import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
+import { buildCatalogDuplicateName } from '@/lib/catalogDuplicateNames'
 import { getTableSize } from '@/lib/settings'
 import { type CatalogAuditEntry, type CatalogPriceHistory } from '@/lib/catalogAuditHistory'
 import {
@@ -52,10 +53,12 @@ export default function AdminItemsPage() {
   const [showModal, setShowModal] = useState(false)
   const [showImportPanel, setShowImportPanel] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | null>(null)
+  const [duplicatingItemId, setDuplicatingItemId] = useState<number | null>(null)
   const [viewingItem, setViewingItem] = useState<EnrichedItem | null>(null)
   const [itemHistory, setItemHistory] = useState<CatalogAuditEntry[]>([])
   const [itemHistoryLoading, setItemHistoryLoading] = useState(false)
   const itemHistoryRequestRef = useRef(0)
+  const duplicateItemInProgressRef = useRef(false)
   const [priceHistoryByItem, setPriceHistoryByItem] = useState<Record<number, CatalogPriceHistory>>(
     {}
   )
@@ -359,6 +362,61 @@ export default function AdminItemsPage() {
     }
   }
 
+  async function duplicateItem(item: Item) {
+    if (duplicateItemInProgressRef.current) return
+
+    duplicateItemInProgressRef.current = true
+    setDuplicatingItemId(item.id)
+
+    try {
+      const { data: existingItems, error: nameQueryError } = await supabase
+        .from('items')
+        .select('name')
+        .eq('service_id', item.service_id)
+
+      if (nameQueryError || !existingItems) {
+        toast.error(
+          nameQueryError
+            ? `Could not check existing item names: ${nameQueryError.message}`
+            : 'Could not check existing item names'
+        )
+        return
+      }
+
+      const duplicate: ItemFormData = {
+        service_id: item.service_id,
+        category_id: item.category_id,
+        name: buildCatalogDuplicateName(
+          item.name,
+          existingItems.map((existingItem) => existingItem.name)
+        ),
+        description: item.description || '',
+        base_price: item.base_price,
+        unit_type: item.unit_type,
+        source_tier: item.source_tier,
+        image_url: item.image_url || '',
+        popular: item.popular,
+        is_active: item.is_active,
+        quantity_rule: item.quantity_rule || 'fixed',
+        max_capacity: item.max_capacity || 0,
+        default_auto_calculate: item.default_auto_calculate !== false,
+      }
+      const { error: insertError } = await supabase.from('items').insert([duplicate])
+
+      if (insertError) {
+        toast.error(`Could not duplicate item: ${insertError.message}`)
+        return
+      }
+
+      toast.success(`Item duplicated as "${duplicate.name}"`)
+      setPage(1)
+      await fetchItems()
+    } finally {
+      duplicateItemInProgressRef.current = false
+      setDuplicatingItemId(null)
+    }
+  }
+
   async function deleteItem(item: Item) {
     const confirmed = await confirm({
       title: 'Delete item?',
@@ -633,7 +691,9 @@ export default function AdminItemsPage() {
               <ItemCard
                 key={item.id}
                 item={item}
+                duplicatingItemId={duplicatingItemId}
                 onToggleActive={toggleActive}
+                onDuplicate={duplicateItem}
                 onEdit={openEditModal}
                 onDelete={deleteItem}
                 onView={openItemDetails}
@@ -642,7 +702,9 @@ export default function AdminItemsPage() {
           </div>
           <ItemsTable
             items={pagedItems}
+            duplicatingItemId={duplicatingItemId}
             onToggleActive={toggleActive}
+            onDuplicate={duplicateItem}
             onEdit={openEditModal}
             onDelete={deleteItem}
             onView={openItemDetails}

@@ -47,7 +47,8 @@ interface Quote {
   automation_status: 'active' | 'paused' | 'cancelled' | 'completed'
   client_edit_status: 'closed' | 'open' | 'pending_review'
   client_edit_expires_at: string | null
-  service_id: number
+  service_id: number | null
+  event_type: string | null
   items_snapshot: CartItem[]
   approved_revision_number?: number
   approved_revision_awaiting_send?: boolean
@@ -166,7 +167,7 @@ export default function AdminClientsPage() {
       supabase
         .from('quotes')
         .select(
-          'id, token, customer_name, total_price, status, source, created_at, expires_at, event_date, client_note, prepared_by_name, automation_profile, automation_status, client_edit_status, client_edit_expires_at, service_id, items_snapshot'
+          'id, token, customer_name, total_price, status, source, created_at, expires_at, event_date, client_note, prepared_by_name, automation_profile, automation_status, client_edit_status, client_edit_expires_at, service_id, event_type, items_snapshot'
         )
         .eq('client_id', client.id)
         .order('created_at', { ascending: false }),
@@ -781,6 +782,7 @@ export default function AdminClientsPage() {
                                   </div>
                                 )}
                                 <div className="space-y-2 text-[10px] text-foreground/50">
+                                  {quote.event_type && <p>Event type: {quote.event_type}</p>}
                                   {quote.event_date && (
                                     <p>Event date: {formatDate(`${quote.event_date}T12:00:00`)}</p>
                                   )}

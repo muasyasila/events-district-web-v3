@@ -47,10 +47,12 @@ interface Service {
 interface Category {
   id: number
   name: string
+  service_id: number
 }
 
 interface CatalogItem {
   id: number
+  service_id: number
   name: string
   category_id: number | null
   base_price: number
@@ -65,6 +67,7 @@ interface CatalogItem {
 
 interface BuilderItem extends CatalogItem {
   categoryName: string
+  serviceName: string
 }
 
 interface DraftCartItem extends CartItem {
@@ -101,7 +104,8 @@ interface AssistedRequest {
 
 interface PriorQuote {
   id: number
-  service_id: number
+  service_id: number | null
+  event_type: string | null
   customer_name: string | null
   guest_count: number
   total_price: number
@@ -129,13 +133,15 @@ interface LinkOnlyQuote {
   id: number
   token: string
   customer_name: string | null
-  service_id: number
+  service_id: number | null
+  event_type: string | null
   total_price: number
   created_at: string
   expires_at: string | null
 }
 
 interface QuickItemForm {
+  service_id: string
   category_id: string
   name: string
   description: string
@@ -180,8 +186,35 @@ function formatCurrency(value: number) {
   return `KES ${value.toLocaleString('en-KE')}`
 }
 
+function getQuoteEventName(
+  eventType: string | null,
+  serviceId: number | null,
+  services: Service[]
+) {
+  return (
+    eventType?.trim() || services.find((service) => service.id === serviceId)?.name || 'Event quote'
+  )
+}
+
 function emptyExtraService(): ExtraService {
   return { name: '', quantity: 1, unitPrice: 0, total: 0 }
+}
+
+function getQuoteSaveErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message
+  if (typeof error !== 'object' || error === null) return 'Failed to save quote'
+
+  const code = 'code' in error && typeof error.code === 'string' ? error.code : null
+  const message = 'message' in error && typeof error.message === 'string' ? error.message : null
+
+  if (code === '23502' && message?.includes('column "email" of relation "clients"')) {
+    return 'The database still requires an email for client profiles. Apply the pending admin client-profile migration before saving a name-only quote.'
+  }
+  if (code === 'PGRST116') {
+    return 'This draft could not be updated because it is no longer available as a draft. Reload the saved drafts and resume it again.'
+  }
+
+  return message ? `Failed to save quote: ${message}` : 'Failed to save quote'
 }
 
 function toSnapshotItem(item: DraftCartItem): CartItem {
@@ -201,6 +234,7 @@ function toSnapshotItem(item: DraftCartItem): CartItem {
     total: effectivePrice * item.quantity,
     sourceTier: item.sourceTier,
     unitType: item.unitType,
+    serviceName: item.serviceName,
     basePrice,
     negotiatedPrice,
     discountAmount: negotiatedPrice ? Math.max(0, basePrice - negotiatedPrice) : 0,
@@ -217,7 +251,7 @@ export default function AdminQuotesPage() {
   const [services, setServices] = useState<Service[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [items, setItems] = useState<BuilderItem[]>([])
-  const [catalogServiceId, setCatalogServiceId] = useState<number | null>(null)
+  const [catalogServiceId, setCatalogServiceId] = useState<number | 'all' | null>(null)
   const [cart, setCart] = useState<DraftCartItem[]>([])
   const [drafts, setDrafts] = useState<DraftQuote[]>([])
   const [draftsLoading, setDraftsLoading] = useState(true)
@@ -242,6 +276,7 @@ export default function AdminQuotesPage() {
   const [quickAddSaving, setQuickAddSaving] = useState(false)
   const [quickAddImageUploading, setQuickAddImageUploading] = useState(false)
   const [quickItem, setQuickItem] = useState<QuickItemForm>({
+    service_id: '',
     category_id: '',
     name: '',
     description: '',
@@ -257,6 +292,7 @@ export default function AdminQuotesPage() {
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState<'all' | number>('all')
   const [serviceId, setServiceId] = useState<number | null>(null)
+  const [eventType, setEventType] = useState('')
   const [sendNow, setSendNow] = useState(true)
   const [marketingConsent, setMarketingConsent] = useState(false)
   const [automationProfile, setAutomationProfile] = useState<AutomationProfile>('assisted')
@@ -282,6 +318,7 @@ export default function AdminQuotesPage() {
     const alreadyAdded = cart.some((cartItem) => cartItem.catalogItemId === item.id)
     return matchesSearch && matchesCategory && !alreadyAdded
   })
+  const catalogMatchesSelection = catalogServiceId === (serviceId ?? 'all')
   const baseTotal = cart.reduce((sum, item) => sum + item.total, 0)
   const effectiveTransportAmount =
     transportStatus === 'quoted' || transportStatus === 'included' ? transportAmount : 0
@@ -307,17 +344,22 @@ export default function AdminQuotesPage() {
         return
       }
       setServices(data as Service[])
-      if (!Number.isInteger(requestedDraftId) || requestedDraftId < 1) setServiceId(data[0].id)
+      if ((!Number.isInteger(requestedDraftId) || requestedDraftId < 1) && !requestId) {
+        setServiceId(data[0].id)
+      }
       setLoading(false)
     }
 
     void loadServices()
-  }, [requestedDraftId])
+  }, [requestId, requestedDraftId])
 
   useEffect(() => {
-    if (serviceId === null || catalogServiceId === serviceId) return
+    if (services.length === 0) return
+    if (catalogMatchesSelection) return
     void loadCatalog(serviceId)
-  }, [catalogServiceId, serviceId])
+    // The effect's reactive inputs are represented by the selected scope and services.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalogMatchesSelection, serviceId, services])
 
   useEffect(() => {
     void loadDraftsAndPriorQuotes()
@@ -329,7 +371,7 @@ export default function AdminQuotesPage() {
       const { data, error } = await supabase
         .from('quotes')
         .select(
-          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
+          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, event_type, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
         )
         .eq('id', requestedDraftId)
         .eq('status', 'draft')
@@ -386,13 +428,14 @@ export default function AdminQuotesPage() {
       setAutomationProfile(draft.automation_profile || 'assisted')
       setSendNow(false)
       setPendingDraft(draft)
+      setEventType(draft.event_type || '')
       setServiceId(draft.service_id)
     }
     void loadDraft()
   }, [requestedDraftId, router])
 
   useEffect(() => {
-    if (!pendingDraft || catalogServiceId !== pendingDraft.service_id) return
+    if (!pendingDraft || catalogServiceId !== (pendingDraft.service_id ?? 'all')) return
     const catalogById = new Map(items.map((item) => [item.id, item]))
     const missingNames: string[] = []
     const restoredCart = pendingDraft.items_snapshot.flatMap((savedItem) => {
@@ -414,6 +457,7 @@ export default function AdminQuotesPage() {
           total: savedItem.unitPrice * quantity,
           sourceTier: catalogItem.source_tier,
           unitType: catalogItem.unit_type,
+          serviceName: catalogItem.serviceName,
           categoryName: catalogItem.categoryName,
           quantityRule: catalogItem.quantity_rule,
           maxCapacity: catalogItem.max_capacity,
@@ -435,7 +479,7 @@ export default function AdminQuotesPage() {
   }, [catalogServiceId, items, pendingDraft])
 
   useEffect(() => {
-    if (!pendingTemplate || catalogServiceId !== pendingTemplate.service_id) return
+    if (!pendingTemplate || catalogServiceId !== (pendingTemplate.service_id ?? 'all')) return
     const catalogById = new Map(items.map((item) => [item.id, item]))
     const sourcePrices: Record<number, number> = {}
     const missingNames: string[] = []
@@ -459,6 +503,7 @@ export default function AdminQuotesPage() {
           total: catalogItem.base_price * quantity,
           sourceTier: catalogItem.source_tier,
           unitType: catalogItem.unit_type,
+          serviceName: catalogItem.serviceName,
           categoryName: catalogItem.categoryName,
           quantityRule: catalogItem.quantity_rule,
           maxCapacity: catalogItem.max_capacity,
@@ -520,7 +565,8 @@ export default function AdminQuotesPage() {
         clientNote: request.message || '',
       }))
       setSendNow(false)
-      if (request.service_id) setServiceId(request.service_id)
+      setEventType(request.event_type || '')
+      setServiceId(request.service_id)
       await supabase
         .from('custom_quote_requests')
         .update({ status: 'building', contacted_at: new Date().toISOString() })
@@ -532,7 +578,6 @@ export default function AdminQuotesPage() {
   useEffect(() => {
     if (
       !assistedRequest ||
-      !serviceId ||
       assistedRequest.service_id !== serviceId ||
       prefilledRequestId === assistedRequest.id ||
       items.length === 0 ||
@@ -557,6 +602,7 @@ export default function AdminQuotesPage() {
           total: catalogItem.base_price * quantity,
           sourceTier: catalogItem.source_tier,
           unitType: catalogItem.unit_type,
+          serviceName: catalogItem.serviceName,
           categoryName: catalogItem.categoryName,
           quantityRule: catalogItem.quantity_rule,
           maxCapacity: catalogItem.max_capacity,
@@ -577,7 +623,7 @@ export default function AdminQuotesPage() {
       supabase
         .from('quotes')
         .select(
-          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
+          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, event_type, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
         )
         .eq('status', 'draft')
         .eq('created_by_type', 'admin')
@@ -585,15 +631,16 @@ export default function AdminQuotesPage() {
       supabase
         .from('quotes')
         .select(
-          'id, service_id, customer_name, guest_count, total_price, created_at, items_snapshot, extra_services, transport_status, transport_amount, transport_note'
+          'id, service_id, event_type, customer_name, guest_count, total_price, created_at, items_snapshot, extra_services, transport_status, transport_amount, transport_note'
         )
         .neq('status', 'draft')
-        .not('service_id', 'is', null)
         .order('created_at', { ascending: false })
         .limit(100),
       supabase
         .from('quotes')
-        .select('id, token, customer_name, service_id, total_price, created_at, expires_at')
+        .select(
+          'id, token, customer_name, service_id, event_type, total_price, created_at, expires_at'
+        )
         .eq('source', 'admin_builder')
         .eq('created_by_type', 'admin')
         .eq('status', 'active')
@@ -630,22 +677,26 @@ export default function AdminQuotesPage() {
     }
   }
 
-  async function loadCatalog(selectedServiceId: number) {
+  async function loadCatalog(selectedServiceId: number | null) {
+    const categoryQuery = supabase
+      .from('categories')
+      .select('id, name, service_id')
+      .eq('is_active', true)
+    const itemQuery = supabase
+      .from('items')
+      .select(
+        'id, service_id, name, category_id, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, description, image_url'
+      )
+      .eq('is_active', true)
     const [categoryResult, itemResult] = await Promise.all([
-      supabase
-        .from('categories')
-        .select('id, name')
-        .eq('service_id', selectedServiceId)
-        .eq('is_active', true)
-        .order('display_order'),
-      supabase
-        .from('items')
-        .select(
-          'id, name, category_id, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, description, image_url'
-        )
-        .eq('service_id', selectedServiceId)
-        .eq('is_active', true)
-        .order('name'),
+      (selectedServiceId === null
+        ? categoryQuery
+        : categoryQuery.eq('service_id', selectedServiceId)
+      ).order('display_order'),
+      (selectedServiceId === null
+        ? itemQuery
+        : itemQuery.eq('service_id', selectedServiceId)
+      ).order('name'),
     ])
     if (categoryResult.error || itemResult.error) {
       toast.error('Unable to load the quote catalog')
@@ -658,9 +709,10 @@ export default function AdminQuotesPage() {
       ((itemResult.data || []) as CatalogItem[]).map((item) => ({
         ...item,
         categoryName: categoryNames.get(item.category_id || 0) || 'Uncategorised',
+        serviceName: services.find((service) => service.id === item.service_id)?.name || 'Service',
       }))
     )
-    setCatalogServiceId(selectedServiceId)
+    setCatalogServiceId(selectedServiceId ?? 'all')
     setCart([])
     setCategoryId('all')
   }
@@ -676,6 +728,7 @@ export default function AdminQuotesPage() {
       return
     }
     setPendingTemplate(selectedQuote)
+    setEventType(selectedQuote.event_type || '')
     if (selectedQuote.service_id !== serviceId) setServiceId(selectedQuote.service_id)
   }
 
@@ -699,6 +752,7 @@ export default function AdminQuotesPage() {
         total: item.base_price * quantity,
         sourceTier: item.source_tier,
         unitType: item.unit_type,
+        serviceName: item.serviceName,
         categoryName: item.categoryName,
         quantityRule: item.quantity_rule,
         maxCapacity: item.max_capacity,
@@ -714,8 +768,10 @@ export default function AdminQuotesPage() {
   }
 
   function openQuickAddItem() {
+    const selectedCategory = categories.find((category) => category.id === categoryId)
     setQuickItem({
-      category_id: categoryId === 'all' ? '' : String(categoryId),
+      service_id: String(selectedCategory?.service_id ?? serviceId ?? ''),
+      category_id: selectedCategory ? String(selectedCategory.id) : '',
       name: '',
       description: '',
       image_url: '',
@@ -735,8 +791,13 @@ export default function AdminQuotesPage() {
     const description = quickItem.description.trim()
     const basePrice = Number(quickItem.base_price)
     const maxCapacity = Number(quickItem.max_capacity)
+    const itemServiceId = Number(quickItem.service_id)
     const categoryIdValue = quickItem.category_id ? Number(quickItem.category_id) : null
-    if (!serviceId || catalogServiceId !== serviceId) {
+    if (!Number.isInteger(itemServiceId) || itemServiceId < 1) {
+      toast.error('Choose an existing service for this catalog item')
+      return
+    }
+    if (!catalogMatchesSelection) {
       toast.error('Wait for the selected event catalog to finish loading')
       return
     }
@@ -754,7 +815,9 @@ export default function AdminQuotesPage() {
     }
     if (
       categoryIdValue !== null &&
-      !categories.some((category) => category.id === categoryIdValue)
+      !categories.some(
+        (category) => category.id === categoryIdValue && category.service_id === itemServiceId
+      )
     ) {
       toast.error('Choose a category from the selected event type')
       return
@@ -772,7 +835,7 @@ export default function AdminQuotesPage() {
       const { data, error } = await supabase
         .from('items')
         .insert({
-          service_id: serviceId,
+          service_id: itemServiceId,
           category_id: categoryIdValue,
           name,
           description,
@@ -787,7 +850,7 @@ export default function AdminQuotesPage() {
           default_auto_calculate: quickItem.default_auto_calculate,
         })
         .select(
-          'id, name, category_id, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, description, image_url'
+          'id, service_id, name, category_id, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, description, image_url'
         )
         .single()
 
@@ -802,11 +865,13 @@ export default function AdminQuotesPage() {
       const createdItem: BuilderItem = {
         ...(data as CatalogItem),
         categoryName,
+        serviceName: services.find((service) => service.id === itemServiceId)?.name || 'Service',
       }
       setItems((previous) => [...previous, createdItem])
       await addItem(createdItem)
       setQuickAddOpen(false)
       setQuickItem({
+        service_id: '',
         category_id: '',
         name: '',
         description: '',
@@ -1040,8 +1105,16 @@ export default function AdminQuotesPage() {
       )
       return
     }
-    if (cart.length === 0 || serviceId === null) {
-      toast.error('Add at least one item to the quote')
+    if (cart.length === 0 || (serviceId === null && !eventType.trim())) {
+      toast.error(
+        serviceId === null
+          ? 'Enter an event name and add at least one item'
+          : 'Add at least one item to the quote'
+      )
+      return
+    }
+    if (eventType.trim().length > 120) {
+      toast.error('Keep the custom event name to 120 characters or fewer')
       return
     }
     const savedExtraServices = extraServices
@@ -1075,6 +1148,7 @@ export default function AdminQuotesPage() {
         customer_email: formattedEmail || null,
         customer_phone: client.phone.trim() || null,
         service_id: serviceId,
+        event_type: serviceId === null ? eventType.trim() : null,
         quote_type: 'build_your_own',
         guest_count: guestCount,
         items_snapshot: cart.map(toSnapshotItem),
@@ -1145,6 +1219,7 @@ export default function AdminQuotesPage() {
             customerEmail: formattedEmail,
             quoteTotal: total,
             expiresAt: expiresAt.toISOString(),
+            eventType: serviceId === null ? eventType.trim() : null,
             eventDate: quoteDetails.eventDate || null,
             clientNote: quoteDetails.clientNote.trim() || null,
             preparedByName: quoteDetails.preparedByName.trim() || 'Events District',
@@ -1221,6 +1296,7 @@ export default function AdminQuotesPage() {
               token,
               customer_name: client.name.trim(),
               service_id: serviceId,
+              event_type: serviceId === null ? eventType.trim() : null,
               total_price: total,
               created_at: new Date().toISOString(),
               expires_at: expiresAt.toISOString(),
@@ -1252,6 +1328,7 @@ export default function AdminQuotesPage() {
         clientNote: '',
         preparedByName: 'Events District',
       })
+      setEventType('')
       setSearch('')
       setCategoryId('all')
       setMarketingConsent(false)
@@ -1269,7 +1346,7 @@ export default function AdminQuotesPage() {
       router.replace('/admin/quotes')
     } catch (error) {
       console.error('[AdminQuotes] Failed to save quote:', error)
-      toast.error(error instanceof Error ? error.message : 'Failed to save quote')
+      toast.error(getQuoteSaveErrorMessage(error))
     } finally {
       setSaving(false)
     }
@@ -1392,9 +1469,7 @@ export default function AdminQuotesPage() {
                     {draft.customer_name || draft.customer_email || 'Unnamed client'}
                   </p>
                   <p className="mt-1 text-[10px] text-foreground/45">
-                    {services.find((service) => service.id === draft.service_id)?.name ||
-                      'Event quote'}{' '}
-                    · Updated{' '}
+                    {getQuoteEventName(draft.event_type, draft.service_id, services)} · Updated{' '}
                     {new Intl.DateTimeFormat('en-KE', {
                       dateStyle: 'medium',
                       timeStyle: 'short',
@@ -1485,9 +1560,8 @@ export default function AdminQuotesPage() {
                     {quote.customer_name || 'Unnamed client'}
                   </p>
                   <p className="mt-1 text-[10px] text-foreground/45">
-                    {services.find((service) => service.id === quote.service_id)?.name ||
-                      'Event quote'}{' '}
-                    · {formatCurrency(quote.total_price)}
+                    {getQuoteEventName(quote.event_type, quote.service_id, services)} ·{' '}
+                    {formatCurrency(quote.total_price)}
                     {quote.expires_at
                       ? ` · Expires ${new Date(quote.expires_at).toLocaleDateString('en-KE')}`
                       : ''}
@@ -1542,7 +1616,7 @@ export default function AdminQuotesPage() {
               {priorQuotes.map((quote) => (
                 <option key={quote.id} value={quote.id}>
                   {(quote.customer_name || 'Previous client') +
-                    ` · ${services.find((service) => service.id === quote.service_id)?.name || 'Event'} · ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(quote.created_at))} · ${formatCurrency(quote.total_price)}`}
+                    ` · ${getQuoteEventName(quote.event_type, quote.service_id, services)} · ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(quote.created_at))} · ${formatCurrency(quote.total_price)}`}
                 </option>
               ))}
             </select>
@@ -1757,12 +1831,21 @@ export default function AdminQuotesPage() {
               <label className="text-xs text-foreground/50">
                 Event type
                 <select
-                  value={serviceId || ''}
-                  onChange={(event) => setServiceId(Number(event.target.value))}
+                  value={serviceId ?? 'custom'}
+                  onChange={(event) => {
+                    if (event.target.value === 'custom') {
+                      setEventType('')
+                      setServiceId(null)
+                    } else {
+                      setEventType('')
+                      setServiceId(Number(event.target.value))
+                    }
+                    setCategoryId('all')
+                  }}
                   className="mt-1 w-full border-b border-foreground/20 bg-transparent px-1 py-2 text-sm text-foreground outline-none"
                 >
-                  <option value="" className="bg-background">
-                    Select service
+                  <option value="custom" className="bg-background">
+                    Custom event type
                   </option>
                   {services.map((service) => (
                     <option key={service.id} value={service.id} className="bg-background">
@@ -1771,6 +1854,19 @@ export default function AdminQuotesPage() {
                   ))}
                 </select>
               </label>
+              {serviceId === null && (
+                <label className="text-xs text-foreground/50">
+                  Custom event name
+                  <input
+                    required
+                    maxLength={120}
+                    value={eventType}
+                    onChange={(event) => setEventType(event.target.value)}
+                    placeholder="e.g. Product launch"
+                    className="mt-1 w-full border-b border-foreground/20 bg-transparent px-1 py-2 text-sm text-foreground outline-none"
+                  />
+                </label>
+              )}
               <label className="text-xs text-foreground/50">
                 Guest count
                 <input
@@ -1806,7 +1902,9 @@ export default function AdminQuotesPage() {
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search catalog"
+                  placeholder={
+                    serviceId === null ? 'Search all service catalogs' : 'Search catalog'
+                  }
                   className="w-full border-b border-foreground/20 bg-transparent py-2 pl-8 text-sm text-foreground outline-none"
                 />
               </div>
@@ -1822,13 +1920,15 @@ export default function AdminQuotesPage() {
                 </option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.id} className="bg-background">
-                    {category.name}
+                    {serviceId === null
+                      ? `${services.find((service) => service.id === category.service_id)?.name || 'Service'} · ${category.name}`
+                      : category.name}
                   </option>
                 ))}
               </select>
               <button
                 type="button"
-                disabled={!serviceId || catalogServiceId !== serviceId}
+                disabled={!catalogMatchesSelection}
                 onClick={openQuickAddItem}
                 className="inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-foreground/70 transition-colors hover:bg-foreground/5 disabled:opacity-40"
                 style={{ borderColor: gold.border }}
@@ -1864,6 +1964,7 @@ export default function AdminQuotesPage() {
                         {item.name}
                       </span>
                       <span className="block text-[10px] text-foreground/40">
+                        {serviceId === null ? `${item.serviceName} · ` : ''}
                         {item.categoryName} · {item.source_tier}
                       </span>
                     </span>
@@ -1967,6 +2068,7 @@ export default function AdminQuotesPage() {
                           {item.name}
                         </p>
                         <p className="text-[10px] text-foreground/40">
+                          {serviceId === null && item.serviceName ? `${item.serviceName} · ` : ''}
                           {formatCurrency(item.unitPrice)} each
                         </p>
                         {(sourcePricesByItemId[item.catalogItemId] ?? item.sourceSystemPrice) !==
@@ -2110,8 +2212,8 @@ export default function AdminQuotesPage() {
                     </h2>
                     <p className="mt-1 text-[10px] text-foreground/40">
                       Saved to{' '}
-                      {services.find((service) => service.id === serviceId)?.name ||
-                        'the selected event'}{' '}
+                      {services.find((service) => service.id === Number(quickItem.service_id))
+                        ?.name || 'the selected service'}{' '}
                       catalog and added to this quote.
                     </p>
                   </div>
@@ -2128,11 +2230,33 @@ export default function AdminQuotesPage() {
                 <div className="flex-1 space-y-4 overflow-y-auto p-5 sm:max-h-[70vh]">
                   <div>
                     <label className="mb-1 block text-xs text-foreground/50">Service *</label>
-                    <input
-                      value={services.find((service) => service.id === serviceId)?.name || ''}
-                      readOnly
-                      className="w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground"
-                    />
+                    {serviceId === null ? (
+                      <select
+                        required
+                        value={quickItem.service_id}
+                        onChange={(event) =>
+                          setQuickItem((previous) => ({
+                            ...previous,
+                            service_id: event.target.value,
+                            category_id: '',
+                          }))
+                        }
+                        className="w-full border-b border-foreground/20 bg-background py-2 text-sm text-foreground outline-none"
+                      >
+                        <option value="">Choose catalog service</option>
+                        {services.map((service) => (
+                          <option key={service.id} value={service.id}>
+                            {service.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        value={services.find((service) => service.id === serviceId)?.name || ''}
+                        readOnly
+                        className="w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground"
+                      />
+                    )}
                   </div>
                   <div>
                     <label className="mb-1 block text-xs text-foreground/50">Category</label>
@@ -2149,11 +2273,13 @@ export default function AdminQuotesPage() {
                       <option value="" className="bg-background">
                         Uncategorised
                       </option>
-                      {categories.map((category) => (
-                        <option key={category.id} value={category.id} className="bg-background">
-                          {category.name}
-                        </option>
-                      ))}
+                      {categories
+                        .filter((category) => category.service_id === Number(quickItem.service_id))
+                        .map((category) => (
+                          <option key={category.id} value={category.id} className="bg-background">
+                            {category.name}
+                          </option>
+                        ))}
                     </select>
                   </div>
                   <div>

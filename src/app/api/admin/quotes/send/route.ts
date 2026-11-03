@@ -19,6 +19,7 @@ interface SendQuoteBody {
   quoteTotal: number
   expiresAt: string
   eventDate?: string | null
+  eventType?: string | null
   clientNote?: string | null
   preparedByName?: string | null
   automationProfile: AutomationProfile
@@ -88,6 +89,7 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as Partial<SendQuoteBody>
     const customerName = validateText(body.customerName, 120)
+    const eventType = validateText(body.eventType, 120)
     const preparedByName = validateText(body.preparedByName, 120) || 'Events District'
     const clientNote = validateText(body.clientNote, 2000)
     const token = validateText(body.token, 120)
@@ -126,6 +128,7 @@ export async function POST(request: Request) {
       privateLink,
       quoteToken: token,
       expiresAt: body.expiresAt,
+      eventType: eventType || undefined,
       eventDate: body.eventDate || undefined,
       clientNote: clientNote || undefined,
       transportSummary: body.transport?.note

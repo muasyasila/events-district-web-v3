@@ -35,10 +35,12 @@ interface QuoteData {
   client_edit_status?: 'closed' | 'open' | 'pending_review'
   client_edit_expires_at?: string | null
   service_id?: number | null
+  event_type?: string | null
 }
 
 interface CatalogItem {
   id: number
+  service_id: number
   name: string
   base_price: number
   unit_type: string
@@ -50,11 +52,14 @@ interface CatalogItem {
   description?: string | null
   category_id?: number | null
   category_name?: string
+  service_name?: string
 }
 
 interface Category {
   id: number
   name: string
+  service_id: number
+  service_name?: string
 }
 
 function getItemImage(item: CatalogItem | CartItem) {
@@ -121,38 +126,41 @@ export default function ClientQuoteEditPage() {
         router.replace(`/quote/build/${token}`)
         return
       }
-      const serviceId = Number(editState.service_id || baseQuote.service_id || 0)
-      const [catalogResult, categoryResult] = serviceId
-        ? await Promise.all([
-            supabase
-              .from('items')
-              .select(
-                'id, name, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, image_url, description, category_id'
-              )
-              .eq('service_id', serviceId)
-              .eq('is_active', true)
-              .order('name'),
-            supabase
-              .from('categories')
-              .select('id, name')
-              .eq('service_id', serviceId)
-              .eq('is_active', true)
-              .order('display_order'),
-          ])
-        : [
-            { data: [], error: null },
-            { data: [], error: null },
-          ]
-      if (catalogResult.error || categoryResult.error) {
+      const serviceId = Number(editState.service_id ?? baseQuote.service_id ?? 0)
+      const itemQuery = supabase
+        .from('items')
+        .select(
+          'id, service_id, name, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, image_url, description, category_id'
+        )
+        .eq('is_active', true)
+      const categoryQuery = supabase
+        .from('categories')
+        .select('id, name, service_id')
+        .eq('is_active', true)
+      const [catalogResult, categoryResult, serviceResult] = await Promise.all([
+        (serviceId ? itemQuery.eq('service_id', serviceId) : itemQuery).order('name'),
+        (serviceId ? categoryQuery.eq('service_id', serviceId) : categoryQuery).order(
+          'display_order'
+        ),
+        supabase.from('services').select('id, name').eq('is_active', true),
+      ])
+      if (catalogResult.error || categoryResult.error || serviceResult.error) {
         toast.error('The current catalog could not be loaded')
         setLoading(false)
         return
       }
-      const categoryRows = (categoryResult.data || []) as Category[]
+      const serviceNames = new Map(
+        (serviceResult.data || []).map((service) => [service.id, service.name])
+      )
+      const categoryRows = ((categoryResult.data || []) as Category[]).map((category) => ({
+        ...category,
+        service_name: serviceNames.get(category.service_id) || 'Service',
+      }))
       const categoryNames = new Map(categoryRows.map((category) => [category.id, category.name]))
       const currentCatalog = ((catalogResult.data || []) as CatalogItem[]).map((item) => ({
         ...item,
         category_name: categoryNames.get(item.category_id || 0) || 'Uncategorised',
+        service_name: serviceNames.get(item.service_id) || 'Service',
       }))
       const catalogById = new Map(currentCatalog.map((item) => [item.id, item]))
       const savedItems = (baseQuote.items_snapshot || []).map((savedItem) => {
@@ -165,6 +173,7 @@ export default function ClientQuoteEditPage() {
           total: unitPrice * savedItem.quantity,
           imageUrl: current?.image_url || savedItem.imageUrl || null,
           categoryName: current?.category_name || savedItem.categoryName || 'Uncategorised',
+          serviceName: current?.service_name || savedItem.serviceName,
           description: current?.description || savedItem.description || null,
           basePrice: current?.base_price ?? savedItem.basePrice ?? savedItem.unitPrice,
         }
@@ -224,6 +233,7 @@ export default function ClientQuoteEditPage() {
         total: item.base_price * quantity,
         sourceTier: item.source_tier,
         unitType: item.unit_type,
+        serviceName: item.service_name,
         categoryName: item.category_name || 'Uncategorised',
         basePrice: item.base_price,
         imageUrl: item.image_url || null,
@@ -309,6 +319,9 @@ export default function ClientQuoteEditPage() {
             This is a request for review, not an automatic price change. We will check the current
             catalog, confirm the updated total with you, and send a new version only after approval.
           </p>
+          {quote.event_type && (
+            <p className="mt-3 text-xs text-foreground/45">Event type: {quote.event_type}</p>
+          )}
           {quote.client_edit_expires_at && (
             <p className="mt-3 text-xs text-foreground/50">
               This editing window closes {new Date(quote.client_edit_expires_at).toLocaleString()}.
@@ -387,6 +400,9 @@ export default function ClientQuoteEditPage() {
                     </button>
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-[10px] uppercase tracking-[0.14em] text-foreground/40">
+                        {quote.service_id == null && item.serviceName
+                          ? `${item.serviceName} · `
+                          : ''}
                         {item.categoryName || 'Uncategorised'} · {item.sourceTier}
                       </p>
                       <p title={item.name} className="mt-1 break-words text-sm text-foreground">
@@ -510,7 +526,11 @@ export default function ClientQuoteEditPage() {
                       background: selectedCategory === category.id ? gold.glow : 'transparent',
                     }}
                   >
-                    <span className="line-clamp-2">{category.name}</span>
+                    <span className="line-clamp-2">
+                      {quote.service_id == null
+                        ? `${category.service_name} · ${category.name}`
+                        : category.name}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -539,6 +559,7 @@ export default function ClientQuoteEditPage() {
                       {item.name}
                     </span>
                     <span className="mt-1 block break-words text-[10px] leading-tight text-foreground/40">
+                      {quote.service_id == null ? `${item.service_name || 'Service'} · ` : ''}
                       {item.category_name} · KES {item.base_price.toLocaleString()} per{' '}
                       {getItemPriceUnit(item)}
                     </span>

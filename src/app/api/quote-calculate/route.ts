@@ -54,7 +54,8 @@ export async function POST(request: Request) {
           unit_type,
           quantity_rule,
           max_capacity,
-          default_auto_calculate
+          default_auto_calculate,
+          is_active
         )
       `
       )
@@ -66,12 +67,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to calculate quote' }, { status: 500 })
     }
 
-    if (!packageItems || packageItems.length === 0) {
+    const activePackageItems = (packageItems || []).filter((packageItem) => {
+      const itemData =
+        packageItem.items && Array.isArray(packageItem.items)
+          ? packageItem.items[0]
+          : packageItem.items
+      return itemData?.is_active === true
+    })
+
+    if (activePackageItems.length === 0) {
       return NextResponse.json({
         success: true,
         items: [],
         total: 0,
-        message: 'No items found for this package',
+        message: 'No active items found for this package',
       })
     }
 
@@ -81,7 +90,7 @@ export async function POST(request: Request) {
 
     // ─── Calculate quantities for each item ────────────────────────────────
     const calculatedItems = await Promise.all(
-      packageItems.map(async (packageItem) => {
+      activePackageItems.map(async (packageItem) => {
         // ─── Extract item data ──────────────────────────────────────────────
         // The items field is an array, so we need to access the first element
         const itemData =

@@ -554,6 +554,7 @@ interface TierPricingItemRow {
   id: number
   base_price: number
   unit_type: string
+  is_active: boolean
   quantity_rule: string | null
   max_capacity: number | null
   default_auto_calculate: boolean | null
@@ -609,6 +610,7 @@ export async function getWeddingPackageTierPricing(
           id,
           base_price,
           unit_type,
+          is_active,
           quantity_rule,
           max_capacity,
           default_auto_calculate
@@ -630,7 +632,9 @@ export async function getWeddingPackageTierPricing(
     const pkg = packages.find((p) => p.source_tier === tier)
     if (!pkg || !pkg.package_items) continue
     const items: PackageTierItem[] = pkg.package_items
-      .filter((packageItem) => packageItem.setup_type === setup && packageItem.items)
+      .filter(
+        (packageItem) => packageItem.setup_type === setup && packageItem.items?.is_active === true
+      )
       .map((packageItem) => ({
         basePrice: packageItem.items!.base_price,
         quantityRule: packageItem.items!.quantity_rule || 'fixed',

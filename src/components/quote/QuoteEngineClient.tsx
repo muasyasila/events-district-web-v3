@@ -502,7 +502,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                   quantity_rule,
                   max_capacity,
                   default_auto_calculate,
-                  category_id
+                  category_id,
+                  is_active
                 )
               )
             `
@@ -587,7 +588,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
       if (selectedPackage.package_items && Array.isArray(selectedPackage.package_items)) {
         selectedPackage.package_items.forEach((pi) => {
           // Filter by current setup type (theater or restaurant)
-          if (pi.setup_type === setup && pi.items) {
+          if (pi.setup_type === setup && pi.items?.is_active) {
             const item = pi.items
             // ─── FIX: Get the actual category name using category_id ────────────
             const categoryName = categoryNamesMap[item.category_id] || 'Uncategorized'

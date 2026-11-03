@@ -12,6 +12,7 @@ interface EmailTemplateProps {
   expiresAt: string
   customerEmail?: string
   preparedByName?: string
+  eventType?: string
   eventDate?: string
   clientNote?: string
   transportSummary?: string
@@ -40,6 +41,7 @@ export function getQuoteReadyEmail({
   quoteToken,
   expiresAt,
   preparedByName,
+  eventType,
   eventDate,
   clientNote,
   transportSummary,
@@ -49,6 +51,7 @@ export function getQuoteReadyEmail({
   const safeCustomerName = escapeHtml(customerName || 'there')
   const safePrivateLink = escapeHtml(privateLink)
   const safePreparedByName = escapeHtml(preparedByName || 'Events District')
+  const safeEventType = eventType ? escapeHtml(eventType) : ''
   const safeEventDate = eventDate ? escapeHtml(formatDate(eventDate)) : ''
   const safeClientNote = clientNote ? escapeHtml(clientNote) : ''
   const introduction = adminPrepared
@@ -73,6 +76,7 @@ export function getQuoteReadyEmail({
       <p style="margin: 0; color: #888; font-size: 14px;">Your Quote Total</p>
       <div style="font-size: 32px; font-weight: 300; color: ${brand.gold}; margin: 10px 0;">${formatCurrency(quoteTotal)}</div>
       <p style="margin: 0; font-size: 12px; color: #888;">Valid until ${formatDate(expiresAt)}</p>
+      ${safeEventType ? `<p style="margin: 8px 0 0; font-size: 12px; color: #888;">Event type: ${safeEventType}</p>` : ''}
       ${safeEventDate ? `<p style="margin: 8px 0 0; font-size: 12px; color: #888;">Event date: ${safeEventDate}</p>` : ''}
     </div>
 

@@ -29,6 +29,7 @@ interface QuoteCandidate {
   customer_email: string
   customer_phone: string | null
   service_id: number | null
+  event_type: string | null
   guest_count: number
   total_price: number
   event_date?: string | null
@@ -45,6 +46,7 @@ interface QuoteSnapshot {
   customer_email: string
   customer_phone: string | null
   service_id: number | null
+  event_type: string | null
   guest_count: number
   total_price: number
   event_date: string | null
@@ -169,7 +171,7 @@ export default function AdminBookingsPage() {
       supabase
         .from('quotes')
         .select(
-          'id, token, customer_name, customer_email, customer_phone, service_id, guest_count, total_price, event_date, client_note, transport_status, transport_amount, transport_note, items_snapshot, created_at'
+          'id, token, customer_name, customer_email, customer_phone, service_id, event_type, guest_count, total_price, event_date, client_note, transport_status, transport_amount, transport_note, items_snapshot, created_at'
         )
         .order('created_at', { ascending: false }),
     ])
@@ -209,7 +211,7 @@ export default function AdminBookingsPage() {
       .insert({
         source_quote_id: quote.id,
         source_quote_token: quote.token ?? null,
-        event_type: serviceNames[quote.service_id ?? 0] ?? 'Event',
+        event_type: quote.event_type || serviceNames[quote.service_id ?? 0] || 'Event',
         customer_name: quote.customer_name || 'Unnamed client',
         customer_email: quote.customer_email,
         customer_phone: quote.customer_phone,
@@ -221,6 +223,7 @@ export default function AdminBookingsPage() {
           customer_email: quote.customer_email,
           customer_phone: quote.customer_phone,
           service_id: quote.service_id,
+          event_type: quote.event_type,
           guest_count: quote.guest_count,
           total_price: quote.total_price,
           event_date: quote.event_date ?? null,
@@ -573,8 +576,8 @@ export default function AdminBookingsPage() {
                           {quote.customer_name || 'Unnamed client'}
                         </p>
                         <p className="mt-1 text-xs text-foreground/40">
-                          {serviceNames[quote.service_id ?? 0] ?? 'Event'} · {quote.guest_count}{' '}
-                          guests · {quote.customer_email}
+                          {quote.event_type || serviceNames[quote.service_id ?? 0] || 'Event'} ·{' '}
+                          {quote.guest_count} guests · {quote.customer_email}
                         </p>
                       </div>
                       <span className="shrink-0 text-sm text-foreground/70">

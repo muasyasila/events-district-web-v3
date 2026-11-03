@@ -38,7 +38,8 @@ interface QuoteRow {
   transport_status: 'not_included' | 'pending' | 'quoted' | 'included'
   transport_amount: number
   transport_note: string | null
-  service_id: number
+  service_id: number | null
+  event_type: string | null
   guest_count: number
   total_price: number
   items_snapshot: CartItem[]
@@ -52,6 +53,7 @@ interface QuoteRow {
 
 interface CatalogItem {
   id: number
+  service_id: number
   name: string
   base_price: number
   unit_type: string
@@ -63,6 +65,7 @@ interface CatalogItem {
   category_id?: number | null
   description?: string | null
   category_name?: string
+  service_name?: string
 }
 
 interface PendingRevision {
@@ -192,6 +195,7 @@ function stripDraftMetadata(item: DraftItem): CartItem {
     total: item.total,
     sourceTier: item.sourceTier,
     unitType: item.unitType,
+    serviceName: item.serviceName,
     categoryName: item.categoryName,
     description: item.description || null,
     basePrice: item.currentCatalogPrice,
@@ -262,7 +266,7 @@ export default function EditAdminQuotePage() {
       const { data, error } = await supabase
         .from('quotes')
         .select(
-          'id, token, client_id, customer_name, customer_email, customer_phone, transport_status, transport_amount, transport_note, service_id, guest_count, total_price, items_snapshot, extra_services, event_date, client_note, prepared_by_name, expires_at, automation_profile'
+          'id, token, client_id, customer_name, customer_email, customer_phone, transport_status, transport_amount, transport_note, service_id, event_type, guest_count, total_price, items_snapshot, extra_services, event_date, client_note, prepared_by_name, expires_at, automation_profile'
         )
         .eq('id', quoteId)
         .single()
@@ -280,23 +284,24 @@ export default function EditAdminQuotePage() {
         .eq('quote_id', row.id)
         .order('revision_number', { ascending: false })
         .limit(20)
-      const [catalogResult, categoryResult] = await Promise.all([
-        supabase
-          .from('items')
-          .select(
-            'id, name, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, image_url, category_id, description'
-          )
-          .eq('service_id', row.service_id)
-          .eq('is_active', true)
-          .order('name'),
-        supabase
-          .from('categories')
-          .select('id, name')
-          .eq('service_id', row.service_id)
-          .eq('is_active', true)
-          .order('display_order'),
+      const itemQuery = supabase
+        .from('items')
+        .select(
+          'id, service_id, name, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, image_url, category_id, description'
+        )
+        .eq('is_active', true)
+      const categoryQuery = supabase
+        .from('categories')
+        .select('id, name, service_id')
+        .eq('is_active', true)
+      const [catalogResult, categoryResult, serviceResult] = await Promise.all([
+        (row.service_id ? itemQuery.eq('service_id', row.service_id) : itemQuery).order('name'),
+        (row.service_id ? categoryQuery.eq('service_id', row.service_id) : categoryQuery).order(
+          'display_order'
+        ),
+        supabase.from('services').select('id, name').eq('is_active', true),
       ])
-      if (catalogResult.error || categoryResult.error) {
+      if (catalogResult.error || categoryResult.error || serviceResult.error) {
         toast.error('Unable to load the current catalog')
         setLoading(false)
         return
@@ -305,10 +310,17 @@ export default function EditAdminQuotePage() {
       const categoryNames = new Map(
         (categoryResult.data || []).map((category) => [category.id, category.name])
       )
+      const serviceNames = new Map(
+        (serviceResult.data || []).map((service) => [service.id, service.name])
+      )
       const byId = new Map(
         currentCatalog.map((item) => [
           item.id,
-          { ...item, category_name: categoryNames.get(item.category_id || 0) || 'Uncategorised' },
+          {
+            ...item,
+            category_name: categoryNames.get(item.category_id || 0) || 'Uncategorised',
+            service_name: serviceNames.get(item.service_id) || 'Service',
+          },
         ])
       )
       const revisionRows = (revisions || []) as PendingRevision[]
@@ -332,6 +344,7 @@ export default function EditAdminQuotePage() {
           currentCatalogPrice: current?.base_price ?? savedItem.basePrice ?? savedItem.unitPrice,
           imageUrl: current?.image_url || savedItem.imageUrl || null,
           categoryName: current?.category_name || savedItem.categoryName || 'Uncategorised',
+          serviceName: current?.service_name || savedItem.serviceName,
           description: current?.description || savedItem.description || null,
           basePrice: current?.base_price ?? savedItem.basePrice ?? savedItem.unitPrice,
           discountAmount: savedItem.discountAmount ?? 0,
@@ -519,6 +532,7 @@ export default function EditAdminQuotePage() {
         total: item.base_price * quantity,
         sourceTier: item.source_tier,
         unitType: item.unit_type,
+        serviceName: item.service_name,
         catalogAvailable: true,
         originalUnitPrice: item.base_price,
         originalBasePrice: item.base_price,
@@ -720,6 +734,7 @@ export default function EditAdminQuotePage() {
           customerEmail: quote.customer_email,
           quoteTotal: total,
           expiresAt: approvedRevision.expiresAt,
+          eventType: quote.event_type,
           eventDate: eventDate || null,
           clientNote: clientNote.trim() || null,
           preparedByName: quote.prepared_by_name || 'Events District',
@@ -787,6 +802,9 @@ export default function EditAdminQuotePage() {
           <h1 className="mt-1 text-2xl font-light text-foreground">
             Edit {quote.customer_name || 'client'}&apos;s plan
           </h1>
+          {quote.event_type && (
+            <p className="mt-2 text-xs text-foreground/45">Event type: {quote.event_type}</p>
+          )}
           <p className="mt-1 text-sm text-foreground/40">
             Catalog prices are refreshed intentionally here. Nothing is sent until you choose an
             action.
@@ -1204,6 +1222,7 @@ export default function EditAdminQuotePage() {
                 </div>
                 <div className="min-w-0 flex-1 overflow-hidden">
                   <p className="text-[10px] uppercase tracking-[0.2em] text-foreground/40">
+                    {quote.service_id === null && item.serviceName ? `${item.serviceName} · ` : ''}
                     {item.categoryName || 'Uncategorised'} · {item.sourceTier || 'standalone'}
                   </p>
                   <p
@@ -1325,6 +1344,7 @@ export default function EditAdminQuotePage() {
                         {item.name}
                       </span>
                       <span className="block text-[10px] text-foreground/40">
+                        {quote.service_id === null ? `${item.service_name || 'Service'} · ` : ''}
                         {item.category_name || 'Uncategorised'} · {item.source_tier}
                       </span>
                     </span>

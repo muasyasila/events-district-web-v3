@@ -35,6 +35,7 @@ export interface CartItem {
   total: number
   sourceTier: string
   unitType: string
+  serviceName?: string
   categoryName?: string
   description?: string | null
   basePrice?: number
@@ -116,6 +117,7 @@ export interface PackageItem {
     description?: string
     source_tier: string
     category_id: number
+    is_active: boolean
   }
 }
 

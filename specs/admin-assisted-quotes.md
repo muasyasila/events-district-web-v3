@@ -9,6 +9,8 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 - Every quote is linked to a lightweight client profile by normalized email, by phone when an admin quote has no email, or to a separate name-only profile when neither contact method is provided.
 - Client name is required; email and phone are optional for admin-created quotes. Sending without an email requires confirmation, creates an active 15-day token link, and does not send email or schedule follow-ups.
 - Admin quote builders accept up to 10,000 guests and 10,000 units per item. Public quote limits remain unchanged.
+- Admins may choose a standard service or enter a custom event name for one quote. A custom quote has no `service_id`, and its label is stored on the quote rather than added to the Services catalog.
+- Custom-event quotes may include active catalog items from any service. Each selected item retains its source service in the quote snapshot.
 - Admin-created quotes are marked separately from public self-service quotes.
 - An admin may save a quote as a staff-only draft and resume it later from the quote builder or client history.
 - Draft tokens are never returned by public token lookup; a draft becomes client-accessible only after an explicit send action.
@@ -34,6 +36,7 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 ### Included
 
 - Admin quote creation from the existing catalog and quote calculation rules.
+- Custom event labels and cross-service catalog selection for admin-created quotes, without changing public quote behavior.
 - Quick creation of a catalog item from the quote builder; the item is saved to the selected service catalog and added to the current quote without leaving the builder.
 - Staff-only saved drafts with explicit save/resume and a last-saved timestamp.
 - A persistent, visible **Save progress** action and saved-draft panel on the admin quote builder, including empty and load-error states.
@@ -65,19 +68,20 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 ## Lifecycle
 
 1. Staff select or create a client.
-2. Staff build the quote using the shared catalog and pricing rules.
-3. Staff choose expiry, automation profile, client-facing note, event date, and optional newsletter consent.
-4. Staff may use the visible **Save progress** action at any point after adding an item. Drafts can be resumed later and do not start an expiry window or automation.
-5. When ready, the quote is sent with a cryptographically random token; the explicit send action activates the quote and starts its validity period.
-6. The proposal email is sent immediately or queued for a later send.
-7. Follow-up emails are scheduled according to the selected profile.
-8. Any future email can be paused, resumed, or cancelled by staff.
-9. Quote activity records creation, delivery, views, downloads, automation changes, and booking conversion.
-10. A quote may be converted to a booking without losing the source token or client history.
-11. Staff may open an existing quote in the admin editor. This pauses future automation, creates a draft revision, and compares the saved snapshot with current catalog prices.
-12. Staff may open a 48-hour client edit window. The client uses the existing token page to enter an edit mode, then submits a pending revision for staff review.
-13. Staff review and approve or reject client revisions. Approval makes the revision the current token-page version but does not send it.
-14. Staff explicitly send an approved revision when the quote has an email address. A link-only proposal needs no email action because approval updates the existing token page; restarting follow-up is a separate choice.
+2. Staff choose a standard service or enter a custom event name. Standard quotes show that service's catalog; custom quotes show the active items across all services. Inline-created items are assigned to an existing service and category so they remain part of the shared catalog.
+3. Staff build the quote using the shared catalog and pricing rules.
+4. Staff choose expiry, automation profile, client-facing note, event date, and optional newsletter consent.
+5. Staff may use the visible **Save progress** action at any point after adding an item. Drafts can be resumed later and do not start an expiry window or automation.
+6. When ready, the quote is sent with a cryptographically random token; the explicit send action activates the quote and starts its validity period.
+7. The proposal email is sent immediately or queued for a later send.
+8. Follow-up emails are scheduled according to the selected profile.
+9. Any future email can be paused, resumed, or cancelled by staff.
+10. Quote activity records creation, delivery, views, downloads, automation changes, and booking conversion.
+11. A quote may be converted to a booking without losing the source token or client history.
+12. Staff may open an existing quote in the admin editor. This pauses future automation, creates a draft revision, and compares the saved snapshot with current catalog prices.
+13. Staff may open a 48-hour client edit window. The client uses the existing token page to enter an edit mode, then submits a pending revision for staff review.
+14. Staff review and approve or reject client revisions. Approval makes the revision the current token-page version but does not send it.
+15. Staff explicitly send an approved revision when the quote has an email address. A link-only proposal needs no email action because approval updates the existing token page; restarting follow-up is a separate choice.
 
 ### Link-Only Proposal
 
@@ -104,6 +108,8 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 2. They enter the item name, base price, unit, tier, quantity rule, and optional category, description, image, or capacity. The form follows the familiar Admin → Items layout, including the pricing-rule preview, auto-calculation choice, and popular flag.
 3. Saving creates an active item in the selected service's shared catalog using the existing authenticated admin RLS boundary, then immediately adds it to the current quote using the shared quote quantity calculation.
 4. The builder stays open with the existing quote/client selections intact. The new item is available to future quotes and can be edited later from Admin → Items.
+
+For a custom-event quote, staff select which existing service catalog owns the new item. Its category must belong to that service. The item is then added to the mixed-service quote and its source service is retained in the snapshot.
 
 ## Automation Profiles
 
@@ -184,4 +190,5 @@ Internal notes, admin email addresses, automation settings, and audit metadata m
 - Apply the migration only after a fresh database backup.
 - Verify RLS, policies, constraints, indexes, and the `get_quote_by_token` result shape in Supabase.
 - Browser-test admin quote creation, draft save/resume, reusing a prior quote for a different client, changed-price comparison/reset, unavailable items, explicit delivery, each automation profile, pause/resume/cancel, token personalization, and client history.
+- Verify a custom event name, mixed-service item selection, inline item creation into a chosen existing service, draft resume, link display/email, client edit, revision, and booking conversion. Verify standard-service quotes remain service-scoped and public quote flows are unchanged.
 - Confirm old public quotes and localStorage fallback quotes still render.

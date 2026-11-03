@@ -11,6 +11,21 @@ import {
 } from './emailTemplates'
 
 describe('client email templates', () => {
+  it('renders custom event names as escaped text in admin quote emails', () => {
+    const template = getQuoteReadyEmail({
+      customerName: 'Client',
+      quoteTotal: 10000,
+      privateLink: 'https://eventsdistrict.co.ke/quote',
+      quoteToken: 'quote-token',
+      expiresAt: '2026-12-01',
+      eventType: 'Corporate <launch>',
+      adminPrepared: true,
+    })
+
+    expect(template.html).toContain('Event type: Corporate &lt;launch&gt;')
+    expect(template.html).not.toContain('Event type: Corporate <launch>')
+  })
+
   it('keeps built-in copy and subjects free of emoji', () => {
     const templates = [
       getQuoteReadyEmail({

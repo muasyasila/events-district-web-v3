@@ -1,5 +1,35 @@
 # Progress Tracker: Events District
 
+## Admin Item Duplication — 2026-11-03
+
+- [x] Added item duplication in the admin cards and table, with a continuing `(2)`, `(3)`, etc. name sequence.
+- [x] Duplicates retain catalog fields but do not inherit package memberships or change the source item.
+- [ ] Browser-verify duplication while signed in as an admin; not completed because no authenticated admin session is available and the local browser route is unreachable.
+
+## Item Catalog Import Selection — 2026-11-03
+
+- [x] Added importer-wide selection and deselection actions, with “Select new all” covering new items across every category.
+- [x] Added import-item search across item names, categories, descriptions, and tiers; category selection follows the visible search results while bulk actions remain global.
+- [ ] Browser-verify importer search and bulk selection while signed in as an admin; the available browser session redirects to the admin login page.
+
+## Admin Login Password Visibility — 2026-11-03
+
+- [x] Added an accessible eye-icon control to show or hide the password while entering admin login credentials.
+
+## Inactive Items in Packages — 2026-11-03
+
+- [x] Public package contents and price calculations now exclude inactive catalog items while preserving their package links for admin review and repair.
+- [x] Package quote calculations return only active items, matching the public package display and quote-save availability validation.
+
+## Admin Custom Event Quotes — Implementation Complete, Deployment Pending — 2026-11-02
+
+- [x] Admins can name a quote-specific event type and select active catalog items across services; standard quote catalogs remain service-scoped.
+- [x] Inline-created items are assigned to an existing service/category and retain source-service context through quote snapshots, edits, email, client history, and booking conversion.
+- [x] Added `quotes.event_type` migration, bounded to 120 characters, without changing RLS, grants, or public quote pricing.
+- [x] `npm run test` passed (133 tests), `npx tsc --noEmit` passed, `npm run lint` passed with 0 errors (140 warnings), and `npm run build` passed.
+- [ ] Apply `20261102_120000_admin_custom_event_quotes.sql` after a fresh backup; verify the column constraint, quotes RLS, and token RPC result, then capture the required post-migration backup.
+- [ ] Browser-verify custom quote creation, mixed-service item selection, inline item creation, save/resume, private link/email, client edits, revisions, and booking conversion after the migration is applied.
+
 ## Admin Quote Quantity Limit — 2026-10-29
 
 - [x] Admin quote guest counts and item quantities support up to 10,000; public guest and item limits remain unchanged.
@@ -13,8 +43,9 @@
 - [x] Added **Edit proposal** entry points for link-only quotes and made approved revisions update the existing private link without attempting email delivery.
 - [x] Admin proposals require only a client name; email and phone are optional, and each name-only proposal gets a client profile.
 - [x] `/admin` now redirects to `/admin/dashboard` instead of returning a missing-route 404.
+- [x] Quote-save failures now preserve database error details and identify the pending nullable-client-email migration when it blocks name-only profiles.
 - [x] Added a migration to allow nullable client emails, backfill unlinked admin-builder proposals into client profiles, and retain unique normalized emails when present.
-- [ ] Apply and verify the client-profile migration after a fresh backup; quote draft and link-only migrations also remain deployment-pending.
+- [x] User reports applying the quote-draft, link-only, and nullable-client-email migrations in Supabase; post-migration backup and database verification queries remain to be confirmed.
 - [ ] Complete focused browser verification of draft round-trip, resumed state, link-only editing, and name-only client history.
 
 ## Catalog Transfers and Change History — Production Migration Applied (2026-10-28)

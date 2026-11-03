@@ -201,6 +201,7 @@ Unlike a pre-launch MVP, Events District's site is live in production (eventsdis
 
 - Guest-count-aware, tier-based pricing calculated in `src/lib/quoteCalculations.ts` and/or `/api/quote-calculate`
 - "Build Your Own" assembly UI plus package-based starting points for supported event types; picnic inquiries use the custom-quote request flow
+- The admin-assisted quote builder supports quote-specific event names and mixed-service item selection; inline-created items are saved under an existing catalog service. Public quote flows remain service-scoped.
 - Save/email flow producing a token-addressable `SavedQuote` (`src/types/quote.ts`)
 
 ## 4. Consultation Requests

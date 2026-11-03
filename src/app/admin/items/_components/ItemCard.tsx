@@ -1,10 +1,12 @@
 'use client'
 
 import {
+  Copy,
   Edit2,
   Eye,
   EyeOff,
   Image as ImageIcon,
+  Loader2,
   Package as PackageIcon,
   Trash2,
 } from 'lucide-react'
@@ -14,14 +16,25 @@ import { EnrichedItem } from './types'
 
 interface ItemCardProps {
   item: EnrichedItem
+  duplicatingItemId: number | null
   onToggleActive: (item: EnrichedItem) => void
+  onDuplicate: (item: EnrichedItem) => void
   onEdit: (item: EnrichedItem) => void
   onDelete: (item: EnrichedItem) => void
   onView: (item: EnrichedItem) => void
 }
 
-export function ItemCard({ item, onToggleActive, onEdit, onDelete, onView }: ItemCardProps) {
+export function ItemCard({
+  item,
+  duplicatingItemId,
+  onToggleActive,
+  onDuplicate,
+  onEdit,
+  onDelete,
+  onView,
+}: ItemCardProps) {
   const gold = useGold()
+  const isDuplicating = duplicatingItemId === item.id
 
   return (
     <div
@@ -123,6 +136,20 @@ export function ItemCard({ item, onToggleActive, onEdit, onDelete, onView }: Ite
           )}
         </div>
         <div className="flex gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onDuplicate(item)}
+            disabled={duplicatingItemId !== null}
+            className="p-2 rounded-full hover:bg-foreground/10 transition-colors disabled:opacity-40"
+            title={isDuplicating ? `Duplicating ${item.name}` : `Duplicate ${item.name}`}
+            aria-label={isDuplicating ? `Duplicating ${item.name}` : `Duplicate ${item.name}`}
+          >
+            {isDuplicating ? (
+              <Loader2 size={16} className="animate-spin text-foreground/40" />
+            ) : (
+              <Copy size={16} className="text-foreground/40" />
+            )}
+          </button>
           <button
             onClick={() => onToggleActive(item)}
             className="p-2 rounded-full hover:bg-foreground/10 transition-colors"

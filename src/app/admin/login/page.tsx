@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
-import { Lock, Mail, ArrowRight, AlertCircle, Loader2 } from 'lucide-react'
+import { Lock, Mail, ArrowRight, AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { useGold } from '@/hooks/useGold'
 
@@ -15,6 +15,7 @@ export default function AdminLoginPage() {
   const gold = useGold()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
   const [loading, setLoading] = useState(false)
   const [checkingSession, setCheckingSession] = useState(true)
@@ -176,20 +177,33 @@ export default function AdminLoginPage() {
               </div>
 
               <div>
-                <label className="text-xs text-foreground/50 mb-1 block">Password</label>
+                <label htmlFor="admin-password" className="text-xs text-foreground/50 mb-1 block">
+                  Password
+                </label>
                 <div className="relative">
                   <Lock
                     size={16}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30"
                   />
                   <input
-                    type="password"
+                    id="admin-password"
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-transparent border-b border-foreground/20 py-3 pl-10 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                    className="w-full bg-transparent border-b border-foreground/20 py-3 pl-10 pr-10 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
                     placeholder="••••••••"
                     required
                   />
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-controls="admin-password"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 rounded-full p-2 text-foreground/40 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
                 </div>
               </div>
 

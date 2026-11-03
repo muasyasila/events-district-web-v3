@@ -61,7 +61,8 @@ type Quote = {
   pdf_downloaded: boolean
   created_at: string
   expires_at: string
-  service_id: number
+  service_id: number | null
+  event_type?: string | null
   setup_type: string
   items_snapshot: CartItem[]
 }
@@ -128,13 +129,6 @@ type BookingRow = {
   created_at?: string
 }
 
-type ServiceRow = {
-  id?: number
-  name?: string
-  display_name?: string
-  is_active?: boolean
-}
-
 type CampaignRow = {
   id?: number
   name?: string
@@ -171,6 +165,13 @@ const getServiceInfo = (serviceId: number) => {
       bg: 'rgba(102,102,102,0.15)',
     }
   )
+}
+
+const getQuoteServiceInfo = (quote: Pick<Quote, 'service_id' | 'event_type'>) => {
+  const eventType = quote.event_type?.trim()
+  if (!eventType && quote.service_id) return getServiceInfo(quote.service_id)
+  if (!eventType) return { ...getServiceInfo(0), name: 'Event', emoji: '' }
+  return { ...getServiceInfo(1), name: eventType, emoji: '' }
 }
 
 // ─── Helper: Status Color ────────────────────────────────────────────────────
@@ -257,7 +258,6 @@ export default function AdminDashboard() {
   const [quoteRequests, setQuoteRequests] = useState<QuoteRequest[]>([])
   const [expiredQuotes, setExpiredQuotes] = useState<Quote[]>([])
   const [bookings, setBookings] = useState<BookingRow[]>([])
-  const [services, setServices] = useState<ServiceRow[]>([])
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([])
   const [subscribers, setSubscribers] = useState<SubscriberRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -398,24 +398,18 @@ export default function AdminDashboard() {
       }
 
       // ─── 7. Fetch operational and marketing overview data ──────────────────
-      const [bookingsResult, servicesResult, campaignsResult, subscribersResult] =
-        await Promise.all([
-          supabase.from('bookings').select('*').order('event_date', { ascending: true }).limit(8),
-          supabase.from('services').select('*').order('id', { ascending: true }),
-          supabase
-            .from('newsletter_campaigns')
-            .select('*')
-            .order('created_at', { ascending: false })
-            .limit(5),
-          supabase.from('newsletter_subscribers').select('*').limit(200),
-        ])
+      const [bookingsResult, campaignsResult, subscribersResult] = await Promise.all([
+        supabase.from('bookings').select('*').order('event_date', { ascending: true }).limit(8),
+        supabase
+          .from('newsletter_campaigns')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(5),
+        supabase.from('newsletter_subscribers').select('*').limit(200),
+      ])
 
       if (bookingsResult.error) {
         console.log('[Admin] Bookings table not available yet, continuing...')
-      }
-
-      if (servicesResult.error) {
-        console.log('[Admin] Services table not available yet, continuing...')
       }
 
       if (campaignsResult.error) {
@@ -430,7 +424,6 @@ export default function AdminDashboard() {
       setConsultationRequests(consultationData || [])
       setQuoteRequests(quoteRequestData || [])
       setBookings((bookingsResult.data as BookingRow[] | null) || [])
-      setServices((servicesResult.data as ServiceRow[] | null) || [])
       setCampaigns((campaignsResult.data as CampaignRow[] | null) || [])
       setSubscribers((subscribersResult.data as SubscriberRow[] | null) || [])
 
@@ -609,19 +602,15 @@ export default function AdminDashboard() {
 
   // ─── Executive Overview / Power Hub Metrics ───────────────────────────────
   const servicePerformance = (() => {
-    const counts: Record<number, number> = {}
+    const counts: Record<string, number> = {}
 
     quotes.forEach((quote) => {
-      const serviceId = quote.service_id || 1
-      counts[serviceId] = (counts[serviceId] || 0) + 1
+      const eventLabel = getQuoteServiceInfo(quote).name
+      counts[eventLabel] = (counts[eventLabel] || 0) + 1
     })
 
     return Object.entries(counts)
-      .map(([serviceId, total]) => {
-        const service = services.find((item) => Number(item.id) === Number(serviceId))
-        const label = service?.name || service?.display_name || `Service ${serviceId}`
-        return { label, total }
-      })
+      .map(([label, total]) => ({ label, total }))
       .sort((a, b) => b.total - a.total)
       .slice(0, 4)
   })()
@@ -1600,7 +1589,7 @@ export default function AdminDashboard() {
                 </thead>
                 <tbody>
                   {getFilteredQuotes().map((quote) => {
-                    const serviceInfo = getServiceInfo(quote.service_id || 1)
+                    const serviceInfo = getQuoteServiceInfo(quote)
                     const isSelected = selectedIds.includes(quote.id)
                     return (
                       <tr
@@ -1620,7 +1609,8 @@ export default function AdminDashboard() {
                             className="text-[9px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap"
                             style={{ background: serviceInfo.bg, color: serviceInfo.color }}
                           >
-                            {serviceInfo.emoji} {serviceInfo.name}
+                            {serviceInfo.emoji ? `${serviceInfo.emoji} ` : ''}
+                            {serviceInfo.name}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-xs text-foreground/60">
@@ -2398,12 +2388,14 @@ Thank you!`
                       <span
                         className="text-[9px] px-2 py-0.5 rounded-full"
                         style={{
-                          background: getServiceInfo(selectedQuote.service_id || 1).bg,
-                          color: getServiceInfo(selectedQuote.service_id || 1).color,
+                          background: getQuoteServiceInfo(selectedQuote).bg,
+                          color: getQuoteServiceInfo(selectedQuote).color,
                         }}
                       >
-                        {getServiceInfo(selectedQuote.service_id || 1).emoji}{' '}
-                        {getServiceInfo(selectedQuote.service_id || 1).name}
+                        {getQuoteServiceInfo(selectedQuote).emoji
+                          ? `${getQuoteServiceInfo(selectedQuote).emoji} `
+                          : ''}
+                        {getQuoteServiceInfo(selectedQuote).name}
                       </span>
                     </p>
                   </div>
