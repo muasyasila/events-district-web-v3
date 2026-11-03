@@ -31,6 +31,8 @@ import {
 import { adminFetch } from '@/lib/adminFetch'
 import { toast } from 'sonner'
 import { CatalogAuditTimeline } from '@/components/admin/CatalogAuditTimeline'
+import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
+import type { AdminDocumentData } from '@/lib/adminDocumentExport'
 import {
   formatCatalogPrice,
   formatNairobiDateTime,
@@ -100,6 +102,20 @@ type PackageItem = {
   setup_type: string
   is_manual_override?: boolean
   manual_quantity?: number
+}
+
+type CatalogItemLocation = {
+  id: number
+  name: string
+  service_id: number
+  service_name: string | null
+  is_active: boolean
+}
+
+type MissingPackageItemGroup = {
+  itemId: number
+  setupType: string
+  rows: PackageItem[]
 }
 
 // Image Modal Component
@@ -180,6 +196,10 @@ export default function AdminPackagesPage() {
   const [packageImportSourceId, setPackageImportSourceId] = useState<number | null>(null)
   const [packageHistory, setPackageHistory] = useState<CatalogAuditEntry[]>([])
   const [packageHistoryLoading, setPackageHistoryLoading] = useState(false)
+  const [catalogItemLocations, setCatalogItemLocations] = useState<
+    Record<number, CatalogItemLocation>
+  >({})
+  const [catalogItemLookupError, setCatalogItemLookupError] = useState(false)
 
   // ─── Search and Filter States ──────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
@@ -253,6 +273,20 @@ export default function AdminPackagesPage() {
   const packageItemsWithMissingCatalog = packageItems.filter(
     (packageItem) => !items.some((item) => item.id === packageItem.item_id)
   )
+  const missingPackageItemGroups = new Map<string, MissingPackageItemGroup>()
+  for (const packageItem of packageItemsWithMissingCatalog) {
+    const key = `${packageItem.item_id}:${packageItem.setup_type}`
+    const group = missingPackageItemGroups.get(key)
+    if (group) {
+      group.rows.push(packageItem)
+    } else {
+      missingPackageItemGroups.set(key, {
+        itemId: packageItem.item_id,
+        setupType: packageItem.setup_type,
+        rows: [packageItem],
+      })
+    }
+  }
   const inactivePackageItems = packageItems.filter((packageItem) =>
     items.some((item) => item.id === packageItem.item_id && !item.is_active)
   )
@@ -263,6 +297,48 @@ export default function AdminPackagesPage() {
   }
   const duplicatePackageItems = [...packageItemKeyCounts.entries()].filter(([, count]) => count > 1)
   const selectedService = services.find((service) => service.id === selectedServiceId)
+  const packageExportData: AdminDocumentData = {
+    title: `${selectedService?.name || 'Event'} Package Catalog`,
+    subtitle: `Included selections for ${selectedService?.name || 'the selected service'} | Formula-based line totals in KES`,
+    filename: `eventsdistrict-packages-${selectedServiceId || 'catalog'}-${new Date().toISOString().slice(0, 10)}`,
+    columns: [
+      { key: 'package', label: 'Package', width: 1.6 },
+      { key: 'setup', label: 'Setup' },
+      { key: 'item', label: 'Included item', width: 1.8 },
+      { key: 'quantity', label: 'Qty' },
+      { key: 'unitPrice', label: 'Unit price (KES)', numberFormat: '#,##0.00' },
+      {
+        key: 'lineTotal',
+        label: 'Line total (KES)',
+        numberFormat: '#,##0.00',
+      },
+    ],
+    rows: packages.flatMap((packageRecord) => {
+      const selections = allPackageItems.filter(
+        (packageItem) => packageItem.package_id === packageRecord.id
+      )
+      return selections.map((selection) => {
+        const catalogItem = items.find((item) => item.id === selection.item_id)
+        const quantity = selection.is_manual_override
+          ? selection.manual_quantity || selection.quantity_included
+          : selection.quantity_included
+        const unitPrice = catalogItem?.base_price || 0
+        return {
+          package: packageRecord.name,
+          setup: selection.setup_type.replace(/_/g, ' '),
+          item: catalogItem?.name || `Unavailable item #${selection.item_id}`,
+          quantity,
+          unitPrice,
+          lineTotal: {
+            formula: ({ rowNumber }) => `D${rowNumber}*E${rowNumber}`,
+            result: quantity * unitPrice,
+          },
+        }
+      })
+    }),
+    footnote:
+      'Line totals are Excel formulas using each package selection quantity and the current catalog unit price. Guest-count scaling is not applied in this catalog export.',
+  }
   const availableImportSources = services.filter((service) => service.id !== selectedServiceId)
   const importSourceService =
     availableImportSources.find((service) => service.id === packageImportSourceId) ||
@@ -438,14 +514,57 @@ export default function AdminPackagesPage() {
   }
 
   async function fetchPackageItems(packageId: number) {
+    setCatalogItemLocations({})
+    setCatalogItemLookupError(false)
     const { data, error } = await supabase
       .from('package_items')
       .select('*')
       .eq('package_id', packageId)
 
-    if (!error && data) {
-      setPackageItems(data)
+    if (error) {
+      toast.error('Unable to load package items')
+      setPackageItems([])
+      return
     }
+
+    const rows = data || []
+    setPackageItems(rows)
+    const itemIds = [...new Set(rows.map((row) => row.item_id))]
+    if (itemIds.length === 0) return
+
+    const { data: catalogItems, error: catalogError } = await supabase
+      .from('items')
+      .select('id, name, service_id, is_active')
+      .in('id', itemIds)
+
+    if (catalogError) {
+      toast.error('Unable to check where package items are currently listed')
+      setCatalogItemLookupError(true)
+      return
+    }
+
+    const serviceIds = [...new Set((catalogItems || []).map((item) => item.service_id))]
+    const { data: catalogServices, error: servicesError } =
+      serviceIds.length > 0
+        ? await supabase.from('services').select('id, name').in('id', serviceIds)
+        : { data: [], error: null }
+
+    if (servicesError) {
+      toast.error('Unable to load service names for package item references')
+      setCatalogItemLookupError(true)
+    }
+
+    const serviceNames = new Map(
+      (catalogServices || []).map((service) => [service.id, service.name])
+    )
+    const locations: Record<number, CatalogItemLocation> = {}
+    for (const item of catalogItems || []) {
+      locations[item.id] = {
+        ...item,
+        service_name: serviceNames.get(item.service_id) || null,
+      }
+    }
+    setCatalogItemLocations(locations)
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -727,6 +846,9 @@ export default function AdminPackagesPage() {
 
   function openItemsModal(packageId: number) {
     setSelectedPackageId(packageId)
+    setPackageItems([])
+    setCatalogItemLocations({})
+    setCatalogItemLookupError(false)
     setPackageHistory([])
     setPackageHistoryLoading(true)
     void loadPackageHistory(packageId)
@@ -734,7 +856,7 @@ export default function AdminPackagesPage() {
     setIncludedItemsSearchTerm('')
     setFilterCategory('all')
     setFilterPackage('all')
-    fetchPackageItems(packageId)
+    void fetchPackageItems(packageId)
     setShowItemsModal(true)
   }
 
@@ -920,6 +1042,7 @@ export default function AdminPackagesPage() {
           >
             <FileText size={14} /> {exporting ? 'Preparing PDF...' : 'Download PDF'}
           </button>
+          <AdminDocumentExports data={packageExportData} formats={['xlsx']} />
           <button
             onClick={openCreateModal}
             className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
@@ -1244,6 +1367,7 @@ export default function AdminPackagesPage() {
                     Package price and contents history
                   </h3>
                   <CatalogAuditTimeline
+                    key={`${selectedPackageId}-${packageHistory.length}`}
                     entries={packageHistory}
                     loading={packageHistoryLoading}
                     itemNames={new Map(items.map((item) => [item.id, item.name] as const))}
@@ -1561,15 +1685,100 @@ export default function AdminPackagesPage() {
                     duplicatePackageItems.length > 0) && (
                     <div className="mb-5 space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-600">
                       {packageItemsWithMissingCatalog.length > 0 && (
-                        <p>
-                          {packageItemsWithMissingCatalog.length} package row(s) reference an item
-                          that is unavailable in this service catalog.
-                        </p>
+                        <div className="space-y-3">
+                          <p>
+                            {packageItemsWithMissingCatalog.length} package row(s) reference item
+                            IDs that are not in the {selectedService?.name || 'selected'} service
+                            catalog. Review the exact references below.
+                          </p>
+                          <div className="space-y-2">
+                            {[...missingPackageItemGroups.values()].map((group) => {
+                              const location = catalogItemLocations[group.itemId]
+                              const quantityList = [
+                                ...new Set(group.rows.map((row) => row.quantity_included)),
+                              ].join(', ')
+                              const setupLabel =
+                                group.setupType === 'theater'
+                                  ? 'Theater Style'
+                                  : group.setupType === 'restaurant'
+                                    ? 'Restaurant Style'
+                                    : group.setupType
+
+                              return (
+                                <div
+                                  key={`${group.itemId}-${group.setupType}`}
+                                  className="rounded-lg border border-amber-500/20 bg-background/50 p-3"
+                                >
+                                  <p className="font-medium text-foreground/80">
+                                    {packages.find((pkg) => pkg.id === selectedPackageId)?.name ||
+                                      'Selected package'}
+                                  </p>
+                                  <p className="mt-1 text-foreground/65">
+                                    Item ID {group.itemId} · {setupLabel} · Quantity {quantityList}
+                                    {group.rows.length > 1
+                                      ? ` · ${group.rows.length} matching rows`
+                                      : ''}
+                                  </p>
+                                  {location && location.service_id !== selectedServiceId ? (
+                                    <p className="mt-1 text-foreground/55">
+                                      Currently listed as “{location.name}” in{' '}
+                                      {location.service_name || `service ID ${location.service_id}`}
+                                      {location.is_active ? ' (active).' : ' (inactive).'}
+                                    </p>
+                                  ) : location ? (
+                                    <p className="mt-1 text-foreground/55">
+                                      This item exists in the selected service catalog (
+                                      {location.is_active ? 'active' : 'inactive'}), but the current
+                                      item list did not resolve it. Refresh the package screen
+                                      before changing this reference.
+                                    </p>
+                                  ) : catalogItemLookupError ? (
+                                    <p className="mt-1 text-foreground/55">
+                                      Its current catalog location could not be confirmed. Retry
+                                      after the lookup error is resolved; this reference may have
+                                      been deleted or moved.
+                                    </p>
+                                  ) : (
+                                    <p className="mt-1 text-foreground/55">
+                                      No catalog item currently uses this ID; it may have been
+                                      deleted.
+                                    </p>
+                                  )}
+                                  <p className="mt-2 text-foreground/55">
+                                    To repair it, add an active item for{' '}
+                                    {selectedService?.name || 'this service'} in the same setup
+                                    below, then remove this stale reference. If the item is no
+                                    longer needed, remove the reference only.
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      removeItemFromPackage(group.itemId, group.setupType)
+                                    }
+                                    className="mt-2 rounded-full border border-red-500/30 px-3 py-1 text-[9px] uppercase tracking-wider text-red-500 hover:bg-red-500/10"
+                                  >
+                                    Remove{' '}
+                                    {group.rows.length > 1
+                                      ? `${group.rows.length} references`
+                                      : 'reference'}
+                                  </button>
+                                </div>
+                              )
+                            })}
+                          </div>
+                          <p className="text-[10px] text-foreground/45">
+                            Create or reactivate catalog items in{' '}
+                            <a className="underline underline-offset-2" href="/admin/items">
+                              Manage Items
+                            </a>
+                            . You can add an active replacement from this package modal.
+                          </p>
+                        </div>
                       )}
                       {inactivePackageItems.length > 0 && (
                         <p>
-                          {inactivePackageItems.length} included item(s) are inactive. They still
-                          affect package pricing but cannot be added again.
+                          {inactivePackageItems.length} included item(s) are inactive and are
+                          unavailable to customers. Reactivate, replace, or remove them.
                         </p>
                       )}
                       {duplicatePackageItems.length > 0 && (

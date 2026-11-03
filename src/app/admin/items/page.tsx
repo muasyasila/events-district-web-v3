@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
-import { adminFetch } from '@/lib/adminFetch'
-import { Download, FileText, Plus, Package as PackageIcon, Search, X } from 'lucide-react'
+import { Download, Plus, Package as PackageIcon, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
@@ -24,6 +23,8 @@ import { ItemFormModal } from './_components/ItemFormModal'
 import { ItemDetailsModal } from './_components/ItemDetailsModal'
 import { ItemsSkeleton } from './_components/ItemsSkeleton'
 import { ImportItemsPanel } from './_components/ImportItemsPanel'
+import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
+import type { AdminDocumentData } from '@/lib/adminDocumentExport'
 import {
   Category,
   enrichItem,
@@ -63,7 +64,6 @@ export default function AdminItemsPage() {
     {}
   )
   const [page, setPage] = useState(1)
-  const [exporting, setExporting] = useState(false)
   const [tableSize, setTableSize] = useState(9)
 
   // ─── Search and Filter States ──────────────────────────────────────────────
@@ -120,6 +120,44 @@ export default function AdminItemsPage() {
     ...enrichItem(item, categories, packages, packageItems),
     latestPriceChange: priceHistoryByItem[item.id] || null,
   }))
+  const itemExportData: AdminDocumentData = {
+    title: `${services.find((service) => service.id === selectedServiceId)?.name || 'Events District'} Item Catalog`,
+    subtitle: `Filtered catalog items | ${filteredItems.length} record(s) | All prices in KES`,
+    filename: `eventsdistrict-items-${selectedServiceId || 'catalog'}-${new Date().toISOString().slice(0, 10)}`,
+    columns: [
+      { key: 'name', label: 'Item', width: 2 },
+      { key: 'category', label: 'Category' },
+      { key: 'service', label: 'Service' },
+      { key: 'price', label: 'Base price (KES)', numberFormat: '#,##0.00' },
+      { key: 'unit', label: 'Unit' },
+      { key: 'tier', label: 'Tier' },
+      { key: 'quantityRule', label: 'Quantity rule' },
+      { key: 'maxCapacity', label: 'Capacity' },
+      { key: 'status', label: 'Status' },
+      { key: 'packages', label: 'Packages', width: 2 },
+    ],
+    rows: filteredItems.map((item) => ({
+      name: item.name,
+      category:
+        categories.find((category) => category.id === item.category_id)?.name || 'Uncategorised',
+      service: services.find((service) => service.id === item.service_id)?.name || 'Unknown',
+      price: item.base_price,
+      unit: item.unit_type,
+      tier: item.source_tier,
+      quantityRule: item.quantity_rule || 'fixed',
+      maxCapacity: item.max_capacity || '',
+      status: item.is_active ? 'Active' : 'Inactive',
+      packages:
+        packageItems
+          .filter((packageItem) => packageItem.item_id === item.id)
+          .map(
+            (packageItem) => packages.find((record) => record.id === packageItem.package_id)?.name
+          )
+          .filter(Boolean)
+          .join(', ') || 'None',
+    })),
+    footnote: 'Prices reflect current catalog values and do not include event-specific quantities.',
+  }
   const pagedItems = enrichedItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const hasActiveFilters = Boolean(
     searchTerm ||
@@ -484,26 +522,6 @@ export default function AdminItemsPage() {
     setFilterPackage('all')
   }
 
-  async function exportItemsPdf() {
-    setExporting(true)
-    try {
-      const response = await adminFetch('/api/admin/items/export')
-      if (!response.ok) throw new Error('Export failed')
-      const blob = await response.blob()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `eventsdistrict-items-${new Date().toISOString().slice(0, 10)}.pdf`
-      link.click()
-      URL.revokeObjectURL(url)
-      toast.success('Items PDF downloaded')
-    } catch {
-      toast.error('Could not download the items PDF')
-    } finally {
-      setExporting(false)
-    }
-  }
-
   if (loading) {
     return <ItemsSkeleton />
   }
@@ -540,15 +558,7 @@ export default function AdminItemsPage() {
               </button>
             </div>
           )}
-          <button
-            onClick={exportItemsPdf}
-            disabled={exporting}
-            className="flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border shrink-0 disabled:opacity-50"
-            style={{ borderColor: gold.colors.border }}
-            title="Download the complete catalog without photos"
-          >
-            <FileText size={14} /> {exporting ? 'Preparing PDF...' : 'Download PDF'}
-          </button>
+          <AdminDocumentExports data={itemExportData} />
           <button
             onClick={openCreateModal}
             className="flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black shrink-0"

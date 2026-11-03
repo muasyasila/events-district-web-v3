@@ -43,9 +43,8 @@ const SLIDE_DATA = [
       { icon: Truck, label: 'Nationwide', description: 'We deliver across Kenya' },
     ],
     stats: [
-      { value: '10+', label: 'Years Experience' },
-      { value: '150+', label: 'Events Delivered' },
-      { value: '30+', label: 'Event Types' },
+      { value: '98%', label: 'Happy Clients' },
+      { value: '100%', label: 'Commitment' },
     ],
   },
   {
@@ -70,9 +69,8 @@ const SLIDE_DATA = [
       { icon: Truck, label: 'Nationwide', description: 'We deliver across Kenya' },
     ],
     stats: [
-      { value: '4.9', label: 'From 150+ happy clients' },
-      { value: '10+', label: 'Years' },
-      { value: '150+', label: 'Events' },
+      { value: '98%', label: 'Happy Clients' },
+      { value: '100%', label: 'Commitment' },
     ],
   },
   {
@@ -97,9 +95,8 @@ const SLIDE_DATA = [
       { icon: Truck, label: 'Nationwide', description: 'We deliver across Kenya' },
     ],
     stats: [
-      { value: '4.9', label: 'From 150+ happy clients' },
-      { value: '10+', label: 'Years' },
-      { value: '150+', label: 'Events' },
+      { value: '98%', label: 'Happy Clients' },
+      { value: '100%', label: 'Commitment' },
     ],
   },
   {
@@ -124,9 +121,8 @@ const SLIDE_DATA = [
       { icon: Truck, label: 'Nationwide', description: 'We deliver across Kenya' },
     ],
     stats: [
-      { value: '4.9', label: 'From 150+ happy clients' },
-      { value: '10+', label: 'Years' },
-      { value: '150+', label: 'Events' },
+      { value: '98%', label: 'Happy Clients' },
+      { value: '100%', label: 'Commitment' },
     ],
   },
 ]
@@ -248,10 +244,6 @@ export default function Hero({ heroImageOverrides = [], testimonialData }: HeroP
         rating: testimonial.rating,
       }))
     : TESTIMONIALS
-  const heroRating = testimonialData?.settings.ratingValue || '4.9'
-  const heroRatingDescription =
-    testimonialData?.settings.ratingDescription || 'From 150+ happy clients'
-
   const slides = SLIDE_DATA.map((slide) => {
     const override = heroImageOverrides.find((item) => item.slot === slide.id)
     return override
@@ -273,12 +265,7 @@ export default function Hero({ heroImageOverrides = [], testimonialData }: HeroP
                 ...override.features[index],
               }))
             : slide.features,
-          stats: override.stats?.length
-            ? slide.stats.map((stat, index) => ({
-                ...stat,
-                ...override.stats[index],
-              }))
-            : slide.stats,
+          stats: slide.stats,
           desktopImage: override.desktopImage,
           tabletImage: override.desktopImage,
           mobileImage: override.mobileImage,
@@ -590,23 +577,7 @@ export default function Hero({ heroImageOverrides = [], testimonialData }: HeroP
                       />
                     ))}
                   </div>
-                  <div className="flex items-center gap-0.5">
-                    <span className="text-[11px] font-bold" style={{ color: goldColors.light }}>
-                      {heroRating}
-                    </span>
-                    <div className="flex gap-0.5">
-                      {[...Array(5)].map((_, i) => (
-                        <svg
-                          key={i}
-                          className="h-2 w-2 fill-current"
-                          style={{ color: goldColors.light }}
-                          viewBox="0 0 20 20"
-                        >
-                          <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
-                        </svg>
-                      ))}
-                    </div>
-                  </div>
+                  <span className="text-[10px] text-foreground/45">Client stories</span>
                 </div>
               </div>
 
@@ -829,28 +800,9 @@ export default function Hero({ heroImageOverrides = [], testimonialData }: HeroP
                   ))}
                 </div>
 
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-base font-bold" style={{ color: goldColors.light }}>
-                      {heroRating}
-                    </span>
-                    <div className="flex gap-0.5">
-                      {[...Array(5)].map((_, i) => (
-                        <svg
-                          key={i}
-                          className="w-3 h-3 fill-current"
-                          style={{ color: goldColors.light }}
-                          viewBox="0 0 20 20"
-                        >
-                          <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
-                        </svg>
-                      ))}
-                    </div>
-                  </div>
-                  <p className={`text-xs ${isDark ? 'text-white/40' : 'text-black/40'}`}>
-                    {heroRatingDescription}
-                  </p>
-                </div>
+                <p className={`text-xs ${isDark ? 'text-white/40' : 'text-black/40'}`}>
+                  Client stories
+                </p>
 
                 <div
                   className={`hidden lg:flex gap-4 ml-2 pl-4 border-l ${isDark ? 'border-white/10' : 'border-black/10'}`}

@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Edit2, Trash2, X, Check, Eye, EyeOff } from 'lucide-react'
+import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
+import type { AdminDocumentData } from '@/lib/adminDocumentExport'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -132,6 +134,25 @@ export default function AdminCategoriesPage() {
     }
   }
 
+  const selectedService = services.find((service) => service.id === selectedServiceId)
+  const categoryExportData: AdminDocumentData = {
+    title: `${selectedService?.name || 'Service'} Categories`,
+    subtitle: `Categories for ${selectedService?.name || 'the selected service'}`,
+    filename: `eventsdistrict-categories-${selectedServiceId || 'service'}-${new Date().toISOString().slice(0, 10)}`,
+    columns: [
+      { key: 'name', label: 'Category', width: 2 },
+      { key: 'icon', label: 'Icon' },
+      { key: 'order', label: 'Display order' },
+      { key: 'status', label: 'Status' },
+    ],
+    rows: categories.map((category) => ({
+      name: category.name,
+      icon: category.icon || '',
+      order: category.display_order,
+      status: category.is_active ? 'Active' : 'Inactive',
+    })),
+  }
+
   function openCreateModal() {
     setEditingCategory(null)
     setFormData({
@@ -171,13 +192,16 @@ export default function AdminCategoriesPage() {
           <h1 className="text-2xl font-light text-foreground">Categories</h1>
           <p className="text-foreground/40 text-sm mt-1">Manage categories for each service</p>
         </div>
-        <button
-          onClick={openCreateModal}
-          className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
-          style={{ background: gold.metallic }}
-        >
-          <Plus size={14} /> Add Category
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <AdminDocumentExports data={categoryExportData} />
+          <button
+            onClick={openCreateModal}
+            className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
+            style={{ background: gold.metallic }}
+          >
+            <Plus size={14} /> Add Category
+          </button>
+        </div>
       </div>
 
       {/* Service Selector */}

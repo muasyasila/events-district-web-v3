@@ -5,7 +5,6 @@ import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { GoldRule } from '@/components/ui/GoldElements'
 import type { HomepageTestimonialsData, HomepageTestimonial } from '@/lib/data'
 
 // Gold colors now use CSS variables - NO hardcoded values
@@ -15,16 +14,14 @@ const FALLBACK_DATA: HomepageTestimonialsData = {
     eyebrow: 'Client stories',
     heading: 'What clients say',
     headingAccent: 'after.',
-    ratingValue: '4.9',
-    ratingDescription: 'Based on 150+ verified reviews',
+    ratingValue: '98%',
+    ratingDescription: 'Happy clients',
     ctaDescription: 'Ready to become our next success story?',
     ctaLabel: 'Get Your Free Quote',
     ctaHref: '/quote',
     metrics: [
-      { value: '150+', label: 'Events delivered', sub: 'across Kenya & beyond' },
-      { value: '4.9/5', label: 'Average rating', sub: 'from 150+ reviews' },
-      { value: '10+', label: 'Years expertise', sub: 'in luxury décor' },
-      { value: '98%', label: 'Satisfaction rate', sub: 'or we make it right' },
+      { value: '98%', label: 'Happy Clients', sub: '' },
+      { value: '100%', label: 'Commitment', sub: '' },
     ],
   },
   testimonials: [
@@ -275,22 +272,6 @@ export default function TestimonialsSection({
               className="rounded-2xl p-6 border"
               style={{ borderColor: 'var(--gold-border)', background: 'var(--gold-glow)' }}
             >
-              <div
-                className="text-5xl font-light mb-2 bg-clip-text text-transparent"
-                style={{ backgroundImage: 'var(--gold-metallic)', WebkitBackgroundClip: 'text' }}
-              >
-                {settings.ratingValue}
-              </div>
-              <p
-                className="mb-1 text-xs text-foreground/55"
-                aria-label={`${settings.ratingValue} out of 5`}
-              >
-                {settings.ratingValue} / 5
-              </p>
-              <p className="text-xs text-foreground/45">{settings.ratingDescription}</p>
-
-              <GoldRule className="my-4" />
-
               <div className="space-y-3">
                 {testimonials.map((test, i) => (
                   <button
@@ -365,7 +346,7 @@ export default function TestimonialsSection({
         {/* Trust metrics strip */}
         <div
           ref={metricsRef}
-          className="mt-14 md:mt-20 pt-8 border-t grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-4"
+          className="mt-14 md:mt-20 pt-8 border-t grid grid-cols-2 gap-6 md:gap-4"
           style={{ borderColor: 'var(--gold-border)' }}
         >
           {settings.metrics.map((m, i) => (
@@ -383,7 +364,7 @@ export default function TestimonialsSection({
                 {m.value}
               </div>
               <p className="text-xs font-medium text-foreground">{m.label}</p>
-              <p className="text-[10px] text-foreground/40 mt-0.5">{m.sub}</p>
+              {m.sub && <p className="text-[10px] text-foreground/40 mt-0.5">{m.sub}</p>}
             </motion.div>
           ))}
         </div>

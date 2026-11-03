@@ -18,6 +18,8 @@ import { useGold } from '@/hooks/useGold'
 import type { CartItem } from '@/types/quote'
 import { sanitizeEmailHtml } from '@/lib/sanitizeHtml'
 import type { ClientConversation, ConversationMessage } from '@/types/conversation'
+import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
+import type { AdminDocumentData } from '@/lib/adminDocumentExport'
 
 interface Client {
   id: string
@@ -141,6 +143,32 @@ export default function AdminClientsPage() {
       client.phone?.toLowerCase().includes(value)
     )
   })
+  const clientExportData: AdminDocumentData = {
+    title: 'Client Directory',
+    subtitle: `Filtered client records | ${filteredClients.length} record(s) | Confidential`,
+    filename: `eventsdistrict-clients-${new Date().toISOString().slice(0, 10)}`,
+    columns: [
+      { key: 'name', label: 'Client', width: 1.5 },
+      { key: 'email', label: 'Email', width: 2 },
+      { key: 'phone', label: 'Phone' },
+      { key: 'channel', label: 'Preferred channel' },
+      { key: 'marketing', label: 'Marketing consent' },
+      { key: 'followup', label: 'Quote follow-up' },
+      { key: 'firstSeen', label: 'First seen' },
+      { key: 'lastActivity', label: 'Last activity' },
+    ],
+    rows: filteredClients.map((client) => ({
+      name: client.name || 'Unnamed client',
+      email: client.email || '',
+      phone: client.phone || '',
+      channel: client.preferred_channel || '',
+      marketing: client.marketing_consent ? 'Yes' : 'No',
+      followup: client.quote_followup_opt_out ? 'Opted out' : 'Enabled',
+      firstSeen: client.first_seen_at,
+      lastActivity: client.last_activity_at,
+    })),
+    footnote: 'Contains confidential client contact details. Store and share securely.',
+  }
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/immutability -- load-on-mount helper
@@ -445,14 +473,17 @@ export default function AdminClientsPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: gold.light }}>
-          Relationship history
-        </p>
-        <h1 className="mt-1 text-2xl font-light text-foreground">Clients</h1>
-        <p className="mt-1 text-sm text-foreground/40">
-          Quotes, delivery, and follow-up in one calm view.
-        </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: gold.light }}>
+            Relationship history
+          </p>
+          <h1 className="mt-1 text-2xl font-light text-foreground">Clients</h1>
+          <p className="mt-1 text-sm text-foreground/40">
+            Quotes, delivery, and follow-up in one calm view.
+          </p>
+        </div>
+        <AdminDocumentExports data={clientExportData} />
       </div>
       <div className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
         <section className="rounded-xl border" style={{ borderColor: gold.border }}>

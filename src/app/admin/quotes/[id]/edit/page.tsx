@@ -20,6 +20,12 @@ import { adminFetch } from '@/lib/adminFetch'
 import { useGold } from '@/hooks/useGold'
 import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
 import {
+  downloadAdminDocument,
+  type AdminDocumentFormat,
+  type AdminDocumentData,
+  type AdminExportFormulaContext,
+} from '@/lib/adminDocumentExport'
+import {
   clampAdminQuoteItemQuantity,
   isValidAdminQuoteGuestCount,
   MAX_ADMIN_QUOTE_GUEST_COUNT,
@@ -226,6 +232,7 @@ export default function EditAdminQuotePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [sending, setSending] = useState(false)
+  const [exportingFormat, setExportingFormat] = useState<AdminDocumentFormat | null>(null)
 
   const goldColors = { light: goldTheme.colors.light, border: goldTheme.colors.border }
   const extraServicesTotal = extraServices.reduce((sum, service) => sum + service.total, 0)
@@ -547,33 +554,109 @@ export default function EditAdminQuotePage() {
     ])
   }
 
-  async function exportQuote(format: 'pdf' | 'doc' | 'xlsx') {
+  async function exportQuote(format: AdminDocumentFormat) {
     if (!quote) return
-    const response = await adminFetch(
-      `/api/admin/quotes/export?format=${format}&quoteId=${quote.id}`,
-      {
-        method: 'GET',
-      }
-    )
+    if (exportingFormat) return
 
-    if (!response.ok) {
-      const result = (await response.json().catch(() => ({ error: 'Unable to export quote' }))) as {
-        error?: string
-      }
-      toast.error(result.error || 'Unable to export quote')
-      return
+    setExportingFormat(format)
+    const exportRows: AdminDocumentData['rows'] = [
+      ...items.map((item) => ({
+        item: item.name,
+        details: [
+          item.serviceName,
+          item.categoryName,
+          item.discountReason ? `Price note: ${item.discountReason}` : '',
+        ]
+          .filter(Boolean)
+          .join(' | '),
+        quantity: item.quantity,
+        unitPrice: getComparablePrice(item),
+        lineTotal: {
+          formula: ({ rowNumber }: AdminExportFormulaContext) => `C${rowNumber}*D${rowNumber}`,
+          result: item.total,
+        },
+      })),
+      ...extraServices.map((service) => ({
+        item: service.name || 'Additional service',
+        details: 'Additional service',
+        quantity: service.quantity,
+        unitPrice: service.unitPrice,
+        lineTotal: {
+          formula: ({ rowNumber }: AdminExportFormulaContext) => `C${rowNumber}*D${rowNumber}`,
+          result: calculateExtraServiceTotal(service.quantity, service.unitPrice),
+        },
+      })),
+    ]
+    if (effectiveTransportAmount > 0) {
+      exportRows.push({
+        item: 'Transport',
+        details: quote.transport_note || 'Transport charge',
+        quantity: 1,
+        unitPrice: effectiveTransportAmount,
+        lineTotal: {
+          formula: ({ rowNumber }: AdminExportFormulaContext) => `C${rowNumber}*D${rowNumber}`,
+          result: effectiveTransportAmount,
+        },
+      })
     }
 
-    const blob = await response.blob()
-    const url = window.URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `quote-${quote.id}.${format === 'pdf' ? 'pdf' : format === 'doc' ? 'doc' : 'xlsx'}`
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-    window.URL.revokeObjectURL(url)
-    toast.success(`Quote exported as ${format.toUpperCase()}`)
+    const documentData: AdminDocumentData = {
+      title: `${quote.event_type?.trim() || 'Event'} Proposal`,
+      subtitle: 'A considered plan for your celebration | All amounts in KES',
+      filename: `eventsdistrict-quote-${quote.id}`,
+      metadata: [
+        { label: 'Prepared for', value: quote.customer_name || 'Client' },
+        { label: 'Quote reference', value: String(quote.id) },
+        ...(quote.customer_email ? [{ label: 'Email', value: quote.customer_email }] : []),
+        ...(quote.customer_phone ? [{ label: 'Phone', value: quote.customer_phone }] : []),
+        { label: 'Guests', value: guestCount || String(quote.guest_count) },
+        { label: 'Event date', value: formatRevisionDate(eventDate || quote.event_date) },
+        {
+          label: 'Prepared by',
+          value: quote.prepared_by_name || 'Events District',
+        },
+        { label: 'Valid until', value: formatRevisionDate(quote.expires_at) },
+      ],
+      columns: [
+        { key: 'item', label: 'Item / service', width: 2.4 },
+        { key: 'details', label: 'Details', width: 2.2 },
+        { key: 'quantity', label: 'Qty', width: 0.6 },
+        {
+          key: 'unitPrice',
+          label: 'Unit price (KES)',
+          width: 1.1,
+          numberFormat: '#,##0.00;[Red]-#,##0.00',
+        },
+        {
+          key: 'lineTotal',
+          label: 'Line total (KES)',
+          width: 1.2,
+          numberFormat: '#,##0.00;[Red]-#,##0.00',
+        },
+      ],
+      rows: exportRows,
+      summary: [
+        {
+          label: 'TOTAL (KES)',
+          value: {
+            formula: ({ dataStartRow, lastDataRow }) =>
+              exportRows.length ? `SUM(E${dataStartRow}:E${lastDataRow})` : '0',
+            result: total,
+          },
+        },
+      ],
+      footnote: clientNote.trim() ? `A note from Events District: ${clientNote.trim()}` : undefined,
+    }
+
+    try {
+      await downloadAdminDocument(documentData, format)
+      toast.success(`Quote exported as ${format === 'docx' ? 'Word' : format.toUpperCase()}`)
+    } catch (error) {
+      console.error('[AdminQuoteEdit] Failed to generate quote document:', error)
+      toast.error('Unable to create the quote document')
+    } finally {
+      setExportingFormat(null)
+    }
   }
 
   async function saveRevision(
@@ -878,24 +961,42 @@ export default function EditAdminQuotePage() {
           <div className="flex gap-2">
             <button
               type="button"
+              disabled={exportingFormat !== null}
               onClick={() => void exportQuote('pdf')}
-              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5"
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5 disabled:opacity-50"
             >
-              <Download size={12} /> PDF
+              {exportingFormat === 'pdf' ? (
+                <Loader2 size={12} className="animate-spin" />
+              ) : (
+                <Download size={12} />
+              )}{' '}
+              PDF
             </button>
             <button
               type="button"
-              onClick={() => void exportQuote('doc')}
-              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5"
+              disabled={exportingFormat !== null}
+              onClick={() => void exportQuote('docx')}
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5 disabled:opacity-50"
             >
-              <Download size={12} /> Word
+              {exportingFormat === 'docx' ? (
+                <Loader2 size={12} className="animate-spin" />
+              ) : (
+                <Download size={12} />
+              )}{' '}
+              Word
             </button>
             <button
               type="button"
+              disabled={exportingFormat !== null}
               onClick={() => void exportQuote('xlsx')}
-              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5"
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5 disabled:opacity-50"
             >
-              <Download size={12} /> Excel
+              {exportingFormat === 'xlsx' ? (
+                <Loader2 size={12} className="animate-spin" />
+              ) : (
+                <Download size={12} />
+              )}{' '}
+              Excel
             </button>
           </div>
           <div>

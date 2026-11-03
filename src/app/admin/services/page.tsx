@@ -6,7 +6,9 @@ import { Edit2, Eye, EyeOff, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { ImageUpload } from '@/components/admin/ImageUpload'
+import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
 import { useConfirm } from '@/hooks/useConfirm'
+import type { AdminDocumentData } from '@/lib/adminDocumentExport'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -253,6 +255,32 @@ export default function AdminServicesPage() {
       )
     return matchesSearch && (categoryFilter === 'all' || service.category_id === categoryFilter)
   })
+  const serviceExportData: AdminDocumentData = {
+    title: 'Services CMS',
+    subtitle: `Filtered services | ${filtered.length} record(s)`,
+    filename: `eventsdistrict-services-${new Date().toISOString().slice(0, 10)}`,
+    columns: [
+      { key: 'name', label: 'Service', width: 1.5 },
+      { key: 'category', label: 'Category' },
+      { key: 'slug', label: 'Slug' },
+      { key: 'status', label: 'Status' },
+      { key: 'pinned', label: 'Pinned' },
+      { key: 'tags', label: 'Tags', width: 1.5 },
+      { key: 'description', label: 'Short description', width: 2.5 },
+      { key: 'quote', label: 'Quote page' },
+    ],
+    rows: filtered.map((service) => ({
+      name: service.name,
+      category:
+        categories.find((category) => category.id === service.category_id)?.name || 'Unknown',
+      slug: service.slug,
+      status: service.is_published ? 'Published' : 'Draft',
+      pinned: service.is_pinned ? 'Yes' : 'No',
+      tags: (service.tags || []).join(', '),
+      description: service.short_description,
+      quote: service.quote_href || '',
+    })),
+  }
 
   if (loading)
     return (
@@ -270,14 +298,17 @@ export default function AdminServicesPage() {
             Control the public services catalog, discovery tags, and imagery.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-black"
-          style={{ background: gold.metallic }}
-        >
-          <Plus size={14} /> Add service
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <AdminDocumentExports data={serviceExportData} />
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-black"
+            style={{ background: gold.metallic }}
+          >
+            <Plus size={14} /> Add service
+          </button>
+        </div>
       </div>
 
       <div className="mb-6 grid gap-3 md:grid-cols-[1fr_auto]">

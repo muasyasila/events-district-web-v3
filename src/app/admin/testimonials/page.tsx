@@ -19,16 +19,14 @@ const DEFAULT_SETTINGS: HomepageTestimonialsSettings = {
   eyebrow: 'Client stories',
   heading: 'What clients say',
   headingAccent: 'after.',
-  ratingValue: '4.9',
-  ratingDescription: 'Based on 150+ verified reviews',
+  ratingValue: '98%',
+  ratingDescription: 'Happy clients',
   ctaDescription: 'Ready to become our next success story?',
   ctaLabel: 'Get Your Free Quote',
   ctaHref: '/quote',
   metrics: [
-    { value: '150+', label: 'Events delivered', sub: 'across Kenya & beyond' },
-    { value: '4.9/5', label: 'Average rating', sub: 'from 150+ reviews' },
-    { value: '10+', label: 'Years expertise', sub: 'in luxury décor' },
-    { value: '98%', label: 'Satisfaction rate', sub: 'or we make it right' },
+    { value: '98%', label: 'Happy Clients', sub: '' },
+    { value: '100%', label: 'Commitment', sub: '' },
   ],
 }
 
@@ -114,14 +112,12 @@ export default function AdminTestimonialsPage() {
         eyebrow: settingsResult.data.eyebrow,
         heading: settingsResult.data.heading,
         headingAccent: settingsResult.data.heading_accent,
-        ratingValue: settingsResult.data.rating_value,
-        ratingDescription: settingsResult.data.rating_description,
+        ratingValue: DEFAULT_SETTINGS.ratingValue,
+        ratingDescription: DEFAULT_SETTINGS.ratingDescription,
         ctaDescription: settingsResult.data.cta_description,
         ctaLabel: settingsResult.data.cta_label,
         ctaHref: settingsResult.data.cta_href,
-        metrics: Array.isArray(settingsResult.data.metrics)
-          ? (settingsResult.data.metrics as HomepageTrustMetric[])
-          : DEFAULT_SETTINGS.metrics,
+        metrics: DEFAULT_SETTINGS.metrics,
       })
     }
 
@@ -362,18 +358,6 @@ export default function AdminTestimonialsPage() {
             label="Heading accent"
             value={settings.headingAccent}
             onChange={(value) => setSettings({ ...settings, headingAccent: value })}
-            required
-          />
-          <Field
-            label="Rating value"
-            value={settings.ratingValue}
-            onChange={(value) => setSettings({ ...settings, ratingValue: value })}
-            required
-          />
-          <Field
-            label="Rating description"
-            value={settings.ratingDescription}
-            onChange={(value) => setSettings({ ...settings, ratingDescription: value })}
             required
           />
           <Field

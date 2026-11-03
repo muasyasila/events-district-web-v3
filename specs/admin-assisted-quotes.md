@@ -41,6 +41,7 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 - Staff-only saved drafts with explicit save/resume and a last-saved timestamp.
 - A persistent, visible **Save progress** action and saved-draft panel on the admin quote builder, including empty and load-error states.
 - Reuse of prior quote composition for a new client, with current catalog repricing and historical-price comparison.
+- Reuse of an active package's included item selections as a starting point for an admin quote, with setup selection, package quantities, and current catalog pricing.
 - Client creation/linking by normalized email, by phone when no email is provided, or by creating a separate profile when only a name is available.
 - Link-only proposal creation, retrieval, and sharing from the existing quote builder.
 - Admin-created quote metadata and source attribution.
@@ -101,6 +102,14 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 4. Transport and extra-service lines are copied as editable values for review. The previous client's identity, event date, client note, marketing consent, quote token, automation settings, and revision history are not copied.
 5. Staff may override client prices. Per-item and reset-all actions restore the current system price without changing quantities.
 6. The new draft records its source quote in staff-only activity metadata; the new client receives a fresh quote record and token only after an explicit send.
+
+## Starting an Admin Quote from a Package
+
+1. Staff choose an active package for the selected service, or from any service when building a custom-event quote.
+2. When the package has multiple setups, staff choose which setup's item selections to use. The selected setup is saved with the quote.
+3. The builder adds that setup's active catalog items using the package's included quantities and manual quantity overrides, then applies the current catalog prices.
+4. The package's flat price is not used. Staff can customize item selections, quantities, and negotiated prices in the quote builder before saving.
+5. Missing or inactive catalog items are flagged for staff review. The new quote records the source package in staff-only activity metadata and does not inherit any client or delivery details.
 
 ## Adding a Catalog Item While Building a Quote
 

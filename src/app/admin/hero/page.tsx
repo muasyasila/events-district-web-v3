@@ -54,9 +54,8 @@ const FALLBACK_SLIDES: HeroSlide[] = [
       { label: 'Nationwide', description: 'We deliver across Kenya' },
     ],
     stats: [
-      { value: '10+', label: 'Years Experience' },
-      { value: '150+', label: 'Events Delivered' },
-      { value: '30+', label: 'Event Types' },
+      { value: '98%', label: 'Happy Clients' },
+      { value: '100%', label: 'Commitment' },
     ],
     desktopImageUrl: '/images/hero/desktop/dslide1.webp',
     mobileImageUrl: '/images/hero/mobile/mslide1.webp',
@@ -81,9 +80,8 @@ const FALLBACK_SLIDES: HeroSlide[] = [
       { label: 'Nationwide', description: 'We deliver across Kenya' },
     ],
     stats: [
-      { value: '4.9', label: 'From 150+ happy clients' },
-      { value: '10+', label: 'Years' },
-      { value: '150+', label: 'Events' },
+      { value: '98%', label: 'Happy Clients' },
+      { value: '100%', label: 'Commitment' },
     ],
     desktopImageUrl: '/images/hero/desktop/dslide2.webp',
     mobileImageUrl: '/images/hero/mobile/mslide2.webp',
@@ -108,9 +106,8 @@ const FALLBACK_SLIDES: HeroSlide[] = [
       { label: 'Nationwide', description: 'We deliver across Kenya' },
     ],
     stats: [
-      { value: '4.9', label: 'From 150+ happy clients' },
-      { value: '10+', label: 'Years' },
-      { value: '150+', label: 'Events' },
+      { value: '98%', label: 'Happy Clients' },
+      { value: '100%', label: 'Commitment' },
     ],
     desktopImageUrl: '/images/hero/desktop/birthdayhorizontal.webp',
     mobileImageUrl: '/images/hero/mobile/birthdayvertical.webp',
@@ -135,9 +132,8 @@ const FALLBACK_SLIDES: HeroSlide[] = [
       { label: 'Nationwide', description: 'We deliver across Kenya' },
     ],
     stats: [
-      { value: '4.9', label: 'From 150+ happy clients' },
-      { value: '10+', label: 'Years' },
-      { value: '150+', label: 'Events' },
+      { value: '98%', label: 'Happy Clients' },
+      { value: '100%', label: 'Commitment' },
     ],
     desktopImageUrl: '/images/hero/desktop/jphorizontal.webp',
     mobileImageUrl: '/images/hero/mobile/jpvertical.webp',
@@ -209,8 +205,7 @@ export default function AdminHeroPage() {
                       Array.isArray(row.features) && row.features.length
                         ? row.features
                         : fallback.features,
-                    stats:
-                      Array.isArray(row.stats) && row.stats.length ? row.stats : fallback.stats,
+                    stats: fallback.stats,
                     desktopImageUrl: row.desktop_image_url || fallback.desktopImageUrl,
                     mobileImageUrl: row.mobile_image_url || fallback.mobileImageUrl,
                     altText: row.alt_text || fallback.altText,

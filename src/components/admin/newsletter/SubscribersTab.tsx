@@ -8,8 +8,10 @@ import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
 import { EmptyState } from '@/components/admin/EmptyState'
 import { Pagination } from '@/components/admin/Pagination'
+import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { parseDbTimestamp } from '@/lib/timestampUtils'
+import type { AdminDocumentData } from '@/lib/adminDocumentExport'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Users,
@@ -322,12 +324,16 @@ export function SubscribersTab() {
   async function handleExport() {
     setExporting(true)
     try {
-      const res = await adminFetch('/api/newsletter/export')
+      const params = new URLSearchParams({
+        status: statusFilter,
+        search: debouncedSearch,
+      })
+      const res = await adminFetch(`/api/newsletter/export?${params.toString()}`)
       const data = await res.json()
 
       if (!res.ok) throw new Error(data.error || 'Failed to export')
       if (!Array.isArray(data) || data.length === 0) {
-        toast.info('No active subscribers to export')
+        toast.info('No subscribers match the current filters')
         return
       }
 
@@ -355,6 +361,46 @@ export function SubscribersTab() {
     } finally {
       setExporting(false)
     }
+  }
+
+  async function getSubscriberExportData(): Promise<AdminDocumentData> {
+    const params = new URLSearchParams({
+      status: statusFilter,
+      search: debouncedSearch,
+    })
+    const response = await adminFetch(`/api/newsletter/export?${params.toString()}`)
+    const data: unknown = await response.json()
+    if (!response.ok) {
+      const errorMessage =
+        typeof data === 'object' && data !== null && 'error' in data
+          ? String(data.error)
+          : 'Unable to load subscriber records'
+      throw new Error(errorMessage)
+    }
+    if (!Array.isArray(data)) throw new Error('Subscriber export response was invalid')
+
+    const rows = data as NewsletterSubscriber[]
+    const exportData: AdminDocumentData = {
+      title: 'Newsletter Subscribers',
+      subtitle: `Filtered subscriber list | ${rows.length} record(s) | Confidential`,
+      filename: `eventsdistrict-newsletter-subscribers-${new Date().toISOString().slice(0, 10)}`,
+      columns: [
+        { key: 'email', label: 'Email', width: 2 },
+        { key: 'name', label: 'Name' },
+        { key: 'status', label: 'Status' },
+        { key: 'source', label: 'Source' },
+        { key: 'subscribedAt', label: 'Subscribed' },
+      ],
+      rows: rows.map((subscriber) => ({
+        email: subscriber.email,
+        name: subscriber.name || '',
+        status: subscriber.status,
+        source: getSourceLabel(subscriber.source),
+        subscribedAt: subscriber.subscribed_at,
+      })),
+      footnote: 'Contains confidential subscriber contact details. Store and share securely.',
+    }
+    return exportData
   }
 
   return (
@@ -436,6 +482,7 @@ export function SubscribersTab() {
             )}
             Export
           </button>
+          <AdminDocumentExports getData={getSubscriberExportData} />
         </div>
       </div>
 

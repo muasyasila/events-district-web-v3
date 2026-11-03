@@ -87,16 +87,14 @@ const DEFAULT_TESTIMONIAL_SETTINGS: HomepageTestimonialsSettings = {
   eyebrow: 'Client stories',
   heading: 'What clients say',
   headingAccent: 'after.',
-  ratingValue: '4.9',
-  ratingDescription: 'Based on 150+ verified reviews',
+  ratingValue: '98%',
+  ratingDescription: 'Happy clients',
   ctaDescription: 'Ready to become our next success story?',
   ctaLabel: 'Get Your Free Quote',
   ctaHref: '/quote',
   metrics: [
-    { value: '150+', label: 'Events delivered', sub: 'across Kenya & beyond' },
-    { value: '4.9/5', label: 'Average rating', sub: 'from 150+ reviews' },
-    { value: '10+', label: 'Years expertise', sub: 'in luxury décor' },
-    { value: '98%', label: 'Satisfaction rate', sub: 'or we make it right' },
+    { value: '98%', label: 'Happy Clients', sub: '' },
+    { value: '100%', label: 'Commitment', sub: '' },
   ],
 }
 
@@ -119,16 +117,12 @@ export async function getHomepageTestimonials(): Promise<HomepageTestimonialsDat
         eyebrow: settingsRow.eyebrow || DEFAULT_TESTIMONIAL_SETTINGS.eyebrow,
         heading: settingsRow.heading || DEFAULT_TESTIMONIAL_SETTINGS.heading,
         headingAccent: settingsRow.heading_accent || DEFAULT_TESTIMONIAL_SETTINGS.headingAccent,
-        ratingValue: settingsRow.rating_value || DEFAULT_TESTIMONIAL_SETTINGS.ratingValue,
-        ratingDescription:
-          settingsRow.rating_description || DEFAULT_TESTIMONIAL_SETTINGS.ratingDescription,
+        ratingValue: DEFAULT_TESTIMONIAL_SETTINGS.ratingValue,
+        ratingDescription: DEFAULT_TESTIMONIAL_SETTINGS.ratingDescription,
         ctaDescription: settingsRow.cta_description || DEFAULT_TESTIMONIAL_SETTINGS.ctaDescription,
         ctaLabel: settingsRow.cta_label || DEFAULT_TESTIMONIAL_SETTINGS.ctaLabel,
         ctaHref: settingsRow.cta_href || DEFAULT_TESTIMONIAL_SETTINGS.ctaHref,
-        metrics:
-          Array.isArray(settingsRow.metrics) && settingsRow.metrics.length
-            ? settingsRow.metrics
-            : DEFAULT_TESTIMONIAL_SETTINGS.metrics,
+        metrics: DEFAULT_TESTIMONIAL_SETTINGS.metrics,
       }
     : DEFAULT_TESTIMONIAL_SETTINGS
 
@@ -367,7 +361,10 @@ export async function getHeroImageOverrides(): Promise<HeroImageOverrides[]> {
     tertiaryCta: slide.tertiary_cta,
     tertiaryLink: slide.tertiary_link,
     features: slide.features,
-    stats: slide.stats,
+    stats: [
+      { value: '98%', label: 'Happy Clients' },
+      { value: '100%', label: 'Commitment' },
+    ],
     desktopImage: slide.desktop_image_url,
     mobileImage: slide.mobile_image_url,
     altText: slide.alt_text,

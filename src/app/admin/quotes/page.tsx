@@ -10,6 +10,7 @@ import {
   FileText,
   Loader2,
   Mail,
+  PackageOpen,
   Pencil,
   Plus,
   RotateCcw,
@@ -21,6 +22,7 @@ import { toast } from 'sonner'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { ImageUpload } from '@/components/admin/ImageUpload'
+import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
@@ -106,6 +108,7 @@ interface PriorQuote {
   id: number
   service_id: number | null
   event_type: string | null
+  setup_type: string | null
   customer_name: string | null
   guest_count: number
   total_price: number
@@ -115,6 +118,25 @@ interface PriorQuote {
   transport_status: 'not_included' | 'pending' | 'quoted' | 'included'
   transport_amount: number
   transport_note: string | null
+}
+
+interface PackageSelection {
+  item_id: number
+  quantity_included: number | null
+  setup_type: string
+  is_manual_override: boolean | null
+  manual_quantity: number | null
+  items:
+    | { id: number; name: string; is_active: boolean }[]
+    | { id: number; name: string; is_active: boolean }
+    | null
+}
+
+interface PackageTemplate {
+  id: number
+  name: string
+  service_id: number
+  package_items: PackageSelection[]
 }
 
 interface DraftQuote extends PriorQuote {
@@ -259,12 +281,19 @@ export default function AdminQuotesPage() {
   const [linkOnlyQuotes, setLinkOnlyQuotes] = useState<LinkOnlyQuote[]>([])
   const [priorQuotes, setPriorQuotes] = useState<PriorQuote[]>([])
   const [selectedPriorQuoteId, setSelectedPriorQuoteId] = useState('')
+  const [packageTemplates, setPackageTemplates] = useState<PackageTemplate[]>([])
+  const [selectedPackageId, setSelectedPackageId] = useState('')
+  const [packageSetupType, setPackageSetupType] = useState('theater')
+  const [packagesLoading, setPackagesLoading] = useState(true)
+  const [packagesLoadError, setPackagesLoadError] = useState(false)
+  const [packageApplying, setPackageApplying] = useState(false)
   const [editingDraftId, setEditingDraftId] = useState<number | null>(null)
   const [editingDraftClientId, setEditingDraftClientId] = useState<string | null>(null)
   const [editingDraftToken, setEditingDraftToken] = useState<string | null>(null)
   const [pendingDraft, setPendingDraft] = useState<DraftQuote | null>(null)
   const [pendingTemplate, setPendingTemplate] = useState<PriorQuote | null>(null)
   const [sourceQuoteId, setSourceQuoteId] = useState<number | null>(null)
+  const [sourcePackageId, setSourcePackageId] = useState<number | null>(null)
   const [sourcePricesByItemId, setSourcePricesByItemId] = useState<Record<number, number>>({})
   const [unavailableItemNames, setUnavailableItemNames] = useState<string[]>([])
   const [priceDrafts, setPriceDrafts] = useState<Record<number, string>>({})
@@ -299,6 +328,7 @@ export default function AdminQuotesPage() {
   const [transportStatus, setTransportStatus] = useState<
     'not_included' | 'pending' | 'quoted' | 'included'
   >('not_included')
+  const [quoteSetupType, setQuoteSetupType] = useState('theater')
   const [transportAmount, setTransportAmount] = useState(0)
   const [transportNote, setTransportNote] = useState('')
   const [extraServices, setExtraServices] = useState<ExtraService[]>([])
@@ -319,6 +349,15 @@ export default function AdminQuotesPage() {
     return matchesSearch && matchesCategory && !alreadyAdded
   })
   const catalogMatchesSelection = catalogServiceId === (serviceId ?? 'all')
+  const availablePackageTemplates = packageTemplates.filter(
+    (template) => serviceId === null || template.service_id === serviceId
+  )
+  const selectedPackage = availablePackageTemplates.find(
+    (template) => template.id === Number(selectedPackageId)
+  )
+  const selectedPackageSetups = selectedPackage
+    ? [...new Set(selectedPackage.package_items.map((packageItem) => packageItem.setup_type))]
+    : []
   const baseTotal = cart.reduce((sum, item) => sum + item.total, 0)
   const effectiveTransportAmount =
     transportStatus === 'quoted' || transportStatus === 'included' ? transportAmount : 0
@@ -371,7 +410,7 @@ export default function AdminQuotesPage() {
       const { data, error } = await supabase
         .from('quotes')
         .select(
-          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, event_type, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
+          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, event_type, setup_type, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
         )
         .eq('id', requestedDraftId)
         .eq('status', 'draft')
@@ -398,7 +437,12 @@ export default function AdminQuotesPage() {
       }
 
       const metadata = activity?.metadata as
-        { source_quote_id?: number; source_prices_by_item_id?: Record<string, number> } | undefined
+        | {
+            source_quote_id?: number
+            source_package_id?: number
+            source_prices_by_item_id?: Record<string, number>
+          }
+        | undefined
       const sourcePrices = Object.fromEntries(
         Object.entries(metadata?.source_prices_by_item_id || {}).flatMap(([itemId, price]) => {
           const parsedId = Number(itemId)
@@ -409,6 +453,7 @@ export default function AdminQuotesPage() {
       setEditingDraftClientId(draft.client_id)
       setEditingDraftToken(draft.token)
       setSourceQuoteId(metadata?.source_quote_id || null)
+      setSourcePackageId(metadata?.source_package_id || null)
       setSourcePricesByItemId(sourcePrices)
       setClient({
         name: draft.customer_name || '',
@@ -422,6 +467,7 @@ export default function AdminQuotesPage() {
         preparedByName: draft.prepared_by_name || 'Events District',
       })
       setTransportStatus(draft.transport_status || 'not_included')
+      setQuoteSetupType(draft.setup_type || 'theater')
       setTransportAmount(draft.transport_amount || 0)
       setTransportNote(draft.transport_note || '')
       setExtraServices(draft.extra_services || [])
@@ -536,6 +582,31 @@ export default function AdminQuotesPage() {
   }, [catalogServiceId, items, pendingTemplate])
 
   useEffect(() => {
+    async function loadPackageTemplates() {
+      setPackagesLoading(true)
+      setPackagesLoadError(false)
+      const { data, error } = await supabase
+        .from('packages')
+        .select(
+          'id, name, service_id, package_items(item_id, quantity_included, setup_type, is_manual_override, manual_quantity, items(id, name, is_active))'
+        )
+        .eq('is_active', true)
+        .order('display_order')
+      if (error) {
+        console.error('[AdminQuotes] Failed to load package templates:', error)
+        setPackagesLoadError(true)
+        toast.error('Unable to load package selections')
+        setPackagesLoading(false)
+        return
+      }
+      setPackageTemplates((data || []) as PackageTemplate[])
+      setPackagesLoading(false)
+    }
+
+    void loadPackageTemplates()
+  }, [])
+
+  useEffect(() => {
     if (!requestId) return
     const id = Number(requestId)
     if (!Number.isInteger(id)) return
@@ -623,7 +694,7 @@ export default function AdminQuotesPage() {
       supabase
         .from('quotes')
         .select(
-          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, event_type, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
+          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, event_type, setup_type, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
         )
         .eq('status', 'draft')
         .eq('created_by_type', 'admin')
@@ -631,7 +702,7 @@ export default function AdminQuotesPage() {
       supabase
         .from('quotes')
         .select(
-          'id, service_id, event_type, customer_name, guest_count, total_price, created_at, items_snapshot, extra_services, transport_status, transport_amount, transport_note'
+          'id, service_id, event_type, setup_type, customer_name, guest_count, total_price, created_at, items_snapshot, extra_services, transport_status, transport_amount, transport_note'
         )
         .neq('status', 'draft')
         .order('created_at', { ascending: false })
@@ -723,16 +794,120 @@ export default function AdminQuotesPage() {
       toast.error('Choose a previous quote first')
       return
     }
-    if (cart.length > 0 || editingDraftId !== null) {
+    if (cart.length > 0 || editingDraftId !== null || packageApplying) {
       toast.error('Save or clear the current draft before reusing a previous quote')
       return
     }
     setPendingTemplate(selectedQuote)
+    setSelectedPackageId('')
+    setQuoteSetupType(selectedQuote.setup_type || 'theater')
+    setSourcePackageId(null)
     setEventType(selectedQuote.event_type || '')
     if (selectedQuote.service_id !== serviceId) setServiceId(selectedQuote.service_id)
   }
 
+  async function usePackageTemplate() {
+    if (packageApplying) return
+    const template = availablePackageTemplates.find(
+      (packageTemplate) => packageTemplate.id === Number(selectedPackageId)
+    )
+    if (!template) {
+      toast.error('Choose an active package first')
+      return
+    }
+    if (cart.length > 0 || editingDraftId !== null || pendingDraft || pendingTemplate) {
+      toast.error('Save or clear the current draft before using a package')
+      return
+    }
+    if (!catalogMatchesSelection) {
+      toast.error('Wait for the selected event catalog to finish loading')
+      return
+    }
+    const packageItems = template.package_items.filter(
+      (packageItem) => packageItem.setup_type === packageSetupType
+    )
+    if (packageItems.length === 0) {
+      toast.error('Choose a setup that has package selections')
+      return
+    }
+
+    setPackageApplying(true)
+    try {
+      const catalogById = new Map(items.map((item) => [item.id, item]))
+      const missingNames: string[] = []
+      const guestCount = Number(quoteDetails.guestCount)
+      const packageCartResults: (DraftCartItem | null)[] = await Promise.all(
+        packageItems.map(async (packageItem): Promise<DraftCartItem | null> => {
+          const catalogItem = catalogById.get(packageItem.item_id)
+          if (!catalogItem) {
+            const relatedItem = Array.isArray(packageItem.items)
+              ? packageItem.items[0]
+              : packageItem.items
+            missingNames.push(relatedItem?.name || `Item #${packageItem.item_id}`)
+            return null
+          }
+
+          const includedQuantity = Math.max(1, packageItem.quantity_included || 1)
+          const isManualOverride = packageItem.is_manual_override === true
+          const quantity = await calculateItemQuantity({
+            guestCount: Number.isInteger(guestCount) && guestCount > 0 ? guestCount : 1,
+            tableCount: Math.ceil((guestCount || 1) / 9),
+            item: catalogItem,
+            fixedQuantity: includedQuantity,
+            manualQuantity: packageItem.manual_quantity ?? includedQuantity,
+            isManualOverride,
+          })
+          return {
+            itemId: catalogItem.id,
+            catalogItemId: catalogItem.id,
+            name: catalogItem.name,
+            quantity,
+            manualQuantity: packageItem.manual_quantity ?? quantity,
+            isManual: isManualOverride,
+            unitPrice: catalogItem.base_price,
+            total: catalogItem.base_price * quantity,
+            sourceTier: catalogItem.source_tier,
+            unitType: catalogItem.unit_type,
+            serviceName: catalogItem.serviceName,
+            categoryName: catalogItem.categoryName,
+            quantityRule: catalogItem.quantity_rule,
+            maxCapacity: catalogItem.max_capacity,
+            defaultAutoCalculate: catalogItem.default_auto_calculate,
+            imageUrl: catalogItem.image_url || null,
+            basePrice: catalogItem.base_price,
+            sourceSystemPrice: catalogItem.base_price,
+          }
+        })
+      )
+      const packageCart = packageCartResults.filter((item): item is DraftCartItem => item !== null)
+
+      setCart(packageCart)
+      setQuoteSetupType(packageSetupType)
+      setPendingTemplate(null)
+      setSelectedPriorQuoteId('')
+      setSourceQuoteId(null)
+      setSourcePackageId(template.id)
+      setSourcePricesByItemId({})
+      setUnavailableItemNames(missingNames)
+      if (packageCart.length === 0) {
+        toast.error(
+          'No active items from this package are available; review the unavailable items below'
+        )
+      } else {
+        toast.success(
+          `${packageCart.length} package item${packageCart.length === 1 ? '' : 's'} added at current catalog prices`
+        )
+      }
+    } catch (error) {
+      console.error('[AdminQuotes] Failed to apply package selections:', error)
+      toast.error('Unable to add these package selections. Try again.')
+    } finally {
+      setPackageApplying(false)
+    }
+  }
+
   async function addItem(item: BuilderItem) {
+    if (packageApplying) return
     const guestCount = Number(quoteDetails.guestCount)
     const quantity = await calculateItemQuantity({
       guestCount: Number.isInteger(guestCount) && guestCount > 0 ? guestCount : 1,
@@ -1082,6 +1257,10 @@ export default function AdminQuotesPage() {
   }
 
   async function saveQuote(confirmedNoEmail = false, forceDraft = false) {
+    if (packageApplying) {
+      toast.error('Wait for package selections to finish loading before saving')
+      return
+    }
     const shouldSend = sendNow && !forceDraft
     const emailInput = client.email.trim()
     const emailValidation = emailInput ? validateAndFormatEmail(emailInput) : null
@@ -1157,7 +1336,7 @@ export default function AdminQuotesPage() {
         transport_amount: transportAmount,
         transport_note: transportNote.trim() || null,
         extra_services: savedExtraServices,
-        setup_type: 'theater',
+        setup_type: quoteSetupType,
         event_date: quoteDetails.eventDate || null,
         client_note: quoteDetails.clientNote.trim() || null,
         prepared_by_name: quoteDetails.preparedByName.trim() || 'Events District',
@@ -1187,6 +1366,7 @@ export default function AdminQuotesPage() {
             source: 'admin_builder',
             automation_profile: automationProfile,
             source_quote_id: sourceQuoteId,
+            source_package_id: sourcePackageId,
           },
         })
         if (createdActivityError) {
@@ -1200,6 +1380,7 @@ export default function AdminQuotesPage() {
         activity_type: shouldSend && !formattedEmail ? 'quote_link_created' : 'quote_draft_saved',
         metadata: {
           source_quote_id: sourceQuoteId,
+          source_package_id: sourcePackageId,
           source_prices_by_item_id: sourcePricesByItemId,
         },
       })
@@ -1319,6 +1500,7 @@ export default function AdminQuotesPage() {
       setPendingDraft(null)
       setPendingTemplate(null)
       setSourceQuoteId(null)
+      setSourcePackageId(null)
       setSourcePricesByItemId({})
       setUnavailableItemNames([])
       setClient({ name: '', email: '', phone: '' })
@@ -1335,6 +1517,7 @@ export default function AdminQuotesPage() {
       setSendNow(true)
       setAutomationProfile('assisted')
       setTransportStatus('not_included')
+      setQuoteSetupType('theater')
       setTransportAmount(0)
       setTransportNote('')
       setExtraServices([])
@@ -1342,6 +1525,9 @@ export default function AdminQuotesPage() {
       setPrefilledRequestId(null)
       setServiceId(services[0]?.id || null)
       setCatalogServiceId(null)
+      setSelectedPriorQuoteId('')
+      setSelectedPackageId('')
+      setPackageSetupType('theater')
       await loadDraftsAndPriorQuotes()
       router.replace('/admin/quotes')
     } catch (error) {
@@ -1390,7 +1576,11 @@ export default function AdminQuotesPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setCart([])}
+                  onClick={() => {
+                    setCart([])
+                    setSourceQuoteId(null)
+                    setSourcePackageId(null)
+                  }}
                   className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[9px] font-bold uppercase tracking-widest text-foreground/65 transition-colors hover:bg-foreground/5"
                   style={{ borderColor: gold.border }}
                 >
@@ -1434,7 +1624,48 @@ export default function AdminQuotesPage() {
             <h2 className="text-sm font-medium text-foreground">Saved quote drafts</h2>
           </div>
           {drafts.length > 0 && (
-            <span className="text-[10px] text-foreground/40">{drafts.length} saved</span>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <span className="text-[10px] text-foreground/40">{drafts.length} saved</span>
+              <AdminDocumentExports
+                data={{
+                  title: 'Saved Quote Drafts',
+                  subtitle: `${drafts.length} admin draft(s)`,
+                  filename: 'eventsdistrict-quote-drafts',
+                  columns: [
+                    { key: 'id', label: 'Quote ID' },
+                    { key: 'client', label: 'Client' },
+                    { key: 'event', label: 'Event' },
+                    { key: 'guests', label: 'Guests' },
+                    { key: 'eventDate', label: 'Event date' },
+                    {
+                      key: 'total',
+                      label: 'Total (KES)',
+                      numberFormat: '#,##0.00;[Red]-#,##0.00',
+                    },
+                    { key: 'updated', label: 'Updated' },
+                  ],
+                  rows: drafts.map((draft) => ({
+                    id: draft.id,
+                    client: draft.customer_name || 'Unnamed client',
+                    event: getQuoteEventName(draft.event_type, draft.service_id, services),
+                    guests: draft.guest_count,
+                    eventDate: draft.event_date || '',
+                    total: draft.total_price,
+                    updated: draft.updated_at,
+                  })),
+                  summary: [
+                    {
+                      label: 'Draft total value (KES)',
+                      value: {
+                        formula: ({ dataStartRow, lastDataRow }) =>
+                          `SUM(F${dataStartRow}:F${lastDataRow})`,
+                        result: drafts.reduce((sum, draft) => sum + draft.total_price, 0),
+                      },
+                    },
+                  ],
+                }}
+              />
+            </div>
           )}
         </div>
         {draftsLoadError ? (
@@ -1544,9 +1775,48 @@ export default function AdminQuotesPage() {
 
       {linkOnlyQuotes.length > 0 && (
         <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
-          <div className="mb-4 flex items-center gap-2">
-            <Copy size={15} style={{ color: gold.light }} />
-            <h2 className="text-sm font-medium text-foreground">Recent link-only proposals</h2>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Copy size={15} style={{ color: gold.light }} />
+              <h2 className="text-sm font-medium text-foreground">Recent link-only proposals</h2>
+            </div>
+            <AdminDocumentExports
+              data={{
+                title: 'Link-Only Proposals',
+                subtitle: `${linkOnlyQuotes.length} recent active proposal(s)`,
+                filename: 'eventsdistrict-link-only-proposals',
+                columns: [
+                  { key: 'id', label: 'Quote ID' },
+                  { key: 'client', label: 'Client' },
+                  { key: 'event', label: 'Event' },
+                  {
+                    key: 'total',
+                    label: 'Total (KES)',
+                    numberFormat: '#,##0.00;[Red]-#,##0.00',
+                  },
+                  { key: 'created', label: 'Created' },
+                  { key: 'expires', label: 'Expires' },
+                ],
+                rows: linkOnlyQuotes.map((quote) => ({
+                  id: quote.id,
+                  client: quote.customer_name || 'Unnamed client',
+                  event: getQuoteEventName(quote.event_type, quote.service_id, services),
+                  total: quote.total_price,
+                  created: quote.created_at,
+                  expires: quote.expires_at || '',
+                })),
+                summary: [
+                  {
+                    label: 'Proposal total value (KES)',
+                    value: {
+                      formula: ({ dataStartRow, lastDataRow }) =>
+                        `SUM(D${dataStartRow}:D${lastDataRow})`,
+                      result: linkOnlyQuotes.reduce((sum, quote) => sum + quote.total_price, 0),
+                    },
+                  },
+                ],
+              }}
+            />
           </div>
           <div className="grid gap-2 md:grid-cols-2">
             {linkOnlyQuotes.map((quote) => (
@@ -1604,6 +1874,104 @@ export default function AdminQuotesPage() {
       )}
 
       <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
+        <div className="mb-4 flex items-center gap-2">
+          <PackageOpen size={15} style={{ color: gold.light }} />
+          <h2 className="text-sm font-medium text-foreground">Start from an existing package</h2>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(150px,0.6fr)_auto] sm:items-end">
+          <label className="text-xs text-foreground/50">
+            Package
+            <select
+              value={selectedPackageId}
+              disabled={packagesLoading || packagesLoadError || packageApplying}
+              onChange={(event) => {
+                const nextPackageId = event.target.value
+                const nextPackage = availablePackageTemplates.find(
+                  (template) => template.id === Number(nextPackageId)
+                )
+                const nextSetups = nextPackage
+                  ? [
+                      ...new Set(
+                        nextPackage.package_items.map((packageItem) => packageItem.setup_type)
+                      ),
+                    ]
+                  : []
+                setSelectedPackageId(nextPackageId)
+                setPackageSetupType(
+                  nextSetups.includes('theater') ? 'theater' : nextSetups[0] || 'theater'
+                )
+              }}
+              className="mt-2 w-full border-b border-foreground/20 bg-background px-1 py-2 text-sm text-foreground outline-none disabled:opacity-50"
+            >
+              <option value="">
+                {packagesLoading ? 'Loading packages…' : 'Choose an existing package'}
+              </option>
+              {availablePackageTemplates.map((template) => (
+                <option key={template.id} value={template.id}>
+                  {template.name}
+                  {serviceId === null
+                    ? ` · ${services.find((service) => service.id === template.service_id)?.name || 'Service'}`
+                    : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs text-foreground/50">
+            Setup
+            <select
+              value={packageSetupType}
+              onChange={(event) => setPackageSetupType(event.target.value)}
+              disabled={!selectedPackage || selectedPackageSetups.length < 2 || packageApplying}
+              className="mt-2 w-full border-b border-foreground/20 bg-background px-1 py-2 text-sm text-foreground outline-none disabled:opacity-50"
+            >
+              {selectedPackageSetups.length === 0 ? (
+                <option value="theater">Choose a package first</option>
+              ) : (
+                selectedPackageSetups.map((setup) => (
+                  <option key={setup} value={setup}>
+                    {setup.charAt(0).toUpperCase() + setup.slice(1)}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+          <button
+            type="button"
+            disabled={
+              !selectedPackage ||
+              packagesLoading ||
+              cart.length > 0 ||
+              editingDraftId !== null ||
+              pendingDraft !== null ||
+              pendingTemplate !== null ||
+              packageApplying ||
+              !catalogMatchesSelection
+            }
+            onClick={usePackageTemplate}
+            className="inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[9px] uppercase tracking-wider text-foreground disabled:opacity-40"
+            style={{ borderColor: gold.border }}
+          >
+            <PackageOpen size={13} /> Use package selections
+          </button>
+        </div>
+        {packagesLoadError ? (
+          <p role="alert" className="mt-3 text-xs text-foreground/55">
+            Active packages could not be loaded. Refresh the page and try again.
+          </p>
+        ) : !packagesLoading && availablePackageTemplates.length === 0 ? (
+          <p className="mt-3 text-xs text-foreground/45">
+            No active packages are available for this event type.
+          </p>
+        ) : (
+          <p className="mt-3 text-[10px] leading-5 text-foreground/40">
+            The selected setup’s items and included quantities are added at current catalog prices.
+            Review and customize the quote items before saving; the package’s flat price is not
+            used.
+          </p>
+        )}
+      </section>
+
+      <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <label className="text-xs text-foreground/50">
             Start from a previous quote
@@ -1623,7 +1991,9 @@ export default function AdminQuotesPage() {
           </label>
           <button
             type="button"
-            disabled={!selectedPriorQuoteId || cart.length > 0 || editingDraftId !== null}
+            disabled={
+              !selectedPriorQuoteId || cart.length > 0 || editingDraftId !== null || packageApplying
+            }
             onClick={usePriorQuote}
             className="inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[9px] uppercase tracking-wider text-foreground disabled:opacity-40"
             style={{ borderColor: gold.border }}
@@ -1632,9 +2002,9 @@ export default function AdminQuotesPage() {
           </button>
         </div>
         <p className="mt-2 text-[10px] leading-5 text-foreground/40">
-          Item quantities, transport, and extra services are copied for review. The new client’s
-          details, event date, note, consent, and delivery settings are never copied. Items use
-          current catalog prices; unavailable items are listed below the quote.
+          Item quantities, setup, transport, and extra services are copied for review. The new
+          client’s details, event date, note, consent, and delivery settings are never copied. Items
+          use current catalog prices; unavailable items are listed below the quote.
         </p>
       </section>
 
@@ -1832,7 +2202,10 @@ export default function AdminQuotesPage() {
                 Event type
                 <select
                   value={serviceId ?? 'custom'}
+                  disabled={packageApplying}
                   onChange={(event) => {
+                    setSelectedPackageId('')
+                    setSourcePackageId(null)
                     if (event.target.value === 'custom') {
                       setEventType('')
                       setServiceId(null)
@@ -1875,6 +2248,7 @@ export default function AdminQuotesPage() {
                   min="1"
                   max={MAX_ADMIN_QUOTE_GUEST_COUNT}
                   value={quoteDetails.guestCount}
+                  disabled={packageApplying}
                   onChange={(event) =>
                     setQuoteDetails({ ...quoteDetails, guestCount: event.target.value })
                   }
@@ -1928,7 +2302,7 @@ export default function AdminQuotesPage() {
               </select>
               <button
                 type="button"
-                disabled={!catalogMatchesSelection}
+                disabled={!catalogMatchesSelection || packageApplying}
                 onClick={openQuickAddItem}
                 className="inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-foreground/70 transition-colors hover:bg-foreground/5 disabled:opacity-40"
                 style={{ borderColor: gold.border }}
@@ -1941,8 +2315,9 @@ export default function AdminQuotesPage() {
                 <button
                   type="button"
                   key={item.id}
+                  disabled={packageApplying}
                   onClick={() => void addItem(item)}
-                  className="flex items-center justify-between gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-foreground/5"
+                  className="flex items-center justify-between gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-foreground/5 disabled:cursor-wait disabled:opacity-50"
                   style={{ borderColor: gold.border }}
                 >
                   <span className="flex min-w-0 items-center gap-3">

@@ -8,6 +8,7 @@ import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
 import { EmptyState } from '@/components/admin/EmptyState'
 import { Pagination } from '@/components/admin/Pagination'
+import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
 import { CampaignEditorModal } from './CampaignEditorModal'
 import { CampaignReportModal } from './CampaignReportModal'
 import { parseDbTimestamp } from '@/lib/timestampUtils'
@@ -24,6 +25,7 @@ import {
   BarChart3,
 } from 'lucide-react'
 import type { NewsletterCampaign } from '@/types/newsletter'
+import type { AdminDocumentData } from '@/lib/adminDocumentExport'
 
 const PAGE_SIZE = 10
 
@@ -75,6 +77,32 @@ export function CampaignsTab() {
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingCampaign, setEditingCampaign] = useState<NewsletterCampaign | null>(null)
   const [reportCampaign, setReportCampaign] = useState<NewsletterCampaign | null>(null)
+
+  const campaignExportData: AdminDocumentData = {
+    title: 'Newsletter Campaigns',
+    subtitle: `Current page ${page} | ${campaigns.length} campaign(s)`,
+    filename: `eventsdistrict-newsletter-campaigns-page-${page}-${new Date().toISOString().slice(0, 10)}`,
+    columns: [
+      { key: 'name', label: 'Campaign', width: 1.5 },
+      { key: 'subject', label: 'Subject', width: 2 },
+      { key: 'status', label: 'Status' },
+      { key: 'sentCount', label: 'Sent' },
+      { key: 'openCount', label: 'Opens' },
+      { key: 'createdAt', label: 'Created' },
+      { key: 'scheduledFor', label: 'Scheduled' },
+      { key: 'sentAt', label: 'Sent at' },
+    ],
+    rows: campaigns.map((campaign) => ({
+      name: campaign.name,
+      subject: campaign.subject,
+      status: getStatusLabel(campaign.status),
+      sentCount: campaign.sent_count,
+      openCount: campaign.open_count,
+      createdAt: campaign.created_at,
+      scheduledFor: campaign.scheduled_for || '',
+      sentAt: campaign.sent_at || '',
+    })),
+  }
 
   async function fetchCampaigns() {
     setLoading(true)
@@ -230,6 +258,7 @@ export function CampaignsTab() {
   return (
     <div>
       <div className="flex items-center justify-end gap-3 mb-4">
+        <AdminDocumentExports data={campaignExportData} />
         <button
           onClick={fetchCampaigns}
           className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border"

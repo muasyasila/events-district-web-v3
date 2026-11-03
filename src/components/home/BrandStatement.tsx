@@ -63,9 +63,8 @@ export default function BrandStatement() {
 
               <div className="flex gap-6 items-center">
                 {[
-                  { value: '150+', label: 'Events Delivered' },
-                  { value: '10+', label: 'Years of Excellence' },
-                  { value: '98%', label: 'Client Satisfaction' },
+                  { value: '98%', label: 'Happy Clients' },
+                  { value: '100%', label: 'Commitment' },
                 ].map((stat, i) => (
                   <div key={i} className="text-center">
                     <div className="text-base font-bold" style={{ color: 'var(--gold-light)' }}>

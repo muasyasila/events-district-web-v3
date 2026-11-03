@@ -6,7 +6,6 @@ import {
   Heart,
   Crown,
   Users,
-  Calendar,
   Award,
   ArrowRight,
   Quote,
@@ -41,9 +40,8 @@ const gold = {
 
 // Company Stats
 const COMPANY_STATS = [
-  { value: '150+', label: 'Events Delivered', icon: Calendar },
-  { value: '98%', label: 'Client Satisfaction', icon: Heart },
-  { value: '10+', label: 'Years of Excellence', icon: Crown },
+  { value: '98%', label: 'Happy Clients', icon: Heart },
+  { value: '100%', label: 'Commitment', icon: Shield },
 ]
 
 // Core Values
@@ -102,7 +100,7 @@ const TEAM_MEMBERS = [
     name: 'Rodah Sila',
     role: 'Founder & Creative Director',
     description:
-      'The visionary behind Shakeys Cakes & Events and Events District. Rodah brings over a decade of creative direction, ensuring every event reflects excellence and heart. She makes all major decisions and is the soul of our brand.',
+      'The visionary behind Shakeys Cakes & Events and Events District. Rodah brings creative direction, ensuring every event reflects excellence and heart. She makes all major decisions and is the soul of our brand.',
     image: '/images/team/rodah-sila.webp',
     icon: Crown,
     isFounder: true,
@@ -230,7 +228,7 @@ export default function AboutPage() {
       {/* Stats Section */}
       <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-8">
         <div
-          className="grid grid-cols-1 md:grid-cols-3 gap-6 py-8 border-y"
+          className="grid grid-cols-1 md:grid-cols-2 gap-6 py-8 border-y"
           style={{ borderColor: gold.border }}
         >
           {COMPANY_STATS.map((stat, i) => {
@@ -337,7 +335,7 @@ export default function AboutPage() {
                   2015 → Now
                 </span>
                 <br />
-                Over a decade of sweet traditions, now with a fresh new chapter.
+                Sweet traditions continue with a fresh new chapter.
               </p>
             </div>
           </motion.div>

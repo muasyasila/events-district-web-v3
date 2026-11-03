@@ -39,6 +39,8 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import type { CartItem } from '@/types/quote'
+import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
+import type { AdminDocumentData, AdminExportValue } from '@/lib/adminDocumentExport'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -830,22 +832,166 @@ export default function AdminDashboard() {
   }
 
   // ─── Export Data ────────────────────────────────────────────────────────────
-  const exportData = () => {
-    let data: EditableRecord[] = []
-    if (activeTab === 'quotes') data = getFilteredQuotes()
-    else if (activeTab === 'custom') data = getFilteredCustomRequests()
-    else if (activeTab === 'consultations') data = getFilteredConsultations()
-    else if (activeTab === 'quote_requests') data = getFilteredQuoteRequests()
-    else if (activeTab === 'expired') data = getFilteredExpiredQuotes()
+  const dashboardExportData = (() => {
+    let columns: AdminDocumentData['columns'] = []
+    let rows: AdminDocumentData['rows'] = []
+    if (activeTab === 'quotes' || activeTab === 'expired') {
+      columns = [
+        { key: 'id', label: 'Quote ID' },
+        { key: 'customer', label: 'Customer' },
+        { key: 'email', label: 'Email' },
+        { key: 'phone', label: 'Phone' },
+        { key: 'event', label: 'Event' },
+        { key: 'guests', label: 'Guests' },
+        { key: 'status', label: 'Status' },
+        { key: 'total', label: 'Total (KES)', numberFormat: '#,##0.00' },
+        { key: 'created', label: 'Created' },
+        { key: 'expires', label: 'Expires' },
+        { key: 'views', label: 'Views' },
+        { key: 'pdfDownloaded', label: 'PDF downloaded' },
+      ]
+      const quotes = activeTab === 'quotes' ? getFilteredQuotes() : getFilteredExpiredQuotes()
+      rows = quotes.map((quote) => ({
+        id: quote.id,
+        customer: quote.customer_name,
+        email: quote.customer_email,
+        phone: quote.customer_phone,
+        event: quote.event_type || getServiceInfo(quote.service_id || 0).name,
+        guests: quote.guest_count,
+        status: quote.status,
+        total: quote.total_price,
+        created: quote.created_at,
+        expires: quote.expires_at,
+        views: quote.viewed_count,
+        pdfDownloaded: quote.pdf_downloaded ? 'Yes' : 'No',
+      }))
+    } else if (activeTab === 'custom') {
+      columns = [
+        { key: 'id', label: 'Request ID' },
+        { key: 'customer', label: 'Customer' },
+        { key: 'email', label: 'Email' },
+        { key: 'phone', label: 'Phone' },
+        { key: 'event', label: 'Event' },
+        { key: 'date', label: 'Event date' },
+        { key: 'guests', label: 'Guests' },
+        { key: 'budget', label: 'Budget range' },
+        { key: 'status', label: 'Status' },
+        { key: 'created', label: 'Created' },
+        { key: 'message', label: 'Message', width: 2 },
+      ]
+      rows = getFilteredCustomRequests().map((request) => ({
+        id: request.id,
+        customer: request.customer_name,
+        email: request.customer_email,
+        phone: request.customer_phone,
+        event: request.event_type,
+        date: request.event_date || '',
+        guests: request.guest_count,
+        budget: request.budget_range || '',
+        status: request.status,
+        created: request.created_at,
+        message: request.message,
+      }))
+    } else if (activeTab === 'consultations') {
+      columns = [
+        { key: 'id', label: 'Request ID' },
+        { key: 'name', label: 'Name' },
+        { key: 'email', label: 'Email' },
+        { key: 'phone', label: 'Phone' },
+        { key: 'tier', label: 'Tier' },
+        { key: 'total', label: 'Total (KES)', numberFormat: '#,##0.00' },
+        { key: 'guests', label: 'Guests' },
+        { key: 'setup', label: 'Setup' },
+        { key: 'source', label: 'Source' },
+        { key: 'status', label: 'Status' },
+        { key: 'created', label: 'Created' },
+        { key: 'message', label: 'Message', width: 2 },
+      ]
+      rows = getFilteredConsultations().map((request) => ({
+        id: request.id,
+        name: request.name,
+        email: request.email,
+        phone: request.phone,
+        tier: request.tier_label || request.tier,
+        total: request.total,
+        guests: request.guests,
+        setup: request.setup,
+        source: request.source,
+        status: request.status,
+        created: request.created_at,
+        message: request.message,
+      }))
+    } else if (activeTab === 'quote_requests') {
+      columns = [
+        { key: 'id', label: 'Request ID' },
+        { key: 'name', label: 'Name' },
+        { key: 'email', label: 'Email' },
+        { key: 'tier', label: 'Tier' },
+        { key: 'total', label: 'Total (KES)', numberFormat: '#,##0.00' },
+        { key: 'guests', label: 'Guests' },
+        { key: 'setup', label: 'Setup' },
+        { key: 'source', label: 'Source' },
+        { key: 'status', label: 'Status' },
+        { key: 'created', label: 'Created' },
+      ]
+      rows = getFilteredQuoteRequests().map((request) => ({
+        id: request.id,
+        name: request.name,
+        email: request.email,
+        tier: request.tier_label || request.tier,
+        total: request.total,
+        guests: request.guests,
+        setup: request.setup,
+        source: request.source,
+        status: request.status,
+        created: request.created_at,
+      }))
+    }
 
-    if (data.length === 0) {
+    const totalColumnIndex = columns.findIndex((column) => column.key === 'total')
+    const sum = rows.reduce((value, row) => {
+      const amount = row.total
+      return value + (typeof amount === 'number' ? amount : 0)
+    }, 0)
+    const totalColumnLetter = String.fromCharCode(65 + totalColumnIndex)
+    const data: AdminDocumentData = {
+      title: `Admin ${activeTab.replaceAll('_', ' ')}`,
+      subtitle: `${rows.length} record(s) matching the current search and filters`,
+      filename: `eventsdistrict-${activeTab}-${new Date().toISOString().slice(0, 10)}`,
+      columns,
+      rows,
+      summary:
+        totalColumnIndex >= 0
+          ? [
+              {
+                label: 'Total quoted value (KES)',
+                value: {
+                  formula: ({ dataStartRow, lastDataRow }) =>
+                    `SUM(${totalColumnLetter}${dataStartRow}:${totalColumnLetter}${lastDataRow})`,
+                  result: sum,
+                },
+              },
+            ]
+          : undefined,
+      footnote: 'This export reflects the active tab and its current search/filter selections.',
+    }
+    return data
+  })()
+
+  const exportData = () => {
+    if (dashboardExportData.rows.length === 0) {
       alert('No data to export')
       return
     }
-
-    const headers = Object.keys(data[0]).join(',')
-    const rows = data.map((item) => Object.values(item).join(','))
-    const csv = [headers, ...rows].join('\n')
+    const escapeCsv = (value: AdminExportValue) =>
+      `"${String(value ?? '')
+        .replace(/"/g, '""')
+        .replace(/\r?\n/g, ' ')}"`
+    const headers = dashboardExportData.columns.map((column) => escapeCsv(column.label)).join(',')
+    const rows = dashboardExportData.rows.map((row) =>
+      dashboardExportData.columns.map((column) => escapeCsv(row[column.key])).join(',')
+    )
+    const csv = [headers, ...rows].join('\r\n')
 
     const blob = new Blob([csv], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
@@ -903,6 +1049,7 @@ export default function AdminDashboard() {
               <FileDown size={12} />
               Export CSV
             </button>
+            <AdminDocumentExports data={dashboardExportData} />
             <button
               onClick={fetchData}
               className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider border transition-all hover:bg-foreground/5"

@@ -1,5 +1,33 @@
 # Progress Tracker: Events District
 
+## Admin Quote and Data Exports
+
+- [x] Replaced the quote editor's missing export endpoint with PDF, Excel, and Word generation from the current quote editor state.
+- [x] Added branded PDF and Excel downloads to admin catalog, clients, newsletter, dashboard, and quote-list views; retained existing CSV downloads.
+- [x] Excel exports include recalculable line and summary formulas where totals are available, and filtered views export only their current results.
+- [x] Added focused export tests; the full test suite (140 tests), TypeScript check, lint, and production build pass.
+- [ ] Browser-verify downloads on an authenticated admin session, including quote PDF/Excel/Word and filtered list exports.
+
+## Admin Quote Package Selections — 2026-11-03
+
+- [x] Added package-based quote starting points in the admin builder, including Theater/Restaurant setup selection where available.
+- [x] Package item selections retain included/manual quantities, use current item catalog prices, and remain editable in the quote.
+- [x] Added unavailable-item warnings and recorded the source package in staff-only quote activity metadata; no schema change.
+- [ ] Browser-verify importing and customizing a package in an authenticated admin quote.
+
+## Homepage Trust Metrics — 2026-11-03
+
+- [x] Removed the temporary `150+` events and `10+` years claims from public-facing stats.
+- [x] Kept the displayed trust metrics to `98% Happy Clients` and `100% Commitment`, including CMS fallbacks.
+- [ ] Browser verification pending; the local site endpoint and browser connection were unavailable.
+
+## Package Item Diagnostics and Activity Pagination — 2026-11-03
+
+- [x] Package integrity warnings identify each unavailable item by package, item ID, setup, quantity, and matching-row count, and show its current service when it exists elsewhere.
+- [x] Added in-context guidance and a remove-reference action for stale package items; corrected inactive-item warning copy to reflect current quote behavior.
+- [x] Package history starts with three entries; expanded history uses ten entries per page and the shared admin pagination controls.
+- [ ] Browser-verify stale-reference lookup/repair and activity pagination while signed in as an admin.
+
 ## Admin Item Duplication — 2026-11-03
 
 - [x] Added item duplication in the admin cards and table, with a continuing `(2)`, `(3)`, etc. name sequence.

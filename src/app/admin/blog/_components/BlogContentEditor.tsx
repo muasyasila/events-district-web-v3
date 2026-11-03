@@ -367,16 +367,12 @@ export function BlogContentEditor({ initialContent, onChange }: BlogContentEdito
               insertPresetBlock(`
               <div class="blog-safe-stat-grid">
                 <div class="blog-safe-card blog-safe-spotlight">
-                  <div class="blog-safe-stat">150+</div>
-                  <div class="blog-safe-label">Events styled</div>
+                  <div class="blog-safe-stat">98%</div>
+                  <div class="blog-safe-label">Happy Clients</div>
                 </div>
                 <div class="blog-safe-card">
-                  <div class="blog-safe-stat">10+</div>
-                  <div class="blog-safe-label">Years of experience</div>
-                </div>
-                <div class="blog-safe-card">
-                  <div class="blog-safe-stat">1 team</div>
-                  <div class="blog-safe-label">From concept to final setup</div>
+                  <div class="blog-safe-stat">100%</div>
+                  <div class="blog-safe-label">Commitment</div>
                 </div>
               </div>
             `)
