@@ -2496,11 +2496,12 @@ export default function AdminQuotesPage() {
                           min="0"
                           value={priceDrafts[item.catalogItemId] ?? String(item.unitPrice)}
                           onFocus={(event) => {
+                            const currentPrice = event.currentTarget.value
+                            event.currentTarget.select()
                             setPriceDrafts((previous) => ({
                               ...previous,
-                              [item.catalogItemId]: event.currentTarget.value,
+                              [item.catalogItemId]: currentPrice,
                             }))
-                            event.currentTarget.select()
                           }}
                           onChange={(event) =>
                             updateNegotiatedPrice(item.catalogItemId, event.target.value)

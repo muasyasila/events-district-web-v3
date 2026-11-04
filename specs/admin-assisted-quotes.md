@@ -173,9 +173,11 @@ Internal notes, admin email addresses, automation settings, and audit metadata m
 1. Staff open a quote from `/admin/clients` or `/admin/quotes` and choose **Edit quote**.
 2. Future queued follow-ups are paused immediately.
 3. The editor creates a draft revision and displays the original snapshot beside the current-catalog recalculation.
-4. Staff save changes, review the comparison, and choose **Approve revision**.
-5. Staff choose **Send updated quote**. This cancels pending messages for the previous revision and records a new delivery.
-6. Sending defaults to one-time delivery. Staff may explicitly restart assisted/full-nurture follow-up after confirming the client should receive it.
+4. Staff can search the active catalog by item name, category, service, tier, or description and add matching items to the revision. Custom-event quotes search across services; standard quotes stay within their selected service.
+5. If an item is not in the catalog, staff can create it from the editor using the existing catalog item form. It is saved under an existing service and immediately added to the revision using the shared quote quantity calculation.
+6. Staff save changes, review the comparison, and choose **Approve revision**.
+7. Staff choose **Send updated quote**. This cancels pending messages for the previous revision and records a new delivery.
+8. Sending defaults to one-time delivery. Staff may explicitly restart assisted/full-nurture follow-up after confirming the client should receive it.
 
 ## Admin Draft Workflow
 

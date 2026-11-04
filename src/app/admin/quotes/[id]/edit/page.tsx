@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
   Mail,
   Plus,
   RotateCcw,
+  Search,
   Save,
   Trash2,
 } from 'lucide-react'
@@ -31,6 +32,12 @@ import {
   MAX_ADMIN_QUOTE_GUEST_COUNT,
   MAX_ADMIN_QUOTE_ITEM_QUANTITY,
 } from '@/lib/quoteLimits'
+import { ItemFormModal } from '@/app/admin/items/_components/ItemFormModal'
+import type {
+  Category as ItemCategory,
+  ItemFormData,
+  Service as ItemService,
+} from '@/app/admin/items/_components/types'
 import { useParams } from 'next/navigation'
 import type { CartItem, ExtraService } from '@/types/quote'
 
@@ -72,6 +79,10 @@ interface CatalogItem {
   description?: string | null
   category_name?: string
   service_name?: string
+}
+
+interface CatalogCategory extends ItemCategory {
+  service_id: number
 }
 
 interface PendingRevision {
@@ -218,7 +229,27 @@ export default function EditAdminQuotePage() {
   const goldTheme = useGold()
   const [quote, setQuote] = useState<QuoteRow | null>(null)
   const [catalog, setCatalog] = useState<CatalogItem[]>([])
+  const [services, setServices] = useState<ItemService[]>([])
+  const [categories, setCategories] = useState<CatalogCategory[]>([])
   const [items, setItems] = useState<DraftItem[]>([])
+  const [catalogSearch, setCatalogSearch] = useState('')
+  const [quickAddOpen, setQuickAddOpen] = useState(false)
+  const [quickAddSaving, setQuickAddSaving] = useState(false)
+  const [quickItem, setQuickItem] = useState<ItemFormData>({
+    service_id: 0,
+    category_id: null,
+    name: '',
+    description: '',
+    base_price: 0,
+    unit_type: 'each',
+    source_tier: 'standalone',
+    image_url: '',
+    popular: false,
+    is_active: true,
+    quantity_rule: 'fixed',
+    max_capacity: 0,
+    default_auto_calculate: true,
+  })
   const [guestCount, setGuestCount] = useState('')
   const [eventDate, setEventDate] = useState('')
   const [clientNote, setClientNote] = useState('')
@@ -249,6 +280,27 @@ export default function EditAdminQuotePage() {
   const availableToAdd = catalog.filter(
     (item) => !items.some((selected) => selected.itemId === item.id)
   )
+  const normalizedCatalogSearch = catalogSearch.trim().toLowerCase()
+  const filteredAvailableToAdd = availableToAdd.filter((item) =>
+    [
+      item.name,
+      item.category_name || '',
+      item.service_name || '',
+      item.source_tier,
+      item.description || '',
+    ].some((value) => value.toLowerCase().includes(normalizedCatalogSearch))
+  )
+  const canCreateCatalogItem =
+    quote?.service_id === null
+      ? services.length > 0
+      : services.some((service) => service.id === quote?.service_id)
+  const quickAddServices =
+    quote?.service_id === null
+      ? services
+      : services.filter((service) => service.id === quote?.service_id)
+  const quickAddCategories = categories
+    .filter((category) => category.service_id === quickItem.service_id)
+    .map(({ id, name }) => ({ id, name }))
   const revisionChanges = revisionComparison
     ? getItemChanges(revisionComparison.beforeItems, revisionComparison.afterItems)
     : []
@@ -314,12 +366,14 @@ export default function EditAdminQuotePage() {
         return
       }
       const currentCatalog = (catalogResult.data || []) as CatalogItem[]
+      const activeCategories = (categoryResult.data || []) as CatalogCategory[]
+      const activeServices = (serviceResult.data || []) as ItemService[]
+      setCategories(activeCategories)
+      setServices(activeServices)
       const categoryNames = new Map(
-        (categoryResult.data || []).map((category) => [category.id, category.name])
+        activeCategories.map((category) => [category.id, category.name])
       )
-      const serviceNames = new Map(
-        (serviceResult.data || []).map((service) => [service.id, service.name])
-      )
+      const serviceNames = new Map(activeServices.map((service) => [service.id, service.name]))
       const byId = new Map(
         currentCatalog.map((item) => [
           item.id,
@@ -552,6 +606,147 @@ export default function EditAdminQuotePage() {
         discountReason: '',
       },
     ])
+  }
+
+  function openQuickAddItem() {
+    if (!quote || !canCreateCatalogItem) {
+      toast.error('No active service is available for this catalog item')
+      return
+    }
+
+    setQuickItem({
+      service_id: quote.service_id ?? services[0].id,
+      category_id: null,
+      name: '',
+      description: '',
+      base_price: 0,
+      unit_type: 'each',
+      source_tier: 'standalone',
+      image_url: '',
+      popular: false,
+      is_active: true,
+      quantity_rule: 'fixed',
+      max_capacity: 0,
+      default_auto_calculate: true,
+    })
+    setQuickAddOpen(true)
+  }
+
+  function updateQuickItemFormData(data: ItemFormData) {
+    setQuickItem((previous) => ({
+      ...data,
+      category_id: data.service_id === previous.service_id ? data.category_id : null,
+    }))
+  }
+
+  async function createCatalogItem(event: FormEvent) {
+    event.preventDefault()
+    if (!quote || quickAddSaving) return
+
+    const name = quickItem.name.trim()
+    const description = quickItem.description.trim()
+    const serviceId = quickItem.service_id
+    const categoryId = quickItem.category_id
+    if (!name || name.length > 120) {
+      toast.error('Enter an item name of 1 to 120 characters')
+      return
+    }
+    if (description.length > 1000) {
+      toast.error('Keep the item description to 1000 characters or fewer')
+      return
+    }
+    if (
+      !Number.isInteger(serviceId) ||
+      serviceId < 1 ||
+      (quote.service_id !== null && serviceId !== quote.service_id)
+    ) {
+      toast.error('Choose an active service for this catalog item')
+      return
+    }
+    if (!services.some((service) => service.id === serviceId)) {
+      toast.error('Choose an active service for this catalog item')
+      return
+    }
+    if (
+      categoryId !== null &&
+      !categories.some(
+        (category) => category.id === categoryId && category.service_id === serviceId
+      )
+    ) {
+      toast.error('Choose a category from the selected service')
+      return
+    }
+    if (
+      !Number.isInteger(quickItem.base_price) ||
+      quickItem.base_price < 0 ||
+      quickItem.base_price > 100000000
+    ) {
+      toast.error('Enter a valid whole-number price in KES')
+      return
+    }
+    if (
+      quickItem.quantity_rule === 'per_capacity' &&
+      (!Number.isInteger(quickItem.max_capacity) ||
+        quickItem.max_capacity < 1 ||
+        quickItem.max_capacity > 10000)
+    ) {
+      toast.error('Enter a guest capacity between 1 and 10,000')
+      return
+    }
+
+    setQuickAddSaving(true)
+    try {
+      const { data, error } = await supabase
+        .from('items')
+        .insert({
+          service_id: serviceId,
+          category_id: categoryId,
+          name,
+          description,
+          base_price: quickItem.base_price,
+          unit_type: quickItem.unit_type,
+          source_tier: quickItem.source_tier,
+          image_url: quickItem.image_url,
+          popular: quickItem.popular,
+          is_active: true,
+          quantity_rule: quickItem.quantity_rule,
+          max_capacity: quickItem.quantity_rule === 'per_capacity' ? quickItem.max_capacity : 0,
+          default_auto_calculate: quickItem.default_auto_calculate,
+        })
+        .select(
+          'id, service_id, name, category_id, base_price, unit_type, source_tier, quantity_rule, max_capacity, default_auto_calculate, description, image_url'
+        )
+        .single()
+
+      if (error || !data) {
+        console.error('[AdminQuoteEdit] Failed to create catalog item:', error)
+        toast.error('Could not create the catalog item. Check your access and try again.')
+        return
+      }
+
+      const createdItem: CatalogItem = {
+        ...(data as CatalogItem),
+        category_name:
+          categories.find((category) => category.id === categoryId)?.name || 'Uncategorised',
+        service_name: services.find((service) => service.id === serviceId)?.name || 'Service',
+      }
+      setCatalog((previous) =>
+        [...previous, createdItem].sort((first, second) => first.name.localeCompare(second.name))
+      )
+      setQuickAddOpen(false)
+      try {
+        await addCatalogItem(createdItem)
+        toast.success('Catalog item created and added to this revision')
+      } catch (error) {
+        console.error('[AdminQuoteEdit] Created catalog item could not be added:', error)
+        toast.error('The catalog item was created, but could not be added to this revision')
+      }
+    } catch (error) {
+      console.error('[AdminQuoteEdit] Failed to create catalog item:', error)
+      toast.error('Unable to create the catalog item')
+    } finally {
+      setQuickAddSaving(false)
+    }
   }
 
   async function exportQuote(format: AdminDocumentFormat) {
@@ -1369,11 +1564,12 @@ export default function EditAdminQuotePage() {
                     min="0"
                     value={priceDrafts[item.itemId] ?? String(item.unitPrice)}
                     onFocus={(event) => {
+                      const currentPrice = event.currentTarget.value
+                      event.currentTarget.select()
                       setPriceDrafts((previous) => ({
                         ...previous,
-                        [item.itemId]: event.currentTarget.value,
+                        [item.itemId]: currentPrice,
                       }))
-                      event.currentTarget.select()
                     }}
                     onChange={(event) => updateNegotiatedPrice(item.itemId, event.target.value)}
                     onBlur={() => commitNegotiatedPrice(item.itemId)}
@@ -1410,9 +1606,34 @@ export default function EditAdminQuotePage() {
         </section>
         <aside className="space-y-4">
           <section className="rounded-xl border p-5" style={{ borderColor: goldColors.border }}>
-            <h2 className="mb-3 text-sm font-medium text-foreground">Add current catalog items</h2>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="text-sm font-medium text-foreground">Add current catalog items</h2>
+              <button
+                type="button"
+                disabled={!canCreateCatalogItem || saving || sending}
+                onClick={openQuickAddItem}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-2 text-[9px] uppercase tracking-wider text-foreground/70 transition-colors hover:bg-foreground/5 disabled:opacity-40"
+                style={{ borderColor: goldColors.border }}
+              >
+                <Plus size={12} /> Create item
+              </button>
+            </div>
+            <label className="relative mb-3 block">
+              <Search
+                size={14}
+                className="absolute left-2 top-1/2 -translate-y-1/2 text-foreground/30"
+              />
+              <input
+                type="search"
+                aria-label="Search catalog items"
+                value={catalogSearch}
+                onChange={(event) => setCatalogSearch(event.target.value)}
+                placeholder="Search items, categories, or services"
+                className="w-full border-b border-foreground/20 bg-transparent py-2 pl-8 text-sm text-foreground outline-none placeholder:text-foreground/35"
+              />
+            </label>
             <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
-              {availableToAdd.map((item) => (
+              {filteredAvailableToAdd.map((item) => (
                 <button
                   type="button"
                   key={item.id}
@@ -1456,6 +1677,13 @@ export default function EditAdminQuotePage() {
                   </span>
                 </button>
               ))}
+              {filteredAvailableToAdd.length === 0 && (
+                <p className="py-3 text-xs text-foreground/45">
+                  {availableToAdd.length === 0
+                    ? 'All active catalog items are already in this revision.'
+                    : 'No catalog items match your search. Create an item to add it to this revision.'}
+                </p>
+              )}
             </div>
           </section>
           <section className="rounded-xl border p-5" style={{ borderColor: goldColors.border }}>
@@ -1518,6 +1746,19 @@ export default function EditAdminQuotePage() {
           </section>
         </aside>
       </div>
+      <ItemFormModal
+        open={quickAddOpen}
+        editingItem={null}
+        formData={quickItem}
+        setFormData={updateQuickItemFormData}
+        services={quickAddServices}
+        categories={quickAddCategories}
+        packageImpacts={[]}
+        onSubmit={createCatalogItem}
+        onClose={() => {
+          if (!quickAddSaving) setQuickAddOpen(false)
+        }}
+      />
     </div>
   )
 }

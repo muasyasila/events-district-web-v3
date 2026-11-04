@@ -1,5 +1,23 @@
 # Progress Tracker: Events District
 
+## Wedding Quote Summary Visibility — 2026-11-04
+
+- [x] Moved the live per-guest, per-table, and selected-package summary above the wedding package cards.
+- [x] Kept the existing quote calculations, guest-count behavior, and quote-save flow unchanged.
+- [x] Browser-verified desktop/mobile placement and live price/package updates when selections change.
+- [x] Defaulted the initial wedding quote selection to Essential when no package tier is specified in the URL.
+
+## Admin Quote Revision Catalog Search and Item Creation — 2026-11-04
+
+- [x] Added catalog search across item names, categories, services, tiers, and descriptions on the admin quote editor.
+- [x] Reused the Admin Items form to create an active catalog item inline and add it to the current revision using the existing quantity calculation.
+- [ ] Browser-verify search, item creation, and revision totals in an authenticated admin session.
+
+## Admin Quote Price Edit Crash — 2026-11-04
+
+- [x] Fixed price-field focus handlers on both the assisted quote builder and saved quote revision editor so React state updaters use a captured input value, not a cleared synthetic event target.
+- [ ] Browser-verify editing prices on an existing quote and a new assisted quote in an authenticated admin session.
+
 ## Admin Quote and Data Exports
 
 - [x] Replaced the quote editor's missing export endpoint with PDF, Excel, and Word generation from the current quote editor state.

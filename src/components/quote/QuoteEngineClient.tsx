@@ -317,7 +317,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   const requestedTier: TierType =
     tierParam === 'essential' || tierParam === 'signature' || tierParam === 'luxury'
       ? tierParam
-      : 'signature'
+      : 'essential'
 
   // Mode switcher state - initialized from the `build`/`mode` query params
   const [mode, setMode] = useState<'packages' | 'build'>(() => {
@@ -1243,6 +1243,57 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
         <>
           {/* TIER CARDS */}
           <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-16">
+            {selectedTier && activeTotal > 0 && (
+              <motion.section
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                aria-labelledby="quote-summary-heading"
+                className="mb-8 rounded-2xl border p-4 md:p-5"
+                style={{ borderColor: gold.border, background: gold.glow }}
+              >
+                <div className="mb-4">
+                  <p
+                    className="text-[9px] uppercase tracking-[0.3em]"
+                    style={{ color: gold.light }}
+                  >
+                    Quote summary
+                  </p>
+                  <h2
+                    id="quote-summary-heading"
+                    className="mt-1 text-lg font-light text-foreground md:text-xl"
+                  >
+                    Your current selection
+                  </h2>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    {
+                      label: 'Per guest',
+                      value: `KES ${Math.round(activeTotal / pax).toLocaleString()}`,
+                    },
+                    {
+                      label: `Per table (${tableSize} guests)`,
+                      value: `KES ${Math.round((activeTotal / pax) * tableSize).toLocaleString()}`,
+                    },
+                    { label: 'Selected package', value: TIER_CONFIG[selectedTier].label },
+                  ].map((stat) => (
+                    <div
+                      key={stat.label}
+                      className="rounded-xl border p-4"
+                      style={{ borderColor: gold.border, background: gold.glow }}
+                    >
+                      <p className="text-[9px] uppercase tracking-wider text-foreground/45">
+                        {stat.label}
+                      </p>
+                      <p className="mt-1 text-lg font-medium" style={{ color: gold.light }}>
+                        {stat.value}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </motion.section>
+            )}
+
             <div className="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
               <div>
                 <div className="flex items-center gap-3 mb-2">
@@ -1590,39 +1641,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                 </div>
               </div>
             </div>
-
-            {selectedTier && activeTotal > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-6 flex flex-wrap items-center justify-center gap-6 text-center"
-              >
-                {[
-                  {
-                    label: `Per guest`,
-                    value: `KES ${Math.round(activeTotal / pax).toLocaleString()}`,
-                  },
-                  {
-                    label: `Per table (${tableSize} guests)`,
-                    value: `KES ${Math.round((activeTotal / pax) * tableSize).toLocaleString()}`,
-                  },
-                  { label: `Selected package`, value: TIER_CONFIG[selectedTier].label },
-                ].map((stat, i) => (
-                  <div
-                    key={i}
-                    className="px-5 py-3 rounded-xl border"
-                    style={{ borderColor: gold.border, background: gold.glow }}
-                  >
-                    <p className="text-[9px] uppercase tracking-wider text-foreground/38 mb-0.5">
-                      {stat.label}
-                    </p>
-                    <p className="text-sm font-medium" style={{ color: gold.light }}>
-                      {stat.value}
-                    </p>
-                  </div>
-                ))}
-              </motion.div>
-            )}
           </div>
 
           {/* CUSTOM QUOTE SECTION - WITH BUILD YOUR OWN BUTTON ADDED */}
