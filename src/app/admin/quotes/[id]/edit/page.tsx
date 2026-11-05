@@ -30,7 +30,7 @@ import { adminFetch } from '@/lib/adminFetch'
 import { useGold } from '@/hooks/useGold'
 import { calculateExtraServiceTotal, calculateItemQuantity } from '@/lib/quoteCalculations'
 import {
-  downloadAdminDocument,
+  prepareAdminDocument,
   type AdminDocumentFormat,
   type AdminDocumentData,
   type AdminExportFormulaContext,
@@ -306,6 +306,7 @@ export default function EditAdminQuotePage() {
   const quoteId = Number(params.id)
   const goldTheme = useGold()
   const dragPointerId = useRef<number | null>(null)
+  const preparedDownloadUrls = useRef(new Map<AdminDocumentFormat, string>())
   const [quote, setQuote] = useState<QuoteRow | null>(null)
   const [catalog, setCatalog] = useState<CatalogItem[]>([])
   const [services, setServices] = useState<ItemService[]>([])
@@ -347,7 +348,17 @@ export default function EditAdminQuotePage() {
   const [saving, setSaving] = useState(false)
   const [sending, setSending] = useState(false)
   const [exportingFormat, setExportingFormat] = useState<AdminDocumentFormat | null>(null)
+  const [preparedDownloads, setPreparedDownloads] = useState<
+    Partial<Record<AdminDocumentFormat, { url: string; filename: string }>>
+  >({})
   const [draggingItemId, setDraggingItemId] = useState<number | null>(null)
+
+  useEffect(
+    () => () => {
+      preparedDownloadUrls.current.forEach((url) => URL.revokeObjectURL(url))
+    },
+    []
+  )
 
   const goldColors = { light: goldTheme.colors.light, border: goldTheme.colors.border }
   const extraServicesTotal = getExtraServicesTotal(extraServices)
@@ -1142,8 +1153,17 @@ export default function EditAdminQuotePage() {
     }
 
     try {
-      await downloadAdminDocument(documentData, format)
-      toast.success(`Quote exported as ${format === 'docx' ? 'Word' : format.toUpperCase()}`)
+      const file = await prepareAdminDocument(documentData, format)
+      const previousUrl = preparedDownloadUrls.current.get(format)
+      if (previousUrl) URL.revokeObjectURL(previousUrl)
+      const url = URL.createObjectURL(file.blob)
+      preparedDownloadUrls.current.set(format, url)
+      setPreparedDownloads((previous) => ({
+        ...previous,
+        [format]: { url, filename: file.filename },
+      }))
+      const label = format === 'docx' ? 'Word' : format === 'xlsx' ? 'Excel' : 'PDF'
+      toast.success(`${label} is ready. Click its download link to save it.`)
     } catch (error) {
       console.error('[AdminQuoteEdit] Failed to generate quote document:', error)
       toast.error('Unable to create the quote document')
@@ -1506,7 +1526,7 @@ export default function EditAdminQuotePage() {
               ) : (
                 <Download size={12} />
               )}{' '}
-              PDF
+              {preparedDownloads.pdf ? 'Prepare PDF again' : 'Prepare PDF'}
             </button>
             <button
               type="button"
@@ -1519,7 +1539,7 @@ export default function EditAdminQuotePage() {
               ) : (
                 <Download size={12} />
               )}{' '}
-              Word
+              {preparedDownloads.docx ? 'Prepare Word again' : 'Prepare Word'}
             </button>
             <button
               type="button"
@@ -1532,8 +1552,23 @@ export default function EditAdminQuotePage() {
               ) : (
                 <Download size={12} />
               )}{' '}
-              Excel
+              {preparedDownloads.xlsx ? 'Prepare Excel again' : 'Prepare Excel'}
             </button>
+            {(['pdf', 'docx', 'xlsx'] as const).map((format) => {
+              const preparedDownload = preparedDownloads[format]
+              if (!preparedDownload) return null
+              const label = format === 'docx' ? 'Word' : format === 'xlsx' ? 'Excel' : 'PDF'
+              return (
+                <a
+                  key={format}
+                  href={preparedDownload.url}
+                  download={preparedDownload.filename}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-foreground/15 px-3 py-2 text-[10px] uppercase tracking-[0.15em] hover:bg-foreground/5 sm:min-h-0 sm:py-1.5 sm:tracking-[0.2em]"
+                >
+                  <Download size={12} /> Download {label}
+                </a>
+              )
+            })}
           </div>
           <div className="space-y-1">
             <p>Original: {formatCurrency(quote.total_price)}</p>

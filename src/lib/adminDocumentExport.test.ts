@@ -3,12 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import ExcelJS from 'exceljs'
-import {
-  buildAdminExcel,
-  buildAdminPdf,
-  buildAdminWord,
-  type AdminDocumentData,
-} from './adminDocumentExport'
+import { prepareAdminDocument, type AdminDocumentData } from './adminDocumentExport'
 
 const documentData: AdminDocumentData = {
   title: 'Export test',
@@ -41,10 +36,15 @@ const documentData: AdminDocumentData = {
 
 describe('admin document exports', () => {
   it('creates a styled Excel workbook with recalculable formulas', async () => {
-    const bytes = await buildAdminExcel(documentData)
+    const file = await prepareAdminDocument(documentData, 'xlsx')
+    const bytes = new Uint8Array(await file.blob.arrayBuffer())
     const workbook = new ExcelJS.Workbook()
     const directory = await mkdtemp(join(tmpdir(), 'admin-document-export-'))
     try {
+      expect(file.filename).toBe('export-test.xlsx')
+      expect(file.blob.type).toBe(
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      )
       const filePath = join(directory, 'export.xlsx')
       await writeFile(filePath, new Uint8Array(bytes))
       await workbook.xlsx.readFile(filePath)
@@ -59,10 +59,17 @@ describe('admin document exports', () => {
   })
 
   it('creates valid PDF and Word document files', async () => {
-    const pdf = new Uint8Array(await buildAdminPdf(documentData))
-    const word = await buildAdminWord(documentData)
+    const pdfFile = await prepareAdminDocument(documentData, 'pdf')
+    const wordFile = await prepareAdminDocument(documentData, 'docx')
+    const pdf = new Uint8Array(await pdfFile.blob.arrayBuffer())
 
+    expect(pdfFile.filename).toBe('export-test.pdf')
+    expect(pdfFile.blob.type).toBe('application/pdf')
+    expect(wordFile.filename).toBe('export-test.docx')
+    expect(wordFile.blob.type).toBe(
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    )
     expect(new TextDecoder().decode(pdf.slice(0, 5))).toBe('%PDF-')
-    expect(await word.slice(0, 2).text()).toBe('PK')
+    expect(await wordFile.blob.slice(0, 2).text()).toBe('PK')
   })
 })

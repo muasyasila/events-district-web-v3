@@ -61,7 +61,8 @@
 - [x] Added branded PDF and Excel downloads to admin catalog, clients, newsletter, dashboard, and quote-list views; retained existing CSV downloads.
 - [x] Excel exports include recalculable line and summary formulas where totals are available, and filtered views export only their current results.
 - [x] Added focused export tests; the full test suite (140 tests), TypeScript check, lint, and production build pass.
-- [ ] Browser-verify downloads on an authenticated admin session, including quote PDF/Excel/Word and filtered list exports.
+- [x] Export controls now prepare files asynchronously and expose a direct browser download link for the final user click, avoiding the unreliable scripted-download step.
+- [ ] Browser-verify quote PDF/Word/Excel links and filtered admin list exports in an authenticated session.
 
 ## Admin Quote Package Selections — 2026-11-03
 

@@ -36,6 +36,11 @@ export interface AdminDocumentData {
   footnote?: string
 }
 
+export interface PreparedAdminDocument {
+  blob: Blob
+  filename: string
+}
+
 function isFormula(value: AdminExportValue): value is AdminExportFormula {
   return typeof value === 'object' && value !== null && 'formula' in value
 }
@@ -581,7 +586,10 @@ export async function buildAdminWord(data: AdminDocumentData): Promise<Blob> {
   return Packer.toBlob(document)
 }
 
-export async function downloadAdminDocument(data: AdminDocumentData, format: AdminDocumentFormat) {
+export async function prepareAdminDocument(
+  data: AdminDocumentData,
+  format: AdminDocumentFormat
+): Promise<PreparedAdminDocument> {
   const blob =
     format === 'pdf'
       ? new Blob([await buildAdminPdf(data)], { type: 'application/pdf' })
@@ -591,12 +599,5 @@ export async function downloadAdminDocument(data: AdminDocumentData, format: Adm
           })
         : await buildAdminWord(data)
   const extension = format === 'docx' ? 'docx' : format
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `${data.filename}.${extension}`
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return { blob, filename: `${data.filename}.${extension}` }
 }
