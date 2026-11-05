@@ -3,12 +3,8 @@
 
 import { getBlogPosts } from '@/lib/data'
 import { stripHtml } from '@/lib/blogUtils'
+import { siteUrl } from '@/lib/seo'
 import type { BlogPost } from '@/types/blog'
-
-// Matches the host already used in public/sitemap.xml's URL list / this
-// feature's sitemap.ts - see the note in blog/[slug]/page.tsx about the
-// pre-existing www/non-www split across this codebase's SEO surfaces.
-const SITE_URL = 'https://eventsdistrict.co.ke'
 
 function escapeXml(value: string): string {
   return value
@@ -20,7 +16,7 @@ function escapeXml(value: string): string {
 }
 
 function buildItem(post: BlogPost): string {
-  const url = `${SITE_URL}/blog/${post.slug}`
+  const url = `${siteUrl}/blog/${post.slug}`
   const description = post.excerpt || stripHtml(post.content).slice(0, 300)
   const pubDate = new Date(post.published_at || post.created_at).toUTCString()
 
@@ -48,7 +44,7 @@ export async function GET() {
 <rss version="2.0">
   <channel>
     <title>Events District Blogs</title>
-    <link>${SITE_URL}/blog</link>
+    <link>${siteUrl}/blog</link>
     <description>Event design inspiration, planning guides, and behind-the-scenes stories from every celebration Events District composes in Nairobi.</description>
     <language>en-KE</language>${items}
   </channel>

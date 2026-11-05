@@ -18,6 +18,7 @@ This directory is the checked-in record of the Events District Supabase database
 - `migrations/20261028_214000_admin_link_only_quotes.sql` - permits null `quotes.customer_email` for admin link-only proposals; leaves `clients.email` and public submission validation unchanged.
 - `migrations/20261029_120000_admin_quote_clients_without_email.sql` - permits admin client profiles without email and backfills unlinked admin-builder proposals to client profiles.
 - `migrations/20261102_120000_admin_custom_event_quotes.sql` - adds quote-specific custom event labels for admin proposals; existing service catalogs and access policies remain unchanged.
+- `migrations/20261105_120500_admin_quote_revision_transport.sql` - adds transport snapshots to revisions and preserves current transport details in client-submitted revisions; no RLS policy changes.
 - `SCHEMA_INVENTORY.md` - object catalog, ownership, access boundaries, and recovery notes.
 - `catalog_import.sql` - legacy function deployment script for the Birthday/Graduation importer.
 - `hero_slides_schema.sql` - legacy hero CMS table, policies, and fallback rows.

@@ -178,6 +178,10 @@ Internal notes, admin email addresses, automation settings, and audit metadata m
 6. Staff save changes, review the comparison, and choose **Approve revision**.
 7. Staff choose **Send updated quote**. This cancels pending messages for the previous revision and records a new delivery.
 8. Sending defaults to one-time delivery. Staff may explicitly restart assisted/full-nurture follow-up after confirming the client should receive it.
+9. Staff can update a client's email on the quote editor. Saving links the quote to the matching client profile (or creates one) but does not send an email; delivery remains an explicit action.
+10. Staff can edit transport status, amount, and client-facing note. Approved transport details are saved to the quote so the existing private link shows the latest approved values.
+11. Staff can reorder quote items by dragging or with accessible move controls. The saved item order is the order displayed on the client's private quote link.
+12. The editor remains usable on narrow screens: item and extra-service fields stack into touch-friendly controls, while desktop retains its compact row layout.
 
 ## Admin Draft Workflow
 

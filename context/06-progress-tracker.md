@@ -1,5 +1,36 @@
 # Progress Tracker: Events District
 
+## Admin Quote Contact, Transport, and Item Ordering — 2026-11-05
+
+- [x] Added editable transport status, amount, and client-facing note; approved transport details update the existing quote link.
+- [x] Added client email save/linking with validation; saving does not send an email or change marketing consent.
+- [x] Added drag-to-reorder and accessible move controls; saved item order is preserved in the client-facing quote snapshot.
+- [x] Added nullable transport fields to revision snapshots and updated the client revision RPC to retain current transport details.
+- [x] `npm run test` passed (140 tests), `npx tsc --noEmit` passed, and `npm run build` passed.
+- [x] `npm run lint` passed with 0 errors and 139 warnings (existing repository warnings).
+- [ ] Apply `20261105_120500_admin_quote_revision_transport.sql` only after backup and SQL review; deploy the editor only after the migration is applied and verified.
+- [ ] Browser-verify the authenticated admin editor and resulting client quote link.
+
+## 🔴 Priority Follow-up — SEO (Parked by owner)
+
+- [ ] Resume the SEO baseline before marking the SEO effort complete: finish remaining technical items in `seo/roadmap.md`, deploy and live-verify existing source fixes, then run the free crawl and review Search Console exports.
+- Status: intentionally paused while other work takes priority. Bring this item up again when SEO work resumes; fixes are not considered complete until live-verified.
+
+## SEO Baseline and Audit Workspace — 2026-11-05
+
+- [x] Added the `seo/` workspace with a repeatable, no-paid-tools audit process, dated findings, and prioritized roadmap.
+- [x] Added a reusable project SEO audit skill for future crawl and SEO work.
+- [x] Reviewed existing SEO implementation and checked production robots.txt, sitemap, item-page metadata, localized URL, and declared social/schema image assets.
+- [x] Documented verified findings and separated them from business-owner and Search Console data requirements in `seo/audits/2026-11-05-baseline.md`.
+- [x] Analyzed the owner-provided Google Business Profile snapshot and recorded its service-area, category, review, photo freshness, and hours evidence.
+- [x] Confirmed `www.eventsdistrict.co.ke` as the preferred canonical hostname.
+- [x] Aligned the shared canonical host, item list/detail metadata, RSS links, and generated sitemap in source; expanded sitemap coverage to active items and published portfolio projects.
+- [x] Removed broken language alternates and inaccurate static sitemap `lastmod` values.
+- [x] `npm run build` passed; `npm run test` passed (140 tests); `npm run lint` completed with 0 errors and 139 warnings.
+- [ ] Deploy and verify metadata/sitemap fixes live; missing root sharing assets and robots-file duplication remain open.
+- [ ] Confirm actual service areas, language support, full weekly hours, response-time promise, and event capabilities before changing public claims or structured data.
+- [ ] Run a free Screaming Frog crawl (up to 500 URLs) and review Search Console data to complete the baseline.
+
 ## Wedding Quote Summary Visibility — 2026-11-04
 
 - [x] Moved the live per-guest, per-table, and selected-package summary above the wedding package cards.
@@ -17,6 +48,12 @@
 
 - [x] Fixed price-field focus handlers on both the assisted quote builder and saved quote revision editor so React state updaters use a captured input value, not a cleared synthetic event target.
 - [ ] Browser-verify editing prices on an existing quote and a new assisted quote in an authenticated admin session.
+
+## Admin Quote Editor Mobile Responsiveness — 2026-11-04
+
+- [x] Reworked quote items and extra services into touch-friendly mobile layouts while preserving the existing desktop row layout.
+- [x] Made editor header/export controls, catalog search, and revision actions adapt to narrow screens.
+- [ ] Browser-verify the saved quote editor at mobile and desktop widths in an authenticated admin session.
 
 ## Admin Quote and Data Exports
 

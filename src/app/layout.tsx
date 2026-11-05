@@ -11,6 +11,7 @@ import CookieConsent from '@/components/layout/CookieConsent'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import Script from 'next/script'
+import { siteUrl } from '@/lib/seo'
 
 // Optimize fonts for performance and SEO
 const inter = Inter({
@@ -40,7 +41,7 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://eventsdistrict.co.ke'),
+  metadataBase: new URL(siteUrl),
   title: {
     default: 'Events District | Event Planning in Nairobi & Across Kenya',
     template: '%s | Events District',
@@ -139,7 +140,7 @@ export const metadata: Metadata = {
     'birthday party decorators Nairobi',
   ].join(', '),
 
-  authors: [{ name: 'Events District', url: 'https://eventsdistrict.co.ke/about' }],
+  authors: [{ name: 'Events District', url: `${siteUrl}/about` }],
   creator: 'Events District',
   publisher: 'Events District',
   generator: 'Next.js',
@@ -160,13 +161,7 @@ export const metadata: Metadata = {
 
   // Canonical and language alternatives
   alternates: {
-    canonical: 'https://www.eventsdistrict.co.ke',
-    languages: {
-      en: 'https://www.eventsdistrict.co.ke',
-      'en-US': 'https://www.eventsdistrict.co.ke',
-      'en-KE': 'https://www.eventsdistrict.co.ke',
-      sw: 'https://www.eventsdistrict.co.ke/sw',
-    },
+    canonical: siteUrl,
   },
 
   // Open Graph for social media (Facebook, LinkedIn, etc.)

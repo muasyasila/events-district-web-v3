@@ -1,4 +1,4 @@
-export const siteUrl = 'https://eventsdistrict.co.ke'
+export const siteUrl = 'https://www.eventsdistrict.co.ke'
 export const siteName = 'Events District'
 
 export const defaultRobots = {

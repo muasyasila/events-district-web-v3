@@ -1,12 +1,21 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useState,
+  useRef,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Download,
+  GripVertical,
   Loader2,
   Mail,
   Plus,
@@ -32,6 +41,7 @@ import {
   MAX_ADMIN_QUOTE_GUEST_COUNT,
   MAX_ADMIN_QUOTE_ITEM_QUANTITY,
 } from '@/lib/quoteLimits'
+import { validateAndFormatEmail } from '@/lib/emailValidation'
 import { ItemFormModal } from '@/app/admin/items/_components/ItemFormModal'
 import type {
   Category as ItemCategory,
@@ -63,6 +73,8 @@ interface QuoteRow {
   expires_at: string
   automation_profile: 'one_time' | 'assisted' | 'full_nurture'
 }
+
+type TransportStatus = QuoteRow['transport_status']
 
 interface CatalogItem {
   id: number
@@ -99,6 +111,9 @@ interface PendingRevision {
     | 'superseded'
   items_snapshot: CartItem[]
   extra_services: ExtraService[]
+  transport_status: TransportStatus | null
+  transport_amount: number | null
+  transport_note: string | null
   guest_count: number
   event_date: string | null
   client_note: string | null
@@ -125,6 +140,14 @@ interface RevisionComparison {
   afterEventDate: string | null
   beforeClientNote: string | null
   afterClientNote: string | null
+  beforeExtraServices: ExtraService[]
+  afterExtraServices: ExtraService[]
+  beforeTransportStatus: TransportStatus
+  afterTransportStatus: TransportStatus
+  beforeTransportAmount: number
+  afterTransportAmount: number
+  beforeTransportNote: string | null
+  afterTransportNote: string | null
 }
 
 type ItemChangeType = 'added' | 'removed' | 'changed' | 'unchanged'
@@ -152,6 +175,61 @@ function emptyExtraService(): ExtraService {
 
 function getComparablePrice(item: CartItem) {
   return item.negotiatedPrice ?? item.unitPrice
+}
+
+function getTransportCharge(status: TransportStatus, amount: number | null | undefined) {
+  return status === 'quoted' || status === 'included' ? amount || 0 : 0
+}
+
+function getExtraServicesTotal(services: ExtraService[]) {
+  return services.reduce(
+    (sum, service) => sum + (service.total || service.quantity * service.unitPrice),
+    0
+  )
+}
+
+function normalizeExtraServices(services: ExtraService[]) {
+  return services
+    .filter((service) => service.name.trim())
+    .map((service) => {
+      const quantity = clampAdminQuoteItemQuantity(service.quantity)
+      const unitPrice = Math.max(0, service.unitPrice)
+      return {
+        name: service.name.trim(),
+        quantity,
+        unitPrice,
+        total: calculateExtraServiceTotal(quantity, unitPrice),
+      }
+    })
+}
+
+function areSameItemsInOrder(first: CartItem[], second: CartItem[]) {
+  const fields: (keyof CartItem)[] = [
+    'itemId',
+    'name',
+    'quantity',
+    'manualQuantity',
+    'isManual',
+    'unitPrice',
+    'total',
+    'sourceTier',
+    'unitType',
+    'serviceName',
+    'categoryName',
+    'description',
+    'basePrice',
+    'negotiatedPrice',
+    'discountAmount',
+    'discountReason',
+    'imageUrl',
+  ]
+  return (
+    first.length === second.length &&
+    first.every((item, index) => {
+      const other = second[index]
+      return fields.every((field) => item[field] === other[field])
+    })
+  )
 }
 
 function getItemChanges(beforeItems: CartItem[], afterItems: CartItem[]): ItemChange[] {
@@ -227,6 +305,7 @@ export default function EditAdminQuotePage() {
   const params = useParams()
   const quoteId = Number(params.id)
   const goldTheme = useGold()
+  const dragPointerId = useRef<number | null>(null)
   const [quote, setQuote] = useState<QuoteRow | null>(null)
   const [catalog, setCatalog] = useState<CatalogItem[]>([])
   const [services, setServices] = useState<ItemService[]>([])
@@ -253,6 +332,10 @@ export default function EditAdminQuotePage() {
   const [guestCount, setGuestCount] = useState('')
   const [eventDate, setEventDate] = useState('')
   const [clientNote, setClientNote] = useState('')
+  const [customerEmail, setCustomerEmail] = useState('')
+  const [transportStatus, setTransportStatus] = useState<TransportStatus>('not_included')
+  const [transportAmount, setTransportAmount] = useState(0)
+  const [transportNote, setTransportNote] = useState('')
   const [extraServices, setExtraServices] = useState<ExtraService[]>([])
   const [isReviewingClientRevision, setIsReviewingClientRevision] = useState(false)
   const [approvedRevisionAwaitingSend, setApprovedRevisionAwaitingSend] = useState(false)
@@ -264,13 +347,12 @@ export default function EditAdminQuotePage() {
   const [saving, setSaving] = useState(false)
   const [sending, setSending] = useState(false)
   const [exportingFormat, setExportingFormat] = useState<AdminDocumentFormat | null>(null)
+  const [draggingItemId, setDraggingItemId] = useState<number | null>(null)
 
   const goldColors = { light: goldTheme.colors.light, border: goldTheme.colors.border }
-  const extraServicesTotal = extraServices.reduce((sum, service) => sum + service.total, 0)
-  const effectiveTransportAmount =
-    quote?.transport_status === 'quoted' || quote?.transport_status === 'included'
-      ? quote.transport_amount
-      : 0
+  const extraServicesTotal = getExtraServicesTotal(extraServices)
+  const normalizedExtraServices = normalizeExtraServices(extraServices)
+  const effectiveTransportAmount = getTransportCharge(transportStatus, transportAmount)
   const total =
     items.reduce((sum, item) => sum + item.total, 0) + extraServicesTotal + effectiveTransportAmount
   const priceDifference = total - (quote?.total_price || 0)
@@ -305,10 +387,50 @@ export default function EditAdminQuotePage() {
     ? getItemChanges(revisionComparison.beforeItems, revisionComparison.afterItems)
     : []
   const changedItems = revisionChanges.filter((change) => change.type !== 'unchanged')
-  const beforeRevisionTotal =
+  const beforeRevisionItemsTotal =
     revisionComparison?.beforeItems.reduce((sum, item) => sum + item.total, 0) || 0
   const afterRevisionTotal =
-    revisionComparison?.afterItems.reduce((sum, item) => sum + item.total, 0) || 0
+    (revisionComparison?.afterItems.reduce((sum, item) => sum + item.total, 0) || 0) +
+    getExtraServicesTotal(revisionComparison?.afterExtraServices || []) +
+    getTransportCharge(
+      revisionComparison?.afterTransportStatus || 'not_included',
+      revisionComparison?.afterTransportAmount
+    )
+  const beforeRevisionFullTotal =
+    beforeRevisionItemsTotal +
+    getExtraServicesTotal(revisionComparison?.beforeExtraServices || []) +
+    getTransportCharge(
+      revisionComparison?.beforeTransportStatus || 'not_included',
+      revisionComparison?.beforeTransportAmount
+    )
+  const transportChanged = Boolean(
+    revisionComparison &&
+    (revisionComparison.beforeTransportStatus !== revisionComparison.afterTransportStatus ||
+      revisionComparison.beforeTransportAmount !== revisionComparison.afterTransportAmount ||
+      revisionComparison.beforeTransportNote !== revisionComparison.afterTransportNote)
+  )
+  const extraServicesChanged = Boolean(
+    revisionComparison &&
+    JSON.stringify(revisionComparison.beforeExtraServices) !==
+      JSON.stringify(revisionComparison.afterExtraServices)
+  )
+  const revisionChangeCount =
+    changedItems.length + Number(transportChanged) + Number(extraServicesChanged)
+  const customerEmailChanged =
+    customerEmail.trim().toLowerCase() !== (quote?.customer_email || '').trim().toLowerCase()
+  const hasUnsavedRevisionChanges = Boolean(
+    latestRevision &&
+    (!areSameItemsInOrder(items.map(stripDraftMetadata), latestRevision.items_snapshot || []) ||
+      JSON.stringify(normalizedExtraServices) !==
+        JSON.stringify(latestRevision.extra_services || []) ||
+      Number(guestCount) !== latestRevision.guest_count ||
+      (eventDate || null) !== latestRevision.event_date ||
+      (clientNote.trim() || null) !== latestRevision.client_note ||
+      transportStatus !== (latestRevision.transport_status || quote?.transport_status) ||
+      transportAmount !== (latestRevision.transport_amount ?? quote?.transport_amount) ||
+      (transportNote.trim() || null) !==
+        (latestRevision.transport_note ?? quote?.transport_note ?? null))
+  )
   const guestCountChanged = revisionComparison
     ? revisionComparison.beforeGuestCount !== revisionComparison.afterGuestCount
     : false
@@ -335,14 +457,22 @@ export default function EditAdminQuotePage() {
         return
       }
       const row = data as QuoteRow
-      const { data: revisions } = await supabase
+      const { data: revisions, error: revisionsError } = await supabase
         .from('quote_revisions')
         .select(
-          'id, revision_number, status, items_snapshot, guest_count, event_date, client_note, sent_at'
+          'id, revision_number, status, items_snapshot, extra_services, transport_status, transport_amount, transport_note, guest_count, event_date, client_note, sent_at'
         )
         .eq('quote_id', row.id)
         .order('revision_number', { ascending: false })
         .limit(20)
+      if (revisionsError) {
+        console.error('[AdminQuoteEdit] Failed to load quote revisions:', revisionsError)
+        toast.error(
+          'Unable to load quote revisions. Verify the quote revision migration is applied.'
+        )
+        setLoading(false)
+        return
+      }
       const itemQuery = supabase
         .from('items')
         .select(
@@ -416,6 +546,10 @@ export default function EditAdminQuotePage() {
       setQuote(row)
       setCatalog(currentCatalog)
       setItems(draftItems)
+      setCustomerEmail(row.customer_email || '')
+      setTransportStatus(sourceRevision?.transport_status || row.transport_status || 'not_included')
+      setTransportAmount(sourceRevision?.transport_amount ?? row.transport_amount ?? 0)
+      setTransportNote(sourceRevision?.transport_note ?? row.transport_note ?? '')
       setIsReviewingClientRevision(sourceRevision?.status === 'pending_review')
       setApprovedRevisionAwaitingSend(
         Boolean(
@@ -440,6 +574,14 @@ export default function EditAdminQuotePage() {
               afterEventDate: sourceRevision.event_date,
               beforeClientNote: row.client_note,
               afterClientNote: sourceRevision.client_note,
+              beforeExtraServices: row.extra_services || [],
+              afterExtraServices: sourceRevision.extra_services || row.extra_services || [],
+              beforeTransportStatus: row.transport_status,
+              afterTransportStatus: sourceRevision.transport_status || row.transport_status,
+              beforeTransportAmount: row.transport_amount,
+              afterTransportAmount: sourceRevision.transport_amount ?? row.transport_amount,
+              beforeTransportNote: row.transport_note,
+              afterTransportNote: sourceRevision.transport_note ?? row.transport_note,
             }
           : null
       )
@@ -549,6 +691,52 @@ export default function EditAdminQuotePage() {
     setItems((previous) => previous.filter((item) => item.itemId !== itemId))
   }
 
+  function reorderItem(itemId: number, targetItemId: number, insertAfter: boolean) {
+    if (itemId === targetItemId) return
+    setItems((previous) => {
+      const sourceIndex = previous.findIndex((item) => item.itemId === itemId)
+      const targetIndex = previous.findIndex((item) => item.itemId === targetItemId)
+      if (sourceIndex < 0 || targetIndex < 0) return previous
+
+      const next = [...previous]
+      const [movedItem] = next.splice(sourceIndex, 1)
+      const adjustedTargetIndex = next.findIndex((item) => item.itemId === targetItemId)
+      next.splice(adjustedTargetIndex + (insertAfter ? 1 : 0), 0, movedItem)
+      return next
+    })
+  }
+
+  function startItemDrag(event: ReactPointerEvent<HTMLButtonElement>, itemId: number) {
+    if (event.button !== 0) return
+    event.preventDefault()
+    dragPointerId.current = event.pointerId
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setDraggingItemId(itemId)
+  }
+
+  function moveDraggedItem(event: ReactPointerEvent<HTMLButtonElement>, itemId: number) {
+    if (draggingItemId !== itemId || dragPointerId.current !== event.pointerId) return
+    const targetRow = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>('[data-quote-item-id]')
+    if (!targetRow) return
+
+    const targetItemId = Number(targetRow.dataset.quoteItemId)
+    if (!Number.isInteger(targetItemId) || targetItemId === itemId) return
+
+    const bounds = targetRow.getBoundingClientRect()
+    reorderItem(itemId, targetItemId, event.clientY >= bounds.top + bounds.height / 2)
+  }
+
+  function finishItemDrag(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (dragPointerId.current !== event.pointerId) return
+    dragPointerId.current = null
+    setDraggingItemId(null)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
   function updateExtraService(
     index: number,
     field: 'name' | 'quantity' | 'unitPrice',
@@ -566,6 +754,116 @@ export default function EditAdminQuotePage() {
         return { ...next, total: calculateExtraServiceTotal(next.quantity, next.unitPrice) }
       })
     )
+  }
+
+  async function persistClientEmail(): Promise<{
+    customerEmail: string | null
+    clientId: string | null
+  }> {
+    if (!quote) throw new Error('Quote could not be found')
+
+    const emailInput = customerEmail.trim()
+    let formattedEmail: string | null = null
+    if (emailInput) {
+      const validation = validateAndFormatEmail(emailInput)
+      if (!validation.valid || !validation.formattedEmail) {
+        throw new Error(validation.error || 'Enter a valid client email address')
+      }
+      formattedEmail = validation.formattedEmail
+    }
+
+    let clientId = quote.client_id
+    if (formattedEmail) {
+      const { data: matchingClient, error: matchingClientError } = await supabase
+        .from('clients')
+        .select('id')
+        .eq('email', formattedEmail)
+        .maybeSingle()
+      if (matchingClientError) throw matchingClientError
+
+      if (matchingClient) {
+        clientId = matchingClient.id
+      } else {
+        const { data: newClient, error: newClientError } = await supabase
+          .from('clients')
+          .insert({
+            email: formattedEmail,
+            name: quote.customer_name,
+            phone: quote.customer_phone,
+            preferred_channel: 'email',
+          })
+          .select('id')
+          .single()
+        if (newClientError || !newClient) {
+          throw newClientError || new Error('Client profile could not be created')
+        }
+        clientId = newClient.id
+      }
+    } else if (!clientId && quote.customer_phone) {
+      const { data: phoneClient, error: phoneClientError } = await supabase
+        .from('clients')
+        .select('id')
+        .eq('phone', quote.customer_phone)
+        .order('last_activity_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (phoneClientError) throw phoneClientError
+      clientId = phoneClient?.id || null
+    }
+
+    if (!clientId) {
+      const { data: nameOnlyClient, error: nameOnlyClientError } = await supabase
+        .from('clients')
+        .insert({
+          email: null,
+          name: quote.customer_name,
+          phone: quote.customer_phone,
+          preferred_channel: quote.customer_phone ? 'phone' : 'email',
+        })
+        .select('id')
+        .single()
+      if (nameOnlyClientError || !nameOnlyClient) {
+        throw nameOnlyClientError || new Error('Client profile could not be created')
+      }
+      clientId = nameOnlyClient.id
+    }
+
+    if (formattedEmail !== quote.customer_email || clientId !== quote.client_id) {
+      const { error } = await supabase
+        .from('quotes')
+        .update({ customer_email: formattedEmail, client_id: clientId })
+        .eq('id', quote.id)
+      if (error) throw error
+
+      setQuote({ ...quote, customer_email: formattedEmail, client_id: clientId })
+    }
+
+    setCustomerEmail(formattedEmail || '')
+    const canSendApprovedRevision = Boolean(
+      formattedEmail && latestRevision?.status === 'approved' && !latestRevision.sent_at
+    )
+    setApprovedRevisionAwaitingSend(canSendApprovedRevision)
+    setApprovedRevisionId(canSendApprovedRevision ? latestRevision?.id || null : null)
+
+    return { customerEmail: formattedEmail, clientId }
+  }
+
+  async function saveClientEmail() {
+    if (!quote || saving || sending) return
+    setSaving(true)
+    try {
+      const contact = await persistClientEmail()
+      toast.success(
+        contact.customerEmail
+          ? 'Client email saved. No email has been sent.'
+          : 'Email removed from this quote. The client profile was left unchanged.'
+      )
+    } catch (error) {
+      console.error('[AdminQuoteEdit] Failed to save client email:', error)
+      toast.error(error instanceof Error ? error.message : 'Unable to save the client email')
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function addCatalogItem(item: CatalogItem) {
@@ -785,7 +1083,7 @@ export default function EditAdminQuotePage() {
     if (effectiveTransportAmount > 0) {
       exportRows.push({
         item: 'Transport',
-        details: quote.transport_note || 'Transport charge',
+        details: transportNote || 'Transport charge',
         quantity: 1,
         unitPrice: effectiveTransportAmount,
         lineTotal: {
@@ -802,7 +1100,7 @@ export default function EditAdminQuotePage() {
       metadata: [
         { label: 'Prepared for', value: quote.customer_name || 'Client' },
         { label: 'Quote reference', value: String(quote.id) },
-        ...(quote.customer_email ? [{ label: 'Email', value: quote.customer_email }] : []),
+        ...(customerEmail.trim() ? [{ label: 'Email', value: customerEmail.trim() }] : []),
         ...(quote.customer_phone ? [{ label: 'Phone', value: quote.customer_phone }] : []),
         { label: 'Guests', value: guestCount || String(quote.guest_count) },
         { label: 'Event date', value: formatRevisionDate(eventDate || quote.event_date) },
@@ -854,31 +1152,31 @@ export default function EditAdminQuotePage() {
     }
   }
 
-  async function saveRevision(
-    status: 'draft' | 'approved'
-  ): Promise<{ expiresAt: string; revisionId: number } | null> {
+  async function saveRevision(status: 'draft' | 'approved'): Promise<{
+    expiresAt: string
+    revisionId: number
+    customerEmail: string | null
+    clientId: string | null
+  } | null> {
     if (!quote) return null
     const guests = Number(guestCount)
-    if (!isValidAdminQuoteGuestCount(guests) || items.length === 0) {
+    if (
+      !isValidAdminQuoteGuestCount(guests) ||
+      items.length === 0 ||
+      !Number.isFinite(transportAmount) ||
+      transportAmount < 0 ||
+      transportAmount > 100000000 ||
+      transportNote.trim().length > 500
+    ) {
       toast.error(
-        `Enter a guest count from 1 to ${MAX_ADMIN_QUOTE_GUEST_COUNT.toLocaleString()} and keep at least one item`
+        `Enter a guest count from 1 to ${MAX_ADMIN_QUOTE_GUEST_COUNT.toLocaleString()}, keep at least one item, and check the transport details`
       )
       return null
     }
-    const savedExtraServices = extraServices
-      .filter((service) => service.name.trim())
-      .map((service) => {
-        const quantity = clampAdminQuoteItemQuantity(service.quantity)
-        const unitPrice = Math.max(0, service.unitPrice)
-        return {
-          name: service.name.trim(),
-          quantity,
-          unitPrice,
-          total: calculateExtraServiceTotal(quantity, unitPrice),
-        }
-      })
+    const savedExtraServices = normalizedExtraServices
     setSaving(true)
     try {
+      const contact = await persistClientEmail()
       const { data: latest, error: latestError } = await supabase
         .from('quote_revisions')
         .select('revision_number')
@@ -899,6 +1197,9 @@ export default function EditAdminQuotePage() {
           status,
           items_snapshot: items.map(stripDraftMetadata),
           extra_services: savedExtraServices,
+          transport_status: transportStatus,
+          transport_amount: transportAmount,
+          transport_note: transportNote.trim() || null,
           guest_count: guests,
           total_price: total,
           event_date: eventDate || null,
@@ -910,7 +1211,7 @@ export default function EditAdminQuotePage() {
       if (revisionError || !revision)
         throw revisionError || new Error('Revision could not be saved')
 
-      const needsEmailDelivery = status === 'approved' && Boolean(quote.customer_email)
+      const needsEmailDelivery = status === 'approved' && Boolean(contact.customerEmail)
       setApprovedRevisionAwaitingSend(needsEmailDelivery)
       setApprovedRevisionId(needsEmailDelivery ? revision.id : null)
       setLatestRevision({
@@ -919,6 +1220,9 @@ export default function EditAdminQuotePage() {
         status,
         items_snapshot: items.map(stripDraftMetadata),
         extra_services: savedExtraServices,
+        transport_status: transportStatus,
+        transport_amount: transportAmount,
+        transport_note: transportNote.trim() || null,
         guest_count: guests,
         event_date: eventDate || null,
         client_note: clientNote.trim() || null,
@@ -941,6 +1245,9 @@ export default function EditAdminQuotePage() {
         quoteUpdate.current_revision_id = revision.id
         quoteUpdate.items_snapshot = items.map(stripDraftMetadata)
         quoteUpdate.extra_services = savedExtraServices
+        quoteUpdate.transport_status = transportStatus
+        quoteUpdate.transport_amount = transportAmount
+        quoteUpdate.transport_note = transportNote.trim() || null
         quoteUpdate.guest_count = guests
         quoteUpdate.total_price = total
         quoteUpdate.event_date = eventDate || null
@@ -960,27 +1267,47 @@ export default function EditAdminQuotePage() {
         .in('status', ['pending', 'paused'])
       await supabase.from('quote_activity').insert({
         quote_id: quote.id,
-        client_id: quote.client_id,
+        client_id: contact.clientId,
         activity_type: status === 'approved' ? 'quote_revision_approved' : 'quote_revision_saved',
         metadata: { revision_id: revision.id, revision_number: revisionNumber, total_price: total },
       })
       setQuote({
         ...quote,
-        total_price: total,
-        guest_count: guests,
-        expires_at: expiresAt.toISOString(),
+        customer_email: contact.customerEmail,
+        client_id: contact.clientId,
+        ...(status === 'approved'
+          ? {
+              transport_status: transportStatus,
+              transport_amount: transportAmount,
+              transport_note: transportNote.trim() || null,
+              extra_services: savedExtraServices,
+              items_snapshot: items.map(stripDraftMetadata),
+              total_price: total,
+              guest_count: guests,
+              expires_at: expiresAt.toISOString(),
+            }
+          : {}),
       })
       toast.success(
         status === 'approved'
-          ? quote.customer_email
+          ? contact.customerEmail
             ? 'Revision approved. Send it when you are ready.'
             : 'Proposal link updated with the approved revision.'
           : 'Draft revision saved'
       )
-      return { expiresAt: expiresAt.toISOString(), revisionId: revision.id }
+      return {
+        expiresAt: expiresAt.toISOString(),
+        revisionId: revision.id,
+        customerEmail: contact.customerEmail,
+        clientId: contact.clientId,
+      }
     } catch (error) {
       console.error('[AdminQuoteEdit] Failed to save revision:', error)
-      toast.error('Unable to save revision. Apply the quote revision migration first.')
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Unable to save revision. Verify the quote revision migration is applied.'
+      )
       return null
     } finally {
       setSaving(false)
@@ -989,15 +1316,29 @@ export default function EditAdminQuotePage() {
 
   async function sendUpdatedQuote() {
     if (!quote) return
-    if (!quote.customer_email) {
-      toast.error('This proposal has no email address. Approve the revision to update its link.')
+    const emailValidation = validateAndFormatEmail(customerEmail)
+    if (!emailValidation.valid || !emailValidation.formattedEmail) {
+      toast.error(emailValidation.error || 'Add a valid client email before sending the proposal.')
       return
     }
-    const approvedRevision =
-      approvedRevisionAwaitingSend && approvedRevisionId
-        ? { expiresAt: quote.expires_at, revisionId: approvedRevisionId }
-        : await saveRevision('approved')
+    const canReuseApprovedRevision =
+      approvedRevisionAwaitingSend &&
+      approvedRevisionId &&
+      !customerEmailChanged &&
+      !hasUnsavedRevisionChanges
+    const approvedRevision = canReuseApprovedRevision
+      ? {
+          expiresAt: quote.expires_at,
+          revisionId: approvedRevisionId,
+          customerEmail: quote.customer_email,
+          clientId: quote.client_id,
+        }
+      : await saveRevision('approved')
     if (!approvedRevision) return
+    if (!approvedRevision.customerEmail || !approvedRevision.clientId) {
+      toast.error('Save a valid client email and profile before sending this proposal.')
+      return
+    }
     setSending(true)
     try {
       const response = await adminFetch('/api/admin/quotes/send', {
@@ -1006,10 +1347,10 @@ export default function EditAdminQuotePage() {
         body: JSON.stringify({
           token: quote.token,
           quoteId: quote.id,
-          clientId: quote.client_id,
+          clientId: approvedRevision.clientId,
           revisionId: approvedRevision.revisionId,
           customerName: quote.customer_name || 'there',
-          customerEmail: quote.customer_email,
+          customerEmail: approvedRevision.customerEmail,
           quoteTotal: total,
           expiresAt: approvedRevision.expiresAt,
           eventType: quote.event_type,
@@ -1018,11 +1359,11 @@ export default function EditAdminQuotePage() {
           preparedByName: quote.prepared_by_name || 'Events District',
           automationProfile: 'one_time',
           transport: {
-            status: quote.transport_status,
+            status: transportStatus,
             amount: effectiveTransportAmount,
-            note: quote.transport_note || '',
+            note: transportNote.trim(),
           },
-          extraServices,
+          extraServices: normalizedExtraServices,
         }),
       })
       const result = (await response.json()) as { error?: string }
@@ -1064,9 +1405,9 @@ export default function EditAdminQuotePage() {
   if (!quote) return <div className="p-8 text-sm text-foreground/50">Quote not found.</div>
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+    <div className="min-w-0 space-y-5 sm:space-y-6">
+      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
           <Link
             href={quote.customer_email ? '/admin/clients' : '/admin/quotes'}
             className="mb-3 inline-flex items-center gap-2 text-xs text-foreground/50"
@@ -1077,13 +1418,13 @@ export default function EditAdminQuotePage() {
           <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: goldColors.light }}>
             Quote revision
           </p>
-          <h1 className="mt-1 text-2xl font-light text-foreground">
+          <h1 className="mt-1 break-words text-xl font-light text-foreground sm:text-2xl">
             Edit {quote.customer_name || 'client'}&apos;s plan
           </h1>
           {quote.event_type && (
             <p className="mt-2 text-xs text-foreground/45">Event type: {quote.event_type}</p>
           )}
-          <p className="mt-1 text-sm text-foreground/40">
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-foreground/50">
             Catalog prices are refreshed intentionally here. Nothing is sent until you choose an
             action.
           </p>
@@ -1152,13 +1493,13 @@ export default function EditAdminQuotePage() {
             </div>
           )}
         </div>
-        <div className="flex flex-col items-end gap-2 text-right text-xs text-foreground/50">
-          <div className="flex gap-2">
+        <div className="flex w-full flex-col items-start gap-2 text-left text-xs text-foreground/50 sm:w-auto sm:items-end sm:text-right">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
             <button
               type="button"
               disabled={exportingFormat !== null}
               onClick={() => void exportQuote('pdf')}
-              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-foreground/15 px-3 py-2 text-[10px] uppercase tracking-[0.15em] hover:bg-foreground/5 disabled:opacity-50 sm:min-h-0 sm:py-1.5 sm:tracking-[0.2em]"
             >
               {exportingFormat === 'pdf' ? (
                 <Loader2 size={12} className="animate-spin" />
@@ -1171,7 +1512,7 @@ export default function EditAdminQuotePage() {
               type="button"
               disabled={exportingFormat !== null}
               onClick={() => void exportQuote('docx')}
-              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-foreground/15 px-3 py-2 text-[10px] uppercase tracking-[0.15em] hover:bg-foreground/5 disabled:opacity-50 sm:min-h-0 sm:py-1.5 sm:tracking-[0.2em]"
             >
               {exportingFormat === 'docx' ? (
                 <Loader2 size={12} className="animate-spin" />
@@ -1184,7 +1525,7 @@ export default function EditAdminQuotePage() {
               type="button"
               disabled={exportingFormat !== null}
               onClick={() => void exportQuote('xlsx')}
-              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:bg-foreground/5 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-foreground/15 px-3 py-2 text-[10px] uppercase tracking-[0.15em] hover:bg-foreground/5 disabled:opacity-50 sm:min-h-0 sm:py-1.5 sm:tracking-[0.2em]"
             >
               {exportingFormat === 'xlsx' ? (
                 <Loader2 size={12} className="animate-spin" />
@@ -1194,7 +1535,7 @@ export default function EditAdminQuotePage() {
               Excel
             </button>
           </div>
-          <div>
+          <div className="space-y-1">
             <p>Original: {formatCurrency(quote.total_price)}</p>
             <p
               className={
@@ -1209,7 +1550,7 @@ export default function EditAdminQuotePage() {
       </div>
       {revisionComparison && (
         <section
-          className="rounded-xl border p-5"
+          className="rounded-xl border p-4 sm:p-5"
           style={{ borderColor: goldColors.border, background: 'var(--gold-glow)' }}
         >
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -1229,7 +1570,7 @@ export default function EditAdminQuotePage() {
               className="rounded-full border px-3 py-1 text-[10px] uppercase tracking-wider"
               style={{ borderColor: goldColors.border }}
             >
-              {changedItems.length} item {changedItems.length === 1 ? 'change' : 'changes'}
+              {revisionChangeCount} quote {revisionChangeCount === 1 ? 'change' : 'changes'}
             </span>
           </div>
 
@@ -1240,7 +1581,8 @@ export default function EditAdminQuotePage() {
             >
               <p className="text-[10px] uppercase tracking-wider text-foreground/40">Quote total</p>
               <p className="mt-1 text-sm text-foreground">
-                {formatCurrency(beforeRevisionTotal)} <span className="text-foreground/35">→</span>{' '}
+                {formatCurrency(beforeRevisionFullTotal)}{' '}
+                <span className="text-foreground/35">→</span>{' '}
                 <span style={{ color: goldColors.light }}>
                   {formatCurrency(afterRevisionTotal)}
                 </span>
@@ -1258,6 +1600,59 @@ export default function EditAdminQuotePage() {
                   style={guestCountChanged ? { color: goldColors.light } : undefined}
                 >
                   {revisionComparison.afterGuestCount}
+                </span>
+              </p>
+            </div>
+            <div
+              className="rounded-lg border bg-background/40 p-3"
+              style={{ borderColor: goldColors.border }}
+            >
+              <p className="text-[10px] uppercase tracking-wider text-foreground/40">Transport</p>
+              <p className="mt-1 text-sm text-foreground">
+                {revisionComparison.beforeTransportStatus.replaceAll('_', ' ')} ·{' '}
+                {formatCurrency(
+                  getTransportCharge(
+                    revisionComparison.beforeTransportStatus,
+                    revisionComparison.beforeTransportAmount
+                  )
+                )}{' '}
+                <span className="text-foreground/35">→</span>{' '}
+                <span
+                  className={transportChanged ? 'font-medium' : ''}
+                  style={transportChanged ? { color: goldColors.light } : undefined}
+                >
+                  {revisionComparison.afterTransportStatus.replaceAll('_', ' ')} ·{' '}
+                  {formatCurrency(
+                    getTransportCharge(
+                      revisionComparison.afterTransportStatus,
+                      revisionComparison.afterTransportAmount
+                    )
+                  )}
+                </span>
+              </p>
+              {transportChanged && (
+                <p className="mt-1 break-words text-[10px] text-foreground/45">
+                  {revisionComparison.beforeTransportNote || 'No transport note'}{' '}
+                  <span className="text-foreground/35">→</span>{' '}
+                  {revisionComparison.afterTransportNote || 'No transport note'}
+                </p>
+              )}
+            </div>
+            <div
+              className="rounded-lg border bg-background/40 p-3"
+              style={{ borderColor: goldColors.border }}
+            >
+              <p className="text-[10px] uppercase tracking-wider text-foreground/40">
+                Additional services
+              </p>
+              <p className="mt-1 text-sm text-foreground">
+                {formatCurrency(getExtraServicesTotal(revisionComparison.beforeExtraServices))}{' '}
+                <span className="text-foreground/35">→</span>{' '}
+                <span
+                  className={extraServicesChanged ? 'font-medium' : ''}
+                  style={extraServicesChanged ? { color: goldColors.light } : undefined}
+                >
+                  {formatCurrency(getExtraServicesTotal(revisionComparison.afterExtraServices))}
                 </span>
               </p>
             </div>
@@ -1339,7 +1734,10 @@ export default function EditAdminQuotePage() {
                 )
               })}
             {changedItems.length === 0 && (
-              <p className="p-4 text-sm text-foreground/50">No item changes were submitted.</p>
+              <p className="p-4 text-sm text-foreground/50">
+                No catalog item changes were submitted. Review the transport and additional-service
+                details above.
+              </p>
             )}
           </div>
 
@@ -1365,8 +1763,99 @@ export default function EditAdminQuotePage() {
           )}
         </section>
       )}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <section className="rounded-xl border p-5" style={{ borderColor: goldColors.border }}>
+      <div className="grid min-w-0 gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <section
+          className="min-w-0 rounded-xl border p-4 sm:p-5"
+          style={{ borderColor: goldColors.border }}
+        >
+          <section
+            className="mb-5 rounded-lg border p-3 sm:p-4"
+            style={{ borderColor: goldColors.border }}
+          >
+            <div className="mb-3">
+              <h2 className="text-sm font-medium text-foreground">Client contact</h2>
+              <p className="mt-1 text-xs text-foreground/40">
+                Saving an email links this quote to the matching client profile. It does not send
+                the proposal or opt the client into marketing.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <label className="min-w-0 flex-1 text-xs text-foreground/50">
+                Client email (optional)
+                <input
+                  type="email"
+                  autoComplete="email"
+                  value={customerEmail}
+                  onChange={(event) => setCustomerEmail(event.target.value)}
+                  placeholder="client@example.com"
+                  className="mt-1 min-h-11 w-full min-w-0 border-b border-foreground/20 bg-transparent py-2 text-base text-foreground outline-none sm:text-sm"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={!customerEmailChanged || saving || sending}
+                onClick={() => void saveClientEmail()}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-4 py-2 text-[10px] uppercase tracking-wider text-foreground disabled:opacity-50"
+                style={{ borderColor: goldColors.border }}
+              >
+                {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+                Save email
+              </button>
+            </div>
+          </section>
+          <section
+            className="mb-5 rounded-lg border p-3 sm:p-4"
+            style={{ borderColor: goldColors.border }}
+          >
+            <div className="mb-3">
+              <h2 className="text-sm font-medium text-foreground">Transport</h2>
+              <p className="mt-1 text-xs text-foreground/40">
+                The amount is included in the total only when transport is quoted or included.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-xs text-foreground/50">
+                Transport status
+                <select
+                  value={transportStatus}
+                  onChange={(event) => setTransportStatus(event.target.value as TransportStatus)}
+                  className="mt-1 min-h-11 w-full border-b border-foreground/20 bg-background py-2 text-base text-foreground outline-none sm:text-sm"
+                >
+                  <option value="not_included">Not included</option>
+                  <option value="pending">Pending venue confirmation</option>
+                  <option value="quoted">Quoted separately</option>
+                  <option value="included">Included in total</option>
+                </select>
+              </label>
+              <label className="text-xs text-foreground/50">
+                Transport amount (KES)
+                <input
+                  type="number"
+                  min="0"
+                  max="100000000"
+                  step="100"
+                  value={transportAmount}
+                  onChange={(event) => {
+                    const value = Number(event.target.value)
+                    setTransportAmount(
+                      Number.isFinite(value) ? Math.min(100000000, Math.max(0, value)) : 0
+                    )
+                  }}
+                  className="mt-1 min-h-11 w-full border-b border-foreground/20 bg-transparent py-2 text-base text-foreground outline-none sm:text-sm"
+                />
+              </label>
+            </div>
+            <label className="mt-3 block text-xs text-foreground/50">
+              Transport note for the client
+              <textarea
+                value={transportNote}
+                onChange={(event) => setTransportNote(event.target.value)}
+                maxLength={500}
+                rows={2}
+                className="mt-1 w-full rounded-lg border border-foreground/20 bg-transparent p-3 text-base text-foreground outline-none sm:text-sm"
+              />
+            </label>
+          </section>
           <div className="mb-4 grid gap-4 sm:grid-cols-2">
             <label className="text-xs text-foreground/50">
               Guests
@@ -1376,7 +1865,7 @@ export default function EditAdminQuotePage() {
                 max={MAX_ADMIN_QUOTE_GUEST_COUNT}
                 value={guestCount}
                 onChange={(event) => setGuestCount(event.target.value)}
-                className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                className="mt-1 min-h-11 w-full min-w-0 border-b border-foreground/20 bg-transparent py-2 text-base text-foreground outline-none sm:text-sm"
               />
             </label>
             <label className="text-xs text-foreground/50">
@@ -1385,7 +1874,7 @@ export default function EditAdminQuotePage() {
                 type="date"
                 value={eventDate}
                 onChange={(event) => setEventDate(event.target.value)}
-                className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                className="mt-1 min-h-11 w-full min-w-0 border-b border-foreground/20 bg-transparent py-2 text-base text-foreground outline-none sm:text-sm"
               />
             </label>
           </div>
@@ -1395,11 +1884,11 @@ export default function EditAdminQuotePage() {
               value={clientNote}
               onChange={(event) => setClientNote(event.target.value)}
               rows={3}
-              className="mt-1 w-full rounded-lg border border-foreground/20 bg-transparent p-3 text-sm text-foreground outline-none"
+              className="mt-1 w-full rounded-lg border border-foreground/20 bg-transparent p-3 text-base text-foreground outline-none sm:text-sm"
             />
           </label>
           <section
-            className="mb-5 rounded-lg border p-4"
+            className="mb-5 rounded-lg border p-3 sm:p-4"
             style={{ borderColor: goldColors.border }}
           >
             <div className="flex items-center justify-between gap-3">
@@ -1412,7 +1901,7 @@ export default function EditAdminQuotePage() {
               <button
                 type="button"
                 onClick={() => setExtraServices((previous) => [...previous, emptyExtraService()])}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-2 text-[10px] uppercase tracking-wider text-foreground/70 hover:bg-foreground/5"
+                className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border px-3 py-2 text-[10px] uppercase tracking-wider text-foreground/70 hover:bg-foreground/5"
                 style={{ borderColor: goldColors.border }}
               >
                 <Plus size={12} /> Add service
@@ -1421,16 +1910,16 @@ export default function EditAdminQuotePage() {
             {extraServices.map((service, index) => (
               <div
                 key={index}
-                className="mt-3 grid gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_80px_120px_auto] sm:items-end"
+                className="mt-3 grid grid-cols-2 gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_80px_120px_auto] sm:items-end"
                 style={{ borderColor: goldColors.border }}
               >
-                <label className="text-xs text-foreground/50">
+                <label className="col-span-2 min-w-0 text-xs text-foreground/50 sm:col-span-1">
                   Service name
                   <input
                     value={service.name}
                     onChange={(event) => updateExtraService(index, 'name', event.target.value)}
                     placeholder="Worker accommodation"
-                    className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                    className="mt-1 min-h-11 w-full min-w-0 border-b border-foreground/20 bg-transparent py-2 text-base text-foreground outline-none sm:text-sm"
                   />
                 </label>
                 <label className="text-xs text-foreground/50">
@@ -1441,7 +1930,7 @@ export default function EditAdminQuotePage() {
                     max={MAX_ADMIN_QUOTE_ITEM_QUANTITY}
                     value={service.quantity}
                     onChange={(event) => updateExtraService(index, 'quantity', event.target.value)}
-                    className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                    className="mt-1 min-h-11 w-full min-w-0 border-b border-foreground/20 bg-transparent py-2 text-base text-foreground outline-none sm:text-sm"
                   />
                 </label>
                 <label className="text-xs text-foreground/50">
@@ -1452,11 +1941,11 @@ export default function EditAdminQuotePage() {
                     step="100"
                     value={service.unitPrice}
                     onChange={(event) => updateExtraService(index, 'unitPrice', event.target.value)}
-                    className="mt-1 w-full border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
+                    className="mt-1 min-h-11 w-full min-w-0 border-b border-foreground/20 bg-transparent py-2 text-base text-foreground outline-none sm:text-sm"
                   />
                 </label>
-                <div className="flex items-center justify-between gap-3 sm:block sm:text-right">
-                  <span className="text-xs text-foreground/40">
+                <div className="col-span-2 flex items-center justify-between gap-3 sm:col-span-1 sm:block sm:text-right">
+                  <span className="text-xs text-foreground/50">
                     {formatCurrency(service.total)}
                   </span>
                   <button
@@ -1466,7 +1955,7 @@ export default function EditAdminQuotePage() {
                         previous.filter((_, serviceIndex) => serviceIndex !== index)
                       )
                     }
-                    className="text-foreground/40 hover:text-foreground"
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-foreground/40 hover:bg-foreground/5 hover:text-foreground"
                     title="Remove extra service"
                     aria-label="Remove extra service"
                   >
@@ -1480,7 +1969,8 @@ export default function EditAdminQuotePage() {
             <div>
               <h2 className="text-sm font-medium text-foreground">Quote items</h2>
               <p className="mt-1 text-[10px] text-foreground/45">
-                Compare saved catalog prices with today’s system prices before approving.
+                Drag items into the order the client should see. Use the arrows for precise
+                keyboard-accessible moves.
               </p>
             </div>
             {hasChangedSystemPrices && (
@@ -1494,108 +1984,160 @@ export default function EditAdminQuotePage() {
             )}
           </div>
           <div className="space-y-3">
-            {items.map((item) => (
+            {items.map((item, index) => (
               <div
                 key={item.itemId}
-                className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+                data-quote-item-id={item.itemId}
+                className={`flex min-w-0 flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center ${
+                  draggingItemId === item.itemId ? 'opacity-60' : ''
+                }`}
                 style={{ borderColor: goldColors.border }}
               >
-                <div
-                  className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-foreground/5"
-                  style={{ borderColor: goldColors.border }}
-                >
-                  {item.imageUrl ? (
-                    <img
-                      src={item.imageUrl}
-                      alt={item.name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="text-[9px] uppercase tracking-[0.2em] text-foreground/30">
-                      {item.categoryName?.slice(0, 2) || 'IT'}
-                    </div>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 overflow-hidden">
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-foreground/40">
-                    {quote.service_id === null && item.serviceName ? `${item.serviceName} · ` : ''}
-                    {item.categoryName || 'Uncategorised'} · {item.sourceTier || 'standalone'}
-                  </p>
-                  <p
-                    title={item.name}
-                    className="mt-1 min-w-0 max-w-[14rem] truncate text-sm text-foreground"
+                <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
+                  <button
+                    type="button"
+                    aria-label={`Drag to move ${item.name}`}
+                    title="Hold and drag to reorder"
+                    onPointerDown={(event) => startItemDrag(event, item.itemId)}
+                    onPointerMove={(event) => moveDraggedItem(event, item.itemId)}
+                    onPointerUp={finishItemDrag}
+                    onPointerCancel={finishItemDrag}
+                    onLostPointerCapture={finishItemDrag}
+                    className="flex h-10 w-10 touch-none items-center justify-center rounded-full text-foreground/45 hover:bg-foreground/5 hover:text-foreground"
                   >
-                    {item.name}
-                  </p>
-                  <p className="text-xs text-foreground/40">
-                    Base {formatCurrency(item.basePrice ?? item.originalUnitPrice)} · Effective{' '}
-                    {formatCurrency(item.unitPrice)}
-                    {item.catalogAvailable ? '' : ' · no longer active'}
-                  </p>
-                  {item.catalogAvailable && item.originalBasePrice !== item.currentCatalogPrice && (
-                    <p className="mt-1 text-[10px] text-amber-500">
-                      System price changed: {formatCurrency(item.originalBasePrice)} →{' '}
-                      {formatCurrency(item.currentCatalogPrice)}
-                    </p>
-                  )}
-                  {item.description && (
-                    <p
-                      title={item.description}
-                      className="mt-1 max-w-[24rem] truncate text-[11px] text-foreground/45"
-                    >
-                      {item.description}
-                    </p>
-                  )}
-                </div>
-                <input
-                  aria-label={`Quantity for ${item.name}`}
-                  type="number"
-                  min="1"
-                  max={MAX_ADMIN_QUOTE_ITEM_QUANTITY}
-                  value={item.quantity}
-                  onChange={(event) => updateQuantity(item.itemId, event.target.value)}
-                  className="w-20 shrink-0 border-b border-foreground/20 bg-transparent py-2 text-sm text-foreground outline-none"
-                />
-                <label className="flex shrink-0 flex-col text-[9px] uppercase tracking-[0.2em] text-foreground/40">
-                  Client price
-                  <input
-                    aria-label={`Client price for ${item.name}`}
-                    type="number"
-                    min="0"
-                    value={priceDrafts[item.itemId] ?? String(item.unitPrice)}
-                    onFocus={(event) => {
-                      const currentPrice = event.currentTarget.value
-                      event.currentTarget.select()
-                      setPriceDrafts((previous) => ({
-                        ...previous,
-                        [item.itemId]: currentPrice,
-                      }))
-                    }}
-                    onChange={(event) => updateNegotiatedPrice(item.itemId, event.target.value)}
-                    onBlur={() => commitNegotiatedPrice(item.itemId)}
-                    className="mt-1 w-24 border-b border-foreground/20 bg-transparent py-1 text-right text-[11px] text-foreground outline-none"
-                  />
-                  {item.catalogAvailable && item.unitPrice !== item.currentCatalogPrice && (
+                    <GripVertical size={17} />
+                  </button>
+                  <div className="flex flex-col">
                     <button
                       type="button"
-                      onClick={() => resetItemPriceToCurrent(item.itemId)}
-                      className="mt-1 inline-flex items-center gap-1 text-[9px] text-foreground/45 hover:text-foreground"
-                      aria-label={`Reset ${item.name} to current system price`}
+                      disabled={index === 0}
+                      aria-label={`Move ${item.name} up`}
+                      onClick={() => reorderItem(item.itemId, items[index - 1].itemId, false)}
+                      className="flex h-6 w-8 items-center justify-center rounded text-foreground/45 hover:bg-foreground/5 hover:text-foreground disabled:opacity-25"
                     >
-                      <RotateCcw size={11} /> Reset
+                      <ChevronUp size={14} />
                     </button>
-                  )}
-                </label>
-                <span
-                  className="w-28 shrink-0 text-right text-sm"
-                  style={{ color: goldColors.light }}
-                >
-                  {formatCurrency(item.total)}
-                </span>
+                    <button
+                      type="button"
+                      disabled={index === items.length - 1}
+                      aria-label={`Move ${item.name} down`}
+                      onClick={() => reorderItem(item.itemId, items[index + 1].itemId, true)}
+                      className="flex h-6 w-8 items-center justify-center rounded text-foreground/45 hover:bg-foreground/5 hover:text-foreground disabled:opacity-25"
+                    >
+                      <ChevronDown size={14} />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex min-w-0 items-center gap-3 sm:flex-1">
+                  <div
+                    className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-foreground/5"
+                    style={{ borderColor: goldColors.border }}
+                  >
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="text-[9px] uppercase tracking-[0.2em] text-foreground/30">
+                        {item.categoryName?.slice(0, 2) || 'IT'}
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[9px] uppercase tracking-[0.15em] text-foreground/45 sm:text-[10px] sm:tracking-[0.2em]">
+                      {quote.service_id === null && item.serviceName
+                        ? `${item.serviceName} · `
+                        : ''}
+                      {item.categoryName || 'Uncategorised'} · {item.sourceTier || 'standalone'}
+                    </p>
+                    <p title={item.name} className="mt-1 break-words text-sm text-foreground">
+                      {item.name}
+                    </p>
+                    <p className="mt-0.5 text-xs leading-5 text-foreground/50">
+                      Base {formatCurrency(item.basePrice ?? item.originalUnitPrice)} · Effective{' '}
+                      {formatCurrency(item.unitPrice)}
+                      {item.catalogAvailable ? '' : ' · no longer active'}
+                    </p>
+                    {item.catalogAvailable &&
+                      item.originalBasePrice !== item.currentCatalogPrice && (
+                        <p className="mt-1 text-[10px] leading-4 text-amber-500">
+                          System price changed: {formatCurrency(item.originalBasePrice)} →{' '}
+                          {formatCurrency(item.currentCatalogPrice)}
+                        </p>
+                      )}
+                    {item.description && (
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-foreground/45">
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeItem(item.itemId)}
+                    className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground/45 hover:bg-foreground/5 hover:text-danger sm:hidden"
+                    aria-label={`Remove ${item.name}`}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 items-end gap-x-4 gap-y-3 sm:contents">
+                  <label className="min-w-0 text-[9px] uppercase tracking-[0.15em] text-foreground/50 sm:w-20 sm:shrink-0 sm:tracking-[0.2em]">
+                    Quantity
+                    <input
+                      aria-label={`Quantity for ${item.name}`}
+                      type="number"
+                      min="1"
+                      max={MAX_ADMIN_QUOTE_ITEM_QUANTITY}
+                      value={item.quantity}
+                      onChange={(event) => updateQuantity(item.itemId, event.target.value)}
+                      className="mt-1 min-h-11 w-full min-w-0 border-b border-foreground/20 bg-transparent py-2 text-base text-foreground outline-none sm:text-sm"
+                    />
+                  </label>
+                  <label className="flex min-w-0 flex-col text-[9px] uppercase tracking-[0.15em] text-foreground/50 sm:w-24 sm:shrink-0 sm:tracking-[0.2em]">
+                    Client price
+                    <input
+                      aria-label={`Client price for ${item.name}`}
+                      type="number"
+                      min="0"
+                      value={priceDrafts[item.itemId] ?? String(item.unitPrice)}
+                      onFocus={(event) => {
+                        const currentPrice = event.currentTarget.value
+                        event.currentTarget.select()
+                        setPriceDrafts((previous) => ({
+                          ...previous,
+                          [item.itemId]: currentPrice,
+                        }))
+                      }}
+                      onChange={(event) => updateNegotiatedPrice(item.itemId, event.target.value)}
+                      onBlur={() => commitNegotiatedPrice(item.itemId)}
+                      className="mt-1 min-h-11 w-full min-w-0 border-b border-foreground/20 bg-transparent py-2 text-right text-base text-foreground outline-none sm:text-sm"
+                    />
+                    {item.catalogAvailable && item.unitPrice !== item.currentCatalogPrice && (
+                      <button
+                        type="button"
+                        onClick={() => resetItemPriceToCurrent(item.itemId)}
+                        className="mt-1 inline-flex min-h-8 items-center gap-1 text-[9px] text-foreground/50 hover:text-foreground"
+                        aria-label={`Reset ${item.name} to current system price`}
+                      >
+                        <RotateCcw size={11} /> Reset
+                      </button>
+                    )}
+                  </label>
+                  <div className="col-span-2 flex items-center justify-between border-t border-foreground/10 pt-2 sm:col-span-1 sm:w-28 sm:shrink-0 sm:justify-end sm:border-0 sm:pt-0">
+                    <span className="text-[9px] uppercase tracking-wider text-foreground/45 sm:hidden">
+                      Line total
+                    </span>
+                    <span className="text-sm font-medium" style={{ color: goldColors.light }}>
+                      {formatCurrency(item.total)}
+                    </span>
+                  </div>
+                </div>
                 <button
                   type="button"
                   onClick={() => removeItem(item.itemId)}
-                  className="text-foreground/40 hover:text-danger"
+                  className="hidden text-foreground/40 hover:text-danger sm:block"
                   aria-label={`Remove ${item.name}`}
                 >
                   <Trash2 size={14} />
@@ -1605,14 +2147,17 @@ export default function EditAdminQuotePage() {
           </div>
         </section>
         <aside className="space-y-4">
-          <section className="rounded-xl border p-5" style={{ borderColor: goldColors.border }}>
-            <div className="mb-3 flex items-center justify-between gap-3">
+          <section
+            className="min-w-0 rounded-xl border p-4 sm:p-5"
+            style={{ borderColor: goldColors.border }}
+          >
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-medium text-foreground">Add current catalog items</h2>
               <button
                 type="button"
                 disabled={!canCreateCatalogItem || saving || sending}
                 onClick={openQuickAddItem}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-2 text-[9px] uppercase tracking-wider text-foreground/70 transition-colors hover:bg-foreground/5 disabled:opacity-40"
+                className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border px-3 py-2 text-[9px] uppercase tracking-wider text-foreground/70 transition-colors hover:bg-foreground/5 disabled:opacity-40"
                 style={{ borderColor: goldColors.border }}
               >
                 <Plus size={12} /> Create item
@@ -1629,10 +2174,10 @@ export default function EditAdminQuotePage() {
                 value={catalogSearch}
                 onChange={(event) => setCatalogSearch(event.target.value)}
                 placeholder="Search items, categories, or services"
-                className="w-full border-b border-foreground/20 bg-transparent py-2 pl-8 text-sm text-foreground outline-none placeholder:text-foreground/35"
+                className="min-h-11 w-full border-b border-foreground/20 bg-transparent py-2 pl-8 text-base text-foreground outline-none placeholder:text-foreground/35 sm:text-sm"
               />
             </label>
-            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+            <div className="max-h-[min(60vh,28rem)] space-y-2 overflow-y-auto overscroll-contain pr-1 sm:max-h-72">
               {filteredAvailableToAdd.map((item) => (
                 <button
                   type="button"
@@ -1686,11 +2231,17 @@ export default function EditAdminQuotePage() {
               )}
             </div>
           </section>
-          <section className="rounded-xl border p-5" style={{ borderColor: goldColors.border }}>
+          <section
+            className="rounded-xl border p-4 sm:p-5"
+            style={{ borderColor: goldColors.border }}
+          >
             <p className="text-[10px] uppercase tracking-widest text-foreground/40">
               Revision total
             </p>
-            <p className="mt-2 text-3xl font-light" style={{ color: goldColors.light }}>
+            <p
+              className="mt-2 break-words text-2xl font-light sm:text-3xl"
+              style={{ color: goldColors.light }}
+            >
               {formatCurrency(total)}
             </p>
             {effectiveTransportAmount > 0 && (
@@ -1707,7 +2258,7 @@ export default function EditAdminQuotePage() {
                 type="button"
                 disabled={saving || sending}
                 onClick={() => void saveRevision('draft')}
-                className="flex w-full items-center justify-center gap-2 rounded-full border py-3 text-[10px] uppercase tracking-widest text-foreground disabled:opacity-50"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border px-3 py-3 text-center text-[9px] uppercase tracking-[0.12em] text-foreground disabled:opacity-50 sm:text-[10px] sm:tracking-widest"
                 style={{ borderColor: goldColors.border }}
               >
                 <Save size={13} /> Save draft revision
@@ -1716,7 +2267,7 @@ export default function EditAdminQuotePage() {
                 type="button"
                 disabled={saving || sending}
                 onClick={() => void saveRevision('approved')}
-                className="flex w-full items-center justify-center gap-2 rounded-full py-3 text-[10px] font-bold uppercase tracking-widest text-black disabled:opacity-50"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-3 py-3 text-center text-[9px] font-bold uppercase tracking-[0.12em] text-black disabled:opacity-50 sm:text-[10px] sm:tracking-widest"
                 style={{ background: gold.metallic }}
               >
                 <Check size={13} />{' '}
@@ -1727,7 +2278,7 @@ export default function EditAdminQuotePage() {
                   type="button"
                   disabled={saving || sending}
                   onClick={() => void sendUpdatedQuote()}
-                  className="flex w-full items-center justify-center gap-2 rounded-full border py-3 text-[10px] uppercase tracking-widest text-foreground disabled:opacity-50"
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border px-3 py-3 text-center text-[9px] uppercase tracking-[0.12em] text-foreground disabled:opacity-50 sm:text-[10px] sm:tracking-widest"
                   style={{ borderColor: goldColors.border }}
                 >
                   <Mail size={13} /> Send updated quote
@@ -1736,7 +2287,7 @@ export default function EditAdminQuotePage() {
                 <button
                   type="button"
                   onClick={() => void copyProposalLink()}
-                  className="flex w-full items-center justify-center gap-2 rounded-full border py-3 text-[10px] uppercase tracking-widest text-foreground"
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border px-3 py-3 text-center text-[9px] uppercase tracking-[0.12em] text-foreground sm:text-[10px] sm:tracking-widest"
                   style={{ borderColor: goldColors.border }}
                 >
                   <Copy size={13} /> Copy proposal link

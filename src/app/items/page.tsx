@@ -2,12 +2,30 @@ import type { Metadata } from 'next'
 import { CatalogBrowser } from '@/components/catalog/CatalogBrowser'
 import { CatalogDraftSummary } from '@/components/catalog/CatalogDraftSummary'
 import { getPublicCatalogItems, type PublicCatalogItem } from '@/lib/data'
+import { siteName, siteUrl } from '@/lib/seo'
+
+const title = 'Event Collection | Events District'
+const description =
+  'Browse the Events District event decor collection and carry your selections into a live quote.'
+const url = `${siteUrl}/items`
 
 export const metadata: Metadata = {
   title: 'Event Collection',
-  description:
-    'Browse the Events District event decor collection and carry your selections into a live quote.',
-  alternates: { canonical: 'https://eventsdistrict.co.ke/items' },
+  description,
+  alternates: { canonical: url },
+  openGraph: {
+    type: 'website',
+    title,
+    description,
+    url,
+    siteName,
+    locale: 'en_KE',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title,
+    description,
+  },
 }
 
 interface ItemsPageProps {
