@@ -5,6 +5,7 @@ import {
   Activity,
   ChevronRight,
   Clock3,
+  Loader2,
   Mail,
   Pencil,
   Phone,
@@ -15,6 +16,8 @@ import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { useGold } from '@/hooks/useGold'
+import { useConfirm } from '@/hooks/useConfirm'
+import { setQuoteAutomationStatus } from '@/lib/emailQueue'
 import type { CartItem } from '@/types/quote'
 import { sanitizeEmailHtml } from '@/lib/sanitizeHtml'
 import type { ClientConversation, ConversationMessage } from '@/types/conversation'
@@ -82,7 +85,7 @@ interface EmailRow {
   subject: string | null
   scheduled_for: string
   sent_at: string | null
-  status: 'pending' | 'sent' | 'failed' | 'paused' | 'cancelled'
+  status: 'pending' | 'sent' | 'failed' | 'paused' | 'cancelled' | 'skipped'
   failure_reason: string | null
 }
 
@@ -119,6 +122,7 @@ function clientEditLabel(status: Quote['client_edit_status'] | null | undefined)
 
 export default function AdminClientsPage() {
   const goldTheme = useGold()
+  const { confirm, dialog } = useConfirm()
   const gold = {
     light: goldTheme.colors.light,
     border: goldTheme.colors.border,
@@ -133,6 +137,7 @@ export default function AdminClientsPage() {
   const [emailCount, setEmailCount] = useState(0)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
+  const [automationBusyQuoteId, setAutomationBusyQuoteId] = useState<number | null>(null)
 
   const filteredClients = clients.filter((client) => {
     const value = search.toLowerCase()
@@ -294,21 +299,25 @@ export default function AdminClientsPage() {
   }
 
   async function updateAutomation(quote: Quote, status: 'active' | 'paused' | 'cancelled') {
-    const { error: automationError } = await supabase.rpc('set_quote_automation_status', {
-      p_quote_id: quote.id,
-      p_status: status,
-    })
-    if (automationError) {
+    if (status === 'cancelled') {
+      const confirmed = await confirm({
+        title: 'Permanently stop quote emails?',
+        description:
+          'This cancels every unsent email in this sequence. It cannot be resumed. If you are unsure, check with a teammate first. An email already past its final delivery check or already sent cannot be recalled.',
+        confirmLabel: 'Cancel permanently',
+        variant: 'danger',
+      })
+      if (!confirmed) return
+    }
+
+    setAutomationBusyQuoteId(quote.id)
+    const result = await setQuoteAutomationStatus(quote.id, status)
+    setAutomationBusyQuoteId(null)
+    if (!result.success) {
       toast.error('Unable to update quote automation')
       return
     }
 
-    await supabase.from('quote_activity').insert({
-      quote_id: quote.id,
-      client_id: selected?.id,
-      activity_type: `automation_${status}`,
-      metadata: { automation_status: status },
-    })
     setQuotes((previous) =>
       previous.map((item) => (item.id === quote.id ? { ...item, automation_status: status } : item))
     )
@@ -321,7 +330,17 @@ export default function AdminClientsPage() {
       },
       ...previous,
     ])
-    toast.success(`Quote automation ${status}`)
+    if (status === 'active') {
+      toast.success(
+        result.skippedQueueRows > 0
+          ? `Follow-up resumed. ${result.skippedQueueRows} overdue email(s) skipped.`
+          : 'Quote follow-up resumed.'
+      )
+    } else if (status === 'paused') {
+      toast.success(`${result.changedQueueRows} pending email(s) paused.`)
+    } else {
+      toast.success(`${result.changedQueueRows} unsent email(s) cancelled permanently.`)
+    }
   }
 
   async function openClientEditing(quote: Quote) {
@@ -329,24 +348,32 @@ export default function AdminClientsPage() {
     const expiresAtDate = new Date()
     expiresAtDate.setHours(expiresAtDate.getHours() + 48)
     const expiresAt = expiresAtDate.toISOString()
+
+    setAutomationBusyQuoteId(quote.id)
+    const pauseResult = await setQuoteAutomationStatus(quote.id, 'paused')
+    if (!pauseResult.success) {
+      setAutomationBusyQuoteId(null)
+      toast.error('Unable to pause quote follow-up. Client editing was not opened.')
+      return
+    }
+
     const { error: quoteError } = await supabase
       .from('quotes')
       .update({
-        automation_status: 'paused',
         client_edit_status: 'open',
         client_edit_expires_at: expiresAt,
         client_edit_opened_at: new Date().toISOString(),
       })
       .eq('id', quote.id)
     if (quoteError) {
-      toast.error('Unable to open client editing. Apply the quote revision migration first.')
+      setAutomationBusyQuoteId(null)
+      toast.error(
+        'Unable to open client editing. Follow-up remains paused for safety; resume it manually if needed.'
+      )
+      await openClient(selected)
       return
     }
-    await supabase
-      .from('email_queue')
-      .update({ status: 'paused' })
-      .eq('quote_id', quote.id)
-      .eq('status', 'pending')
+    setAutomationBusyQuoteId(null)
     await supabase.from('quote_activity').insert({
       quote_id: quote.id,
       client_id: selected.id,
@@ -365,7 +392,7 @@ export default function AdminClientsPage() {
           : item
       )
     )
-    toast.success('Client editing is open for 48 hours. Future follow-ups are paused.')
+    toast.success('Client editing is open for 48 hours. Pending follow-ups are paused.')
     await openClient(selected)
   }
 
@@ -473,6 +500,7 @@ export default function AdminClientsPage() {
 
   return (
     <div>
+      {dialog}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: gold.light }}>
@@ -878,31 +906,50 @@ export default function AdminClientsPage() {
                                     <button
                                       type="button"
                                       onClick={() => void updateAutomation(quote, 'paused')}
+                                      disabled={automationBusyQuoteId === quote.id}
                                       className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
                                       style={{ borderColor: gold.border, color: gold.light }}
                                     >
-                                      Pause
+                                      {automationBusyQuoteId === quote.id ? (
+                                        <Loader2 size={11} className="inline animate-spin" />
+                                      ) : (
+                                        'Pause'
+                                      )}
                                     </button>
                                   )}
                                   {quote.automation_status === 'paused' && (
                                     <button
                                       type="button"
                                       onClick={() => void updateAutomation(quote, 'active')}
+                                      disabled={automationBusyQuoteId === quote.id}
                                       className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider"
                                       style={{ borderColor: gold.border, color: gold.light }}
                                     >
-                                      Resume
+                                      {automationBusyQuoteId === quote.id ? (
+                                        <Loader2 size={11} className="inline animate-spin" />
+                                      ) : (
+                                        'Resume'
+                                      )}
                                     </button>
                                   )}
-                                  {quote.automation_status !== 'cancelled' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => void updateAutomation(quote, 'cancelled')}
-                                      className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-danger"
-                                      style={{ borderColor: 'rgba(239,68,68,0.35)' }}
-                                    >
-                                      Cancel
-                                    </button>
+                                  {quote.automation_status !== 'cancelled' &&
+                                    quote.automation_status !== 'completed' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => void updateAutomation(quote, 'cancelled')}
+                                        disabled={automationBusyQuoteId === quote.id}
+                                        className="rounded-full border px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-danger disabled:opacity-50"
+                                        style={{ borderColor: 'rgba(239,68,68,0.35)' }}
+                                      >
+                                        {automationBusyQuoteId === quote.id
+                                          ? 'Updating…'
+                                          : 'Stop permanently'}
+                                      </button>
+                                    )}
+                                  {quote.automation_status === 'cancelled' && (
+                                    <span className="text-[10px] text-danger">
+                                      Stopped permanently
+                                    </span>
                                   )}
                                 </div>
                               </>

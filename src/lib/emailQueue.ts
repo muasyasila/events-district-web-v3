@@ -25,7 +25,7 @@ export interface QueuedEmail {
     | 'direct'
     | 'newsletter'
   scheduled_for: string
-  status: 'pending' | 'sent' | 'failed' | 'paused' | 'cancelled'
+  status: 'pending' | 'sent' | 'failed' | 'paused' | 'cancelled' | 'skipped'
   sent_at?: string
   created_at?: string
   subject?: string
@@ -44,6 +44,7 @@ export interface QuoteEmailStatus {
     pending: number
     paused: number
     cancelled: number
+    skipped: number
     failed: number
   }
   isActive: boolean
@@ -218,78 +219,60 @@ export async function scheduleQuoteEmails(
 
 // ─── Admin Controls ──────────────────────────────────────────────────────────
 
-/**
- * Pause all pending emails for a quote
- */
-export async function pauseQuoteEmails(quoteToken: string) {
-  try {
-    const { data, error } = await supabase
-      .from('email_queue')
-      .update({ status: 'paused' })
-      .eq('quote_token', quoteToken)
-      .eq('status', 'pending')
-      .select()
+export type QuoteAutomationAction = 'active' | 'paused' | 'cancelled'
 
-    if (error) {
-      console.error('[emailQueue] Error pausing emails:', error)
-      return { success: false, error }
-    }
-
-    console.log(`[emailQueue] ⏸️ Paused ${data?.length || 0} emails for ${quoteToken}`)
-    return { success: true, count: data?.length || 0 }
-  } catch (error) {
-    console.error('[emailQueue] Error:', error)
-    return { success: false, error }
-  }
+export interface QuoteAutomationUpdateResult {
+  success: boolean
+  changedQueueRows: number
+  skippedQueueRows: number
+  error?: unknown
 }
 
 /**
- * Resume paused emails for a quote
+ * Apply the authenticated database transition so quote state and queued messages stay in sync.
  */
-export async function resumeQuoteEmails(quoteToken: string) {
+export async function setQuoteAutomationStatus(
+  quoteId: number,
+  status: QuoteAutomationAction
+): Promise<QuoteAutomationUpdateResult> {
   try {
-    const { data, error } = await supabase
-      .from('email_queue')
-      .update({ status: 'pending' })
-      .eq('quote_token', quoteToken)
-      .eq('status', 'paused')
-      .select()
+    const { data, error } = await supabase.rpc('set_quote_automation_status', {
+      p_quote_id: quoteId,
+      p_status: status,
+    })
 
     if (error) {
-      console.error('[emailQueue] Error resuming emails:', error)
-      return { success: false, error }
+      console.error('[emailQueue] Error updating quote automation:', error)
+      return { success: false, changedQueueRows: 0, skippedQueueRows: 0, error }
     }
 
-    console.log(`[emailQueue] ▶️ Resumed ${data?.length || 0} emails for ${quoteToken}`)
-    return { success: true, count: data?.length || 0 }
-  } catch (error) {
-    console.error('[emailQueue] Error:', error)
-    return { success: false, error }
-  }
-}
-
-/**
- * Cancel all pending emails for a quote (permanently stop)
- */
-export async function cancelQuoteEmails(quoteToken: string) {
-  try {
-    const { data, error } = await supabase
-      .from('email_queue')
-      .update({ status: 'cancelled' })
-      .eq('quote_token', quoteToken)
-      .in('status', ['pending', 'paused'])
-      .select()
-
-    if (error) {
-      console.error('[emailQueue] Error cancelling emails:', error)
-      return { success: false, error }
+    if (
+      typeof data !== 'object' ||
+      data === null ||
+      !('status' in data) ||
+      data.status !== status
+    ) {
+      const responseError = new Error('Quote automation returned an unexpected response')
+      console.error('[emailQueue] Error updating quote automation:', responseError)
+      return {
+        success: false,
+        changedQueueRows: 0,
+        skippedQueueRows: 0,
+        error: responseError,
+      }
     }
 
-    console.log(`[emailQueue] 🛑 Cancelled ${data?.length || 0} emails for ${quoteToken}`)
-    return { success: true, count: data?.length || 0 }
+    const payload = data as Record<string, unknown>
+    return {
+      success: true,
+      changedQueueRows:
+        typeof payload.changed_queue_rows === 'number' ? payload.changed_queue_rows : 0,
+      skippedQueueRows:
+        typeof payload.skipped_queue_rows === 'number' ? payload.skipped_queue_rows : 0,
+    }
   } catch (error) {
-    console.error('[emailQueue] Error:', error)
-    return { success: false, error }
+    console.error('[emailQueue] Error updating quote automation:', error)
+    return { success: false, changedQueueRows: 0, skippedQueueRows: 0, error }
   }
 }
 
@@ -319,6 +302,7 @@ export async function getQuoteEmailStatus(quoteToken: string): Promise<QuoteEmai
       pending: data.filter((e) => e.status === 'pending').length,
       paused: data.filter((e) => e.status === 'paused').length,
       cancelled: data.filter((e) => e.status === 'cancelled').length,
+      skipped: data.filter((e) => e.status === 'skipped').length,
       failed: data.filter((e) => e.status === 'failed').length,
     }
 
@@ -393,7 +377,7 @@ export async function getQuoteEmailStats(quoteToken: string) {
 
     if (error) {
       console.error('[emailQueue] Error fetching stats:', error)
-      return { total: 0, sent: 0, pending: 0, paused: 0, cancelled: 0, failed: 0 }
+      return { total: 0, sent: 0, pending: 0, paused: 0, cancelled: 0, skipped: 0, failed: 0 }
     }
 
     const stats = {
@@ -402,13 +386,14 @@ export async function getQuoteEmailStats(quoteToken: string) {
       pending: data.filter((e) => e.status === 'pending').length,
       paused: data.filter((e) => e.status === 'paused').length,
       cancelled: data.filter((e) => e.status === 'cancelled').length,
+      skipped: data.filter((e) => e.status === 'skipped').length,
       failed: data.filter((e) => e.status === 'failed').length,
     }
 
     return stats
   } catch (error) {
     console.error('[emailQueue] Error:', error)
-    return { total: 0, sent: 0, pending: 0, paused: 0, cancelled: 0, failed: 0 }
+    return { total: 0, sent: 0, pending: 0, paused: 0, cancelled: 0, skipped: 0, failed: 0 }
   }
 }
 

@@ -4,7 +4,9 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useAdminNotifications } from '@/hooks/useAdminNotifications'
+import { useConfirm } from '@/hooks/useConfirm'
 import { getEffectiveQuoteStatus } from '@/lib/quoteExpiry'
+import { setQuoteAutomationStatus } from '@/lib/emailQueue'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Users,
@@ -36,8 +38,13 @@ import {
   ShieldCheck,
   RefreshCw as RefreshIcon,
   MessageCircle,
+  Pause,
+  Play,
+  Ban,
+  Loader2,
 } from 'lucide-react'
 import Link from 'next/link'
+import { toast } from 'sonner'
 import type { CartItem } from '@/types/quote'
 import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
 import type { AdminDocumentData, AdminExportValue } from '@/lib/adminDocumentExport'
@@ -59,6 +66,7 @@ type Quote = {
   guest_count: number
   total_price: number
   status: string
+  automation_status?: 'active' | 'paused' | 'cancelled' | 'completed'
   viewed_count: number
   pdf_downloaded: boolean
   created_at: string
@@ -252,6 +260,7 @@ const REQUEST_KIND_LABELS: Record<string, { emoji: string; label: string; classN
 
 export default function AdminDashboard() {
   const router = useRouter()
+  const { confirm: confirmWithDialog, dialog: confirmDialog } = useConfirm()
 
   // ─── State ──────────────────────────────────────────────────────────────────
   const [quotes, setQuotes] = useState<Quote[]>([])
@@ -263,6 +272,7 @@ export default function AdminDashboard() {
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([])
   const [subscribers, setSubscribers] = useState<SubscriberRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [automationBusyQuoteId, setAutomationBusyQuoteId] = useState<number | null>(null)
   const [activeTab, setActiveTab] = useState<
     'quotes' | 'custom' | 'consultations' | 'quote_requests' | 'expired'
   >('quotes')
@@ -514,6 +524,46 @@ export default function AdminDashboard() {
 
     if (!error) {
       fetchData()
+    }
+  }
+
+  async function updateQuoteAutomation(quote: Quote, status: 'active' | 'paused' | 'cancelled') {
+    if (status === 'cancelled') {
+      const confirmed = await confirmWithDialog({
+        title: 'Permanently stop quote emails?',
+        description:
+          'This cancels every unsent email in this sequence. It cannot be resumed. If you are unsure, check with a teammate first. An email already past its final delivery check or already sent cannot be recalled.',
+        confirmLabel: 'Cancel permanently',
+        variant: 'danger',
+      })
+      if (!confirmed) return
+    }
+
+    setAutomationBusyQuoteId(quote.id)
+    const result = await setQuoteAutomationStatus(quote.id, status)
+    setAutomationBusyQuoteId(null)
+    if (!result.success) {
+      toast.error('Unable to update quote email automation')
+      return
+    }
+
+    setQuotes((previous) =>
+      previous.map((item) => (item.id === quote.id ? { ...item, automation_status: status } : item))
+    )
+    setSelectedQuote((previous) =>
+      previous?.id === quote.id ? { ...previous, automation_status: status } : previous
+    )
+
+    if (status === 'active') {
+      toast.success(
+        result.skippedQueueRows > 0
+          ? `Follow-up resumed. ${result.skippedQueueRows} overdue email(s) skipped.`
+          : 'Quote follow-up resumed.'
+      )
+    } else if (status === 'paused') {
+      toast.success(`${result.changedQueueRows} pending email(s) paused.`)
+    } else {
+      toast.success(`${result.changedQueueRows} unsent email(s) cancelled permanently.`)
     }
   }
 
@@ -1018,6 +1068,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
+      {confirmDialog}
       {/* ─── HEADER ─── */}
       <div className="h-px w-full" style={{ background: gold.metallic }} />
       <div className="border-b" style={{ borderColor: gold.border }}>
@@ -2647,48 +2698,70 @@ Thank you!`
                   className="mt-4 p-4 rounded-xl border"
                   style={{ borderColor: gold.border, background: gold.glow }}
                 >
-                  <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-3">
+                  <p className="text-[10px] uppercase tracking-wider text-foreground/40 mb-1">
                     Email Automation
                   </p>
+                  <p className="mb-3 text-xs capitalize text-foreground/60">
+                    Status: {selectedQuote.automation_status || 'active'}
+                  </p>
                   <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={async () => {
-                        // const { success, count } = await pauseQuoteEmails(selectedQuote.token)
-                        // alert(success ? `✅ Paused ${count} emails` : '❌ Failed to pause emails')
-                        // fetchData()
-                        alert('⚠️ Pause function coming soon!')
-                      }}
-                      className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-yellow-500/10"
-                      style={{ borderColor: gold.border }}
-                    >
-                      ⏸️ Pause
-                    </button>
-                    <button
-                      onClick={async () => {
-                        // const { success, count } = await resumeQuoteEmails(selectedQuote.token)
-                        // alert(success ? `✅ Resumed ${count} emails` : '❌ Failed to resume emails')
-                        // fetchData()
-                        alert('⚠️ Resume function coming soon!')
-                      }}
-                      className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-green-500/10"
-                      style={{ borderColor: gold.border }}
-                    >
-                      ▶️ Resume
-                    </button>
-                    <button
-                      onClick={async () => {
-                        if (confirm('Cancel all pending emails for this quote?')) {
-                          // const { success, count } = await cancelQuoteEmails(selectedQuote.token)
-                          // alert(success ? `✅ Cancelled ${count} emails` : '❌ Failed to cancel emails')
-                          // fetchData()
-                          alert('⚠️ Cancel function coming soon!')
-                        }
-                      }}
-                      className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-red-500/10"
-                      style={{ borderColor: gold.border }}
-                    >
-                      🛑 Cancel
-                    </button>
+                    {(selectedQuote.automation_status || 'active') === 'active' && (
+                      <button
+                        type="button"
+                        onClick={() => void updateQuoteAutomation(selectedQuote, 'paused')}
+                        disabled={automationBusyQuoteId === selectedQuote.id}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5 disabled:opacity-50"
+                        style={{ borderColor: gold.border }}
+                      >
+                        {automationBusyQuoteId === selectedQuote.id ? (
+                          <Loader2 size={12} className="animate-spin" />
+                        ) : (
+                          <Pause size={12} />
+                        )}
+                        Pause
+                      </button>
+                    )}
+                    {selectedQuote.automation_status === 'paused' && (
+                      <button
+                        type="button"
+                        onClick={() => void updateQuoteAutomation(selectedQuote, 'active')}
+                        disabled={automationBusyQuoteId === selectedQuote.id}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5 disabled:opacity-50"
+                        style={{ borderColor: gold.border }}
+                      >
+                        {automationBusyQuoteId === selectedQuote.id ? (
+                          <Loader2 size={12} className="animate-spin" />
+                        ) : (
+                          <Play size={12} />
+                        )}
+                        Resume
+                      </button>
+                    )}
+                    {selectedQuote.automation_status !== 'cancelled' &&
+                      selectedQuote.automation_status !== 'completed' && (
+                        <button
+                          type="button"
+                          onClick={() => void updateQuoteAutomation(selectedQuote, 'cancelled')}
+                          disabled={automationBusyQuoteId === selectedQuote.id}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border text-danger transition-all hover:bg-danger/10 disabled:opacity-50"
+                          style={{ borderColor: 'rgba(239,68,68,0.35)' }}
+                        >
+                          {automationBusyQuoteId === selectedQuote.id ? (
+                            <Loader2 size={12} className="animate-spin" />
+                          ) : (
+                            <Ban size={12} />
+                          )}
+                          Stop permanently
+                        </button>
+                      )}
+                    {selectedQuote.automation_status === 'cancelled' && (
+                      <p className="text-xs text-danger">
+                        This email sequence was stopped permanently.
+                      </p>
+                    )}
+                    {selectedQuote.automation_status === 'completed' && (
+                      <p className="text-xs text-foreground/50">This email sequence is complete.</p>
+                    )}
                   </div>
                 </div>
 

@@ -227,6 +227,55 @@ export async function GET(request: Request) {
         console.log(`[ProcessEmails] 📧 Subject: ${finalSubject}`)
         console.log(`[ProcessEmails] 📧 HTML length: ${finalHtml.length}`)
 
+        const { data: isStillDue, error: queueStatusError } = await supabase.rpc(
+          'is_due_pending_email_queue_row',
+          { p_id: email.id }
+        )
+        if (queueStatusError) {
+          console.error(
+            `[ProcessEmails] ❌ Unable to recheck queue status for email ${email.id}:`,
+            queueStatusError
+          )
+          deferred++
+          continue
+        }
+        if (isStillDue !== true) {
+          deferred++
+          continue
+        }
+
+        if (email.quote_token) {
+          const { data: currentQuoteData, error: currentQuoteError } = await supabase
+            .rpc('get_quote_by_token', { p_token: email.quote_token })
+            .single()
+
+          if (currentQuoteError) {
+            console.error(
+              `[ProcessEmails] ❌ Unable to recheck quote automation for email ${email.id}:`,
+              currentQuoteError
+            )
+            deferred++
+            continue
+          }
+
+          const currentQuote = currentQuoteData as QuoteRow
+          if (currentQuote.automation_status && currentQuote.automation_status !== 'active') {
+            const queueStatus = currentQuote.automation_status === 'paused' ? 'paused' : 'cancelled'
+            const { error: statusError } = await supabase.rpc('update_email_queue_status', {
+              p_id: email.id,
+              p_status: queueStatus,
+            })
+            if (statusError) {
+              console.error(
+                `[ProcessEmails] ❌ Unable to defer email ${email.id} after quote automation changed:`,
+                statusError
+              )
+            }
+            deferred++
+            continue
+          }
+        }
+
         const result = await sendEmail(email.customer_email, finalSubject, finalHtml)
 
         if (result.success) {

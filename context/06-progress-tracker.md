@@ -1,5 +1,15 @@
 # Progress Tracker: Events District
 
+## Quote Email Pause, Resume, and Cancel — 2026-11-05
+
+- [x] Replaced the dashboard's placeholder controls with working pause, resume, and permanent-cancel actions; aligned the Clients page with the same transition.
+- [x] Resume skips every email that became overdue during the pause and restores only future-dated emails; pause does not extend the quote expiry or schedule.
+- [x] Added a permanent-cancellation confirmation and final queue/quote status checks before the cron worker sends a queued email.
+- [x] Added `skipped` queue status and documented the behavior in `specs/admin-assisted-quotes.md`.
+- [x] `npm run lint`, `npm run build`, and `npm run test` passed (140 tests).
+- [ ] Apply `20261105_143000_quote_email_automation_controls.sql` only after a fresh backup; verify the RPC, grants, and queue transitions in Supabase before deploying this UI.
+- [ ] Browser-verify the authenticated admin controls; the local browser endpoint was unavailable and no authenticated admin session was available.
+
 ## Admin Quote Contact, Transport, and Item Ordering — 2026-11-05
 
 - [x] Added editable transport status, amount, and client-facing note; approved transport details update the existing quote link.

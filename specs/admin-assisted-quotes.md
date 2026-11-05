@@ -128,6 +128,14 @@ For a custom-event quote, staff select which existing service catalog owns the n
 
 Automation stops for future messages when the quote is cancelled, converted to a booking, marked won/lost, the client unsubscribes from quote follow-up, or staff cancel the schedule.
 
+### Staff Pause, Resume, and Cancel
+
+- **Pause** holds every unsent queued email, including one whose scheduled time has arrived but which has not yet been sent.
+- **Resume** skips messages that became overdue while paused and continues only with messages whose original scheduled time is still in the future. It never sends a backlog. For example, pausing on Day 3 and resuming on Day 9 skips the Day 7 and Day 9 messages; Day 12 is next.
+- A message already sent or past the final delivery check cannot be recalled; a pause/cancel action applies to messages still pending in the queue.
+- **Cancel permanently** cancels all unsent queued emails and cannot be reversed with Resume. Staff must confirm this destructive action; if unsure, they should check with a teammate first.
+- The quote's expiry date and the original send schedule are not extended by pausing.
+
 ## Token Page Personalization
 
 All token pages should use the available name where present. Admin-created quotes additionally show:
