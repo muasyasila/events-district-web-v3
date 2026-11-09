@@ -1,5 +1,7 @@
 export type AdminDocumentFormat = 'pdf' | 'xlsx' | 'docx'
 
+const ADMIN_DOCUMENT_BRAND_TITLE = 'Events District by Shakeys Cakes & Events'
+
 export interface AdminExportColumn {
   key: string
   label: string
@@ -100,6 +102,7 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
 export async function buildAdminPdf(data: AdminDocumentData): Promise<ArrayBuffer> {
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
   const pdf = await PDFDocument.create()
+  pdf.setTitle(ADMIN_DOCUMENT_BRAND_TITLE)
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const boldFont = await pdf.embedFont(StandardFonts.HelveticaBold)
   const pageSize = { width: 842, height: 595 }
@@ -119,7 +122,7 @@ export async function buildAdminPdf(data: AdminDocumentData): Promise<ArrayBuffe
   let y = pageSize.height - margin
 
   function drawPageHeading(continued: boolean) {
-    page.drawText('EVENTS DISTRICT', {
+    page.drawText(ADMIN_DOCUMENT_BRAND_TITLE, {
       x: margin,
       y,
       size: 9,
@@ -305,7 +308,10 @@ export async function buildAdminPdf(data: AdminDocumentData): Promise<ArrayBuffe
 export async function buildAdminExcel(data: AdminDocumentData): Promise<ArrayBuffer> {
   const ExcelJS = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
-  workbook.creator = 'Events District'
+  workbook.creator = ADMIN_DOCUMENT_BRAND_TITLE
+  workbook.company = ADMIN_DOCUMENT_BRAND_TITLE
+  workbook.title = ADMIN_DOCUMENT_BRAND_TITLE
+  workbook.subject = data.title
   workbook.created = new Date()
   workbook.calcProperties.fullCalcOnLoad = true
 
@@ -318,10 +324,10 @@ export async function buildAdminExcel(data: AdminDocumentData): Promise<ArrayBuf
   const columns = data.columns.length ? data.columns : [{ key: 'value', label: 'Details' }]
   const columnCount = Math.max(2, columns.length)
   sheet.mergeCells(1, 1, 1, columnCount)
-  sheet.getCell(1, 1).value = data.title
+  sheet.getCell(1, 1).value = ADMIN_DOCUMENT_BRAND_TITLE
   sheet.getCell(1, 1).font = {
     name: 'Aptos Display',
-    size: 18,
+    size: 16,
     bold: true,
     color: { argb: 'FF1C1B18' },
   }
@@ -329,11 +335,21 @@ export async function buildAdminExcel(data: AdminDocumentData): Promise<ArrayBuf
   sheet.getRow(1).height = 30
 
   sheet.mergeCells(2, 1, 2, columnCount)
-  sheet.getCell(2, 1).value = data.subtitle || 'Events District | Prepared for internal use'
-  sheet.getCell(2, 1).font = { name: 'Aptos', size: 10, color: { argb: 'FF716D63' } }
-  sheet.getRow(2).height = 20
+  sheet.getCell(2, 1).value = data.title
+  sheet.getCell(2, 1).font = {
+    name: 'Aptos Display',
+    size: 12,
+    bold: true,
+    color: { argb: 'FF1C1B18' },
+  }
+  sheet.getRow(2).height = 22
 
-  let rowNumber = 4
+  sheet.mergeCells(3, 1, 3, columnCount)
+  sheet.getCell(3, 1).value = data.subtitle || 'Prepared for internal use'
+  sheet.getCell(3, 1).font = { name: 'Aptos', size: 10, color: { argb: 'FF716D63' } }
+  sheet.getRow(3).height = 20
+
+  let rowNumber = 5
   for (const entry of data.metadata || []) {
     sheet.getCell(rowNumber, 1).value = entry.label
     sheet.getCell(rowNumber, 1).font = { bold: true, color: { argb: 'FF716D63' } }
@@ -468,7 +484,7 @@ export async function buildAdminWord(data: AdminDocumentData): Promise<Blob> {
     new Paragraph({
       children: [
         new TextRun({
-          text: 'EVENTS DISTRICT',
+          text: ADMIN_DOCUMENT_BRAND_TITLE,
           bold: true,
           color: gold,
           characterSpacing: 30,
@@ -568,8 +584,9 @@ export async function buildAdminWord(data: AdminDocumentData): Promise<Blob> {
   ]
 
   const document = new Document({
-    creator: 'Events District',
-    title: data.title,
+    creator: ADMIN_DOCUMENT_BRAND_TITLE,
+    title: ADMIN_DOCUMENT_BRAND_TITLE,
+    subject: data.title,
     description: data.subtitle || 'Events District export',
     sections: [
       {

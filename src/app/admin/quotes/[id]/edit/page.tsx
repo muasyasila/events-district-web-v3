@@ -36,6 +36,7 @@ import {
   type AdminDocumentData,
   type AdminExportFormulaContext,
 } from '@/lib/adminDocumentExport'
+import { formatAdminQuoteDate } from '@/lib/adminQuoteDates'
 import {
   clampAdminQuoteItemQuantity,
   isValidAdminQuoteGuestCount,
@@ -273,13 +274,6 @@ function getItemChanges(beforeItems: CartItem[], afterItems: CartItem[]): ItemCh
     }
     return { type: details.length > 0 ? 'changed' : 'unchanged', before, after, details }
   })
-}
-
-function formatRevisionDate(value: string | null) {
-  if (!value) return 'Not set'
-  return new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(
-    new Date(`${value}T12:00:00`)
-  )
 }
 
 function stripDraftMetadata(item: DraftItem): CartItem {
@@ -1072,7 +1066,6 @@ export default function EditAdminQuotePage() {
     if (!quote) return
     if (exportingFormat) return
 
-    setExportingFormat(format)
     const exportRows: AdminDocumentData['rows'] = [
       ...items.map((item) => ({
         item: item.name,
@@ -1124,12 +1117,12 @@ export default function EditAdminQuotePage() {
         ...(customerEmail.trim() ? [{ label: 'Email', value: customerEmail.trim() }] : []),
         ...(quote.customer_phone ? [{ label: 'Phone', value: quote.customer_phone }] : []),
         { label: 'Guests', value: guestCount || String(quote.guest_count) },
-        { label: 'Event date', value: formatRevisionDate(eventDate || quote.event_date) },
+        { label: 'Event date', value: formatAdminQuoteDate(eventDate || quote.event_date) },
         {
           label: 'Prepared by',
           value: quote.prepared_by_name || 'Events District',
         },
-        { label: 'Valid until', value: formatRevisionDate(quote.expires_at) },
+        { label: 'Valid until', value: formatAdminQuoteDate(quote.expires_at) },
       ],
       columns: [
         { key: 'item', label: 'Item / service', width: 2.4 },
@@ -1162,6 +1155,7 @@ export default function EditAdminQuotePage() {
       footnote: clientNote.trim() ? `A note from Events District: ${clientNote.trim()}` : undefined,
     }
 
+    setExportingFormat(format)
     try {
       const file = await prepareAdminDocument(documentData, format)
       const previousUrl = preparedDownloadUrls.current.get(format)
@@ -1715,13 +1709,13 @@ export default function EditAdminQuotePage() {
             >
               <p className="text-[10px] uppercase tracking-wider text-foreground/40">Event date</p>
               <p className="mt-1 text-sm text-foreground">
-                {formatRevisionDate(revisionComparison.beforeEventDate)}{' '}
+                {formatAdminQuoteDate(revisionComparison.beforeEventDate)}{' '}
                 <span className="text-foreground/35">→</span>{' '}
                 <span
                   className={eventDateChanged ? 'font-medium' : ''}
                   style={eventDateChanged ? { color: goldColors.light } : undefined}
                 >
-                  {formatRevisionDate(revisionComparison.afterEventDate)}
+                  {formatAdminQuoteDate(revisionComparison.afterEventDate)}
                 </span>
               </p>
             </div>

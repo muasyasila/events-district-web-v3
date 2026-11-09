@@ -20,6 +20,7 @@ This directory is the checked-in record of the Events District Supabase database
 - `migrations/20261102_120000_admin_custom_event_quotes.sql` - adds quote-specific custom event labels for admin proposals; existing service catalogs and access policies remain unchanged.
 - `migrations/20261105_120500_admin_quote_revision_transport.sql` - adds transport snapshots to revisions and preserves current transport details in client-submitted revisions; no RLS policy changes.
 - `migrations/20261109_120000_quote_floor_plans.sql` - adds optional floor-plan URLs to quotes and revisions; client-submitted revisions retain the current URL and existing token-scoped access remains unchanged.
+- `migrations/20261109_123600_admin_quote_revision_guest_limit.sql` - raises the admin quote revision guest-count limit to 10,000; client-submitted revisions remain capped at 500.
 - `SCHEMA_INVENTORY.md` - object catalog, ownership, access boundaries, and recovery notes.
 - `catalog_import.sql` - legacy function deployment script for the Birthday/Graduation importer.
 - `hero_slides_schema.sql` - legacy hero CMS table, policies, and fallback rows.

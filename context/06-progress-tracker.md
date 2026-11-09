@@ -9,6 +9,13 @@
 - Prior graduation quote history is intentionally excluded for now. Competitor pricing and copy are inspiration only, not Events District package pricing or content.
 - No implementation, pricing, catalog, or schema changes have been made. Reuse the current package model if it supports the approved contents; pause for approval if a schema/RLS change proves necessary.
 
+## Admin Quote Revision Guest Limit — 2026-11-09
+
+- [x] Added an ordered migration raising `quote_revisions_guest_count_check` from 500 to the existing 10,000-guest admin limit.
+- [x] Kept client-submitted revisions capped at 500 through the existing RPC validation; no RLS or grants changed.
+- [ ] Apply `20261109_123600_admin_quote_revision_guest_limit.sql` after a fresh backup and verify the constraint in Supabase; migration is not yet deployed.
+- [ ] Browser-verify saving an admin quote revision with a guest count above 500 after applying the migration.
+
 ## Admin Quote Floor Plans — 2026-11-09
 
 - [x] Added optional 16:9 floor-plan uploads to new admin quotes, resumable drafts, and saved quote revisions; images are optimized proportionally to fit within 1920 × 1080 without cropping.
@@ -98,6 +105,10 @@
 - [x] Excel exports include recalculable line and summary formulas where totals are available, and filtered views export only their current results.
 - [x] Added focused export tests; the full test suite (140 tests), TypeScript check, lint, and production build pass.
 - [x] Export controls now prepare files asynchronously and expose a direct browser download link for the final user click, avoiding the unreliable scripted-download step.
+- [x] Fixed quote 37 exports getting stuck on “Preparing…”: the editor had appended a date-only suffix to the full `expires_at` timestamp, throwing before cleanup could reset the preparing state. Date-only and timestamp values are now handled separately, with invalid values labeled instead of crashing.
+- [x] Browser-verified quote 37 PDF, Word, and Excel preparation reaches the ready state.
+- [x] Added “Events District by Shakeys Cakes & Events” as the visible and file-metadata title across PDF, Word, and Excel exports; the event-specific title remains below the brand in Excel and Word.
+- [x] Branded exported PDFs with the title “Events District by Shakeys Cakes & Events.”
 - [ ] Browser-verify quote PDF/Word/Excel links and filtered admin list exports in an authenticated session.
 
 ## Admin Quote Package Selections — 2026-11-03

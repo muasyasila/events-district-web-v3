@@ -50,9 +50,12 @@ describe('admin document exports', () => {
       await workbook.xlsx.readFile(filePath)
 
       const sheet = workbook.worksheets[0]
-      expect(sheet.getCell('C6').value).toEqual({ formula: 'A6*B6', result: 2500 })
-      expect(sheet.getCell('C6').numFmt).toBe('#,##0.00')
-      expect(sheet.getCell('C8').value).toEqual({ formula: 'SUM(C6:C6)', result: 2500 })
+      expect(workbook.title).toBe('Events District by Shakeys Cakes & Events')
+      expect(sheet.getCell('A1').value).toBe('Events District by Shakeys Cakes & Events')
+      expect(sheet.getCell('A2').value).toBe('Export test')
+      expect(sheet.getCell('C7').value).toEqual({ formula: 'A7*B7', result: 2500 })
+      expect(sheet.getCell('C7').numFmt).toBe('#,##0.00')
+      expect(sheet.getCell('C9').value).toEqual({ formula: 'SUM(C7:C7)', result: 2500 })
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
@@ -62,9 +65,12 @@ describe('admin document exports', () => {
     const pdfFile = await prepareAdminDocument(documentData, 'pdf')
     const wordFile = await prepareAdminDocument(documentData, 'docx')
     const pdf = new Uint8Array(await pdfFile.blob.arrayBuffer())
+    const { PDFDocument } = await import('pdf-lib')
+    const pdfDocument = await PDFDocument.load(pdf)
 
     expect(pdfFile.filename).toBe('export-test.pdf')
     expect(pdfFile.blob.type).toBe('application/pdf')
+    expect(pdfDocument.getTitle()).toBe('Events District by Shakeys Cakes & Events')
     expect(wordFile.filename).toBe('export-test.docx')
     expect(wordFile.blob.type).toBe(
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
