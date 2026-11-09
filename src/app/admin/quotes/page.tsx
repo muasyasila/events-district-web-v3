@@ -144,6 +144,7 @@ interface DraftQuote extends PriorQuote {
   client_id: string | null
   customer_email: string | null
   customer_phone: string | null
+  floor_plan_url: string | null
   event_date: string | null
   client_note: string | null
   prepared_by_name: string | null
@@ -299,6 +300,8 @@ export default function AdminQuotesPage() {
   const [priceDrafts, setPriceDrafts] = useState<Record<number, string>>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [floorPlanUploading, setFloorPlanUploading] = useState(false)
+  const [floorPlanUrl, setFloorPlanUrl] = useState('')
   const [showNoEmailConfirmation, setShowNoEmailConfirmation] = useState(false)
   const [shareableProposal, setShareableProposal] = useState<LinkOnlyQuote | null>(null)
   const [quickAddOpen, setQuickAddOpen] = useState(false)
@@ -410,7 +413,7 @@ export default function AdminQuotesPage() {
       const { data, error } = await supabase
         .from('quotes')
         .select(
-          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, event_type, setup_type, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
+          'id, token, client_id, customer_name, customer_email, customer_phone, service_id, event_type, setup_type, guest_count, total_price, items_snapshot, extra_services, transport_status, transport_amount, transport_note, floor_plan_url, event_date, client_note, prepared_by_name, automation_profile, updated_at, created_at'
         )
         .eq('id', requestedDraftId)
         .eq('status', 'draft')
@@ -466,6 +469,7 @@ export default function AdminQuotesPage() {
         clientNote: draft.client_note || '',
         preparedByName: draft.prepared_by_name || 'Events District',
       })
+      setFloorPlanUrl(draft.floor_plan_url || '')
       setTransportStatus(draft.transport_status || 'not_included')
       setQuoteSetupType(draft.setup_type || 'theater')
       setTransportAmount(draft.transport_amount || 0)
@@ -1257,6 +1261,10 @@ export default function AdminQuotesPage() {
   }
 
   async function saveQuote(confirmedNoEmail = false, forceDraft = false) {
+    if (floorPlanUploading) {
+      toast.error('Wait for the floor plan upload to finish before saving')
+      return
+    }
     if (packageApplying) {
       toast.error('Wait for package selections to finish loading before saving')
       return
@@ -1336,6 +1344,7 @@ export default function AdminQuotesPage() {
         transport_amount: transportAmount,
         transport_note: transportNote.trim() || null,
         extra_services: savedExtraServices,
+        floor_plan_url: floorPlanUrl.trim() || null,
         setup_type: quoteSetupType,
         event_date: quoteDetails.eventDate || null,
         client_note: quoteDetails.clientNote.trim() || null,
@@ -1510,6 +1519,7 @@ export default function AdminQuotesPage() {
         clientNote: '',
         preparedByName: 'Events District',
       })
+      setFloorPlanUrl('')
       setEventType('')
       setSearch('')
       setCategoryId('all')
@@ -1601,7 +1611,7 @@ export default function AdminQuotesPage() {
           </div>
           <button
             type="button"
-            disabled={saving || cart.length === 0}
+            disabled={saving || floorPlanUploading || cart.length === 0}
             onClick={() => void saveQuote(false, true)}
             className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             style={{ borderColor: gold.border }}
@@ -2383,6 +2393,23 @@ export default function AdminQuotesPage() {
               </label>
             </div>
           </section>
+
+          <section className="rounded-xl border p-5" style={{ borderColor: gold.border }}>
+            <h2 className="mb-2 text-sm font-medium text-foreground">Floor plan (optional)</h2>
+            <p className="mb-4 text-xs leading-5 text-foreground/45">
+              Upload a 16:9 landscape image. It will be optimized to fit within 1920 × 1080 pixels
+              without cropping.
+            </p>
+            <ImageUpload
+              key={floorPlanUrl || 'no-floor-plan'}
+              folder="floor-plans"
+              preset="floor-plan"
+              existingImage={floorPlanUrl}
+              disabled={saving}
+              onImageUploaded={setFloorPlanUrl}
+              onUploadingChange={setFloorPlanUploading}
+            />
+          </section>
         </div>
 
         <aside className="space-y-4">
@@ -2947,7 +2974,7 @@ export default function AdminQuotesPage() {
               {client.email.trim() ? 'Send proposal immediately' : 'Create proposal link now'}
             </label>
             <button
-              disabled={saving || cart.length === 0}
+              disabled={saving || floorPlanUploading || cart.length === 0}
               className="mt-5 flex w-full items-center justify-center gap-2 rounded-full py-3 text-[10px] font-bold uppercase tracking-widest text-black disabled:opacity-50"
               style={{ background: gold.metallic }}
             >

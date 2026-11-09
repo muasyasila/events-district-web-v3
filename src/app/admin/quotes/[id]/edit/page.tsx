@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import Link from 'next/link'
+import { ImageUpload } from '@/components/admin/ImageUpload'
 import {
   ArrowLeft,
   Check,
@@ -58,6 +59,7 @@ interface QuoteRow {
   customer_name: string | null
   customer_email: string | null
   customer_phone: string | null
+  floor_plan_url: string | null
   transport_status: 'not_included' | 'pending' | 'quoted' | 'included'
   transport_amount: number
   transport_note: string | null
@@ -117,6 +119,7 @@ interface PendingRevision {
   guest_count: number
   event_date: string | null
   client_note: string | null
+  floor_plan_url: string | null
   sent_at: string | null
   send_started_at?: string | null
   send_error?: string | null
@@ -333,6 +336,8 @@ export default function EditAdminQuotePage() {
   const [guestCount, setGuestCount] = useState('')
   const [eventDate, setEventDate] = useState('')
   const [clientNote, setClientNote] = useState('')
+  const [floorPlanUrl, setFloorPlanUrl] = useState('')
+  const [floorPlanUploading, setFloorPlanUploading] = useState(false)
   const [customerEmail, setCustomerEmail] = useState('')
   const [transportStatus, setTransportStatus] = useState<TransportStatus>('not_included')
   const [transportAmount, setTransportAmount] = useState(0)
@@ -437,6 +442,7 @@ export default function EditAdminQuotePage() {
       Number(guestCount) !== latestRevision.guest_count ||
       (eventDate || null) !== latestRevision.event_date ||
       (clientNote.trim() || null) !== latestRevision.client_note ||
+      (floorPlanUrl.trim() || null) !== latestRevision.floor_plan_url ||
       transportStatus !== (latestRevision.transport_status || quote?.transport_status) ||
       transportAmount !== (latestRevision.transport_amount ?? quote?.transport_amount) ||
       (transportNote.trim() || null) !==
@@ -458,7 +464,7 @@ export default function EditAdminQuotePage() {
       const { data, error } = await supabase
         .from('quotes')
         .select(
-          'id, token, client_id, customer_name, customer_email, customer_phone, transport_status, transport_amount, transport_note, service_id, event_type, guest_count, total_price, items_snapshot, extra_services, event_date, client_note, prepared_by_name, expires_at, automation_profile'
+          'id, token, client_id, customer_name, customer_email, customer_phone, floor_plan_url, transport_status, transport_amount, transport_note, service_id, event_type, guest_count, total_price, items_snapshot, extra_services, event_date, client_note, prepared_by_name, expires_at, automation_profile'
         )
         .eq('id', quoteId)
         .single()
@@ -471,7 +477,7 @@ export default function EditAdminQuotePage() {
       const { data: revisions, error: revisionsError } = await supabase
         .from('quote_revisions')
         .select(
-          'id, revision_number, status, items_snapshot, extra_services, transport_status, transport_amount, transport_note, guest_count, event_date, client_note, sent_at'
+          'id, revision_number, status, items_snapshot, extra_services, transport_status, transport_amount, transport_note, guest_count, event_date, client_note, floor_plan_url, sent_at'
         )
         .eq('quote_id', row.id)
         .order('revision_number', { ascending: false })
@@ -530,6 +536,7 @@ export default function EditAdminQuotePage() {
       const sourceRevision =
         revisionRows.find((revision) => revision.status === 'pending_review') ||
         revisionRows.find((revision) => revision.status === 'approved' && !revision.sent_at) ||
+        revisionRows.find((revision) => revision.status === 'draft') ||
         null
       const sourceItems = sourceRevision?.items_snapshot || row.items_snapshot || []
       const draftItems = sourceItems.map((savedItem) => {
@@ -599,6 +606,9 @@ export default function EditAdminQuotePage() {
       setGuestCount(String(sourceRevision?.guest_count || row.guest_count))
       setEventDate(sourceRevision?.event_date || row.event_date || '')
       setClientNote(sourceRevision?.client_note || row.client_note || '')
+      setFloorPlanUrl(
+        sourceRevision ? sourceRevision.floor_plan_url || '' : row.floor_plan_url || ''
+      )
       setExtraServices(sourceRevision?.extra_services || row.extra_services || [])
       setLoading(false)
     }
@@ -1179,6 +1189,10 @@ export default function EditAdminQuotePage() {
     clientId: string | null
   } | null> {
     if (!quote) return null
+    if (floorPlanUploading) {
+      toast.error('Wait for the floor plan upload to finish before saving this revision')
+      return null
+    }
     const guests = Number(guestCount)
     if (
       !isValidAdminQuoteGuestCount(guests) ||
@@ -1224,6 +1238,7 @@ export default function EditAdminQuotePage() {
           total_price: total,
           event_date: eventDate || null,
           client_note: clientNote.trim() || null,
+          floor_plan_url: floorPlanUrl.trim() || null,
           expires_at: expiresAt.toISOString(),
         })
         .select('id')
@@ -1246,6 +1261,7 @@ export default function EditAdminQuotePage() {
         guest_count: guests,
         event_date: eventDate || null,
         client_note: clientNote.trim() || null,
+        floor_plan_url: floorPlanUrl.trim() || null,
         sent_at: null,
       })
 
@@ -1272,6 +1288,7 @@ export default function EditAdminQuotePage() {
         quoteUpdate.total_price = total
         quoteUpdate.event_date = eventDate || null
         quoteUpdate.client_note = clientNote.trim() || null
+        quoteUpdate.floor_plan_url = floorPlanUrl.trim() || null
         quoteUpdate.expires_at = expiresAt.toISOString()
         quoteUpdate.status = 'active'
       }
@@ -1305,6 +1322,7 @@ export default function EditAdminQuotePage() {
               total_price: total,
               guest_count: guests,
               expires_at: expiresAt.toISOString(),
+              floor_plan_url: floorPlanUrl.trim() || null,
             }
           : {}),
       })
@@ -1468,7 +1486,7 @@ export default function EditAdminQuotePage() {
               </span>
               <button
                 type="button"
-                disabled={saving || sending}
+                disabled={saving || sending || floorPlanUploading}
                 onClick={() => void sendUpdatedQuote()}
                 className="inline-flex shrink-0 items-center justify-center rounded-full px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-black disabled:opacity-50"
                 style={{ background: gold.metallic }}
@@ -1926,6 +1944,25 @@ export default function EditAdminQuotePage() {
             className="mb-5 rounded-lg border p-3 sm:p-4"
             style={{ borderColor: goldColors.border }}
           >
+            <h2 className="text-sm font-medium text-foreground">Floor plan (optional)</h2>
+            <p className="mb-4 mt-1 text-xs leading-5 text-foreground/45">
+              Upload a 16:9 landscape image. It will be optimized to fit within 1920 × 1080 pixels
+              without cropping. Changes appear on the client quote after approval.
+            </p>
+            <ImageUpload
+              key={floorPlanUrl || 'no-floor-plan'}
+              folder="floor-plans"
+              preset="floor-plan"
+              existingImage={floorPlanUrl}
+              disabled={saving || sending || floorPlanUploading}
+              onImageUploaded={setFloorPlanUrl}
+              onUploadingChange={setFloorPlanUploading}
+            />
+          </section>
+          <section
+            className="mb-5 rounded-lg border p-3 sm:p-4"
+            style={{ borderColor: goldColors.border }}
+          >
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-medium text-foreground">Extra services</h2>
@@ -2291,7 +2328,7 @@ export default function EditAdminQuotePage() {
             <div className="mt-5 space-y-2">
               <button
                 type="button"
-                disabled={saving || sending}
+                disabled={saving || sending || floorPlanUploading}
                 onClick={() => void saveRevision('draft')}
                 className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border px-3 py-3 text-center text-[9px] uppercase tracking-[0.12em] text-foreground disabled:opacity-50 sm:text-[10px] sm:tracking-widest"
                 style={{ borderColor: goldColors.border }}
@@ -2300,7 +2337,7 @@ export default function EditAdminQuotePage() {
               </button>
               <button
                 type="button"
-                disabled={saving || sending}
+                disabled={saving || sending || floorPlanUploading}
                 onClick={() => void saveRevision('approved')}
                 className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-3 py-3 text-center text-[9px] font-bold uppercase tracking-[0.12em] text-black disabled:opacity-50 sm:text-[10px] sm:tracking-widest"
                 style={{ background: gold.metallic }}

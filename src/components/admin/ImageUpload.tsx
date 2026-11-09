@@ -24,6 +24,7 @@ interface ImageUploadProps {
   folder?: string
   preset?: ImageUploadPreset
   square?: boolean
+  disabled?: boolean
 }
 
 export function ImageUpload({
@@ -33,6 +34,7 @@ export function ImageUpload({
   folder = 'items',
   preset = 'content',
   square = false,
+  disabled = false,
 }: ImageUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState<string | null>(existingImage || null)
@@ -119,14 +121,14 @@ export function ImageUpload({
     <div className="min-w-0 max-w-full space-y-3">
       {preview ? (
         <div
-          className={`${square ? 'aspect-square' : 'h-40'} relative w-full max-w-full overflow-hidden rounded-xl border sm:max-w-sm`}
+          className={`${square ? 'aspect-square' : preset === 'floor-plan' ? 'aspect-video' : 'h-40'} relative w-full max-w-full overflow-hidden rounded-xl border sm:max-w-sm`}
         >
           <Image
             src={preview}
             alt="Preview"
             fill
             sizes="(max-width: 768px) 100vw, 420px"
-            className="object-cover"
+            className={preset === 'floor-plan' ? 'object-contain' : 'object-cover'}
             style={{ borderColor: gold.border }}
             onError={(e) => {
               console.error('❌ Image failed to load:', preview)
@@ -136,6 +138,7 @@ export function ImageUpload({
           />
           <button
             type="button"
+            disabled={disabled || uploading}
             onClick={removeImage}
             className="absolute top-2 right-2 p-1 rounded-full bg-black/50 hover:bg-black/70 transition-colors"
           >
@@ -143,21 +146,28 @@ export function ImageUpload({
           </button>
         </div>
       ) : (
-        <div
-          className={`${square ? 'aspect-square' : 'h-40'} flex w-full max-w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-colors hover:bg-foreground/5 sm:max-w-sm`}
+        <button
+          type="button"
+          disabled={disabled || uploading}
+          className={`${square ? 'aspect-square' : preset === 'floor-plan' ? 'aspect-video' : 'h-40'} flex w-full max-w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-colors hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-sm`}
           style={{ borderColor: gold.border }}
           onClick={() => fileInputRef.current?.click()}
         >
           <ImageIcon size={32} className="mx-auto text-foreground/30 mb-2" />
-          <p className="text-sm text-foreground/40">Click to upload image</p>
-          <p className="text-[10px] text-foreground/30">PNG, JPG, GIF up to 5MB</p>
-        </div>
+          <span className="text-sm text-foreground/40">Click to upload image</span>
+          <span className="text-[10px] text-foreground/30">
+            {preset === 'floor-plan'
+              ? '16:9 landscape · PNG, JPG, or WebP up to 8MB'
+              : 'PNG, JPG, GIF up to 5MB'}
+          </span>
+        </button>
       )}
 
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
+        disabled={disabled || uploading}
         onChange={handleFileSelect}
         className="hidden"
       />

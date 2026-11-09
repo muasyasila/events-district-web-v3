@@ -30,8 +30,9 @@ Search Console export steps are in the [SEO workspace README](./README.md#export
 7. [ ] Consolidate `public/robots.txt` and `src/app/robots.ts` into one clearly documented source of truth.
 8. [ ] Fact-check LocalBusiness/Organization/FAQ structured data and validate representative pages with Google's Rich Results Test and Schema.org Validator.
 9. [ ] Deploy and then run a fresh crawl and live checks for canonical tags, sitemap, robots, and sharing images after deployment.
+10. [x] Verify HTTPS access, HTTP-to-HTTPS/preferred-host redirects, TLS certificate validation, HSTS, and the production security headers on the public hosts (2026-11-05; see the dated audit).
 
-The checked items above are **source changes only** until deployed. Other routes still need an inherited-metadata review before Phase 1 is complete.
+The checked SEO source items above are **source changes only** until deployed. Other routes still need an inherited-metadata review before Phase 1 is complete. HTTPS is verified live; the Content Security Policy remains report-only, and any enforcement review is a separate security-hardening follow-up rather than an HTTPS blocker.
 
 **Gate:** do not change unresolved business claims until Phase 0 facts are confirmed. Read the relevant Next.js 16 documentation before modifying Metadata API or route behavior.
 

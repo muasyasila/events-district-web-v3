@@ -1,4 +1,4 @@
-export type ImageUploadPreset = 'hero' | 'content' | 'card' | 'avatar' | 'icon'
+export type ImageUploadPreset = 'hero' | 'content' | 'card' | 'avatar' | 'icon' | 'floor-plan'
 
 export interface ImageUploadResult {
   success?: boolean
@@ -14,6 +14,7 @@ const MAX_WIDTH_BY_PRESET: Record<ImageUploadPreset, number> = {
   card: 1200,
   avatar: 800,
   icon: 512,
+  'floor-plan': 1920,
 }
 
 function blobToFile(blob: Blob, originalName: string): File {

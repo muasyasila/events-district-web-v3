@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useParams } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -17,6 +18,7 @@ import {
   Clock,
   RefreshCw,
   Copy,
+  Copyright,
   X,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
@@ -26,6 +28,7 @@ import { AssistedQuoteRequest } from '@/components/quote/AssistedQuoteRequest'
 import { getEffectiveQuoteStatus, isQuoteExpired } from '@/lib/quoteExpiry'
 import { getItemPriceQuantityLabel, getItemPriceUnitLabel } from '@/lib/quoteCalculations'
 import { BUDGET_CONVERSATION_COPY } from '@/lib/quoteConversationCopy'
+import { FLOOR_PLAN_COPYRIGHT_NOTICE } from '@/lib/floorPlan'
 import type { CartItem, ExtraService, SavedQuote } from '@/types/quote'
 
 // This page reads a quote from two different sources with two different casings:
@@ -47,6 +50,7 @@ interface ViewableQuote {
   event_date?: string
   client_note?: string
   prepared_by_name?: string
+  floor_plan_url?: string | null
   transport_status?: 'not_included' | 'pending' | 'quoted' | 'included'
   transport_amount?: number | null
   transport_note?: string | null
@@ -740,6 +744,46 @@ Thank you!`
               We&apos;ll follow up within 24 hours · No hidden fees · Customization available
             </p>
           </div>
+
+          {quote.floor_plan_url && (
+            <section
+              className="mt-8 border-t pt-7"
+              style={{ borderColor: gold.border }}
+              aria-labelledby="quote-floor-plan-title"
+            >
+              <div className="mb-4">
+                <p className="text-[9px] uppercase tracking-[0.3em]" style={{ color: gold.light }}>
+                  Space plan
+                </p>
+                <h2
+                  id="quote-floor-plan-title"
+                  className="mt-1 text-xl font-light text-foreground sm:text-2xl"
+                >
+                  Your floor plan
+                </h2>
+              </div>
+              <div
+                className="relative aspect-video overflow-hidden rounded-xl border bg-foreground/5"
+                style={{ borderColor: gold.border }}
+              >
+                <Image
+                  src={quote.floor_plan_url}
+                  alt="Floor plan prepared for this event"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 768px"
+                  className="select-none object-contain"
+                  draggable={false}
+                />
+                <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/70 px-3 py-2 text-[9px] uppercase tracking-wider text-white sm:px-4 sm:text-[10px]">
+                  <Copyright size={13} className="shrink-0" />
+                  <span>Events District · Confidential · No external sharing</span>
+                </div>
+              </div>
+              <p className="mt-3 rounded-lg border p-3 text-xs leading-5 text-foreground/60 sm:p-4">
+                {FLOOR_PLAN_COPYRIGHT_NOTICE}
+              </p>
+            </section>
+          )}
         </motion.div>
       </div>
 

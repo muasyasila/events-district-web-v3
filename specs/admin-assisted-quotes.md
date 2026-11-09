@@ -24,6 +24,9 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 - Quote follow-up is transactional and separate from newsletter marketing consent.
 - Newsletter consent is explicit and optional.
 - The token page personalizes the experience with the client's name, event date when available, client-facing note when supplied, and a warm Events District attribution.
+- Staff may attach an optional 16:9 floor plan (optimized proportionally to fit within 1920 × 1080 pixels without cropping) to a quote. A floor-plan section, including its heading and rights notice, is shown only when a floor-plan image exists.
+- Floor plans display the approved Events District copyright/confidentiality notice. Their URL is returned only through the token-scoped quote lookup, but the image has no separate access control; verify the existing Storage bucket's visibility before deployment. If public reads are enabled, anyone with the image URL can retrieve it. The notice cannot prevent copying, screenshots, or link forwarding.
+- Admin quote revisions snapshot the floor-plan URL, and client-requested revisions retain the current floor plan unless staff replace or remove it while reviewing.
 - No customer login is required. The token remains the client's access credential.
 - Quote changes use immutable revisions. The original sent quote remains available to staff as a historical record.
 - Saving an edit never sends an email automatically. Email-addressed proposals require an explicit send action after approval; approving a link-only proposal updates its existing private token page without email delivery.
@@ -47,6 +50,7 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 - Admin-created quote metadata and source attribution.
 - Event date, client-facing note, and prepared-by display name.
 - Quote email delivery and configurable follow-up profile.
+- Optional floor-plan upload, draft/resume persistence, revision snapshots, and conditional client-token display.
 - Pause, resume, and cancel controls for future quote emails.
 - Client quote history and quote activity timeline.
 - Personalized active and expired token pages for all saved quotes.
@@ -141,6 +145,7 @@ Automation stops for future messages when the quote is cancelled, converted to a
 All token pages should use the available name where present. Admin-created quotes additionally show:
 
 - A greeting using the client's name.
+- An optional floor plan at the bottom of the quote, with the approved copyright/confidentiality notice; no floor-plan title or notice is rendered when none is attached.
 - `Prepared for you by Events District` or the configured staff/team display name.
 - Event date when provided.
 - Client-facing note when provided.
@@ -162,6 +167,7 @@ Internal notes, admin email addresses, automation settings, and audit metadata m
 - Client-facing note and display fields are escaped before email HTML rendering and rendered as text on the token page.
 - Newsletter consent is stored separately from quote delivery and is not implied by receiving a quote.
 - The `quotes.customer_email` field may be null for admin link-only proposals; the `clients.email` field and public quote submission requirements remain unchanged.
+- Floor-plan images are optimized WebP files in `item-images/floor-plans/`. The no-copy/no-external-sharing notice is not technical access control; the token response exposes the URL to quote viewers, and public bucket access would make the asset directly retrievable by anyone with that URL.
 
 ## Pricing and Revision Rules
 

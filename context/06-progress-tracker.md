@@ -1,5 +1,14 @@
 # Progress Tracker: Events District
 
+## Admin Quote Floor Plans — 2026-11-09
+
+- [x] Added optional 16:9 floor-plan uploads to new admin quotes, resumable drafts, and saved quote revisions; images are optimized proportionally to fit within 1920 × 1080 without cropping.
+- [x] Added a conditional floor-plan section at the bottom of client token quotes with the approved copyright/confidentiality notice; no section, title, or notice appears when no image is attached.
+- [x] Added quote/revision schema migration and inventory documentation; preserved existing RLS and token-scoped retrieval. Floor-plan assets use the existing public Storage bucket, so the notice does not technically prevent copying or forwarding.
+- [ ] Apply `20261109_120000_quote_floor_plans.sql` only after a fresh backup; verify the columns, constraints, RPC result shape, and client revision snapshots in Supabase before deploying the feature.
+- [x] `npm run lint`, `npm run build`, and `npm run test` passed; browser-smoke-tested the token page with and without a floor plan.
+- [ ] Browser-verify authenticated admin upload, draft resume, and revision approval when an admin session is available.
+
 ## Quote Email Pause, Resume, and Cancel — 2026-11-05
 
 - [x] Replaced the dashboard's placeholder controls with working pause, resume, and permanent-cancel actions; aligned the Clients page with the same transition.
@@ -34,6 +43,7 @@
 - [x] Documented verified findings and separated them from business-owner and Search Console data requirements in `seo/audits/2026-11-05-baseline.md`.
 - [x] Analyzed the owner-provided Google Business Profile snapshot and recorded its service-area, category, review, photo freshness, and hours evidence.
 - [x] Confirmed `www.eventsdistrict.co.ke` as the preferred canonical hostname.
+- [x] Verified production HTTPS certificate validation, HTTP-to-HTTPS and apex-to-`www` redirects, HSTS, and security headers; CSP is report-only and needs a separate compatibility review before enforcement.
 - [x] Aligned the shared canonical host, item list/detail metadata, RSS links, and generated sitemap in source; expanded sitemap coverage to active items and published portfolio projects.
 - [x] Removed broken language alternates and inaccurate static sitemap `lastmod` values.
 - [x] `npm run build` passed; `npm run test` passed (140 tests); `npm run lint` completed with 0 errors and 139 warnings.

@@ -2,6 +2,11 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import sharp from 'sharp'
 import { requireAdmin } from '@/lib/adminAuth'
+import {
+  FLOOR_PLAN_MAX_HEIGHT,
+  FLOOR_PLAN_MAX_WIDTH,
+  isValidFloorPlanAspectRatio,
+} from '@/lib/floorPlan'
 
 export async function POST(request: Request) {
   const unauthorized = await requireAdmin(request)
@@ -23,8 +28,9 @@ export async function POST(request: Request) {
       'hero',
       'newsletter',
       'testimonials',
+      'floor-plans',
     ])
-    const allowedPresets = new Set(['hero', 'content', 'card', 'avatar', 'icon'])
+    const allowedPresets = new Set(['hero', 'content', 'card', 'avatar', 'icon', 'floor-plan'])
 
     if (!file) {
       return NextResponse.json({ success: false, error: 'No file provided' }, { status: 400 })
@@ -36,6 +42,13 @@ export async function POST(request: Request) {
 
     if (!allowedPresets.has(preset)) {
       return NextResponse.json({ success: false, error: 'Invalid image preset' }, { status: 400 })
+    }
+
+    if ((folder === 'floor-plans') !== (preset === 'floor-plan')) {
+      return NextResponse.json(
+        { success: false, error: 'Floor plans must use the dedicated floor-plan upload preset' },
+        { status: 400 }
+      )
     }
 
     // Validate file type
@@ -80,18 +93,33 @@ export async function POST(request: Request) {
       )
     }
 
+    if (preset === 'floor-plan' && !isValidFloorPlanAspectRatio(metadata.width, metadata.height)) {
+      return NextResponse.json(
+        { success: false, error: 'Floor plan images must use a 16:9 landscape aspect ratio' },
+        { status: 400 }
+      )
+    }
+
     const maxWidthByPreset: Record<string, number> = {
       hero: 2400,
       content: 1800,
       card: 1200,
       avatar: 800,
       icon: 512,
+      'floor-plan': FLOOR_PLAN_MAX_WIDTH,
     }
 
-    const optimizedBuffer = await sharp(inputBuffer, { limitInputPixels: 40_000_000 })
-      .resize({ width: maxWidthByPreset[preset], withoutEnlargement: true })
-      .webp({ quality: 82 })
-      .toBuffer()
+    const image = sharp(inputBuffer, { limitInputPixels: 40_000_000 })
+    const resizedImage =
+      preset === 'floor-plan'
+        ? image.resize({
+            width: FLOOR_PLAN_MAX_WIDTH,
+            height: FLOOR_PLAN_MAX_HEIGHT,
+            fit: 'inside',
+            withoutEnlargement: true,
+          })
+        : image.resize({ width: maxWidthByPreset[preset], withoutEnlargement: true })
+    const optimizedBuffer = await resizedImage.webp({ quality: 82 }).toBuffer()
 
     console.log('📤 Uploading to:', { bucket: bucketName, path: filePath })
 
