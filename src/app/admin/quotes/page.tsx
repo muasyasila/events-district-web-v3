@@ -720,8 +720,7 @@ export default function AdminQuotesPage() {
         .eq('created_by_type', 'admin')
         .eq('status', 'active')
         .is('customer_email', null)
-        .order('created_at', { ascending: false })
-        .limit(20),
+        .order('created_at', { ascending: false }),
     ])
     if (draftResult.error || quoteResult.error || linkOnlyResult.error) {
       console.error('[AdminQuotes] Failed to load saved quotes:', {
@@ -1793,7 +1792,7 @@ export default function AdminQuotesPage() {
             <AdminDocumentExports
               data={{
                 title: 'Link-Only Proposals',
-                subtitle: `${linkOnlyQuotes.length} recent active proposal(s)`,
+                subtitle: `${linkOnlyQuotes.length} active proposal(s)`,
                 filename: 'eventsdistrict-link-only-proposals',
                 columns: [
                   { key: 'id', label: 'Quote ID' },
@@ -1828,6 +1827,9 @@ export default function AdminQuotesPage() {
               }}
             />
           </div>
+          <p className="mb-3 text-[10px] text-foreground/45">
+            Showing all {linkOnlyQuotes.length} active link-only proposals.
+          </p>
           <div className="grid gap-2 md:grid-cols-2">
             {linkOnlyQuotes.map((quote) => (
               <div

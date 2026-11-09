@@ -1,5 +1,14 @@
 # Progress Tracker: Events District
 
+## High Priority — Graduation Packages (Deferred)
+
+- [ ] Add Essential, Signature, and Luxury graduation packages to the existing Graduation quote experience; preserve the current Build Your Own flow.
+- Tiers should reflect styling/design quality, not guest-count bands. Keep guest count adjustable and calculate package totals from the existing catalog prices and quantity rules.
+- Display that transport and delivery are quoted separately.
+- Before implementation, verify current graduation package records and catalog item pricing, units, and quantity rules. Prefer existing catalog items; confirm any additions and final package contents first.
+- Prior graduation quote history is intentionally excluded for now. Competitor pricing and copy are inspiration only, not Events District package pricing or content.
+- No implementation, pricing, catalog, or schema changes have been made. Reuse the current package model if it supports the approved contents; pause for approval if a schema/RLS change proves necessary.
+
 ## Admin Quote Floor Plans — 2026-11-09
 
 - [x] Added optional 16:9 floor-plan uploads to new admin quotes, resumable drafts, and saved quote revisions; images are optimized proportionally to fit within 1920 × 1080 without cropping.
@@ -8,6 +17,13 @@
 - [ ] Apply `20261109_120000_quote_floor_plans.sql` only after a fresh backup; verify the columns, constraints, RPC result shape, and client revision snapshots in Supabase before deploying the feature.
 - [x] `npm run lint`, `npm run build`, and `npm run test` passed; browser-smoke-tested the token page with and without a floor plan.
 - [ ] Browser-verify authenticated admin upload, draft resume, and revision approval when an admin session is available.
+
+## Admin Link-Only Proposal Discoverability — 2026-11-09
+
+- [x] Added a visible client-history panel with copy/open actions for every saved link-only proposal.
+- [x] Removed the Quotes page's 20-proposal cap so all active link-only proposals appear together and can still be exported.
+- [x] `npm run lint` completed with 0 errors and 139 repository warnings; `npm run build` passed; `npm run test` passed (147 tests).
+- [ ] Browser-verify both admin screens with an authenticated admin session; the local browser endpoint refused the connection and no authenticated session was available.
 
 ## Quote Email Pause, Resume, and Cancel — 2026-11-05
 

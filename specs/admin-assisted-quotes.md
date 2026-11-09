@@ -94,7 +94,7 @@ Allow Events District staff to build a quote on behalf of a client, share it thr
 2. Saving progress without an email keeps the quote as a staff-only draft, with no validity period.
 3. Choosing **Save and send proposal** without an email opens a confirmation that explains no email or follow-up will be sent and that anyone with the link can view the quote until its 15-day expiry.
 4. On confirmation, the quote is saved as active with a new cryptographically random token and an expiry. `customer_email` remains null and `client_id` links to the client profile found by phone or created from the name; no email-queue row or follow-up is created.
-5. The builder displays **Copy link**, **View proposal**, and **Edit proposal** actions and lists recent active link-only proposals so staff can retrieve the token again. The profile appears in Clients history, where staff can continue editing the quote.
+5. The builder displays **Copy link**, **View proposal**, and **Edit proposal** actions and lists all active link-only proposals so staff can retrieve the token again. The client profile puts its link-only proposals near the top of the history with explicit **Copy link** and **View proposal** actions.
 6. Public access remains token-scoped through `get_quote_by_token`. An expired token follows the existing expired-quote experience.
 7. Approving an admin revision updates the same private token page; no email is sent.
 

@@ -5,6 +5,8 @@ import {
   Activity,
   ChevronRight,
   Clock3,
+  Copy,
+  ExternalLink,
   Loader2,
   Mail,
   Pencil,
@@ -40,6 +42,7 @@ interface Quote {
   id: number
   token: string
   customer_name: string | null
+  customer_email: string | null
   total_price: number
   status: string
   source: string
@@ -148,6 +151,9 @@ export default function AdminClientsPage() {
       client.phone?.toLowerCase().includes(value)
     )
   })
+  const linkOnlyQuotes = quotes.filter(
+    (quote) => quote.status !== 'draft' && quote.customer_email === null
+  )
   const clientExportData: AdminDocumentData = {
     title: 'Client Directory',
     subtitle: `Filtered client records | ${filteredClients.length} record(s) | Confidential`,
@@ -194,13 +200,25 @@ export default function AdminClientsPage() {
     setLoading(false)
   }
 
+  async function copyProposalLink(token: string) {
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/quote/build/${encodeURIComponent(token)}`
+      )
+      toast.success('Proposal link copied')
+    } catch (error) {
+      console.error('[AdminClients] Failed to copy proposal link:', error)
+      toast.error('Unable to copy the proposal link. Open it and copy the URL from your browser.')
+    }
+  }
+
   async function openClient(client: Client) {
     setSelected(client)
     const [quoteResult, activityResult, emailResult, conversationResult] = await Promise.all([
       supabase
         .from('quotes')
         .select(
-          'id, token, customer_name, total_price, status, source, created_at, expires_at, event_date, client_note, prepared_by_name, automation_profile, automation_status, client_edit_status, client_edit_expires_at, service_id, event_type, items_snapshot'
+          'id, token, customer_name, customer_email, total_price, status, source, created_at, expires_at, event_date, client_note, prepared_by_name, automation_profile, automation_status, client_edit_status, client_edit_expires_at, service_id, event_type, items_snapshot'
         )
         .eq('client_id', client.id)
         .order('created_at', { ascending: false }),
@@ -614,6 +632,66 @@ export default function AdminClientsPage() {
                   </p>
                 </div>
               </div>
+              {linkOnlyQuotes.length > 0 && (
+                <section
+                  className="mt-5 rounded-xl border p-4"
+                  style={{ borderColor: gold.border, background: 'var(--gold-glow)' }}
+                >
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Copy size={14} style={{ color: gold.light }} />
+                      <h3 className="text-[10px] uppercase tracking-wider text-foreground/70">
+                        Private proposal links
+                      </h3>
+                    </div>
+                    <span className="text-[10px] text-foreground/45">
+                      {linkOnlyQuotes.length} link-only proposal
+                      {linkOnlyQuotes.length === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {linkOnlyQuotes.map((quote) => (
+                      <div
+                        key={quote.id}
+                        className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+                        style={{ borderColor: gold.border, background: 'var(--background)' }}
+                      >
+                        <div>
+                          <p className="text-sm text-foreground">
+                            Proposal #{quote.id} · {formatCurrency(quote.total_price)}
+                          </p>
+                          <p className="mt-1 text-[10px] capitalize text-foreground/45">
+                            {formatDate(quote.created_at)} · {quote.status}
+                            {quote.expires_at ? ` · Expires ${formatDate(quote.expires_at)}` : ''}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 gap-2">
+                          <a
+                            href={`/quote/build/${encodeURIComponent(quote.token)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full border px-3 py-2 text-[9px] font-bold uppercase tracking-widest text-foreground/70"
+                            style={{ borderColor: gold.border }}
+                          >
+                            <ExternalLink size={12} /> View proposal
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => void copyProposalLink(quote.token)}
+                            className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-[9px] font-bold uppercase tracking-widest text-black"
+                            style={{ background: 'var(--gold-metallic)' }}
+                          >
+                            <Copy size={12} /> Copy link
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-[10px] text-foreground/45">
+                    Anyone with a proposal link can view it until it expires.
+                  </p>
+                </section>
+              )}
               <section className="mt-6 rounded-xl border p-4" style={{ borderColor: gold.border }}>
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
