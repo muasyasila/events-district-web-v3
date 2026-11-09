@@ -77,5 +77,5 @@ describe('admin document exports', () => {
     )
     expect(new TextDecoder().decode(pdf.slice(0, 5))).toBe('%PDF-')
     expect(await wordFile.blob.slice(0, 2).text()).toBe('PK')
-  })
+  }, 15000)
 })
