@@ -106,7 +106,7 @@ export async function POST(request: Request) {
 
       await sendEmail(adminEmail, adminSubject, adminHtml)
     } catch (adminError) {
-      console.error('[Feedback] ⚠️ Failed to send admin notification:', adminError)
+      console.error('[Feedback] Failed to send admin notification:', adminError)
     }
 
     return NextResponse.json({ success: true })

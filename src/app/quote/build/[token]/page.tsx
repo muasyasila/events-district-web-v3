@@ -714,7 +714,7 @@ Thank you!`
               onClick={() => {
                 const link = `${window.location.origin}/quote/build/${fullToken}`
                 navigator.clipboard.writeText(link)
-                alert('✅ Quote link copied to clipboard!')
+                alert('Quote link copied to clipboard!')
               }}
               className="flex items-center gap-2 text-[10px] uppercase tracking-wider transition-all hover:opacity-70"
               style={{ color: gold.light }}

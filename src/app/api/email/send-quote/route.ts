@@ -87,7 +87,7 @@ export async function POST(request: Request) {
     const result = await sendEmail(formattedEmail, subject, html)
 
     if (!result.success) {
-      console.error('[SendQuote] ❌ Failed to send quote:', result.error)
+      console.error('[SendQuote] Failed to send quote:', result.error)
       return NextResponse.json({ error: 'Failed to send quote' }, { status: 500 })
     }
 
@@ -108,12 +108,12 @@ export async function POST(request: Request) {
       ])
 
       if (logError) {
-        console.error('[SendQuote] ⚠️ Failed to log quote request:', logError)
+        console.error('[SendQuote] Failed to log quote request:', logError)
       } else {
-        console.log('[SendQuote] ✅ Quote request logged successfully')
+        console.log('[SendQuote] Quote request logged successfully')
       }
     } catch (logError) {
-      console.error('[SendQuote] ⚠️ Error logging quote request:', logError)
+      console.error('[SendQuote] Error logging quote request:', logError)
     }
 
     // ─── Send admin notification ──────────────────────────────────────────────
@@ -141,9 +141,9 @@ export async function POST(request: Request) {
         adminSubject,
         adminHtml
       )
-      console.log('[SendQuote] ✅ Admin notification sent')
+      console.log('[SendQuote] Admin notification sent')
     } catch (adminError) {
-      console.error('[SendQuote] ⚠️ Failed to send admin notification:', adminError)
+      console.error('[SendQuote] Failed to send admin notification:', adminError)
     }
 
     return NextResponse.json({
@@ -152,7 +152,7 @@ export async function POST(request: Request) {
       message: 'Quote sent successfully!',
     })
   } catch (error) {
-    console.error('[SendQuote] ❌ Error:', error)
+    console.error('[SendQuote] Error:', error)
     return NextResponse.json(
       {
         error: 'Failed to send quote',

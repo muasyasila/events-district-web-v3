@@ -127,16 +127,16 @@ export async function POST(request: Request) {
       ])
 
       if (dbError) {
-        console.error('[Consultation] ❌ Database insert error:', dbError)
+        console.error('[Consultation] Database insert error:', dbError)
         return NextResponse.json(
           { error: 'Failed to save your consultation request' },
           { status: 500 }
         )
       } else {
-        console.log('[Consultation] ✅ Consultation request saved to database')
+        console.log('[Consultation] Consultation request saved to database')
       }
     } catch (dbError) {
-      console.error('[Consultation] ❌ Database error:', dbError)
+      console.error('[Consultation] Database error:', dbError)
       return NextResponse.json({ error: 'Database error' }, { status: 500 })
     }
 
@@ -193,9 +193,9 @@ export async function POST(request: Request) {
       const clientHtml = wrapInEmailTemplate(clientContent, clientSubject)
 
       await sendEmail(formattedEmail, clientSubject, clientHtml)
-      console.log('[Consultation] ✅ Client confirmation sent to:', formattedEmail)
+      console.log('[Consultation] Client confirmation sent to:', formattedEmail)
     } catch (clientError) {
-      console.error('[Consultation] ❌ Failed to send client confirmation:', clientError)
+      console.error('[Consultation] Failed to send client confirmation:', clientError)
       // Don't fail the request if client email fails
     }
 
@@ -260,9 +260,9 @@ export async function POST(request: Request) {
       const adminHtml = wrapInEmailTemplate(adminContent, adminSubject)
 
       await sendEmail(adminEmail, adminSubject, adminHtml)
-      console.log('[Consultation] ✅ Admin notification sent to:', adminEmail)
+      console.log('[Consultation] Admin notification sent to:', adminEmail)
     } catch (adminError) {
-      console.error('[Consultation] ❌ Failed to send admin notification:', adminError)
+      console.error('[Consultation] Failed to send admin notification:', adminError)
       // Don't fail the request if admin email fails
     }
 
@@ -281,7 +281,7 @@ export async function POST(request: Request) {
       },
     })
   } catch (error) {
-    console.error('[Consultation] ❌ Error:', error)
+    console.error('[Consultation] Error:', error)
     return NextResponse.json(
       {
         error: 'Failed to send consultation request',

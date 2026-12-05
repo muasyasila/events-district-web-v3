@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { AlertTriangle, CheckCircle, Flame } from 'lucide-react'
 
 interface ExpirationTimerProps {
   expiresAt: string | Date
@@ -49,25 +50,30 @@ export function ExpirationTimer({ expiresAt, onExpire, className = '' }: Expirat
       </div>
     )
   }
-  
+
   if (!timeLeft) return null
-  
+
   // Different urgency levels based on days left
   const getUrgencyColor = () => {
     if (timeLeft.days <= 2) return 'text-red-500'
     if (timeLeft.days <= 7) return 'text-orange-500'
     return 'text-amber-500'
   }
-  
+
   const getUrgencyMessage = () => {
-    if (timeLeft.days <= 2) return '⚠️ Expiring soon!'
-    if (timeLeft.days <= 7) return '🔥 Limited time remaining'
-    return '✓ Valid for'
+    if (timeLeft.days <= 2) return { text: 'Expiring soon!', Icon: AlertTriangle }
+    if (timeLeft.days <= 7) return { text: 'Limited time remaining', Icon: Flame }
+    return { text: 'Valid for', Icon: CheckCircle }
   }
-  
+  const urgencyMessage = getUrgencyMessage()
+  const UrgencyIcon = urgencyMessage.Icon
+
   return (
     <div className={`flex items-center gap-2 text-xs ${getUrgencyColor()} ${className}`}>
-      <span>{getUrgencyMessage()}</span>
+      <span className="inline-flex items-center gap-1">
+        <UrgencyIcon size={13} aria-hidden="true" />
+        {urgencyMessage.text}
+      </span>
       <span className="font-mono font-medium">
         {timeLeft.days > 0 && `${timeLeft.days}d `}
         {timeLeft.hours > 0 && `${timeLeft.hours}h `}

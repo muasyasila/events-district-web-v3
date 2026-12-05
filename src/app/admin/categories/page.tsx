@@ -5,6 +5,8 @@ import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Edit2, Trash2, X, Check, Eye, EyeOff } from 'lucide-react'
 import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
+import { IconPicker } from '@/components/admin/IconPicker'
+import { getPortfolioIcon, PORTFOLIO_ICON_MAP } from '@/lib/portfolioIcons'
 import type { AdminDocumentData } from '@/lib/adminDocumentExport'
 
 const gold = {
@@ -39,7 +41,7 @@ export default function AdminCategoriesPage() {
   const [formData, setFormData] = useState({
     service_id: 1,
     name: '',
-    icon: '',
+    icon: 'Camera',
     display_order: 0,
     is_active: true,
   })
@@ -147,7 +149,7 @@ export default function AdminCategoriesPage() {
     ],
     rows: categories.map((category) => ({
       name: category.name,
-      icon: category.icon || '',
+      icon: PORTFOLIO_ICON_MAP[category.icon] ? category.icon : 'Camera',
       order: category.display_order,
       status: category.is_active ? 'Active' : 'Inactive',
     })),
@@ -158,7 +160,7 @@ export default function AdminCategoriesPage() {
     setFormData({
       service_id: selectedServiceId || 1,
       name: '',
-      icon: '',
+      icon: 'Camera',
       display_order: categories.length,
       is_active: true,
     })
@@ -170,7 +172,7 @@ export default function AdminCategoriesPage() {
     setFormData({
       service_id: category.service_id,
       name: category.name,
-      icon: category.icon || '',
+      icon: PORTFOLIO_ICON_MAP[category.icon] ? category.icon : 'Camera',
       display_order: category.display_order,
       is_active: category.is_active,
     })
@@ -223,54 +225,59 @@ export default function AdminCategoriesPage() {
       </div>
 
       <div className="grid gap-4">
-        {categories.map((category) => (
-          <div
-            key={category.id}
-            className="rounded-xl border p-5 flex items-center justify-between"
-            style={{ borderColor: gold.border, background: gold.glow }}
-          >
-            <div className="flex-1">
-              <div className="flex items-center gap-3">
-                <span className="text-2xl">{category.icon || '📁'}</span>
-                <h3 className="text-lg font-light text-foreground">{category.name}</h3>
-                <span
-                  className={`text-[9px] px-2 py-0.5 rounded-full ${
-                    category.is_active
-                      ? 'bg-green-500/20 text-green-500'
-                      : 'bg-red-500/20 text-red-500'
-                  }`}
-                >
-                  {category.is_active ? 'Active' : 'Inactive'}
-                </span>
+        {categories.map((category) => {
+          const CategoryIcon = getPortfolioIcon(category.icon)
+          return (
+            <div
+              key={category.id}
+              className="rounded-xl border p-5 flex items-center justify-between"
+              style={{ borderColor: gold.border, background: gold.glow }}
+            >
+              <div className="flex-1">
+                <div className="flex items-center gap-3">
+                  <CategoryIcon size={22} className="text-foreground/60" aria-hidden="true" />
+                  <h3 className="text-lg font-light text-foreground">{category.name}</h3>
+                  <span
+                    className={`text-[9px] px-2 py-0.5 rounded-full ${
+                      category.is_active
+                        ? 'bg-green-500/20 text-green-500'
+                        : 'bg-red-500/20 text-red-500'
+                    }`}
+                  >
+                    {category.is_active ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                <p className="text-foreground/30 text-[10px] mt-2">
+                  Order: {category.display_order}
+                </p>
               </div>
-              <p className="text-foreground/30 text-[10px] mt-2">Order: {category.display_order}</p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => toggleActive(category)}
+                  className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
+                >
+                  {category.is_active ? (
+                    <EyeOff size={16} className="text-foreground/40" />
+                  ) : (
+                    <Eye size={16} className="text-foreground/40" />
+                  )}
+                </button>
+                <button
+                  onClick={() => openEditModal(category)}
+                  className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
+                >
+                  <Edit2 size={16} className="text-foreground/40" />
+                </button>
+                <button
+                  onClick={() => deleteCategory(category.id)}
+                  className="p-2 rounded-full hover:bg-red-500/10 transition-colors"
+                >
+                  <Trash2 size={16} className="text-red-500/60" />
+                </button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => toggleActive(category)}
-                className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
-              >
-                {category.is_active ? (
-                  <EyeOff size={16} className="text-foreground/40" />
-                ) : (
-                  <Eye size={16} className="text-foreground/40" />
-                )}
-              </button>
-              <button
-                onClick={() => openEditModal(category)}
-                className="p-2 rounded-full hover:bg-foreground/10 transition-colors"
-              >
-                <Edit2 size={16} className="text-foreground/40" />
-              </button>
-              <button
-                onClick={() => deleteCategory(category.id)}
-                className="p-2 rounded-full hover:bg-red-500/10 transition-colors"
-              >
-                <Trash2 size={16} className="text-red-500/60" />
-              </button>
-            </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {categories.length === 0 && (
@@ -344,13 +351,10 @@ export default function AdminCategoriesPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs text-foreground/50 mb-1 block">Icon (emoji)</label>
-                  <input
-                    type="text"
+                  <label className="text-xs text-foreground/50 mb-2 block">Icon</label>
+                  <IconPicker
                     value={formData.icon}
-                    onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                    placeholder="🎈"
-                    className="w-full bg-transparent border-b border-foreground/20 py-2 text-sm text-foreground focus:outline-none focus:border-foreground transition-colors"
+                    onChange={(icon) => setFormData({ ...formData, icon })}
                   />
                 </div>
 

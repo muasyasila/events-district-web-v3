@@ -298,7 +298,7 @@ export async function POST(request: Request) {
 
     const data = rpcData as QuoteRow
 
-    // ─── 2. 🚀 SEND QUOTE READY EMAIL IMMEDIATELY ──────────────────────────
+    // ─── 2. SEND QUOTE READY EMAIL IMMEDIATELY ─────────────────────────────
     let emailSent = false
     if (data) {
       try {
@@ -336,12 +336,12 @@ export async function POST(request: Request) {
             p_provider_message_id: result.data?.id || null,
             p_sent_at: new Date().toISOString(),
           })
-          console.log(`[SaveQuote] ✅ Quote ready email sent to ${formattedEmail}`)
+          console.log(`[SaveQuote] Quote ready email sent to ${formattedEmail}`)
         } else {
-          console.error(`[SaveQuote] ❌ Failed to send quote ready email:`, result.error)
+          console.error(`[SaveQuote] Failed to send quote ready email:`, result.error)
         }
       } catch (emailError) {
-        console.error('[SaveQuote] ❌ Email error:', emailError)
+        console.error('[SaveQuote] Email error:', emailError)
       }
 
       // ─── 2b. Notify admin of the new quote ─────────────────────────────
@@ -353,9 +353,9 @@ export async function POST(request: Request) {
           quote_type: quote_type || 'build_your_own',
           token: data.token,
         })
-        console.log('[SaveQuote] ✅ Admin notification sent')
+        console.log('[SaveQuote] Admin notification sent')
       } catch (adminError) {
-        console.error('[SaveQuote] ❌ Failed to send admin notification:', adminError)
+        console.error('[SaveQuote] Failed to send admin notification:', adminError)
       }
 
       // ─── 3. Schedule the remaining emails (Day 3, 7, 9, 12, 14, 15) ──────
@@ -417,7 +417,7 @@ async function scheduleFutureQuoteEmails(
       return
     }
 
-    console.log(`[SaveQuote] ✅ Scheduled ${rows.length} future emails for ${customerEmail}`)
+    console.log(`[SaveQuote] Scheduled ${rows.length} future emails for ${customerEmail}`)
   } catch (error) {
     console.error('[SaveQuote] Error scheduling future emails:', error)
   }

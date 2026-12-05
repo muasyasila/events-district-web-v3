@@ -75,11 +75,11 @@ export async function sendEmail(
 
   // If no API key, log and return mock success (for development)
   if (!process.env.RESEND_API_KEY) {
-    console.log('📧 [Mock Email] From:', fromAddress)
-    console.log('📧 [Mock Email] Recipient domain:', to.split('@')[1] || 'unknown')
-    console.log('📧 [Mock Email] Subject length:', emailSubject.length)
-    console.log('📧 [Mock Email] HTML length:', emailHtml.length)
-    console.log('📧 [Mock Email] CC count:', ccRecipients.length)
+    console.log('[Mock Email] From:', fromAddress)
+    console.log('[Mock Email] Recipient domain:', to.split('@')[1] || 'unknown')
+    console.log('[Mock Email] Subject length:', emailSubject.length)
+    console.log('[Mock Email] HTML length:', emailHtml.length)
+    console.log('[Mock Email] CC count:', ccRecipients.length)
     return {
       success: true,
       data: { id: 'mock_' + Date.now() },
@@ -88,7 +88,7 @@ export async function sendEmail(
   }
 
   try {
-    console.log('[sendEmail] 📤 Attempting to send via Resend...')
+    console.log('[sendEmail] Attempting to send via Resend...')
     const { data, error } = await resend.emails.send({
       from: fromAddress, // ← ALWAYS hello@eventsdistrict.co.ke
       to: [to.trim()],
@@ -98,8 +98,8 @@ export async function sendEmail(
     })
 
     if (error) {
-      console.error('❌ Resend error:', error)
-      console.error('❌ Resend error details:', JSON.stringify(error, null, 2))
+      console.error('Resend error:', error)
+      console.error('Resend error details:', JSON.stringify(error, null, 2))
       return {
         success: false,
         error,
@@ -108,7 +108,7 @@ export async function sendEmail(
     }
 
     console.log(
-      `✅ Email sent from ${fromAddress} (recipient domain: ${to.split('@')[1] || 'unknown'}, ID: ${data?.id})`
+      `Email sent from ${fromAddress} (recipient domain: ${to.split('@')[1] || 'unknown'}, ID: ${data?.id})`
     )
     return {
       success: true,
@@ -116,8 +116,8 @@ export async function sendEmail(
       message: 'Email sent successfully',
     }
   } catch (error) {
-    console.error('❌ Email sending error:', error)
-    console.error('❌ Error details:', JSON.stringify(error, null, 2))
+    console.error('Email sending error:', error)
+    console.error('Error details:', JSON.stringify(error, null, 2))
     return {
       success: false,
       error: error instanceof Error ? { message: error.message, name: error.name } : String(error),
@@ -150,7 +150,7 @@ export async function sendBulkEmail(
   // Warn if sending to many recipients
   if (recipients.length > 1000) {
     console.warn(
-      `⚠️ Sending to ${recipients.length} recipients may take a while. Consider splitting into multiple campaigns.`
+      `Sending to ${recipients.length} recipients may take a while. Consider splitting into multiple campaigns.`
     )
   }
 
@@ -163,7 +163,7 @@ export async function sendBulkEmail(
     return { sent: 0, failed: 0, errors: [{ email: '', error: 'No valid email addresses' }] }
   }
 
-  console.log(`📧 Sending bulk email to ${validRecipients.length} recipients`)
+  console.log(`Sending bulk email to ${validRecipients.length} recipients`)
 
   let sent = 0
   let failed = 0
@@ -173,7 +173,7 @@ export async function sendBulkEmail(
   for (let i = 0; i < validRecipients.length; i += batchSize) {
     const batch = validRecipients.slice(i, i + batchSize)
 
-    console.log(`📧 Processing batch ${Math.floor(i / batchSize) + 1} (${batch.length} emails)`)
+    console.log(`Processing batch ${Math.floor(i / batchSize) + 1} (${batch.length} emails)`)
 
     // Send each email in the batch
     const batchPromises = batch.map((email) => sendEmail(email, subject, html))
@@ -198,12 +198,12 @@ export async function sendBulkEmail(
 
     // If there are more batches, wait before continuing
     if (i + batchSize < validRecipients.length) {
-      console.log(`⏳ Waiting ${delayMs}ms before next batch...`)
+      console.log(`Waiting ${delayMs}ms before next batch...`)
       await new Promise((resolve) => setTimeout(resolve, delayMs))
     }
   }
 
-  console.log(`✅ Bulk email complete: ${sent} sent, ${failed} failed`)
+  console.log(`Bulk email complete: ${sent} sent, ${failed} failed`)
 
   return { sent, failed, errors }
 }
@@ -249,7 +249,7 @@ export async function sendAdminNotification(
   adminEmail?: string
 ): Promise<SendEmailResult> {
   if (!quote) {
-    console.error('❌ No quote data provided for admin notification')
+    console.error('No quote data provided for admin notification')
     return {
       success: false,
       error: 'No quote data provided',

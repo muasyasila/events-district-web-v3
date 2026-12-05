@@ -34,15 +34,15 @@ async function promoteDueScheduledCampaigns(): Promise<void> {
     .lte('scheduled_for', new Date().toISOString())
 
   if (error) {
-    console.error('[ProcessEmails] ❌ Error fetching due scheduled campaigns:', error)
+    console.error('[ProcessEmails] Error fetching due scheduled campaigns:', error)
     return
   }
 
   for (const campaign of (dueCampaigns as { id: number }[] | null) || []) {
-    console.log(`[ProcessEmails] 📅 Promoting scheduled campaign ${campaign.id}`)
+    console.log(`[ProcessEmails] Promoting scheduled campaign ${campaign.id}`)
     const result = await enqueueCampaignSend(campaign.id)
     if (!result.success) {
-      console.error(`[ProcessEmails] ❌ Failed to promote campaign ${campaign.id}:`, result.error)
+      console.error(`[ProcessEmails] Failed to promote campaign ${campaign.id}:`, result.error)
     }
   }
 }
@@ -63,7 +63,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    console.log('[ProcessEmails] 🔄 Starting email queue processing...')
+    console.log('[ProcessEmails] Starting email queue processing...')
 
     await promoteDueScheduledCampaigns()
 
@@ -78,14 +78,14 @@ export async function GET(request: Request) {
     })
 
     if (error) {
-      console.error('[ProcessEmails] ❌ Error fetching pending emails:', error)
+      console.error('[ProcessEmails] Error fetching pending emails:', error)
       return NextResponse.json({ error: 'Failed to fetch pending emails' }, { status: 500 })
     }
 
     const pendingEmails = (pendingEmailsData || []) as QueuedEmail[]
 
     if (pendingEmails.length === 0) {
-      console.log('[ProcessEmails] 📭 No pending emails to process')
+      console.log('[ProcessEmails] No pending emails to process')
       return NextResponse.json({
         message: 'No pending emails to process',
         processed: 0,
@@ -96,7 +96,7 @@ export async function GET(request: Request) {
       })
     }
 
-    console.log(`[ProcessEmails] 📧 Found ${pendingEmails.length} pending emails`)
+    console.log(`[ProcessEmails] Found ${pendingEmails.length} pending emails`)
 
     let processed = 0
     let deferred = 0
@@ -109,7 +109,7 @@ export async function GET(request: Request) {
         continue
       }
 
-      console.log(`[ProcessEmails] 📧 Processing: ${email.email_type} to ${email.customer_email}`)
+      console.log(`[ProcessEmails] Processing: ${email.email_type} to ${email.customer_email}`)
 
       try {
         let quote: QuoteRow | null = null
@@ -121,7 +121,7 @@ export async function GET(request: Request) {
           if (!quoteError) {
             quote = quoteData as QuoteRow
           } else {
-            console.warn(`[ProcessEmails] ⚠️ Quote not found for token ${email.quote_token}`)
+            console.warn(`[ProcessEmails] Quote not found for token ${email.quote_token}`)
           }
         }
 
@@ -184,7 +184,7 @@ export async function GET(request: Request) {
             }
             break
           default:
-            console.log(`[ProcessEmails] ❌ Unknown email type: ${email.email_type}`)
+            console.log(`[ProcessEmails] Unknown email type: ${email.email_type}`)
             await supabase.rpc('update_email_queue_status', { p_id: email.id, p_status: 'failed' })
             failed++
             continue
@@ -192,7 +192,7 @@ export async function GET(request: Request) {
 
         // ─── Check if content was generated ────────────────────────────────
         if (!emailContent || !emailContent.subject || !emailContent.html) {
-          console.error(`[ProcessEmails] ❌ Invalid email content for ${email.email_type}`)
+          console.error(`[ProcessEmails] Invalid email content for ${email.email_type}`)
           await supabase.rpc('update_email_queue_status', {
             p_id: email.id,
             p_status: 'failed',
@@ -223,9 +223,9 @@ export async function GET(request: Request) {
         }
 
         // ─── Send email ────────────────────────────────────────────────────────
-        console.log(`[ProcessEmails] 📧 Sending to ${email.customer_email}...`)
-        console.log(`[ProcessEmails] 📧 Subject: ${finalSubject}`)
-        console.log(`[ProcessEmails] 📧 HTML length: ${finalHtml.length}`)
+        console.log(`[ProcessEmails] Sending to ${email.customer_email}...`)
+        console.log(`[ProcessEmails] Subject: ${finalSubject}`)
+        console.log(`[ProcessEmails] HTML length: ${finalHtml.length}`)
 
         const { data: isStillDue, error: queueStatusError } = await supabase.rpc(
           'is_due_pending_email_queue_row',
@@ -233,7 +233,7 @@ export async function GET(request: Request) {
         )
         if (queueStatusError) {
           console.error(
-            `[ProcessEmails] ❌ Unable to recheck queue status for email ${email.id}:`,
+            `[ProcessEmails] Unable to recheck queue status for email ${email.id}:`,
             queueStatusError
           )
           deferred++
@@ -251,7 +251,7 @@ export async function GET(request: Request) {
 
           if (currentQuoteError) {
             console.error(
-              `[ProcessEmails] ❌ Unable to recheck quote automation for email ${email.id}:`,
+              `[ProcessEmails] Unable to recheck quote automation for email ${email.id}:`,
               currentQuoteError
             )
             deferred++
@@ -267,7 +267,7 @@ export async function GET(request: Request) {
             })
             if (statusError) {
               console.error(
-                `[ProcessEmails] ❌ Unable to defer email ${email.id} after quote automation changed:`,
+                `[ProcessEmails] Unable to defer email ${email.id} after quote automation changed:`,
                 statusError
               )
             }
@@ -301,7 +301,7 @@ export async function GET(request: Request) {
             })
           }
           processed++
-          console.log(`[ProcessEmails] ✅ Sent ${email.email_type} to ${email.customer_email}`)
+          console.log(`[ProcessEmails] Sent ${email.email_type} to ${email.customer_email}`)
 
           if (email.email_type === 'newsletter' && email.campaign_id && email.subscriber_id) {
             await recordCampaignRecipientResult(email.campaign_id, email.subscriber_id, 'sent')
@@ -309,7 +309,7 @@ export async function GET(request: Request) {
           }
         } else {
           console.error(
-            `[ProcessEmails] ❌ Failed to send ${email.email_type} to ${email.customer_email}:`,
+            `[ProcessEmails] Failed to send ${email.email_type} to ${email.customer_email}:`,
             result.error
           )
           await supabase.rpc('update_email_queue_status', {
@@ -340,7 +340,7 @@ export async function GET(request: Request) {
           }
         }
       } catch (err) {
-        console.error(`[ProcessEmails] ❌ Error processing email ${email.id}:`, err)
+        console.error(`[ProcessEmails] Error processing email ${email.id}:`, err)
         try {
           await supabase.rpc('update_email_queue_status', { p_id: email.id, p_status: 'failed' })
           if (email.email_type === 'newsletter' && email.campaign_id && email.subscriber_id) {
@@ -348,14 +348,14 @@ export async function GET(request: Request) {
             await finalizeCampaignIfComplete(email.campaign_id)
           }
         } catch (updateError) {
-          console.error(`[ProcessEmails] ❌ Failed to update status:`, updateError)
+          console.error(`[ProcessEmails] Failed to update status:`, updateError)
         }
         failed++
       }
     }
 
     console.log(
-      `[ProcessEmails] ✅ Complete: ${processed} sent, ${deferred} deferred, ${failed} failed`
+      `[ProcessEmails] Complete: ${processed} sent, ${deferred} deferred, ${failed} failed`
     )
 
     return NextResponse.json({
@@ -367,7 +367,7 @@ export async function GET(request: Request) {
       timestamp: new Date().toISOString(),
     })
   } catch (error) {
-    console.error('[ProcessEmails] ❌ Critical error:', error)
+    console.error('[ProcessEmails] Critical error:', error)
     return NextResponse.json(
       {
         error: 'Failed to process email queue',

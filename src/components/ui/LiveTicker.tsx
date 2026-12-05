@@ -45,9 +45,9 @@ function generateMessages(): TickerMessage[] {
   if (builders > 0) {
     let spotsText = `${spotsData.spots} spots available for ${currentMonth}`
     if (spotsData.spots <= 3) {
-      spotsText = `⚠️ Only ${spotsData.spots} spots left for ${currentMonth}!`
+      spotsText = `Only ${spotsData.spots} spots left for ${currentMonth}!`
     } else if (spotsData.spots <= 5) {
-      spotsText = `🔥 Only ${spotsData.spots} spots remaining for ${currentMonth}`
+      spotsText = `Only ${spotsData.spots} spots remaining for ${currentMonth}`
     }
 
     newMessages.push({

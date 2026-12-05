@@ -97,7 +97,7 @@ export async function queueEmail(emailData: Omit<QueuedEmail, 'id' | 'status' | 
       return null
     }
 
-    console.log(`[emailQueue] ✅ Queued ${emailData.email_type} for ${emailData.customer_email}`)
+    console.log(`[emailQueue] Queued ${emailData.email_type} for ${emailData.customer_email}`)
     return data
   } catch (error) {
     console.error('[emailQueue] Error:', error)
@@ -203,10 +203,10 @@ export async function scheduleQuoteEmails(
         scheduled_for: expiredDate.toISOString(),
       })
 
-      console.log(`[emailQueue] ✅ Scheduled 7 emails for ${customerEmail}`)
+      console.log(`[emailQueue] Scheduled 7 emails for ${customerEmail}`)
     } else {
       console.log(
-        `[emailQueue] ✅ Scheduled only quote_ready for ${customerEmail} (quote expires in ${daysUntilExpiry} days)`
+        `[emailQueue] Scheduled only quote_ready for ${customerEmail} (quote expires in ${daysUntilExpiry} days)`
       )
     }
 
@@ -412,7 +412,7 @@ export async function updateEmailStatus(emailId: string, status: QueuedEmail['st
       return null
     }
 
-    console.log(`[emailQueue] ✅ Updated email ${emailId} to ${status}`)
+    console.log(`[emailQueue] Updated email ${emailId} to ${status}`)
     return data
   } catch (error) {
     console.error('[emailQueue] Error:', error)

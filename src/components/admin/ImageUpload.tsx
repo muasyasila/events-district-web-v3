@@ -43,11 +43,11 @@ export function ImageUpload({
 
   async function uploadImage(file: File) {
     if (!file) {
-      console.error('❌ No file provided')
+      console.error('[ImageUpload] No file provided')
       return
     }
 
-    console.log('📤 Upload function called with:', {
+    console.log('[ImageUpload] Upload function called with:', {
       name: file.name,
       type: file.type,
       size: file.size,
@@ -71,7 +71,7 @@ export function ImageUpload({
       formData.append('folder', folder)
       formData.append('preset', preset)
 
-      console.log('📤 Uploading via /api/upload:', { folder, fileSize: file.size })
+      console.log('[ImageUpload] Uploading via /api/upload:', { folder, fileSize: file.size })
 
       const res = await adminFetch('/api/upload', {
         method: 'POST',
@@ -81,17 +81,17 @@ export function ImageUpload({
       const result = await readImageUploadResponse(res)
 
       if (!res.ok || !result.success || !result.url) {
-        console.error('❌ Upload error:', result.error)
+        console.error('[ImageUpload] Upload error:', result.error)
         throw new Error(result.error || 'Failed to upload image')
       }
 
-      console.log('✅ Public URL:', result.url)
+      console.log('[ImageUpload] Public URL:', result.url)
 
       setPreview(result.url)
       onImageUploaded(result.url)
       toast.success('Image uploaded successfully!')
     } catch (err) {
-      console.error('❌ Upload error:', err)
+      console.error('[ImageUpload] Upload error:', err)
       const message = err instanceof Error ? err.message : 'Failed to upload image'
       setError(message)
       toast.error(message)
@@ -103,7 +103,7 @@ export function ImageUpload({
 
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
-    console.log('📎 File selected:', file?.name || 'No file')
+    console.log('[ImageUpload] File selected:', file?.name || 'No file')
     if (file) {
       uploadImage(file)
     }
@@ -131,7 +131,7 @@ export function ImageUpload({
             className={preset === 'floor-plan' ? 'object-contain' : 'object-cover'}
             style={{ borderColor: gold.border }}
             onError={(e) => {
-              console.error('❌ Image failed to load:', preview)
+              console.error('[ImageUpload] Image failed to load:', preview)
               e.currentTarget.src =
                 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" fill="%23f0f0f0"/%3E%3Ctext x="50" y="50" text-anchor="middle" dy=".3em" fill="%23999" font-size="10" font-family="sans-serif"%3ENo Image%3C/text%3E%3C/svg%3E'
             }}

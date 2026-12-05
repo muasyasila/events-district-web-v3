@@ -19,20 +19,18 @@ import {
   PartyPopper,
   Cake,
   GraduationCap,
-  Globe,
   Gift,
   Music,
+  Globe,
   Building,
   Church,
   ArrowRight,
   Images,
-  Home as HomeIcon,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import BrandLogo from './BrandLogo'
-import { CatalogCartMenu } from '@/components/catalog/CatalogCartMenu'
 
 interface ServiceLink {
   name: string
@@ -122,6 +120,7 @@ export default function Navigation() {
     if (href === '/quote/birthday') return pathname === '/quote/birthday'
     if (href === '/quote/graduation') return pathname === '/quote/graduation'
     if (href === '/quote/picnic') return pathname === '/quote/picnic'
+    if (href === '/quote/traditional-ceremony') return pathname === '/quote/traditional-ceremony'
     if (href === '/portfolio') return pathname === '/portfolio'
     if (href === '/quote') return pathname === '/quote'
     return pathname === href
@@ -135,6 +134,13 @@ export default function Navigation() {
         icon: <Heart size={13} />,
         description: 'Ceremony arches, aisle styling, reception centerpieces',
         available: false,
+      },
+      {
+        name: 'Traditional Ceremonies',
+        href: '/quote/traditional-ceremony',
+        icon: <Globe size={13} />,
+        description: 'Build a ceremony quote with live catalog pricing',
+        available: true,
       },
       {
         name: 'Engagement Parties',
@@ -323,7 +329,13 @@ export default function Navigation() {
       description: 'Instant pricing for weddings',
     },
     {
-      name: 'Blogs',
+      name: 'Traditional Ceremony Quote',
+      href: '/quote/traditional-ceremony',
+      icon: <Calculator size={13} />,
+      description: 'Build a ceremony plan with live catalog pricing',
+    },
+    {
+      name: 'The Journal',
       href: '/blog',
       icon: <BookOpen size={13} />,
       description: 'Planning guides & stories from every event we compose',
@@ -383,17 +395,6 @@ export default function Navigation() {
           </Link>
 
           <div className="hidden lg:flex items-center gap-8" ref={dropdownRef}>
-            <Link
-              href="/"
-              className={`flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] font-medium transition-all duration-300 ${
-                isActiveLink('/') ? 'opacity-100' : 'opacity-50 hover:opacity-100'
-              }`}
-              style={{ color: isActiveLink('/') ? goldColors.light : undefined }}
-            >
-              <HomeIcon size={11} />
-              <span>Home</span>
-            </Link>
-
             <DesktopDropdownTrigger
               label="Services"
               isOpen={openDropdown === 'services'}
@@ -422,7 +423,7 @@ export default function Navigation() {
 
             {[
               { href: '/portfolio', label: 'Portfolio', icon: <Images size={11} /> },
-              { href: '/quote', label: 'Build Your Own', icon: <Calculator size={11} /> },
+              { href: '/quote/wedding', label: 'Quote', icon: <Calculator size={11} /> },
             ].map((link) => (
               <Link
                 key={link.href}
@@ -436,8 +437,6 @@ export default function Navigation() {
                 <span>{link.label}</span>
               </Link>
             ))}
-
-            <CatalogCartMenu />
 
             <motion.button
               whileHover={{ scale: 1.05 }}
@@ -464,7 +463,6 @@ export default function Navigation() {
           </div>
 
           <div className="flex lg:hidden items-center gap-3">
-            <CatalogCartMenu mobile />
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -790,30 +788,21 @@ export default function Navigation() {
                     Quote
                   </span>
                 </div>
-                <Link href="/quote" onClick={() => setIsOpen(false)}>
+                <Link href="/quote/wedding" onClick={() => setIsOpen(false)}>
                   <p className={`text-xl font-light mb-1 ${isDark ? 'text-white' : 'text-black'}`}>
-                    Build Your Own Quote
+                    Wedding Quote
                   </p>
                   <p className={`text-xs mb-3 ${isDark ? 'text-white/50' : 'text-black/50'}`}>
-                    Choose your event and build a plan around your priorities
+                    Get instant pricing for weddings
                   </p>
                   <span
                     className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-bold"
                     style={{ color: goldColors.light }}
                   >
-                    Start building <ArrowRight size={10} />
+                    Get Quote <ArrowRight size={10} />
                   </span>
                 </Link>
               </motion.div>
-
-              <Link
-                href="/"
-                onClick={() => setIsOpen(false)}
-                className={`mb-6 flex items-center gap-2 border-b py-3 text-sm font-light transition-colors ${isDark ? 'border-white/8 text-white/70 hover:text-white' : 'border-black/8 text-black/70 hover:text-black'}`}
-              >
-                <HomeIcon size={14} style={{ color: goldColors.light }} />
-                Home
-              </Link>
 
               <div className="mb-6">
                 <motion.p
@@ -983,8 +972,8 @@ export default function Navigation() {
                 <p
                   className={`text-[9px] text-center ${isDark ? 'text-white/25' : 'text-black/30'}`}
                 >
-                  Build Your Own quotes for weddings, birthdays, graduations, and more. Request a
-                  custom quote for picnics.
+                  Build Your Own quotes for weddings, birthdays, graduations, picnics, and
+                  traditional ceremonies
                 </p>
               </motion.div>
             </div>

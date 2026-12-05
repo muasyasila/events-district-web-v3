@@ -1,305 +1,5 @@
 # Progress Tracker: Events District
 
-## High Priority — Graduation Packages (Deferred)
-
-- [ ] Add Essential, Signature, and Luxury graduation packages to the existing Graduation quote experience; preserve the current Build Your Own flow.
-- Tiers should reflect styling/design quality, not guest-count bands. Keep guest count adjustable and calculate package totals from the existing catalog prices and quantity rules.
-- Display that transport and delivery are quoted separately.
-- Before implementation, verify current graduation package records and catalog item pricing, units, and quantity rules. Prefer existing catalog items; confirm any additions and final package contents first.
-- Prior graduation quote history is intentionally excluded for now. Competitor pricing and copy are inspiration only, not Events District package pricing or content.
-- No implementation, pricing, catalog, or schema changes have been made. Reuse the current package model if it supports the approved contents; pause for approval if a schema/RLS change proves necessary.
-
-## Admin Quote Revision Guest Limit — 2026-11-09
-
-- [x] Added an ordered migration raising `quote_revisions_guest_count_check` from 500 to the existing 10,000-guest admin limit.
-- [x] Kept client-submitted revisions capped at 500 through the existing RPC validation; no RLS or grants changed.
-- [ ] Apply `20261109_123600_admin_quote_revision_guest_limit.sql` after a fresh backup and verify the constraint in Supabase; migration is not yet deployed.
-- [ ] Browser-verify saving an admin quote revision with a guest count above 500 after applying the migration.
-
-## Admin Quote Floor Plans — 2026-11-09
-
-- [x] Added optional 16:9 floor-plan uploads to new admin quotes, resumable drafts, and saved quote revisions; images are optimized proportionally to fit within 1920 × 1080 without cropping.
-- [x] Added a conditional floor-plan section at the bottom of client token quotes with the approved copyright/confidentiality notice; no section, title, or notice appears when no image is attached.
-- [x] Added quote/revision schema migration and inventory documentation; preserved existing RLS and token-scoped retrieval. Floor-plan assets use the existing public Storage bucket, so the notice does not technically prevent copying or forwarding.
-- [ ] Apply `20261109_120000_quote_floor_plans.sql` only after a fresh backup; verify the columns, constraints, RPC result shape, and client revision snapshots in Supabase before deploying the feature.
-- [x] `npm run lint`, `npm run build`, and `npm run test` passed; browser-smoke-tested the token page with and without a floor plan.
-- [ ] Browser-verify authenticated admin upload, draft resume, and revision approval when an admin session is available.
-
-## Admin Link-Only Proposal Discoverability — 2026-11-09
-
-- [x] Added a visible client-history panel with copy/open actions for every saved link-only proposal.
-- [x] Removed the Quotes page's 20-proposal cap so all active link-only proposals appear together and can still be exported.
-- [x] `npm run lint` completed with 0 errors and 139 repository warnings; `npm run build` passed; `npm run test` passed (147 tests).
-- [ ] Browser-verify both admin screens with an authenticated admin session; the local browser endpoint refused the connection and no authenticated session was available.
-
-## Quote Email Pause, Resume, and Cancel — 2026-11-05
-
-- [x] Replaced the dashboard's placeholder controls with working pause, resume, and permanent-cancel actions; aligned the Clients page with the same transition.
-- [x] Resume skips every email that became overdue during the pause and restores only future-dated emails; pause does not extend the quote expiry or schedule.
-- [x] Added a permanent-cancellation confirmation and final queue/quote status checks before the cron worker sends a queued email.
-- [x] Added `skipped` queue status and documented the behavior in `specs/admin-assisted-quotes.md`.
-- [x] `npm run lint`, `npm run build`, and `npm run test` passed (140 tests).
-- [ ] Apply `20261105_143000_quote_email_automation_controls.sql` only after a fresh backup; verify the RPC, grants, and queue transitions in Supabase before deploying this UI.
-- [ ] Browser-verify the authenticated admin controls; the local browser endpoint was unavailable and no authenticated admin session was available.
-
-## Admin Quote Contact, Transport, and Item Ordering — 2026-11-05
-
-- [x] Added editable transport status, amount, and client-facing note; approved transport details update the existing quote link.
-- [x] Added client email save/linking with validation; saving does not send an email or change marketing consent.
-- [x] Added drag-to-reorder and accessible move controls; saved item order is preserved in the client-facing quote snapshot.
-- [x] Added nullable transport fields to revision snapshots and updated the client revision RPC to retain current transport details.
-- [x] `npm run test` passed (140 tests), `npx tsc --noEmit` passed, and `npm run build` passed.
-- [x] `npm run lint` passed with 0 errors and 139 warnings (existing repository warnings).
-- [ ] Apply `20261105_120500_admin_quote_revision_transport.sql` only after backup and SQL review; deploy the editor only after the migration is applied and verified.
-- [ ] Browser-verify the authenticated admin editor and resulting client quote link.
-
-## 🔴 Priority Follow-up — SEO (Parked by owner)
-
-- [ ] Resume the SEO baseline before marking the SEO effort complete: finish remaining technical items in `seo/roadmap.md`, deploy and live-verify existing source fixes, then run the free crawl and review Search Console exports.
-- Status: intentionally paused while other work takes priority. Bring this item up again when SEO work resumes; fixes are not considered complete until live-verified.
-
-## SEO Baseline and Audit Workspace — 2026-11-05
-
-- [x] Added the `seo/` workspace with a repeatable, no-paid-tools audit process, dated findings, and prioritized roadmap.
-- [x] Added a reusable project SEO audit skill for future crawl and SEO work.
-- [x] Reviewed existing SEO implementation and checked production robots.txt, sitemap, item-page metadata, localized URL, and declared social/schema image assets.
-- [x] Documented verified findings and separated them from business-owner and Search Console data requirements in `seo/audits/2026-11-05-baseline.md`.
-- [x] Analyzed the owner-provided Google Business Profile snapshot and recorded its service-area, category, review, photo freshness, and hours evidence.
-- [x] Confirmed `www.eventsdistrict.co.ke` as the preferred canonical hostname.
-- [x] Verified production HTTPS certificate validation, HTTP-to-HTTPS and apex-to-`www` redirects, HSTS, and security headers; CSP is report-only and needs a separate compatibility review before enforcement.
-- [x] Aligned the shared canonical host, item list/detail metadata, RSS links, and generated sitemap in source; expanded sitemap coverage to active items and published portfolio projects.
-- [x] Removed broken language alternates and inaccurate static sitemap `lastmod` values.
-- [x] `npm run build` passed; `npm run test` passed (140 tests); `npm run lint` completed with 0 errors and 139 warnings.
-- [ ] Deploy and verify metadata/sitemap fixes live; missing root sharing assets and robots-file duplication remain open.
-- [ ] Confirm actual service areas, language support, full weekly hours, response-time promise, and event capabilities before changing public claims or structured data.
-- [ ] Run a free Screaming Frog crawl (up to 500 URLs) and review Search Console data to complete the baseline.
-
-## Wedding Quote Summary Visibility — 2026-11-04
-
-- [x] Moved the live per-guest, per-table, and selected-package summary above the wedding package cards.
-- [x] Kept the existing quote calculations, guest-count behavior, and quote-save flow unchanged.
-- [x] Browser-verified desktop/mobile placement and live price/package updates when selections change.
-- [x] Defaulted the initial wedding quote selection to Essential when no package tier is specified in the URL.
-
-## Admin Quote Revision Catalog Search and Item Creation — 2026-11-04
-
-- [x] Added catalog search across item names, categories, services, tiers, and descriptions on the admin quote editor.
-- [x] Reused the Admin Items form to create an active catalog item inline and add it to the current revision using the existing quantity calculation.
-- [ ] Browser-verify search, item creation, and revision totals in an authenticated admin session.
-
-## Admin Quote Price Edit Crash — 2026-11-04
-
-- [x] Fixed price-field focus handlers on both the assisted quote builder and saved quote revision editor so React state updaters use a captured input value, not a cleared synthetic event target.
-- [ ] Browser-verify editing prices on an existing quote and a new assisted quote in an authenticated admin session.
-
-## Admin Quote Editor Mobile Responsiveness — 2026-11-04
-
-- [x] Reworked quote items and extra services into touch-friendly mobile layouts while preserving the existing desktop row layout.
-- [x] Made editor header/export controls, catalog search, and revision actions adapt to narrow screens.
-- [ ] Browser-verify the saved quote editor at mobile and desktop widths in an authenticated admin session.
-
-## Admin Quote and Data Exports
-
-- [x] Replaced the quote editor's missing export endpoint with PDF, Excel, and Word generation from the current quote editor state.
-- [x] Added branded PDF and Excel downloads to admin catalog, clients, newsletter, dashboard, and quote-list views; retained existing CSV downloads.
-- [x] Excel exports include recalculable line and summary formulas where totals are available, and filtered views export only their current results.
-- [x] Added focused export tests; the full test suite (140 tests), TypeScript check, lint, and production build pass.
-- [x] Export controls now prepare files asynchronously and expose a direct browser download link for the final user click, avoiding the unreliable scripted-download step.
-- [x] Fixed quote 37 exports getting stuck on “Preparing…”: the editor had appended a date-only suffix to the full `expires_at` timestamp, throwing before cleanup could reset the preparing state. Date-only and timestamp values are now handled separately, with invalid values labeled instead of crashing.
-- [x] Browser-verified quote 37 PDF, Word, and Excel preparation reaches the ready state.
-- [x] Added “Events District by Shakeys Cakes & Events” as the visible and file-metadata title across PDF, Word, and Excel exports; the event-specific title remains below the brand in Excel and Word.
-- [x] Branded exported PDFs with the title “Events District by Shakeys Cakes & Events.”
-- [ ] Browser-verify quote PDF/Word/Excel links and filtered admin list exports in an authenticated session.
-
-## Admin Quote Package Selections — 2026-11-03
-
-- [x] Added package-based quote starting points in the admin builder, including Theater/Restaurant setup selection where available.
-- [x] Package item selections retain included/manual quantities, use current item catalog prices, and remain editable in the quote.
-- [x] Added unavailable-item warnings and recorded the source package in staff-only quote activity metadata; no schema change.
-- [ ] Browser-verify importing and customizing a package in an authenticated admin quote.
-
-## Homepage Trust Metrics — 2026-11-03
-
-- [x] Removed the temporary `150+` events and `10+` years claims from public-facing stats.
-- [x] Kept the displayed trust metrics to `98% Happy Clients` and `100% Commitment`, including CMS fallbacks.
-- [ ] Browser verification pending; the local site endpoint and browser connection were unavailable.
-
-## Package Item Diagnostics and Activity Pagination — 2026-11-03
-
-- [x] Package integrity warnings identify each unavailable item by package, item ID, setup, quantity, and matching-row count, and show its current service when it exists elsewhere.
-- [x] Added in-context guidance and a remove-reference action for stale package items; corrected inactive-item warning copy to reflect current quote behavior.
-- [x] Package history starts with three entries; expanded history uses ten entries per page and the shared admin pagination controls.
-- [ ] Browser-verify stale-reference lookup/repair and activity pagination while signed in as an admin.
-
-## Admin Item Duplication — 2026-11-03
-
-- [x] Added item duplication in the admin cards and table, with a continuing `(2)`, `(3)`, etc. name sequence.
-- [x] Duplicates retain catalog fields but do not inherit package memberships or change the source item.
-- [ ] Browser-verify duplication while signed in as an admin; not completed because no authenticated admin session is available and the local browser route is unreachable.
-
-## Item Catalog Import Selection — 2026-11-03
-
-- [x] Added importer-wide selection and deselection actions, with “Select new all” covering new items across every category.
-- [x] Added import-item search across item names, categories, descriptions, and tiers; category selection follows the visible search results while bulk actions remain global.
-- [ ] Browser-verify importer search and bulk selection while signed in as an admin; the available browser session redirects to the admin login page.
-
-## Admin Login Password Visibility — 2026-11-03
-
-- [x] Added an accessible eye-icon control to show or hide the password while entering admin login credentials.
-
-## Inactive Items in Packages — 2026-11-03
-
-- [x] Public package contents and price calculations now exclude inactive catalog items while preserving their package links for admin review and repair.
-- [x] Package quote calculations return only active items, matching the public package display and quote-save availability validation.
-
-## Admin Custom Event Quotes — Implementation Complete, Deployment Pending — 2026-11-02
-
-- [x] Admins can name a quote-specific event type and select active catalog items across services; standard quote catalogs remain service-scoped.
-- [x] Inline-created items are assigned to an existing service/category and retain source-service context through quote snapshots, edits, email, client history, and booking conversion.
-- [x] Added `quotes.event_type` migration, bounded to 120 characters, without changing RLS, grants, or public quote pricing.
-- [x] `npm run test` passed (133 tests), `npx tsc --noEmit` passed, `npm run lint` passed with 0 errors (140 warnings), and `npm run build` passed.
-- [ ] Apply `20261102_120000_admin_custom_event_quotes.sql` after a fresh backup; verify the column constraint, quotes RLS, and token RPC result, then capture the required post-migration backup.
-- [ ] Browser-verify custom quote creation, mixed-service item selection, inline item creation, save/resume, private link/email, client edits, revisions, and booking conversion after the migration is applied.
-
-## Admin Quote Quantity Limit — 2026-10-29
-
-- [x] Admin quote guest counts and item quantities support up to 10,000; public guest and item limits remain unchanged.
-- [x] Added shared admin quantity clamping and public quote validation to keep public item quantities capped at 1,000.
-- [x] Added boundary tests confirming both admin quote limits reach 10,000 while public item quantities remain capped at 1,000.
-
-## Admin Quote Continuation and Client Linking — 2026-10-29
-
-- [x] Drafts now persist the entered transport amount independently of whether it is currently included in the quote total; extra services continue to round-trip through the draft snapshot.
-- [x] Resuming a draft gives an explicit confirmation and changes its action to **Resumed**.
-- [x] Added **Edit proposal** entry points for link-only quotes and made approved revisions update the existing private link without attempting email delivery.
-- [x] Admin proposals require only a client name; email and phone are optional, and each name-only proposal gets a client profile.
-- [x] `/admin` now redirects to `/admin/dashboard` instead of returning a missing-route 404.
-- [x] Quote-save failures now preserve database error details and identify the pending nullable-client-email migration when it blocks name-only profiles.
-- [x] Added a migration to allow nullable client emails, backfill unlinked admin-builder proposals into client profiles, and retain unique normalized emails when present.
-- [x] User reports applying the quote-draft, link-only, and nullable-client-email migrations in Supabase; post-migration backup and database verification queries remain to be confirmed.
-- [ ] Complete focused browser verification of draft round-trip, resumed state, link-only editing, and name-only client history.
-
-## Catalog Transfers and Change History — Production Migration Applied (2026-10-28)
-
-- [x] Confirmed approved scope: transfers between any two different active services; explicit field-by-field updates; append-only history for item prices, package prices, package contents/quantities, and transfer changes; record-level history UI; preserve transfer snapshots rather than live-syncing.
-- [x] Captured a schema-only baseline with grants/ACLs in `scripts/sql/migrations/0000_baseline_schema.sql`; no customer table data was copied.
-- [x] Verified existing audit evidence: 88 item base-price updates from September 16 through October 27, 2026; no package base-price updates were present. No unsupported pre-audit history is backfilled.
-- [x] Added the migration to support transfers across active services, preserve transfer metadata and row snapshots, record no-op transfers, reject ambiguous matches, and expose Owner/Admin history RPCs. A disposable local PostgreSQL check verified item price snapshots, item transfers, package contents, linked item-price history, and the history RPCs.
-- [x] Added item latest-price summaries and item-level audit history in the admin UI.
-- [x] Added arbitrary active-service source selection for package imports, plus package price summaries and package-level price/content/transfer history.
-- [x] Updated the schema inventory and recovery documentation; `npm run lint`, `npm run build`, and focused catalog unit tests pass.
-- [x] Applied the catalog-history migration to production. Verified the import/history RPCs, authenticated-only execution, history index, audit trigger, and that RLS remains enabled for catalog and audit tables.
-- [x] Captured the required post-migration database backup locally; it is Git-ignored. Copied all four backup files into the configured OneDrive Documents folder and verified each copy against its local SHA-256 checksum.
-- [x] Signed into the local admin UI and verified item/package screens render, all other active services are available as import sources, item latest/previous price entries show dates, and package contents history shows dated snapshots. No live import was triggered to avoid changing production catalog records during verification.
-- [x] Confirmed the primary `database.dump` is visible in the OneDrive cloud folder; all four OneDrive copies match the source backup checksums locally. The OneDrive client reports `Up to date`. Windows still labels the local files `Sync pending`, so only the primary archive's cloud visibility was independently confirmed.
-
-## Admin Quote Drafts and Reuse — Implementation Complete, Deployment Pending
-
-- [x] Confirmed scope: explicit save/resume; any saved quote may seed a new quote; current catalog prices are the default; transport and extra-service charges copy as editable values.
-- [x] Added an ordered migration to distinguish private admin drafts, backfill unsent admin-builder drafts, and exclude drafts from public token/edit-state RPCs.
-- [x] Added admin draft resume/save controls, prior-quote reuse with current prices and unavailable-item warnings, historical price comparison/reset actions, and client-history draft actions.
-- [x] Added optional-email link-only proposals in the same builder, with explicit confirmation, no email/follow-up records, 15-day token access, copy/view actions, and a recent-link list. Client profiles are now created or reused by phone when email is absent; see the continuation update above.
-- [x] Added a migration that makes only `quotes.customer_email` nullable; `clients.email` and public quote submission requirements remain unchanged.
-- [x] Added inline catalog item creation to the quote builder; new items, including optional uploaded images, are saved to the selected service catalog and added to the current quote without leaving the builder. The dialog follows the familiar Admin → Items form layout and pricing guidance.
-- [x] Made draft saving discoverable with a top-of-page **Save progress** action and an always-visible saved-drafts panel with clear empty/loading/migration-error states; the action saves as a draft even when immediate delivery is selected.
-- [x] Verified `npm run build`, all 129 tests, `npx tsc --noEmit`, and workspace lint with 0 errors (140 warnings, consistent with the existing warning baseline).
-- [ ] Complete authenticated browser verification for draft save/resume, quote reuse, link-only confirmation/copy/view, inline catalog item creation, and email delivery; the integrated browser connection timed out during this session.
-- [ ] Apply and verify the quote draft migration followed by the link-only email-nullability migration in Supabase after a fresh backup; repository migrations do not deploy themselves.
-
-## Quote Email Cart Reset — 2026-10-21
-
-- [x] Added an explicit email-delivery result to the saved-quote response so the builder only confirms delivery when the email provider accepts the message.
-- [x] Clear the active quote cart and its matching catalog draft after confirmed delivery; retain the cart if delivery fails.
-- [x] Preserve the sent quote total in the confirmation dialog after the cart is cleared.
-- [x] `npm run lint` completed with 0 errors (141 warnings); `npm run build` and `npm run test` passed (126 tests).
-- [ ] Browser end-to-end verification was blocked: the shared browser connection timed out.
-
-## Homepage Blog Section Visual Alignment — 2026-10-20
-
-- [x] Compared the blog teaser against the neighboring homepage sections: it already inherited the shared Inter font and background token, but had heavier image effects, inconsistent card title weights, and a hard-coded white-tinted panel.
-- [x] Aligned the content width with the site's `max-w-6xl` layout, removed the extra background glows and card shadows, and made the Latest Posts panel use theme-aware foreground and gold-border tokens.
-- [x] Unified blog card title weights while preserving the existing post ordering, links, and marquee interactions.
-- [x] Right-aligned the intro copy and “From the blog” divider at desktop widths to balance the split header; mobile alignment remains left.
-- [x] `npm run lint` and `npm run build` completed successfully.
-- [ ] Browser visual verification could not be completed: the shared browser connection timed out and the local homepage at `localhost:3003` was unavailable.
-
-## Portfolio Loading States and Event Enquiries — 2026-10-20
-
-- [x] Added three published portfolio projects to the homepage with project detail links and a full portfolio action.
-- [x] Added Home to desktop and mobile navigation before Services.
-- [x] Added visible loading placeholders and unavailable-image states to homepage showcase and portfolio images.
-- [x] Connected project detail enquiries to the existing consultation request flow with server-validated project identity.
-- [x] Admin consultation records now identify portfolio enquiries by source and project title, include a link in the dashboard, and link to the project in staff notification email.
-- [x] Reused existing consultation fields; no schema change required.
-- [x] Prevented the project enquiry button from clipping by replacing its scale-on-hover animation with a brightness change.
-
-## Portfolio Discovery and Image Rights Notices — 2026-10-20
-
-- [x] Added a clean homepage “View More” link from the event showcase to the full portfolio without adding another homepage gallery.
-- [x] Kept each portfolio project card linked to its project detail page and labeled the action “View More.”
-- [x] Removed the centered “ED” and hover copyright overlays; placed a readable copyright/permission notice below portfolio images and gallery content instead.
-- [x] Removed browser shortcut interception that could not detect or prevent screenshots and interfered with normal browser controls.
-- [x] Updated UI guidance to clarify that page-level image restrictions are deterrents, not screenshot protection or a guarantee against unauthorized reuse.
-- [ ] Legal enforceability depends on image ownership/permissions and appropriate agreements; consult a Kenyan IP lawyer for rights and enforcement advice.
-
-## Removing Picnic from the Quote Selector — 2026-10-20
-
-- [x] Removed Picnic from the `/quote` event selector while retaining its dedicated custom-quote route and implementation.
-- [x] Updated quote-page metadata and project flow documentation to match the selector.
-
-## Daytime Email Delivery, Guest Counts, and Picnic Quote UI — 2026-10-20
-
-- [x] Restricted queued email delivery to 9:00 AM–5:00 PM Africa/Nairobi for every type except `quote_ready`; the immediate quote-ready send remains unchanged.
-- [x] Updated Birthday and Graduation guest counts to start at 20 and change in increments of 10 through 150.
-- [x] Changed the Picnic page and quote selector to request a custom quote, removed Picnic from Build Your Own promo copy, and hid its builder UI behind a local feature flag so it can be restored without deleting its implementation.
-- [ ] Confirm cron-job.org runs at least once between 9:00 AM and 5:00 PM Nairobi time; no external cron configuration is stored in this repository.
-- [x] Focused email-window tests, workspace lint, production build, and browser verification of the picnic request path and Birthday/Graduation guest-count limits.
-
-## Blog Naming, Visibility Diagnosis, and Mobile Featured Card — 2026-10-17
-
-- [x] Replaced the visible “Journal” name with “Blogs” across public navigation, footer, blog pages, admin blog copy, metadata, and RSS title; kept the `/blog` URLs unchanged.
-- [x] Renamed the homepage teaser component to `BlogsTeaser` and made the featured blog overlay more compact at mobile widths.
-- [x] Removed sparkle/star icons and decorative glyphs from the application UI; ratings now display numerically and the “Latest” badge is text-only.
-- [x] Identified the public query gates: posts must have `status = 'published'` and `published_at` at or before the current time. The homepage is also revalidated hourly, so new posts can take up to an hour to appear there.
-- [ ] The specific missing post could not be verified without inspecting its live Supabase status and `published_at`; scheduled/future-dated posts remain intentionally hidden.
-
-## AI Application Build Cookbook — 2026-10-13
-
-- [x] Expanded `Docs/Application-Build-Playbook.md` into a standalone, reusable AI cookbook for building a new application from discovery through production maintenance.
-- [x] Added detailed phases for product discovery, context documents, root AI instructions, agents, skills, feature specs, architecture, implementation, testing, release, and ongoing operations.
-- [x] Added database baseline, migration authoring, RLS/grants, SQL scripts, backups/restores, production execution, verification, and drift warnings grounded in the repository's SQL documentation.
-- [x] Added ready-to-copy templates and project/feature/database/done/handoff checklists.
-- [x] Documentation-only update; no application code or database behavior changed.
-
-## Cart and Consultation Responsive Layout — 2026-10-16
-
-- [x] Anchored the mobile/tablet catalog cart popover to the viewport below the header so it remains visible on narrow screens; desktop positioning remains trigger-anchored.
-- [x] Kept quote consultation and custom-quote action cards stacked through tablet widths, switching to two columns at `lg`.
-- [x] Browser-verified the cart at 390px and the consultation layout at 768px.
-- [x] `npm run lint` and `npm run build` completed successfully.
-
-## Public Headline and Quote Discoverability — 2026-10-13
-
-- [x] Widened the headline column in split editorial and quote hero layouts and added right-edge spacing for italic gradient text to prevent clipped lettering.
-- [x] Removed Traditional Ceremony from public navigation, footer, event selector, contact inquiry options, catalog browsing, Services page listings, and sitemap discovery.
-- [x] Kept `/quote/traditional-ceremony` directly accessible and marked it `noindex`; removed the associated catalog readiness check from the public quote landing page.
-- [x] `npm run lint` completed with 0 errors (154 workspace warnings); `npm run build` completed successfully.
-- [x] Browser-verified the homepage headline at desktop and mobile widths (no mobile horizontal overflow), confirmed the quote selector, Services page, and expanded navigation do not expose Traditional Ceremony, and confirmed the direct quote URL still loads.
-
-## Public Quote Item Price Transparency — 2026-10-13
-
-- [x] Updated item previews to show the unit price, the calculated quantity and its basis, and the resulting line total (for example, KES 500 per guest × 200 guests = KES 100,000).
-- [x] Standardized price-unit labels across catalog cards, quote-builder items, saved quotes, and client quote edits so guest/table-based prices are not mislabeled as “each”.
-- [x] Kept the existing shared quantity and pricing calculations unchanged; added focused tests for guest, table, and set unit labels.
-- [x] `npm run test -- src/lib/quoteCalculations.test.ts` passed (55 tests); `npm run lint` and `npm run build` completed successfully.
-- [ ] Browser end-to-end check is blocked: after refreshing `/quote/wedding`, the shared local page stayed on its loading state and reported 404 resource responses, so the updated interactive preview could not be opened in that session.
-
-## Documentation Playbook — 2026-10-12
-
-- [x] Added `Docs/Application-Build-Playbook.md` to document the repository materials, custom agent and skill roles, architecture patterns, verification workflow, and a reusable process for building another application.
-- [x] Recorded known documentation drift and security-sensitive configuration discrepancies so they are checked against current code rather than copied as assumptions.
-- [x] Documentation-only change; no application code or database behavior changed.
-
 ## A Note on What This Tracker Actually Tracks
 
 Unlike a pre-launch project starting from zero, **Events District is a live, production site** (eventsdistrict.co.ke) with a substantial amount of real functionality already built before this tracker existed. There is no sprint calendar or phase-gated rollout in this project's history — this file starts from the real, current state (as established by writing `context/00-05` and doing a security/code-quality remediation pass, all in this same documentation effort) and tracks forward from here.
@@ -327,36 +27,25 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 3. **Start Phase 2 with a written specification** — inspect Supabase for an existing bookings-shaped table, then define the minimal booking model and admin status workflow before implementing `/admin/bookings`.
 4. **Defer Phase 3 until Phase 2 has a reliable booking record** — post-event follow-up, reviews, referrals, win-back, and repeat-client history depend on that foundation.
 
-### Quote Conversation and Date-Hold Improvements — 2026-10-10
+### Quote and application icon cleanup - 2026-12-05
 
-- [x] Made the public navigation action explicitly say “Build Your Own” and link to the event selector; supported event choices lead into their quote experience.
-- [x] Added consistent budget-first wording to quote selection, Build Your Own totals, saved quotes, assisted quote requests, direct and automated quote emails, consultation confirmations, and custom-quote confirmations. Customers are invited to discuss scope and options; revised prices still require team review and confirmation.
-- [x] Removed unsupported claims that an emailed quote means a date is available or reserved. Updated reminder actions to review the quote and discuss the date, including the final follow-up's availability wording.
-- [x] Replaced the contradictory deposit requirement with clear wording that a date hold is free and future event/payment terms require a separate agreement.
-- [x] `npm run test -- src/lib/emailTemplates.test.ts` passed (2 tests); `npm run build` passed.
-- [x] `npm run lint` exited successfully with 0 errors and 154 workspace warnings; the changed files retain pre-existing unused-import warnings.
-- [x] Browser-checked the Build Your Own navigation entry on desktop and mobile, the event selector, its direct wedding build link, and the budget conversation copy.
-- [ ] Public customer-confirmed date holds are not implemented yet. The owner approved an immediate no-fee hold with explicit acknowledgement, indefinite duration until client/staff release, conflict prevention, and admin visibility.
-- [ ] Blocker: before implementing the public hold route/RPC, verify a schema-only live export of `quotes`, `bookings`, `booking_status_history`, their RLS/grants, and relevant RPCs/triggers. The owner confirmed `/admin/bookings` will cover every existing commitment.
+- [x] Replaced emoji characters across `src/` with Lucide icons or plain text.
+- [x] Removed decorative quote stars and marketing starting-price callouts from quote pages and the homepage service selector without changing quote calculations or item/package prices.
+- [x] Removed the birthday KES 25,000 callout and homepage service-list starting prices; live item and tier prices remain available in the quote builder.
+- [x] Verified the source scan and browser-rendered wedding, graduation, birthday, picnic, and traditional-ceremony quote pages.
+- [x] `npm run lint` and all 150 tests pass. Production build remains blocked by missing props in the pre-existing admin items page/component edits.
 
-### Wedding Package Card Selection — 2026-10-11
+### Public Catalog to Quote Journey - 2026-10-01 (Parked)
 
-- [x] Wedding package links now initialize the matching package selection from `?tier=essential|signature|luxury`; direct "View Packages" links without a tier continue to default to Signature.
-- [x] Unknown tier values fall back to Signature.
-- [x] Browser-verified that Essential, Signature, and Luxury each highlight when linked by their tier query; `/quote/wedding` with no tier still selects Signature.
-
-### Public Catalog to Quote Journey - 2026-10-01 (Reactivated)
-
-- [x] Reactivated the public catalog homepage entry point with a simpler, event-first layout that reduces choice overload while keeping the quote-builder handoff intact.
-- [x] Restored the public `/items` collection and `/items/[id]` detail routes so clients can browse the catalog without a wall of mixed-event options.
-- [x] Re-added the homepage catalog section and sitemap entries for `/items` while keeping the service-scoped selection draft logic and event distinction intact.
-- [x] Preserved the collection and item-detail route implementations under `src/app/_paused/items/` as a reference while the live public route is active again.
-- [x] Updated the feature spec with the restart notes and the simplified UX direction. Existing quote-builder routes remain available.
+- [x] Parked the unfinished public catalog feature at the owner's request without deleting its implementation.
+- [x] Removed the homepage catalog section, navigation build/cart links, and catalog URLs from the sitemap; `/items` and `/items/[id]` now return not-found.
+- [x] Preserved the collection and item-detail route implementations under `src/app/_paused/items/` for a future restart.
+- [x] Updated the feature spec with current parked state and restart notes. Existing quote-builder routes remain available.
 
 - [x] Added the approved catalog browse and item-build specification in `specs/catalog-browse-and-item-build.md`.
 - [x] Added a public `/items` collection with search, service filtering, category filtering, and active catalog data from the public service layer.
 - [x] Added dedicated `/items/[id]` pages with item pricing basis, descriptions, service context, and same-service recommendations.
-- [x] Added up to four popular Wedding catalog items to the homepage with detail links and add-to-build actions; Wedding items are the only fallback if none are marked popular.
+- [x] Added six popular active catalog items to the homepage with detail links and add-to-build actions.
 - [x] Added service-scoped browser drafts that store item IDs only and keep wedding, birthday, graduation, and picnic selections separate.
 - [x] Hydrated the existing Build Your Own cart from the relevant draft while retaining the existing shared quantity calculation and server-side quote validation.
 - [x] Disabled the shared coming-soon notification render while keeping `UnderConstructionNotification.tsx` available for later activation.
@@ -370,11 +59,7 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Refined catalog toast styling to match the gold application UI and made duplicate additions explicit.
 - [x] Reduced the Build Your Own item-detail modal to a viewport-safe compact layout.
 - [x] Parallelized independent quote catalog reads and removed a duplicate full-catalog read from item detail pages to improve perceived load time.
-- [x] Simplified the homepage catalog section into a premium, event-scoped gallery, removed the confusing “Main focus” label, standardized the “Add to build” CTA, and made the event cards easier to understand without blending unrelated event styles together.
-- [x] Added a full-width typographic wedding feature without a photo, wedding popular-item fallback, and an item-detail nav cart grouped by event.
-- [x] Routed each cart event group directly into its existing Build Your Own pricing and quote-email flow; removed the intermediate `/items/build` page and avoided mixed-event pricing or unpriced quote email.
-- [x] Removed the homepage custom-event form card so the event collections remain compact and visually balanced.
-- [ ] Browser-verify item discovery, nav/cart persistence, custom-event inquiry delivery, quote-builder handoff, and saved quote recalculation against live Supabase records before release.
+- [ ] Before restarting, revisit the event-separated experience, restore its public entry points, and browser-verify item discovery, draft persistence, quote-builder handoff, and saved quote recalculation against live Supabase records.
 
 ## Phase 2 Booking System — 2026-09-14
 
@@ -469,6 +154,12 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 
 ## Completed
 
+### Shareable Portfolio Project Pages — 2026-10-02
+
+- [x] Replaced project-modal-only navigation with dedicated `/portfolio/{id}` pages for published events.
+- [x] Added project-specific canonical, Open Graph, and Twitter metadata and sitemap entries.
+- [x] Kept the project gallery controls and added clipboard fallback/error feedback to the share action.
+
 ### Traditional Ceremony Build Your Own Quote — 2026-10-01
 
 - [x] Added `/quote/traditional-ceremony`, loaded from the active Traditional Ceremony service catalog at request time.
@@ -478,13 +169,14 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 - [x] Extended Admin Items catalog transfer UI for Traditional Ceremony and preserved Birthday/Graduation transfer support; comparisons include auto-calculation and stable source identity, with price labels for duplicate same-tier names.
 - [x] Added `20261001_120000_expand_catalog_import_for_traditional_ceremony.sql`, which idempotently seeds the missing Traditional Ceremony service and expands the admin-only item importer. Owner applied this migration; the service row is live.
 - [x] Added `20261001_130000_match_import_items_by_tier.sql` for private source mappings and admin-only package import preserving tiers, item quantities/overrides, and both setup variants; added the Admin Packages import action.
+- [x] Fixed the Admin item importer to disambiguate same-name items across tiers before insert, avoiding the `items_service_id_name_key` unique constraint collision without changing catalog prices.
 - [x] Owner applied the migration in Supabase. Verified active service `Traditional Ceremony` (`id=7`, slug `traditional-ceremony`, `has_build_your_own=true`). Its current catalog has 0 categories, 0 items, and 0 packages, so public and admin priced-quote creation remain blocked until the catalog is populated.
 - [x] Audited `/admin/quotes` and `/api/admin/quotes/send`: staff can select Traditional Ceremony, build a catalog quote, save it as a draft or send immediately, and choose one-time/assisted/full-nurture email follow-up. Delivery uses `requireAdmin()` and the existing quote-ready template/private token workflow.
-- [x] Verified `npm run test` (109 tests), `npx tsc --noEmit`, and `npm run build`; build renders the Traditional Ceremony route at request time.
+- [x] Verified `npm run test` (114 tests), `npx tsc --noEmit`, and `npm run build`; build renders the Traditional Ceremony route at request time.
 - [ ] Apply `20261001_130000_match_import_items_by_tier.sql` after a fresh backup, then import the approved Wedding catalog through Admin Items. Review copied prices/quantity rules; duplicate Luxury Floral Arch rows retain KES 6,000 and KES 15,000 labels.
 - [ ] Import all three active Wedding packages and their Theater/Restaurant item rows through Admin Packages; review copied package totals before customer use.
 - [ ] Browser-test Traditional Ceremony package selection/customization and scratch Build Your Own, plus public save/token/email and admin-created quote delivery/follow-up after catalog import.
-- [ ] `npm run lint` completed with 0 errors and 156 repository-wide warnings; touched quote files pass focused lint. Remaining warnings are outside this feature or pre-existing in touched admin/navigation files.
+- [x] `npm run lint` completed with 0 errors and 155 repository-wide warnings; the touched Admin importer has only its pre-existing `<img>` warning.
 
 ### Wedding Package Pricing Authority - 2026-09-25
 

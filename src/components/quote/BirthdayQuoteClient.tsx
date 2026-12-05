@@ -18,7 +18,8 @@ import { BuildYourOwn } from '@/components/quote/BuildYourOwn'
 import { BuildableItem, ServiceCategory, CategoryRow, ItemRow } from '@/types/quote'
 import { supabase } from '@/lib/supabase'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
-import { Gift, type LucideIcon } from 'lucide-react'
+import { Cake } from 'lucide-react'
+import { getQuoteCategoryIcon } from '@/components/quote/serviceData'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -27,14 +28,6 @@ const gold = {
   shadow: 'var(--gold-shadow)',
   glow: 'var(--gold-glow)',
   border: 'var(--gold-border)',
-}
-
-const iconMap: Record<string, LucideIcon> = {
-  '🎈': Gift,
-  '📸': Gift,
-  '🪑': Gift,
-  '🎂': Gift,
-  '🍽️': Gift,
 }
 
 export function BirthdayQuoteClient() {
@@ -102,7 +95,7 @@ export function BirthdayQuoteClient() {
           (cat, index) => ({
             id: cat.name.toLowerCase().replace(/\s+/g, '_'),
             name: cat.name,
-            icon: iconMap[cat.icon ?? ''] || Gift,
+            icon: getQuoteCategoryIcon(cat.name),
             displayOrder: cat.display_order ?? index,
           })
         )
@@ -250,8 +243,8 @@ export function BirthdayQuoteClient() {
             <p className="text-[9px] uppercase tracking-[0.3em] mb-4" style={{ color: gold.light }}>
               Build Your Birthday
             </p>
-            <div className="text-4xl font-light mb-2">🎈</div>
-            <p className="text-sm text-foreground/60">Custom quotes starting from KES 25,000</p>
+            <Cake size={36} className="mx-auto mb-2 text-[var(--gold-light)]" aria-hidden="true" />
+            <p className="text-sm text-foreground/60">A celebration designed around you.</p>
           </div>
         </div>
       </div>

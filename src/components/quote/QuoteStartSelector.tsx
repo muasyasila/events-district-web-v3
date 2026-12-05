@@ -2,9 +2,18 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Cake, Check, GraduationCap, Heart, MessageCircle } from 'lucide-react'
+import {
+  ArrowRight,
+  Cake,
+  Check,
+  Flower2,
+  GraduationCap,
+  Heart,
+  MessageCircle,
+  Sparkles,
+  Trees,
+} from 'lucide-react'
 import { AssistedQuoteRequest } from './AssistedQuoteRequest'
-import { BUDGET_CONVERSATION_COPY } from '@/lib/quoteConversationCopy'
 
 type EventOption = {
   id: string
@@ -13,7 +22,7 @@ type EventOption = {
   detail: string
   href: string
   icon: typeof Heart
-  quoteMode: 'instant' | 'consultation'
+  supported: boolean
 }
 
 const EVENT_OPTIONS: EventOption[] = [
@@ -25,7 +34,7 @@ const EVENT_OPTIONS: EventOption[] = [
       'Build a wedding quote with live pricing for decor, florals, lighting, seating, and more.',
     href: '/quote/wedding?build=true',
     icon: Heart,
-    quoteMode: 'instant',
+    supported: true,
   },
   {
     id: 'birthday',
@@ -34,7 +43,7 @@ const EVENT_OPTIONS: EventOption[] = [
     detail: 'Explore birthday styling, backdrops, balloons, florals, and celebration packages.',
     href: '/quote/birthday',
     icon: Cake,
-    quoteMode: 'instant',
+    supported: true,
   },
   {
     id: 'graduation',
@@ -43,23 +52,64 @@ const EVENT_OPTIONS: EventOption[] = [
     detail: 'Plan achievement backdrops, celebration setups, and themed graduation styling.',
     href: '/quote/graduation',
     icon: GraduationCap,
-    quoteMode: 'instant',
+    supported: true,
+  },
+  {
+    id: 'picnic',
+    name: 'Picnic',
+    summary: 'Styled outdoor moments',
+    detail: 'Price a picnic setup with styled seating, florals, grazing details, and more.',
+    href: '/quote/picnic',
+    icon: Trees,
+    supported: true,
+  },
+  {
+    id: 'traditional-ceremony',
+    name: 'Traditional Ceremony',
+    summary: 'A meaningful day, styled for your traditions',
+    detail:
+      'Build a ceremony quote from the active Traditional Ceremony catalog, with prices calculated as you choose items.',
+    href: '/quote/traditional-ceremony',
+    icon: Flower2,
+    supported: false,
   },
   {
     id: 'other',
     name: 'Something else',
     summary: 'Corporate, shower, gala, or private event',
     detail:
-      'Live-price quote builds are available for weddings, birthdays, and graduations. For other event types, our team can prepare a tailored quote.',
+      'Our instant builder is currently available for the five event types above. Tell us what you are planning and our team will create a tailored consultation.',
     href: '/contact?source=quote-selector',
     icon: MessageCircle,
-    quoteMode: 'consultation',
+    supported: false,
   },
 ]
 
-export function QuoteStartSelector() {
+export function QuoteStartSelector({
+  traditionalCeremonyReady,
+}: {
+  traditionalCeremonyReady: boolean
+}) {
   const [selectedId, setSelectedId] = useState('wedding')
-  const selectedEvent = EVENT_OPTIONS.find((event) => event.id === selectedId) ?? EVENT_OPTIONS[0]
+  const availableEventCount = 4 + (traditionalCeremonyReady ? 1 : 0)
+  const eventOptions = EVENT_OPTIONS.map((event) => {
+    if (event.id === 'other') {
+      return {
+        ...event,
+        detail: `Our instant builder is currently available for ${availableEventCount} event types. Tell us what you are planning and our team will create a tailored consultation.`,
+      }
+    }
+    if (event.id !== 'traditional-ceremony') return event
+    return {
+      ...event,
+      supported: traditionalCeremonyReady,
+      href: traditionalCeremonyReady ? event.href : '/contact?source=quote-selector',
+      detail: traditionalCeremonyReady
+        ? event.detail
+        : 'Our team is preparing the Traditional Ceremony catalog. You can still request a personal consultation.',
+    }
+  })
+  const selectedEvent = eventOptions.find((event) => event.id === selectedId) ?? eventOptions[0]
   const SelectedIcon = selectedEvent.icon
 
   return (
@@ -73,8 +123,8 @@ export function QuoteStartSelector() {
             What are you planning?
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-foreground/60 sm:text-lg">
-            Choose your event type to enter the right planning experience. Live pricing is available
-            for weddings, birthdays, and graduations; other events can start with a consultation.
+            Choose your event type to enter the right planning experience. Instant quotes are
+            available for {availableEventCount} event types, with live pricing and no obligation.
           </p>
         </div>
 
@@ -126,9 +176,7 @@ export function QuoteStartSelector() {
             <div className="flex items-center gap-3">
               <SelectedIcon size={20} className="text-[var(--gold-light)]" />
               <span className="text-[10px] uppercase tracking-[0.3em] text-foreground/45">
-                {selectedEvent.quoteMode === 'instant'
-                  ? 'Instant quote available'
-                  : 'Consultation recommended'}
+                {selectedEvent.supported ? 'Instant quote available' : 'Consultation recommended'}
               </span>
             </div>
             <h2 className="mt-5 text-3xl font-light">{selectedEvent.name}</h2>
@@ -142,16 +190,15 @@ export function QuoteStartSelector() {
                 boxShadow: '0 4px 24px var(--gold-shadow)',
               }}
             >
-              {selectedEvent.quoteMode === 'instant'
-                ? 'Start instant quote'
-                : 'Book a consultation'}
+              {selectedEvent.supported ? 'Start instant quote' : 'Book a consultation'}
               <ArrowRight size={16} />
             </Link>
 
-            <div className="mt-8 border-t border-foreground/10 pt-5 text-xs leading-5 text-foreground/45">
+            <div className="mt-8 flex items-start gap-3 border-t border-foreground/10 pt-5 text-xs leading-5 text-foreground/45">
+              <Sparkles size={15} className="mt-0.5 shrink-0 text-[var(--gold-light)]" />
               <span>
-                {selectedEvent.quoteMode === 'instant'
-                  ? BUDGET_CONVERSATION_COPY
+                {selectedEvent.supported
+                  ? 'Choose your options, adjust quantities, and see your estimate update in real time.'
                   : 'We support many more event styles through a personal consultation.'}
               </span>
             </div>

@@ -2,7 +2,16 @@
 
 import React, { useState, useRef } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
-import { ArrowRight, MapPin, Mail, Calendar, Phone, ChevronDown, Check } from 'lucide-react'
+import {
+  ArrowRight,
+  MapPin,
+  Mail,
+  Calendar,
+  Phone,
+  ChevronDown,
+  Check,
+  AlertTriangle,
+} from 'lucide-react'
 import Link from 'next/link'
 
 // Gold colors now use CSS variables - NO hardcoded values
@@ -252,7 +261,8 @@ export function ContactAtelier() {
               exit={{ opacity: 0, y: -10 }}
               className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-500 text-sm text-center"
             >
-              ⚠️ {errorMessage}
+              <AlertTriangle size={14} className="inline mr-1" aria-hidden="true" />
+              {errorMessage}
             </motion.div>
           )}
         </AnimatePresence>

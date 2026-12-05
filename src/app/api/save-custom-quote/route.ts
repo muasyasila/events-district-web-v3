@@ -141,9 +141,9 @@ export async function POST(request: Request) {
       const adminHtml = wrapInEmailTemplate(adminContent, adminSubject)
 
       await sendEmail(adminEmail, adminSubject, adminHtml)
-      console.log('[SaveCustomQuote] ✅ Admin notification sent')
+      console.log('[SaveCustomQuote] Admin notification sent')
     } catch (adminError) {
-      console.error('[SaveCustomQuote] ⚠️ Failed to send admin notification:', adminError)
+      console.error('[SaveCustomQuote] Failed to send admin notification:', adminError)
     }
 
     try {

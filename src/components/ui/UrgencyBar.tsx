@@ -15,7 +15,7 @@ export function UrgencyBar() {
   useEffect(() => {
     const updateData = () => {
       const newData = getUrgencyData()
-      console.log('📊 Urgency Data:', newData)
+      console.log('[UrgencyBar] Data updated:', newData)
       setData(newData)
     }
     
@@ -70,11 +70,11 @@ export function UrgencyBar() {
   
   const getTimeGreeting = () => {
     const h = new Date().getHours()
-    if (h >= 6 && h < 12) return '🌅 Morning'
-    if (h >= 12 && h < 17) return '☀️ Afternoon'
-    if (h >= 17 && h < 20) return '🌆 Evening'
-    if (h >= 20 && h < 23) return '🌙 Night'
-    return '🌙 Late night'
+    if (h >= 6 && h < 12) return 'Morning'
+    if (h >= 12 && h < 17) return 'Afternoon'
+    if (h >= 17 && h < 20) return 'Evening'
+    if (h >= 20 && h < 23) return 'Night'
+    return 'Late night'
   }
   
   return (

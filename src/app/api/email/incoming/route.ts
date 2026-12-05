@@ -19,13 +19,13 @@ async function fetchEmailContent(emailId: string) {
     const resendApiKey = process.env.RESEND_API_KEY
 
     if (!resendApiKey) {
-      console.error('[Incoming Email] ❌ No Resend API key found')
+      console.error('[Incoming Email] No Resend API key found')
       return null
     }
 
     // Don't fetch if running in build mode (preview)
     if (process.env.NODE_ENV === 'production' && !process.env.VERCEL_ENV) {
-      console.log('[Incoming Email] ⏭️ Skipping API fetch during build')
+      console.log('[Incoming Email] Skipping API fetch during build')
       return null
     }
 
@@ -37,14 +37,14 @@ async function fetchEmailContent(emailId: string) {
     })
 
     if (!response.ok) {
-      console.error('[Incoming Email] ❌ Failed to fetch email:', response.status)
+      console.error('[Incoming Email] Failed to fetch email:', response.status)
       return null
     }
 
     const data = await response.json()
     return data
   } catch (error) {
-    console.error('[Incoming Email] ❌ Error fetching email:', error)
+    console.error('[Incoming Email] Error fetching email:', error)
     return null
   }
 }
@@ -96,14 +96,14 @@ export async function POST(request: Request) {
 
     // ─── If we have an email_id, fetch the full content ───
     if (email_id && /^[0-9a-f-]{20,100}$/i.test(email_id)) {
-      console.log('[Incoming Email] 📧 Fetching content for email_id:', email_id)
+      console.log('[Incoming Email] Fetching content for email_id:', email_id)
       const emailContent = await fetchEmailContent(email_id)
 
       if (emailContent) {
         htmlContent = asString(emailContent.html || emailContent.body_html, '')
         textContent = asString(emailContent.text || emailContent.body_text, '')
-        console.log('[Incoming Email] 📝 Fetched HTML length:', htmlContent.length)
-        console.log('[Incoming Email] 📝 Fetched Text length:', textContent.length)
+        console.log('[Incoming Email] Fetched HTML length:', htmlContent.length)
+        console.log('[Incoming Email] Fetched Text length:', textContent.length)
       }
     }
 
@@ -146,7 +146,7 @@ export async function POST(request: Request) {
     // spoofed or compromised sender cannot inject HTML into admin email/views.
     fullHtml = `<pre style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(fullHtml)}</pre>`
 
-    console.log('[Incoming Email] 📝 Final HTML length:', fullHtml.length)
+    console.log('[Incoming Email] Final HTML length:', fullHtml.length)
 
     // ─── Save to database ───
     const { data: ingestion, error } = await supabase.rpc('ingest_incoming_email', {
@@ -163,14 +163,14 @@ export async function POST(request: Request) {
     })
 
     if (error) {
-      console.error('[Incoming Email] ❌ Database error:', error)
+      console.error('[Incoming Email] Database error:', error)
       return NextResponse.json(
         { success: false, error: 'Failed to save incoming email' },
         { status: 200 }
       )
     }
 
-    console.log('[Incoming Email] ✅ Saved to database ID:', ingestion?.id)
+    console.log('[Incoming Email] Saved to database ID:', ingestion?.id)
 
     // ─── Forward to Gmail with FULL content ───
     try {
@@ -190,7 +190,7 @@ export async function POST(request: Request) {
         </div>
 
         <p style="font-size: 12px; color: #999; text-align: center; margin-top: 20px;">
-          📬 This email was forwarded from hello@eventsdistrict.co.ke
+          This email was forwarded from hello@eventsdistrict.co.ke
           <br>
           <a href="${process.env.NEXT_PUBLIC_BASE_URL}/admin" style="color: ${brand.gold}; text-decoration: none;">View in Admin Dashboard</a>
         </p>
@@ -200,9 +200,9 @@ export async function POST(request: Request) {
       const forwardHtml = wrapInEmailTemplate(forwardContent, forwardSubject)
 
       await sendEmail('curtissila4@gmail.com', forwardSubject, forwardHtml)
-      console.log('[Incoming Email] ✅ Forwarded to Gmail')
+      console.log('[Incoming Email] Forwarded to Gmail')
     } catch (forwardError) {
-      console.error('[Incoming Email] ⚠️ Forward error:', forwardError)
+      console.error('[Incoming Email] Forward error:', forwardError)
     }
 
     return NextResponse.json({
@@ -213,7 +213,7 @@ export async function POST(request: Request) {
       conversationId: ingestion?.conversation_id || null,
     })
   } catch (error) {
-    console.error('[Incoming Email] ❌ Error:', error)
+    console.error('[Incoming Email] Error:', error)
     return NextResponse.json(
       {
         success: false,

@@ -14,6 +14,7 @@ import {
   Calendar,
   Users,
   Heart,
+  AlertTriangle,
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -212,7 +213,8 @@ function ContactForm() {
           animate={{ opacity: 1, y: 0 }}
           className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-500 text-sm text-center"
         >
-          ⚠️ {errorMessage}
+          <AlertTriangle size={14} className="inline mr-1" aria-hidden="true" />
+          {errorMessage}
         </motion.div>
       )}
 
@@ -274,22 +276,22 @@ function ContactForm() {
                 -- Select a subject --
               </option>
               <option value="wedding" className="bg-background text-foreground">
-                💍 Wedding Inquiry
+                Wedding Inquiry
               </option>
               <option value="birthday" className="bg-background text-foreground">
-                🎂 Birthday Celebration
+                Birthday Celebration
               </option>
               <option value="corporate" className="bg-background text-foreground">
-                🏢 Corporate Event
+                Corporate Event
               </option>
               <option value="graduation" className="bg-background text-foreground">
-                🎓 Graduation Party
+                Graduation Party
               </option>
               <option value="baby_shower" className="bg-background text-foreground">
-                👶 Baby Shower
+                Baby Shower
               </option>
               <option value="general" className="bg-background text-foreground">
-                📋 General Inquiry
+                General Inquiry
               </option>
             </select>
             <div className="absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none">
@@ -354,7 +356,8 @@ function ContactForm() {
           animate={{ opacity: 1 }}
           className="text-center text-xs text-green-500"
         >
-          ✅ Thank you! We&apos;ll respond within 24 hours.
+          <Check size={14} className="inline mr-1" aria-hidden="true" />
+          Thank you! We&apos;ll respond within 24 hours.
         </motion.p>
       )}
     </form>

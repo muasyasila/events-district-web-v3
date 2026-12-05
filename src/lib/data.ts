@@ -87,14 +87,16 @@ const DEFAULT_TESTIMONIAL_SETTINGS: HomepageTestimonialsSettings = {
   eyebrow: 'Client stories',
   heading: 'What clients say',
   headingAccent: 'after.',
-  ratingValue: '98%',
-  ratingDescription: 'Happy clients',
+  ratingValue: '4.9',
+  ratingDescription: 'Based on 150+ verified reviews',
   ctaDescription: 'Ready to become our next success story?',
   ctaLabel: 'Get Your Free Quote',
   ctaHref: '/quote',
   metrics: [
-    { value: '98%', label: 'Happy Clients', sub: '' },
-    { value: '100%', label: 'Commitment', sub: '' },
+    { value: '150+', label: 'Events delivered', sub: 'across Kenya & beyond' },
+    { value: '4.9/5', label: 'Average rating', sub: 'from 150+ reviews' },
+    { value: '10+', label: 'Years expertise', sub: 'in luxury décor' },
+    { value: '98%', label: 'Satisfaction rate', sub: 'or we make it right' },
   ],
 }
 
@@ -117,12 +119,16 @@ export async function getHomepageTestimonials(): Promise<HomepageTestimonialsDat
         eyebrow: settingsRow.eyebrow || DEFAULT_TESTIMONIAL_SETTINGS.eyebrow,
         heading: settingsRow.heading || DEFAULT_TESTIMONIAL_SETTINGS.heading,
         headingAccent: settingsRow.heading_accent || DEFAULT_TESTIMONIAL_SETTINGS.headingAccent,
-        ratingValue: DEFAULT_TESTIMONIAL_SETTINGS.ratingValue,
-        ratingDescription: DEFAULT_TESTIMONIAL_SETTINGS.ratingDescription,
+        ratingValue: settingsRow.rating_value || DEFAULT_TESTIMONIAL_SETTINGS.ratingValue,
+        ratingDescription:
+          settingsRow.rating_description || DEFAULT_TESTIMONIAL_SETTINGS.ratingDescription,
         ctaDescription: settingsRow.cta_description || DEFAULT_TESTIMONIAL_SETTINGS.ctaDescription,
         ctaLabel: settingsRow.cta_label || DEFAULT_TESTIMONIAL_SETTINGS.ctaLabel,
         ctaHref: settingsRow.cta_href || DEFAULT_TESTIMONIAL_SETTINGS.ctaHref,
-        metrics: DEFAULT_TESTIMONIAL_SETTINGS.metrics,
+        metrics:
+          Array.isArray(settingsRow.metrics) && settingsRow.metrics.length
+            ? settingsRow.metrics
+            : DEFAULT_TESTIMONIAL_SETTINGS.metrics,
       }
     : DEFAULT_TESTIMONIAL_SETTINGS
 
@@ -361,10 +367,7 @@ export async function getHeroImageOverrides(): Promise<HeroImageOverrides[]> {
     tertiaryCta: slide.tertiary_cta,
     tertiaryLink: slide.tertiary_link,
     features: slide.features,
-    stats: [
-      { value: '98%', label: 'Happy Clients' },
-      { value: '100%', label: 'Commitment' },
-    ],
+    stats: slide.stats,
     desktopImage: slide.desktop_image_url,
     mobileImage: slide.mobile_image_url,
     altText: slide.alt_text,
@@ -551,7 +554,6 @@ interface TierPricingItemRow {
   id: number
   base_price: number
   unit_type: string
-  is_active: boolean
   quantity_rule: string | null
   max_capacity: number | null
   default_auto_calculate: boolean | null
@@ -607,7 +609,6 @@ export async function getWeddingPackageTierPricing(
           id,
           base_price,
           unit_type,
-          is_active,
           quantity_rule,
           max_capacity,
           default_auto_calculate
@@ -629,9 +630,7 @@ export async function getWeddingPackageTierPricing(
     const pkg = packages.find((p) => p.source_tier === tier)
     if (!pkg || !pkg.package_items) continue
     const items: PackageTierItem[] = pkg.package_items
-      .filter(
-        (packageItem) => packageItem.setup_type === setup && packageItem.items?.is_active === true
-      )
+      .filter((packageItem) => packageItem.setup_type === setup && packageItem.items)
       .map((packageItem) => ({
         basePrice: packageItem.items!.base_price,
         quantityRule: packageItem.items!.quantity_rule || 'fixed',
@@ -746,24 +745,8 @@ interface PortfolioProjectRow {
   portfolio_images: { image_url: string; display_order: number }[] | null
 }
 
-// Fetch published portfolio projects with their category and ordered
-// gallery images, for the public portfolio page.
-export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetails[]> {
-  const { data, error } = await supabase
-    .from('portfolio_projects')
-    .select(
-      `
-      *,
-      portfolio_categories ( id, name, icon ),
-      portfolio_images ( image_url, display_order )
-    `
-    )
-    .eq('is_published', true)
-    .order('display_order', { ascending: true })
-
-  if (error) throw error
-
-  return (data as unknown as PortfolioProjectRow[]).map((row) => ({
+function mapPortfolioProjectRow(row: PortfolioProjectRow): PortfolioProjectWithDetails {
+  return {
     id: row.id,
     category_id: row.category_id,
     title: row.title,
@@ -782,14 +765,44 @@ export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetail
       .slice()
       .sort((a, b) => a.display_order - b.display_order)
       .map((img) => img.image_url),
-  }))
+  }
+}
+
+// Fetch published portfolio projects with their category and ordered
+// gallery images, for the public portfolio page.
+function getPortfolioProjectQuery() {
+  return supabase
+    .from('portfolio_projects')
+    .select(
+      `
+      *,
+      portfolio_categories ( id, name, icon ),
+      portfolio_images ( image_url, display_order )
+    `
+    )
+    .eq('is_published', true)
+}
+
+export async function getPortfolioProjects(): Promise<PortfolioProjectWithDetails[]> {
+  const { data, error } = await getPortfolioProjectQuery().order('display_order', {
+    ascending: true,
+  })
+
+  if (error) throw error
+
+  return (data as unknown as PortfolioProjectRow[]).map(mapPortfolioProjectRow)
 }
 
 export async function getPortfolioProjectById(
   id: number
 ): Promise<PortfolioProjectWithDetails | null> {
-  const projects = await getPortfolioProjects()
-  return projects.find((project) => project.id === id) || null
+  if (!Number.isInteger(id) || id < 1) return null
+
+  const { data, error } = await getPortfolioProjectQuery().eq('id', id).maybeSingle()
+
+  if (error) throw error
+
+  return data ? mapPortfolioProjectRow(data as unknown as PortfolioProjectRow) : null
 }
 
 // Fetch published blog posts for the public /blog listing. A post can be

@@ -5,6 +5,7 @@ import {
   Edit2,
   Eye,
   EyeOff,
+  Flame,
   Image as ImageIcon,
   Loader2,
   Package as PackageIcon,
@@ -61,7 +62,10 @@ export function ItemCard({
             </span>
             {item.popular && (
               <span className="text-[9px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-500">
-                🔥 Popular
+                <span className="inline-flex items-center gap-1">
+                  <Flame size={10} aria-hidden="true" />
+                  Popular
+                </span>
               </span>
             )}
             <span className="text-[9px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-500">

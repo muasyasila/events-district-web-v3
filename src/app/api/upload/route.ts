@@ -121,7 +121,7 @@ export async function POST(request: Request) {
         : image.resize({ width: maxWidthByPreset[preset], withoutEnlargement: true })
     const optimizedBuffer = await resizedImage.webp({ quality: 82 }).toBuffer()
 
-    console.log('📤 Uploading to:', { bucket: bucketName, path: filePath })
+    console.log('[Upload] Uploading to:', { bucket: bucketName, path: filePath })
 
     // Upload to Supabase Storage
     const { data, error: uploadError } = await supabase.storage
@@ -133,11 +133,11 @@ export async function POST(request: Request) {
       })
 
     if (uploadError) {
-      console.error('[Upload] ❌ Upload error:', uploadError)
+      console.error('[Upload] Upload error:', uploadError)
       return NextResponse.json({ success: false, error: 'Upload failed' }, { status: 500 })
     }
 
-    console.log('✅ Upload successful:', data)
+    console.log('[Upload] Upload successful:', data)
 
     // Get public URL
     const {
@@ -146,7 +146,7 @@ export async function POST(request: Request) {
 
     const optimizedMetadata = await sharp(optimizedBuffer).metadata()
 
-    console.log('✅ Public URL:', publicUrl)
+    console.log('[Upload] Public URL:', publicUrl)
 
     return NextResponse.json({
       success: true,
@@ -159,7 +159,7 @@ export async function POST(request: Request) {
       preset,
     })
   } catch (error) {
-    console.error('[Upload] ❌ Upload error:', error)
+    console.error('[Upload] Upload error:', error)
     return NextResponse.json({ success: false, error: 'Upload failed' }, { status: 500 })
   }
 }

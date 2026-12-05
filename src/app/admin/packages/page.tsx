@@ -30,15 +30,6 @@ import {
 } from 'lucide-react'
 import { adminFetch } from '@/lib/adminFetch'
 import { toast } from 'sonner'
-import { CatalogAuditTimeline } from '@/components/admin/CatalogAuditTimeline'
-import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
-import type { AdminDocumentData } from '@/lib/adminDocumentExport'
-import {
-  formatCatalogPrice,
-  formatNairobiDateTime,
-  type CatalogAuditEntry,
-  type CatalogPriceHistory,
-} from '@/lib/catalogAuditHistory'
 
 const gold = {
   light: 'var(--gold-light)',
@@ -55,7 +46,6 @@ type Package = {
   display_order: number
   is_active: boolean
   source_tier: string | null
-  latestPriceChange?: CatalogPriceHistory | null
 }
 
 type Service = { id: number; name: string }
@@ -102,20 +92,6 @@ type PackageItem = {
   setup_type: string
   is_manual_override?: boolean
   manual_quantity?: number
-}
-
-type CatalogItemLocation = {
-  id: number
-  name: string
-  service_id: number
-  service_name: string | null
-  is_active: boolean
-}
-
-type MissingPackageItemGroup = {
-  itemId: number
-  setupType: string
-  rows: PackageItem[]
 }
 
 // Image Modal Component
@@ -193,13 +169,6 @@ export default function AdminPackagesPage() {
   const [previewGuestCount, setPreviewGuestCount] = useState(DEFAULT_PACKAGE_GUEST_COUNT)
   const [exporting, setExporting] = useState(false)
   const [importingPackages, setImportingPackages] = useState(false)
-  const [packageImportSourceId, setPackageImportSourceId] = useState<number | null>(null)
-  const [packageHistory, setPackageHistory] = useState<CatalogAuditEntry[]>([])
-  const [packageHistoryLoading, setPackageHistoryLoading] = useState(false)
-  const [catalogItemLocations, setCatalogItemLocations] = useState<
-    Record<number, CatalogItemLocation>
-  >({})
-  const [catalogItemLookupError, setCatalogItemLookupError] = useState(false)
 
   // ─── Search and Filter States ──────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('')
@@ -211,7 +180,6 @@ export default function AdminPackagesPage() {
   const itemsContainerRef = useRef<HTMLDivElement>(null)
   const theaterItemsRef = useRef<HTMLDivElement>(null)
   const restaurantItemsRef = useRef<HTMLDivElement>(null)
-  const packageHistoryRequestRef = useRef(0)
 
   const [formData, setFormData] = useState({
     name: '',
@@ -273,20 +241,6 @@ export default function AdminPackagesPage() {
   const packageItemsWithMissingCatalog = packageItems.filter(
     (packageItem) => !items.some((item) => item.id === packageItem.item_id)
   )
-  const missingPackageItemGroups = new Map<string, MissingPackageItemGroup>()
-  for (const packageItem of packageItemsWithMissingCatalog) {
-    const key = `${packageItem.item_id}:${packageItem.setup_type}`
-    const group = missingPackageItemGroups.get(key)
-    if (group) {
-      group.rows.push(packageItem)
-    } else {
-      missingPackageItemGroups.set(key, {
-        itemId: packageItem.item_id,
-        setupType: packageItem.setup_type,
-        rows: [packageItem],
-      })
-    }
-  }
   const inactivePackageItems = packageItems.filter((packageItem) =>
     items.some((item) => item.id === packageItem.item_id && !item.is_active)
   )
@@ -297,52 +251,7 @@ export default function AdminPackagesPage() {
   }
   const duplicatePackageItems = [...packageItemKeyCounts.entries()].filter(([, count]) => count > 1)
   const selectedService = services.find((service) => service.id === selectedServiceId)
-  const packageExportData: AdminDocumentData = {
-    title: `${selectedService?.name || 'Event'} Package Catalog`,
-    subtitle: `Included selections for ${selectedService?.name || 'the selected service'} | Formula-based line totals in KES`,
-    filename: `eventsdistrict-packages-${selectedServiceId || 'catalog'}-${new Date().toISOString().slice(0, 10)}`,
-    columns: [
-      { key: 'package', label: 'Package', width: 1.6 },
-      { key: 'setup', label: 'Setup' },
-      { key: 'item', label: 'Included item', width: 1.8 },
-      { key: 'quantity', label: 'Qty' },
-      { key: 'unitPrice', label: 'Unit price (KES)', numberFormat: '#,##0.00' },
-      {
-        key: 'lineTotal',
-        label: 'Line total (KES)',
-        numberFormat: '#,##0.00',
-      },
-    ],
-    rows: packages.flatMap((packageRecord) => {
-      const selections = allPackageItems.filter(
-        (packageItem) => packageItem.package_id === packageRecord.id
-      )
-      return selections.map((selection) => {
-        const catalogItem = items.find((item) => item.id === selection.item_id)
-        const quantity = selection.is_manual_override
-          ? selection.manual_quantity || selection.quantity_included
-          : selection.quantity_included
-        const unitPrice = catalogItem?.base_price || 0
-        return {
-          package: packageRecord.name,
-          setup: selection.setup_type.replace(/_/g, ' '),
-          item: catalogItem?.name || `Unavailable item #${selection.item_id}`,
-          quantity,
-          unitPrice,
-          lineTotal: {
-            formula: ({ rowNumber }) => `D${rowNumber}*E${rowNumber}`,
-            result: quantity * unitPrice,
-          },
-        }
-      })
-    }),
-    footnote:
-      'Line totals are Excel formulas using each package selection quantity and the current catalog unit price. Guest-count scaling is not applied in this catalog export.',
-  }
-  const availableImportSources = services.filter((service) => service.id !== selectedServiceId)
-  const importSourceService =
-    availableImportSources.find((service) => service.id === packageImportSourceId) ||
-    availableImportSources[0]
+  const weddingService = services.find((service) => service.name.toLowerCase() === 'wedding')
   const selectedServiceHasTiers = TIERED_PACKAGE_SERVICES.has(
     selectedService?.name.toLowerCase() || ''
   )
@@ -409,51 +318,18 @@ export default function AdminPackagesPage() {
       .eq('service_id', selectedServiceId)
       .order('display_order')
 
-    if (error || !data) {
-      toast.error('Unable to load packages')
-      setLoading(false)
-      return
-    }
-
-    const packageIds = data.map((pkg) => pkg.id)
-    if (packageIds.length === 0) {
-      setPackages([])
-      setLoading(false)
-      return
-    }
-
-    const { data: historyData, error: historyError } = await supabase.rpc(
-      'get_latest_catalog_price_history',
-      {
-        p_resource_type: 'packages',
-        p_record_ids: packageIds,
-      }
-    )
-    if (historyError) {
-      toast.error('Unable to load package price history')
+    if (!error && data) {
       setPackages(data)
-      setLoading(false)
-      return
     }
-
-    const historyByPackage = Object.fromEntries(
-      ((historyData || []) as CatalogPriceHistory[]).map((entry) => [entry.record_id, entry])
-    )
-    setPackages(
-      data.map((pkg) => ({
-        ...pkg,
-        latestPriceChange: historyByPackage[pkg.id] || null,
-      }))
-    )
     setLoading(false)
   }
 
-  async function importPackages() {
-    if (!importSourceService || !selectedServiceId || !selectedService) return
+  async function importWeddingPackages() {
+    if (!weddingService || !selectedServiceId || !selectedService) return
     setImportingPackages(true)
     try {
       const { data, error } = await supabase.rpc('import_catalog_packages', {
-        p_source_service_id: importSourceService.id,
+        p_source_service_id: weddingService.id,
         p_destination_service_id: selectedServiceId,
       })
       if (error) throw error
@@ -467,11 +343,11 @@ export default function AdminPackagesPage() {
       }
       await Promise.all([fetchPackages(), fetchAllPackageItems()])
     } catch (error) {
-      console.error('[AdminPackages] Package import failed:', error)
+      console.error('[AdminPackages] Wedding package import failed:', error)
       toast.error(
         error instanceof Error
           ? error.message
-          : `Import ${importSourceService.name} catalog items first, then try importing packages again.`
+          : 'Import Wedding catalog items first, then try importing packages again.'
       )
     } finally {
       setImportingPackages(false)
@@ -514,57 +390,14 @@ export default function AdminPackagesPage() {
   }
 
   async function fetchPackageItems(packageId: number) {
-    setCatalogItemLocations({})
-    setCatalogItemLookupError(false)
     const { data, error } = await supabase
       .from('package_items')
       .select('*')
       .eq('package_id', packageId)
 
-    if (error) {
-      toast.error('Unable to load package items')
-      setPackageItems([])
-      return
+    if (!error && data) {
+      setPackageItems(data)
     }
-
-    const rows = data || []
-    setPackageItems(rows)
-    const itemIds = [...new Set(rows.map((row) => row.item_id))]
-    if (itemIds.length === 0) return
-
-    const { data: catalogItems, error: catalogError } = await supabase
-      .from('items')
-      .select('id, name, service_id, is_active')
-      .in('id', itemIds)
-
-    if (catalogError) {
-      toast.error('Unable to check where package items are currently listed')
-      setCatalogItemLookupError(true)
-      return
-    }
-
-    const serviceIds = [...new Set((catalogItems || []).map((item) => item.service_id))]
-    const { data: catalogServices, error: servicesError } =
-      serviceIds.length > 0
-        ? await supabase.from('services').select('id, name').in('id', serviceIds)
-        : { data: [], error: null }
-
-    if (servicesError) {
-      toast.error('Unable to load service names for package item references')
-      setCatalogItemLookupError(true)
-    }
-
-    const serviceNames = new Map(
-      (catalogServices || []).map((service) => [service.id, service.name])
-    )
-    const locations: Record<number, CatalogItemLocation> = {}
-    for (const item of catalogItems || []) {
-      locations[item.id] = {
-        ...item,
-        service_name: serviceNames.get(item.service_id) || null,
-      }
-    }
-    setCatalogItemLocations(locations)
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -846,36 +679,12 @@ export default function AdminPackagesPage() {
 
   function openItemsModal(packageId: number) {
     setSelectedPackageId(packageId)
-    setPackageItems([])
-    setCatalogItemLocations({})
-    setCatalogItemLookupError(false)
-    setPackageHistory([])
-    setPackageHistoryLoading(true)
-    void loadPackageHistory(packageId)
     setSearchTerm('')
     setIncludedItemsSearchTerm('')
     setFilterCategory('all')
     setFilterPackage('all')
-    void fetchPackageItems(packageId)
+    fetchPackageItems(packageId)
     setShowItemsModal(true)
-  }
-
-  async function loadPackageHistory(packageId: number) {
-    const requestId = ++packageHistoryRequestRef.current
-    const { data, error } = await supabase.rpc('get_catalog_audit_history', {
-      p_record_type: 'package',
-      p_record_id: packageId,
-    })
-
-    if (requestId !== packageHistoryRequestRef.current) return
-
-    if (error) {
-      toast.error('Unable to load package change history')
-      setPackageHistory([])
-    } else {
-      setPackageHistory((data || []) as CatalogAuditEntry[])
-    }
-    setPackageHistoryLoading(false)
   }
 
   function openEditItemModal(item: PackageItem) {
@@ -989,50 +798,31 @@ export default function AdminPackagesPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+      <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-light text-foreground">Packages</h1>
           <p className="text-foreground/40 text-sm mt-1">
             Manage {selectedService?.name || 'event'} packages and included items
           </p>
-          {availableImportSources.length > 0 && (
+          {selectedService?.name.toLowerCase() === 'traditional ceremony' && (
             <p className="mt-2 text-xs text-foreground/45">
-              Package transfers copy missing packages and setup items only. Import the source
-              service&apos;s catalog items first; existing package prices and contents are not
-              overwritten.
+              Import Wedding items first, then bring across all package tiers and both setup
+              variants. Review imported prices before using them in client quotes.
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {availableImportSources.length > 0 && importSourceService && (
-            <>
-              <label className="sr-only" htmlFor="package-import-source">
-                Package source service
-              </label>
-              <select
-                id="package-import-source"
-                value={importSourceService.id}
-                onChange={(event) => setPackageImportSourceId(Number(event.target.value))}
-                className="max-w-40 rounded-full border bg-background px-3 py-2 text-[10px] text-foreground/70"
-                style={{ borderColor: gold.border }}
-              >
-                {availableImportSources.map((service) => (
-                  <option key={service.id} value={service.id}>
-                    From: {service.name}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => void importPackages()}
-                disabled={importingPackages}
-                className="flex items-center gap-2 rounded-full border px-4 py-2 text-[10px] font-medium uppercase tracking-wider disabled:opacity-50"
-                style={{ borderColor: gold.border }}
-              >
-                <Copy size={14} />
-                {importingPackages ? 'Importing...' : 'Import Packages'}
-              </button>
-            </>
+        <div className="flex gap-2">
+          {selectedService?.name.toLowerCase() === 'traditional ceremony' && weddingService && (
+            <button
+              type="button"
+              onClick={() => void importWeddingPackages()}
+              disabled={importingPackages}
+              className="flex items-center gap-2 rounded-full border px-4 py-2 text-[10px] font-medium uppercase tracking-wider disabled:opacity-50"
+              style={{ borderColor: gold.border }}
+            >
+              <Copy size={14} />
+              {importingPackages ? 'Importing...' : 'Import Wedding Packages'}
+            </button>
           )}
           <button
             onClick={() => exportPackagesPdf({ serviceId: selectedServiceId || undefined })}
@@ -1042,7 +832,6 @@ export default function AdminPackagesPage() {
           >
             <FileText size={14} /> {exporting ? 'Preparing PDF...' : 'Download PDF'}
           </button>
-          <AdminDocumentExports data={packageExportData} formats={['xlsx']} />
           <button
             onClick={openCreateModal}
             className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black"
@@ -1094,16 +883,6 @@ export default function AdminPackagesPage() {
                 </div>
                 {pkg.description && (
                   <p className="text-foreground/60 text-sm mt-2">{pkg.description}</p>
-                )}
-                {pkg.latestPriceChange && (
-                  <p className="mt-2 text-[10px] text-foreground/40">
-                    {pkg.latestPriceChange.action === 'update'
-                      ? 'Last base-price change'
-                      : 'Base price recorded'}{' '}
-                    {formatCatalogPrice(pkg.latestPriceChange.previous_price)} →{' '}
-                    {formatCatalogPrice(pkg.latestPriceChange.current_price)} ·{' '}
-                    {formatNairobiDateTime(pkg.latestPriceChange.created_at)} EAT
-                  </p>
                 )}
                 <div className="mt-3 grid grid-cols-2 gap-3 max-w-md">
                   {(['theater', 'restaurant'] as const).map((setupType) => (
@@ -1362,18 +1141,6 @@ export default function AdminPackagesPage() {
 
               {/* Scrollable Content */}
               <div className="p-5 overflow-y-auto flex-1" ref={itemsContainerRef}>
-                <section className="mb-6 border-b pb-5" style={{ borderColor: gold.border }}>
-                  <h3 className="mb-3 text-sm font-medium text-foreground">
-                    Package price and contents history
-                  </h3>
-                  <CatalogAuditTimeline
-                    key={`${selectedPackageId}-${packageHistory.length}`}
-                    entries={packageHistory}
-                    loading={packageHistoryLoading}
-                    itemNames={new Map(items.map((item) => [item.id, item.name] as const))}
-                  />
-                </section>
-
                 {/* Setup Type Selector for adding items */}
                 <div className="mb-6 flex-shrink-0">
                   <h3 className="text-sm font-medium text-foreground mb-3">
@@ -1685,100 +1452,15 @@ export default function AdminPackagesPage() {
                     duplicatePackageItems.length > 0) && (
                     <div className="mb-5 space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-600">
                       {packageItemsWithMissingCatalog.length > 0 && (
-                        <div className="space-y-3">
-                          <p>
-                            {packageItemsWithMissingCatalog.length} package row(s) reference item
-                            IDs that are not in the {selectedService?.name || 'selected'} service
-                            catalog. Review the exact references below.
-                          </p>
-                          <div className="space-y-2">
-                            {[...missingPackageItemGroups.values()].map((group) => {
-                              const location = catalogItemLocations[group.itemId]
-                              const quantityList = [
-                                ...new Set(group.rows.map((row) => row.quantity_included)),
-                              ].join(', ')
-                              const setupLabel =
-                                group.setupType === 'theater'
-                                  ? 'Theater Style'
-                                  : group.setupType === 'restaurant'
-                                    ? 'Restaurant Style'
-                                    : group.setupType
-
-                              return (
-                                <div
-                                  key={`${group.itemId}-${group.setupType}`}
-                                  className="rounded-lg border border-amber-500/20 bg-background/50 p-3"
-                                >
-                                  <p className="font-medium text-foreground/80">
-                                    {packages.find((pkg) => pkg.id === selectedPackageId)?.name ||
-                                      'Selected package'}
-                                  </p>
-                                  <p className="mt-1 text-foreground/65">
-                                    Item ID {group.itemId} · {setupLabel} · Quantity {quantityList}
-                                    {group.rows.length > 1
-                                      ? ` · ${group.rows.length} matching rows`
-                                      : ''}
-                                  </p>
-                                  {location && location.service_id !== selectedServiceId ? (
-                                    <p className="mt-1 text-foreground/55">
-                                      Currently listed as “{location.name}” in{' '}
-                                      {location.service_name || `service ID ${location.service_id}`}
-                                      {location.is_active ? ' (active).' : ' (inactive).'}
-                                    </p>
-                                  ) : location ? (
-                                    <p className="mt-1 text-foreground/55">
-                                      This item exists in the selected service catalog (
-                                      {location.is_active ? 'active' : 'inactive'}), but the current
-                                      item list did not resolve it. Refresh the package screen
-                                      before changing this reference.
-                                    </p>
-                                  ) : catalogItemLookupError ? (
-                                    <p className="mt-1 text-foreground/55">
-                                      Its current catalog location could not be confirmed. Retry
-                                      after the lookup error is resolved; this reference may have
-                                      been deleted or moved.
-                                    </p>
-                                  ) : (
-                                    <p className="mt-1 text-foreground/55">
-                                      No catalog item currently uses this ID; it may have been
-                                      deleted.
-                                    </p>
-                                  )}
-                                  <p className="mt-2 text-foreground/55">
-                                    To repair it, add an active item for{' '}
-                                    {selectedService?.name || 'this service'} in the same setup
-                                    below, then remove this stale reference. If the item is no
-                                    longer needed, remove the reference only.
-                                  </p>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      removeItemFromPackage(group.itemId, group.setupType)
-                                    }
-                                    className="mt-2 rounded-full border border-red-500/30 px-3 py-1 text-[9px] uppercase tracking-wider text-red-500 hover:bg-red-500/10"
-                                  >
-                                    Remove{' '}
-                                    {group.rows.length > 1
-                                      ? `${group.rows.length} references`
-                                      : 'reference'}
-                                  </button>
-                                </div>
-                              )
-                            })}
-                          </div>
-                          <p className="text-[10px] text-foreground/45">
-                            Create or reactivate catalog items in{' '}
-                            <a className="underline underline-offset-2" href="/admin/items">
-                              Manage Items
-                            </a>
-                            . You can add an active replacement from this package modal.
-                          </p>
-                        </div>
+                        <p>
+                          {packageItemsWithMissingCatalog.length} package row(s) reference an item
+                          that is unavailable in this service catalog.
+                        </p>
                       )}
                       {inactivePackageItems.length > 0 && (
                         <p>
-                          {inactivePackageItems.length} included item(s) are inactive and are
-                          unavailable to customers. Reactivate, replace, or remove them.
+                          {inactivePackageItems.length} included item(s) are inactive. They still
+                          affect package pricing but cannot be added again.
                         </p>
                       )}
                       {duplicatePackageItems.length > 0 && (

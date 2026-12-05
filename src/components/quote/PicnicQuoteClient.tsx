@@ -18,7 +18,7 @@ import { BuildYourOwn } from '@/components/quote/BuildYourOwn'
 import { BuildableItem, ServiceCategory, CategoryRow, ItemRow } from '@/types/quote'
 import { supabase } from '@/lib/supabase'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
-import { Coffee, type LucideIcon } from 'lucide-react'
+import { getQuoteCategoryIcon } from '@/components/quote/serviceData'
 
 // ─── Gold palette - NOW USES CSS VARIABLES ────────────────────────────────────
 const gold = {
@@ -30,15 +30,6 @@ const gold = {
 }
 
 const PICNIC_BUILD_YOUR_OWN_ENABLED = false
-
-const iconMap: Record<string, LucideIcon> = {
-  '🧺': Coffee,
-  '🛋️': Coffee,
-  '🪑': Coffee,
-  '🍽️': Coffee,
-  '🌸': Coffee,
-  '🎵': Coffee,
-}
 
 export function PicnicQuoteClient() {
   const [pax, setPax] = useState(10)
@@ -106,7 +97,7 @@ export function PicnicQuoteClient() {
           (cat, index) => ({
             id: cat.name.toLowerCase().replace(/\s+/g, '_'),
             name: cat.name,
-            icon: iconMap[cat.icon ?? ''] || Coffee,
+            icon: getQuoteCategoryIcon(cat.name),
             displayOrder: cat.display_order ?? index,
           })
         )

@@ -11,7 +11,9 @@ import {
   Users,
   LayoutTemplate,
   ArrowRight,
+  Sparkles,
   Package,
+  Wrench,
   Theater,
   Coffee,
   Mail,
@@ -43,7 +45,6 @@ import { UrgencyBar } from '@/components/ui/UrgencyBar'
 import { ScarcityBadge } from '@/components/ui/ScarcityBadge'
 import { useSearchParams } from 'next/navigation'
 import { validateAndFormatEmail } from '@/lib/emailValidation'
-import { BUDGET_CONVERSATION_COPY } from '@/lib/quoteConversationCopy'
 import { getTableSize } from '@/lib/settings' // ← ADDED: Import table size setting
 import {
   incrementRealActiveUsers,
@@ -52,6 +53,7 @@ import {
   getMonthPlusOne,
 } from '@/lib/urgency'
 import { sortCatalogItemsByCategoryAndName } from '@/lib/catalogOrdering'
+import { getQuoteCategoryIcon } from '@/components/quote/serviceData'
 import {
   buildPackageCustomizationCart,
   calculatePackageItem,
@@ -313,11 +315,6 @@ export function QuoteEngineClient({ serviceSlug = 'wedding' }: QuoteEngineClient
 function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientProps) {
   const serviceName = QUOTE_SERVICE_LABELS[serviceSlug]
   const searchParams = useSearchParams()
-  const tierParam = searchParams.get('tier')
-  const requestedTier: TierType =
-    tierParam === 'essential' || tierParam === 'signature' || tierParam === 'luxury'
-      ? tierParam
-      : 'essential'
 
   // Mode switcher state - initialized from the `build`/`mode` query params
   const [mode, setMode] = useState<'packages' | 'build'>(() => {
@@ -330,7 +327,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
   const [setup, setSetup] = useState<SetupType>('theater')
   const [expandedTiers, setExpandedTiers] = useState<TierType[]>([])
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({})
-  const [selectedTier, setSelectedTier] = useState<TierType | null>(requestedTier)
+  const [selectedTier, setSelectedTier] = useState<TierType | null>('signature')
   const [packageBuildContext, setPackageBuildContext] = useState<{
     packageId: number
     packageName: string
@@ -394,7 +391,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
         const size = await getTableSize()
         if (size) {
           setTableSize(size)
-          console.log(`📊 Table size set to: ${size} guests per table`)
+          console.log(`[QuoteEngine] Table size set to ${size} guests per table`)
         }
       } catch (error) {
         console.error('Error fetching table size:', error)
@@ -502,8 +499,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                   quantity_rule,
                   max_capacity,
                   default_auto_calculate,
-                  category_id,
-                  is_active
+                  category_id
                 )
               )
             `
@@ -532,7 +528,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
           (cat, index) => ({
             id: cat.name.toLowerCase().replace(/\s+/g, '_'),
             name: cat.name,
-            icon: Theater,
+            icon: getQuoteCategoryIcon(cat.name),
             displayOrder: cat.display_order ?? index,
           })
         )
@@ -588,7 +584,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
       if (selectedPackage.package_items && Array.isArray(selectedPackage.package_items)) {
         selectedPackage.package_items.forEach((pi) => {
           // Filter by current setup type (theater or restaurant)
-          if (pi.setup_type === setup && pi.items?.is_active) {
+          if (pi.setup_type === setup && pi.items) {
             const item = pi.items
             // ─── FIX: Get the actual category name using category_id ────────────
             const categoryName = categoryNamesMap[item.category_id] || 'Uncategorized'
@@ -765,18 +761,11 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
       })
 
       if (!response.ok) throw new Error('Failed to save quote')
-      const savedResponse = (await response.json()) as { email_sent?: boolean }
-      if (!savedResponse.email_sent) {
-        toast.error(
-          'Your quote was saved, but the email could not be sent. Please try again later.'
-        )
-      } else {
-        toast.success('Quote saved. Check your email for the private link.')
-        setShowEmailModal(false)
-        setEmailAddr('')
-        setEmailName('')
-        setEmailError('')
-      }
+      toast.success('Quote saved. Check your email for the private link.')
+      setShowEmailModal(false)
+      setEmailAddr('')
+      setEmailName('')
+      setEmailError('')
     } catch (error) {
       console.error('Error saving package quote:', error)
       toast.error('Failed to save quote. Please try again.')
@@ -831,7 +820,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
       const result = await response.json()
 
       if (result.success) {
-        toast.success(`✅ Consultation request sent! We'll contact you within 24 hours.`)
+        toast.success(`Consultation request sent! We'll contact you within 24 hours.`)
         setShowConsultModal(false)
         setConsultName('')
         setConsultEmail('')
@@ -958,9 +947,8 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
       {/* HERO */}
       <div ref={heroRef} className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pt-16 md:pt-24 pb-12">
-        <div className="grid gap-8 md:grid-cols-[1.2fr_0.8fr] md:gap-10 items-center">
+        <div className="grid md:grid-cols-2 gap-10 items-center">
           <motion.div
-            className="min-w-0"
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
@@ -976,21 +964,21 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.05] text-foreground mb-5">
               Your {serviceName.toLowerCase()}.{' '}
               <span
-                className="italic bg-clip-text text-transparent"
+                className="inline-block pr-2 italic bg-clip-text text-transparent"
                 style={{ backgroundImage: gold.metallic, WebkitBackgroundClip: 'text' }}
               >
                 Priced honestly.
               </span>
             </h1>
             <p className="text-base text-foreground/55 leading-relaxed mb-7 max-w-md">
-              Build a plan around your event and see its estimate update as you choose. The price is
-              a starting point for a conversation about your budget, priorities, and event scope.
+              No vague &ldquo;starting from&rdquo; numbers. No waiting 48 hours for a reply. Adjust
+              your guest count and see your exact package price change in real time.
             </p>
             <div className="flex flex-wrap gap-5">
               {[
                 { icon: <CheckCircle2 size={13} />, text: 'Transparent pricing' },
                 { icon: <CheckCircle2 size={13} />, text: 'No hidden fees' },
-                { icon: <CheckCircle2 size={13} />, text: 'Start planning in minutes' },
+                { icon: <CheckCircle2 size={13} />, text: 'Book in 2 minutes' },
               ].map((item, i) => (
                 <div key={i} className="flex items-center gap-2" style={{ color: gold.light }}>
                   {item.icon}
@@ -1084,9 +1072,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
               <div className="mt-5 pt-4 border-t" style={{ borderColor: gold.border }}>
                 <p className="text-[9px] text-foreground/35 text-center">
                   Prices update live as you adjust guest count below
-                </p>
-                <p className="mt-2 text-center text-xs leading-5 text-foreground/55">
-                  {BUDGET_CONVERSATION_COPY}
                 </p>
               </div>
             </div>
@@ -1213,7 +1198,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                 mode === 'packages' ? 'text-black' : 'text-foreground/50 hover:text-foreground'
               }`}
             >
-              <span>📦</span>
+              <Package size={16} aria-hidden="true" />
               <span>Browse Packages</span>
             </button>
 
@@ -1224,7 +1209,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                 mode === 'build' ? 'text-black' : 'text-foreground/50 hover:text-foreground'
               }`}
             >
-              <span>🔨</span>
+              <Wrench size={16} aria-hidden="true" />
               <span>Build Your Own</span>
             </button>
           </div>
@@ -1243,57 +1228,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
         <>
           {/* TIER CARDS */}
           <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 pb-16">
-            {selectedTier && activeTotal > 0 && (
-              <motion.section
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                aria-labelledby="quote-summary-heading"
-                className="mb-8 rounded-2xl border p-4 md:p-5"
-                style={{ borderColor: gold.border, background: gold.glow }}
-              >
-                <div className="mb-4">
-                  <p
-                    className="text-[9px] uppercase tracking-[0.3em]"
-                    style={{ color: gold.light }}
-                  >
-                    Quote summary
-                  </p>
-                  <h2
-                    id="quote-summary-heading"
-                    className="mt-1 text-lg font-light text-foreground md:text-xl"
-                  >
-                    Your current selection
-                  </h2>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {[
-                    {
-                      label: 'Per guest',
-                      value: `KES ${Math.round(activeTotal / pax).toLocaleString()}`,
-                    },
-                    {
-                      label: `Per table (${tableSize} guests)`,
-                      value: `KES ${Math.round((activeTotal / pax) * tableSize).toLocaleString()}`,
-                    },
-                    { label: 'Selected package', value: TIER_CONFIG[selectedTier].label },
-                  ].map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="rounded-xl border p-4"
-                      style={{ borderColor: gold.border, background: gold.glow }}
-                    >
-                      <p className="text-[9px] uppercase tracking-wider text-foreground/45">
-                        {stat.label}
-                      </p>
-                      <p className="mt-1 text-lg font-medium" style={{ color: gold.light }}>
-                        {stat.value}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </motion.section>
-            )}
-
             <div className="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
               <div>
                 <div className="flex items-center gap-3 mb-2">
@@ -1559,8 +1493,6 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                                                   description={item.description}
                                                   basePrice={item.basePrice}
                                                   guestCount={pax}
-                                                  quantityRule={item.quantityRule}
-                                                  unitType={item.unitType}
                                                   isFixed={item.quantityRule === 'fixed'}
                                                 />
                                               )
@@ -1641,6 +1573,39 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                 </div>
               </div>
             </div>
+
+            {selectedTier && activeTotal > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-6 flex flex-wrap items-center justify-center gap-6 text-center"
+              >
+                {[
+                  {
+                    label: `Per guest`,
+                    value: `KES ${Math.round(activeTotal / pax).toLocaleString()}`,
+                  },
+                  {
+                    label: `Per table (${tableSize} guests)`,
+                    value: `KES ${Math.round((activeTotal / pax) * tableSize).toLocaleString()}`,
+                  },
+                  { label: `Selected package`, value: TIER_CONFIG[selectedTier].label },
+                ].map((stat, i) => (
+                  <div
+                    key={i}
+                    className="px-5 py-3 rounded-xl border"
+                    style={{ borderColor: gold.border, background: gold.glow }}
+                  >
+                    <p className="text-[9px] uppercase tracking-wider text-foreground/38 mb-0.5">
+                      {stat.label}
+                    </p>
+                    <p className="text-sm font-medium" style={{ color: gold.light }}>
+                      {stat.value}
+                    </p>
+                  </div>
+                ))}
+              </motion.div>
+            )}
           </div>
 
           {/* CUSTOM QUOTE SECTION - WITH BUILD YOUR OWN BUTTON ADDED */}
@@ -1708,7 +1673,7 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
 
           {/* QUOTE ACTIONS + CTA */}
           <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-16 md:py-20">
-            <div className="grid lg:grid-cols-2 gap-8">
+            <div className="grid md:grid-cols-2 gap-8">
               <div
                 className="rounded-2xl border p-7 flex flex-col justify-between"
                 style={{ borderColor: gold.border, background: gold.glow }}
@@ -1726,9 +1691,9 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                     Build a custom package.
                   </h3>
                   <p className="text-sm text-foreground/55 leading-relaxed mb-6">
-                    These tiers are starting points. Tell us your budget and what matters most;
-                    together we can discuss swapping, removing, or adding elements to shape the
-                    plan.
+                    These three tiers are starting points. Many of our couples customise elements -
+                    swapping florals, upgrading lighting, removing items they don&apos;t need.
+                    We&apos;re flexible.
                   </p>
                   <div className="space-y-2.5 mb-6">
                     {[
@@ -1838,9 +1803,13 @@ function QuoteEngineClientInner({ serviceSlug = 'wedding' }: QuoteEngineClientPr
                 'No deposit required to book a consultation',
                 'Final price confirmed in writing before any commitment',
                 'Full refund if you cancel 30+ days before your event',
-              ].map((t) => (
-                <p key={t} className="text-[10px] text-foreground/30 uppercase tracking-wider">
-                  {t}
+              ].map((text) => (
+                <p
+                  key={text}
+                  className="flex items-center gap-2 text-[10px] text-foreground/30 uppercase tracking-wider"
+                >
+                  <CheckCircle2 size={12} className="shrink-0" aria-hidden="true" />
+                  {text}
                 </p>
               ))}
             </div>

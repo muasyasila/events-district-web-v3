@@ -1301,7 +1301,6 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
                 {activeCat.services.map((service, idx) => {
                   const isActive = activeService?.name === service.name
                   const isHovered = hoveredService === service.name
-                  const hasPricing = service.hasPackages && pricing[service.name]?.essential > 0
                   const serviceId = `service-${service.name.replace(/\s+/g, '-')}`
 
                   return (
@@ -1382,14 +1381,6 @@ export function ServicesCodex({ weddingPricing }: { weddingPricing?: PricingTier
                             </p>
                           </div>
                           <div className="flex items-center gap-3 flex-shrink-0">
-                            {hasPricing && !pricingLoading && (
-                              <span
-                                className="text-xs font-medium hidden lg:block"
-                                style={{ color: gold.light }}
-                              >
-                                from {formatPriceShort(pricing[service.name].essential)}
-                              </span>
-                            )}
                             <div
                               className="w-6 h-6 rounded-full flex items-center justify-center transition-all duration-200"
                               style={{ background: isActive ? gold.metallic : 'transparent' }}

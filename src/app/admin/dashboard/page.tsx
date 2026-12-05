@@ -38,10 +38,18 @@ import {
   ShieldCheck,
   RefreshCw as RefreshIcon,
   MessageCircle,
+  MessageSquareText,
+  Church,
+  Cake,
+  GraduationCap,
+  Trees,
+  HelpCircle,
+  Gift,
   Pause,
   Play,
   Ban,
   Loader2,
+  type LucideIcon,
 } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -161,16 +169,16 @@ type EditableRecord = Quote | CustomRequest | ConsultationRequest | QuoteRequest
 
 // ─── Helper: Service Info ────────────────────────────────────────────────────
 const getServiceInfo = (serviceId: number) => {
-  const services: Record<number, { name: string; emoji: string; color: string; bg: string }> = {
-    1: { name: 'Wedding', emoji: '💒', color: 'var(--gold-light)', bg: 'rgba(212,175,55,0.15)' },
-    2: { name: 'Birthday', emoji: '🎂', color: '#3B82F6', bg: 'rgba(59,130,246,0.15)' },
-    3: { name: 'Graduation', emoji: '🎓', color: '#8B5CF6', bg: 'rgba(139,92,246,0.15)' },
-    4: { name: 'Picnic', emoji: '🧺', color: '#10B981', bg: 'rgba(16,185,129,0.15)' },
+  const services: Record<number, { name: string; icon: LucideIcon; color: string; bg: string }> = {
+    1: { name: 'Wedding', icon: Church, color: 'var(--gold-light)', bg: 'rgba(212,175,55,0.15)' },
+    2: { name: 'Birthday', icon: Cake, color: '#3B82F6', bg: 'rgba(59,130,246,0.15)' },
+    3: { name: 'Graduation', icon: GraduationCap, color: '#8B5CF6', bg: 'rgba(139,92,246,0.15)' },
+    4: { name: 'Picnic', icon: Trees, color: '#10B981', bg: 'rgba(16,185,129,0.15)' },
   }
   return (
     services[serviceId] || {
       name: 'Unknown',
-      emoji: '❓',
+      icon: HelpCircle,
       color: '#666',
       bg: 'rgba(102,102,102,0.15)',
     }
@@ -180,8 +188,8 @@ const getServiceInfo = (serviceId: number) => {
 const getQuoteServiceInfo = (quote: Pick<Quote, 'service_id' | 'event_type'>) => {
   const eventType = quote.event_type?.trim()
   if (!eventType && quote.service_id) return getServiceInfo(quote.service_id)
-  if (!eventType) return { ...getServiceInfo(0), name: 'Event', emoji: '' }
-  return { ...getServiceInfo(1), name: eventType, emoji: '' }
+  if (!eventType) return { ...getServiceInfo(0), name: 'Event' }
+  return { ...getServiceInfo(1), name: eventType }
 }
 
 // ─── Helper: Status Color ────────────────────────────────────────────────────
@@ -248,15 +256,24 @@ const getConsultationMessage = (request: ConsultationRequest) =>
 // ─── Helper: Request Kind (what the visitor was actually asking for) ───────
 // Distinct from Source (which page they were on) - this is what kind of
 // request it is, so it doesn't get confused with a real wedding-tier package.
-const REQUEST_KIND_LABELS: Record<string, { emoji: string; label: string; className: string }> = {
-  question: { emoji: '💬', label: 'Quick Question', className: 'bg-blue-500/15 text-blue-400' },
-  custom_quote: {
-    emoji: '🎁',
-    label: 'Custom Quote Request',
-    className: 'bg-amber-500/15 text-amber-400',
-  },
-  general: { emoji: '📩', label: 'General Message', className: 'bg-purple-500/15 text-purple-400' },
-}
+const REQUEST_KIND_LABELS: Record<string, { icon: LucideIcon; label: string; className: string }> =
+  {
+    question: {
+      icon: MessageCircle,
+      label: 'Quick Question',
+      className: 'bg-blue-500/15 text-blue-400',
+    },
+    custom_quote: {
+      icon: Gift,
+      label: 'Custom Quote Request',
+      className: 'bg-amber-500/15 text-amber-400',
+    },
+    general: {
+      icon: MessageSquareText,
+      label: 'General Message',
+      className: 'bg-purple-500/15 text-purple-400',
+    },
+  }
 
 export default function AdminDashboard() {
   const router = useRouter()
@@ -585,10 +602,10 @@ export default function AdminDashboard() {
 
       fetchData()
       setSelectedExpiredQuote(null)
-      alert('✅ Quote reactivated! New expiry date set to 15 days from now.')
+      alert('Quote reactivated. New expiry date set to 15 days from now.')
     } catch (error) {
       console.error('Reactivation error:', error)
-      alert('❌ Failed to reactivate quote')
+      alert('Failed to reactivate quote')
     }
   }
 
@@ -631,7 +648,7 @@ export default function AdminDashboard() {
         await updateQuoteStatus(id, action)
       }
       setSelectedIds([])
-      alert(`✅ ${selectedIds.length} items updated to "${action}"`)
+      alert(`${selectedIds.length} items updated to "${action}"`)
       fetchData()
     } catch (error) {
       console.error('Bulk action error:', error)
@@ -1528,19 +1545,19 @@ export default function AdminDashboard() {
               All Status
             </option>
             <option value="active" className="bg-background">
-              ✅ Active
+              Active
             </option>
             <option value="pending" className="bg-background">
-              ⏳ Pending
+              Pending
             </option>
             <option value="contacted" className="bg-background">
-              📞 Contacted
+              Contacted
             </option>
             <option value="expired" className="bg-background">
-              ⏰ Expired
+              Expired
             </option>
             <option value="sent" className="bg-background">
-              📧 Sent
+              Sent
             </option>
           </select>
 
@@ -1583,13 +1600,13 @@ export default function AdminDashboard() {
                   Luxury
                 </option>
                 <option value="custom_quote" className="bg-background">
-                  🎁 Custom Quote Request
+                  Custom Quote Request
                 </option>
                 <option value="question" className="bg-background">
-                  💬 Quick Question
+                  Quick Question
                 </option>
                 <option value="general" className="bg-background">
-                  📩 General Message
+                  General Message
                 </option>
               </select>
 
@@ -1655,7 +1672,8 @@ export default function AdminDashboard() {
               activeTab === 'quotes' ? 'text-foreground' : 'text-foreground/40'
             }`}
           >
-            📋 Quotes ({quotes.length})
+            <FileText size={14} className="mr-1 inline" aria-hidden="true" />
+            Quotes ({quotes.length})
             {(unreadByType.quote || 0) > 0 && (
               <span className="absolute top-1 -right-1.5 w-1.5 h-1.5 rounded-full bg-danger" />
             )}
@@ -1673,7 +1691,8 @@ export default function AdminDashboard() {
               activeTab === 'custom' ? 'text-foreground' : 'text-foreground/40'
             }`}
           >
-            📝 Custom ({customRequests.length})
+            <Gift size={14} className="mr-1 inline" aria-hidden="true" />
+            Custom ({customRequests.length})
             {(unreadByType.custom_quote || 0) > 0 && (
               <span className="absolute top-1 -right-1.5 w-1.5 h-1.5 rounded-full bg-danger" />
             )}
@@ -1691,7 +1710,8 @@ export default function AdminDashboard() {
               activeTab === 'consultations' ? 'text-foreground' : 'text-foreground/40'
             }`}
           >
-            📅 Consultations ({consultationRequests.length})
+            <Calendar size={14} className="mr-1 inline" aria-hidden="true" />
+            Consultations ({consultationRequests.length})
             {(unreadByType.consultation || 0) > 0 && (
               <span className="absolute top-1 -right-1.5 w-1.5 h-1.5 rounded-full bg-danger" />
             )}
@@ -1709,7 +1729,8 @@ export default function AdminDashboard() {
               activeTab === 'quote_requests' ? 'text-foreground' : 'text-foreground/40'
             }`}
           >
-            📧 Quote Emails ({quoteRequests.length})
+            <Mail size={14} className="mr-1 inline" aria-hidden="true" />
+            Quote Emails ({quoteRequests.length})
             {(unreadByType.quote_request || 0) > 0 && (
               <span className="absolute top-1 -right-1.5 w-1.5 h-1.5 rounded-full bg-danger" />
             )}
@@ -1727,7 +1748,8 @@ export default function AdminDashboard() {
               activeTab === 'expired' ? 'text-foreground' : 'text-foreground/40'
             }`}
           >
-            ⏰ Expired ({expiredQuotes.length})
+            <Clock size={14} className="mr-1 inline" aria-hidden="true" />
+            Expired ({expiredQuotes.length})
             {activeTab === 'expired' && (
               <motion.div
                 layoutId="tab-indicator"
@@ -1807,7 +1829,12 @@ export default function AdminDashboard() {
                             className="text-[9px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap"
                             style={{ background: serviceInfo.bg, color: serviceInfo.color }}
                           >
-                            {serviceInfo.emoji ? `${serviceInfo.emoji} ` : ''}
+                            {(() => {
+                              const ServiceIcon = serviceInfo.icon
+                              return (
+                                <ServiceIcon size={11} className="mr-1 inline" aria-hidden="true" />
+                              )
+                            })()}
                             {serviceInfo.name}
                           </span>
                         </td>
@@ -1850,7 +1877,13 @@ export default function AdminDashboard() {
                           </span>
                           <div className="text-[8px] text-foreground/30 mt-0.5">
                             Views: {quote.viewed_count || 0}
-                            {quote.pdf_downloaded && ' 📄'}
+                            {quote.pdf_downloaded && (
+                              <FileText
+                                size={11}
+                                className="ml-1 inline"
+                                aria-label="PDF downloaded"
+                              />
+                            )}
                           </div>
                         </td>
                         <td className="py-3 px-4">
@@ -2119,7 +2152,16 @@ export default function AdminDashboard() {
                             <span
                               className={`text-[9px] px-2 py-0.5 rounded-full ${REQUEST_KIND_LABELS[request.tier].className}`}
                             >
-                              {REQUEST_KIND_LABELS[request.tier].emoji}{' '}
+                              {(() => {
+                                const RequestIcon = REQUEST_KIND_LABELS[request.tier].icon
+                                return (
+                                  <RequestIcon
+                                    size={11}
+                                    className="mr-1 inline"
+                                    aria-hidden="true"
+                                  />
+                                )
+                              })()}
                               {REQUEST_KIND_LABELS[request.tier].label}
                             </span>
                           ) : (
@@ -2352,7 +2394,8 @@ export default function AdminDashboard() {
                   className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
                   style={{ borderColor: gold.border }}
                 >
-                  📥 Export CSV
+                  <FileDown size={12} className="mr-1 inline" aria-hidden="true" />
+                  Export CSV
                 </button>
               </div>
 
@@ -2528,7 +2571,7 @@ Thank you!`
                     className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
                     style={{ borderColor: gold.border }}
                   >
-                    {selectedQuote.status === 'active' ? '📞 Mark Contacted' : '🔄 Reactivate'}
+                    {selectedQuote.status === 'active' ? 'Mark Contacted' : 'Reactivate'}
                   </button>
                   <button
                     onClick={() => copyToClipboard(selectedQuote.token)}
@@ -2590,9 +2633,7 @@ Thank you!`
                           color: getQuoteServiceInfo(selectedQuote).color,
                         }}
                       >
-                        {getQuoteServiceInfo(selectedQuote).emoji
-                          ? `${getQuoteServiceInfo(selectedQuote).emoji} `
-                          : ''}
+                        <Calendar size={12} className="mr-1 inline" aria-hidden="true" />
                         {getQuoteServiceInfo(selectedQuote).name}
                       </span>
                     </p>
@@ -2645,7 +2686,7 @@ Thank you!`
                       <p>
                         <span className="text-foreground/40 text-sm">PDF Downloaded:</span>{' '}
                         <span className="text-foreground">
-                          {selectedQuote.pdf_downloaded ? '✅ Yes' : '❌ No'}
+                          {selectedQuote.pdf_downloaded ? 'Yes' : 'No'}
                         </span>
                       </p>
                       <p>
@@ -2793,7 +2834,7 @@ Thank you!`
                     className="flex-1 min-w-[120px] py-2.5 text-center rounded-full text-[10px] uppercase tracking-wider font-medium border transition-all hover:bg-foreground/5"
                     style={{ borderColor: gold.border }}
                   >
-                    {selectedQuote.status === 'active' ? '📞 Mark Contacted' : '🔄 Reactivate'}
+                    {selectedQuote.status === 'active' ? 'Mark Contacted' : 'Reactivate'}
                   </button>
                 </div>
               </div>
@@ -2850,7 +2891,7 @@ Thank you!`
                     className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
                     style={{ borderColor: gold.border }}
                   >
-                    {selectedRequest.status === 'pending' ? '📞 Mark Contacted' : '🔄 Mark Pending'}
+                    {selectedRequest.status === 'pending' ? 'Mark Contacted' : 'Mark Pending'}
                   </button>
                   <button
                     onClick={() => setSelectedRequest(null)}
@@ -3049,7 +3090,7 @@ Thank you!`
                       className="px-3 py-1.5 rounded-full text-[9px] uppercase tracking-wider border transition-all hover:bg-foreground/5"
                       style={{ borderColor: gold.border }}
                     >
-                      📞 Mark Contacted
+                      Mark Contacted
                     </button>
                   )}
                   <button
@@ -3469,7 +3510,7 @@ Thank you!`
                         navigator.clipboard.writeText(
                           `${process.env.NEXT_PUBLIC_BASE_URL || 'https://eventsdistrict.co.ke'}/quote/build/${selectedExpiredQuote.token}`
                         )
-                        alert('✅ Quote link copied to clipboard!')
+                        alert('Quote link copied to clipboard!')
                       }}
                       className="p-1.5 rounded hover:bg-foreground/10 transition-colors"
                       title="Copy Link"

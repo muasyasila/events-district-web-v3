@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Send, CheckCircle, X, Mail } from 'lucide-react'
 
 const gold = {
-  metallic: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%)'
+  metallic: 'linear-gradient(135deg, #D4AF37 0%, #FFF2A8 50%, #D4AF37 100%)',
 }
 
 interface NewsletterSignupProps {
@@ -14,7 +14,11 @@ interface NewsletterSignupProps {
   className?: string
 }
 
-export function NewsletterSignup({ variant = 'inline', source = 'website', className = '' }: NewsletterSignupProps) {
+export function NewsletterSignup({
+  variant = 'inline',
+  source = 'website',
+  className = '',
+}: NewsletterSignupProps) {
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -22,34 +26,34 @@ export function NewsletterSignup({ variant = 'inline', source = 'website', class
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (!email) {
       setStatus('error')
       setMessage('Please enter your email')
       return
     }
-    
+
     // Basic email validation
     if (!email.includes('@') || !email.includes('.')) {
       setStatus('error')
       setMessage('Please enter a valid email address')
       return
     }
-    
+
     setStatus('loading')
-    
+
     try {
       const response = await fetch('/api/newsletter/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), name: name.trim(), source })
+        body: JSON.stringify({ email: email.trim(), name: name.trim(), source }),
       })
-      
+
       const data = await response.json()
-      
+
       if (data.success) {
         setStatus('success')
-        setMessage(data.message || '🎉 Subscribed successfully!')
+        setMessage(data.message || 'Subscribed successfully!')
         setEmail('')
         setName('')
         // Auto-hide success message after 5 seconds
@@ -84,7 +88,7 @@ export function NewsletterSignup({ variant = 'inline', source = 'website', class
           >
             <X size={18} className="text-foreground/40" />
           </button>
-          
+
           <div className="text-center">
             <div className="w-16 h-16 rounded-full bg-amber-500/20 flex items-center justify-center mx-auto mb-4">
               <Mail size={24} className="text-amber-500" />
@@ -119,7 +123,7 @@ export function NewsletterSignup({ variant = 'inline', source = 'website', class
               </button>
             </form>
             {message && (
-              <motion.p 
+              <motion.p
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className={`text-xs mt-3 ${status === 'success' ? 'text-green-500' : 'text-red-500'}`}
@@ -152,9 +156,9 @@ export function NewsletterSignup({ variant = 'inline', source = 'website', class
           style={{ background: gold.metallic }}
         >
           {status === 'loading' ? (
-            <motion.div 
-              animate={{ rotate: 360 }} 
-              transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} 
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }}
               className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full"
             />
           ) : (
@@ -164,13 +168,20 @@ export function NewsletterSignup({ variant = 'inline', source = 'website', class
       </form>
       <AnimatePresence>
         {message && (
-          <motion.p 
+          <motion.p
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             className={`text-xs mt-2 ${status === 'success' ? 'text-green-500' : 'text-red-500'}`}
           >
-            {status === 'success' ? '✅ ' : '❌ '}{message}
+            <span className="inline-flex items-center gap-1">
+              {status === 'success' ? (
+                <CheckCircle size={13} aria-hidden="true" />
+              ) : (
+                <X size={13} aria-hidden="true" />
+              )}
+              {message}
+            </span>
           </motion.p>
         )}
       </AnimatePresence>

@@ -1,14 +1,13 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Download, Plus, Package as PackageIcon, Search, X } from 'lucide-react'
+import { adminFetch } from '@/lib/adminFetch'
+import { Download, FileText, Plus, Package as PackageIcon, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
-import { buildCatalogDuplicateName } from '@/lib/catalogDuplicateNames'
 import { getTableSize } from '@/lib/settings'
-import { type CatalogAuditEntry, type CatalogPriceHistory } from '@/lib/catalogAuditHistory'
 import {
   calculatePackageTierTotal,
   DEFAULT_PACKAGE_GUEST_COUNT,
@@ -23,8 +22,6 @@ import { ItemFormModal } from './_components/ItemFormModal'
 import { ItemDetailsModal } from './_components/ItemDetailsModal'
 import { ItemsSkeleton } from './_components/ItemsSkeleton'
 import { ImportItemsPanel } from './_components/ImportItemsPanel'
-import { AdminDocumentExports } from '@/components/admin/AdminDocumentExports'
-import type { AdminDocumentData } from '@/lib/adminDocumentExport'
 import {
   Category,
   enrichItem,
@@ -34,6 +31,7 @@ import {
   Package,
   PackageItem,
   PackageImpactPreview,
+  getItemPricingDescription,
   Service,
 } from './_components/types'
 
@@ -54,16 +52,9 @@ export default function AdminItemsPage() {
   const [showModal, setShowModal] = useState(false)
   const [showImportPanel, setShowImportPanel] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | null>(null)
-  const [duplicatingItemId, setDuplicatingItemId] = useState<number | null>(null)
   const [viewingItem, setViewingItem] = useState<EnrichedItem | null>(null)
-  const [itemHistory, setItemHistory] = useState<CatalogAuditEntry[]>([])
-  const [itemHistoryLoading, setItemHistoryLoading] = useState(false)
-  const itemHistoryRequestRef = useRef(0)
-  const duplicateItemInProgressRef = useRef(false)
-  const [priceHistoryByItem, setPriceHistoryByItem] = useState<Record<number, CatalogPriceHistory>>(
-    {}
-  )
   const [page, setPage] = useState(1)
+  const [exporting, setExporting] = useState(false)
   const [tableSize, setTableSize] = useState(9)
 
   // ─── Search and Filter States ──────────────────────────────────────────────
@@ -116,48 +107,9 @@ export default function AdminItemsPage() {
     return matchesSearch && matchesCategory && matchesTier && matchesStatus && matchesPackage
   })
 
-  const enrichedItems = filteredItems.map((item) => ({
-    ...enrichItem(item, categories, packages, packageItems),
-    latestPriceChange: priceHistoryByItem[item.id] || null,
-  }))
-  const itemExportData: AdminDocumentData = {
-    title: `${services.find((service) => service.id === selectedServiceId)?.name || 'Events District'} Item Catalog`,
-    subtitle: `Filtered catalog items | ${filteredItems.length} record(s) | All prices in KES`,
-    filename: `eventsdistrict-items-${selectedServiceId || 'catalog'}-${new Date().toISOString().slice(0, 10)}`,
-    columns: [
-      { key: 'name', label: 'Item', width: 2 },
-      { key: 'category', label: 'Category' },
-      { key: 'service', label: 'Service' },
-      { key: 'price', label: 'Base price (KES)', numberFormat: '#,##0.00' },
-      { key: 'unit', label: 'Unit' },
-      { key: 'tier', label: 'Tier' },
-      { key: 'quantityRule', label: 'Quantity rule' },
-      { key: 'maxCapacity', label: 'Capacity' },
-      { key: 'status', label: 'Status' },
-      { key: 'packages', label: 'Packages', width: 2 },
-    ],
-    rows: filteredItems.map((item) => ({
-      name: item.name,
-      category:
-        categories.find((category) => category.id === item.category_id)?.name || 'Uncategorised',
-      service: services.find((service) => service.id === item.service_id)?.name || 'Unknown',
-      price: item.base_price,
-      unit: item.unit_type,
-      tier: item.source_tier,
-      quantityRule: item.quantity_rule || 'fixed',
-      maxCapacity: item.max_capacity || '',
-      status: item.is_active ? 'Active' : 'Inactive',
-      packages:
-        packageItems
-          .filter((packageItem) => packageItem.item_id === item.id)
-          .map(
-            (packageItem) => packages.find((record) => record.id === packageItem.package_id)?.name
-          )
-          .filter(Boolean)
-          .join(', ') || 'None',
-    })),
-    footnote: 'Prices reflect current catalog values and do not include event-specific quantities.',
-  }
+  const enrichedItems = filteredItems.map((item) =>
+    enrichItem(item, categories, packages, packageItems)
+  )
   const pagedItems = enrichedItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const hasActiveFilters = Boolean(
     searchTerm ||
@@ -167,8 +119,23 @@ export default function AdminItemsPage() {
     filterPackage !== 'all'
   )
   const selectedService = services.find((service) => service.id === selectedServiceId)
+  const selectedServiceName = selectedService?.name.toLowerCase()
+  const isTraditionalCeremonyService =
+    selectedServiceName === 'traditional ceremony' ||
+    selectedServiceName === 'traditional ceremonies'
   const importSourceServices = selectedService
-    ? services.filter((service) => service.id !== selectedService.id)
+    ? services.filter((service) => {
+        if (service.id === selectedService.id) return false
+        const candidateName = service.name.toLowerCase()
+        const isTraditionalCeremonyCandidate =
+          candidateName === 'traditional ceremony' || candidateName === 'traditional ceremonies'
+        const isBirthdayGraduationPair =
+          (selectedServiceName === 'birthday' && candidateName === 'graduation') ||
+          (selectedServiceName === 'graduation' && candidateName === 'birthday')
+        return (
+          isTraditionalCeremonyService || isTraditionalCeremonyCandidate || isBirthdayGraduationPair
+        )
+      })
     : []
   const importSourceService =
     importSourceServices.find((service) => service.id === importSourceServiceId) ||
@@ -288,51 +255,7 @@ export default function AdminItemsPage() {
 
     if (!error && data) {
       setItems(data)
-      const itemIds = data.map((item) => item.id)
-      if (itemIds.length === 0) {
-        setPriceHistoryByItem({})
-        return
-      }
-
-      const { data: historyData, error: historyError } = await supabase.rpc(
-        'get_latest_catalog_price_history',
-        {
-          p_resource_type: 'items',
-          p_record_ids: itemIds,
-        }
-      )
-      if (historyError) {
-        toast.error('Unable to load item price history')
-        setPriceHistoryByItem({})
-        return
-      }
-
-      setPriceHistoryByItem(
-        Object.fromEntries(
-          ((historyData || []) as CatalogPriceHistory[]).map((entry) => [entry.record_id, entry])
-        )
-      )
     }
-  }
-
-  async function openItemDetails(item: EnrichedItem) {
-    const requestId = ++itemHistoryRequestRef.current
-    setViewingItem(item)
-    setItemHistory([])
-    setItemHistoryLoading(true)
-    const { data, error } = await supabase.rpc('get_catalog_audit_history', {
-      p_record_type: 'item',
-      p_record_id: item.id,
-    })
-
-    if (requestId !== itemHistoryRequestRef.current) return
-
-    if (error) {
-      toast.error('Unable to load item change history')
-    } else {
-      setItemHistory((data || []) as CatalogAuditEntry[])
-    }
-    setItemHistoryLoading(false)
   }
 
   async function fetchPackages() {
@@ -397,61 +320,6 @@ export default function AdminItemsPage() {
     if (!error) {
       toast.success(`Item ${!item.is_active ? 'activated' : 'deactivated'}`)
       fetchItems()
-    }
-  }
-
-  async function duplicateItem(item: Item) {
-    if (duplicateItemInProgressRef.current) return
-
-    duplicateItemInProgressRef.current = true
-    setDuplicatingItemId(item.id)
-
-    try {
-      const { data: existingItems, error: nameQueryError } = await supabase
-        .from('items')
-        .select('name')
-        .eq('service_id', item.service_id)
-
-      if (nameQueryError || !existingItems) {
-        toast.error(
-          nameQueryError
-            ? `Could not check existing item names: ${nameQueryError.message}`
-            : 'Could not check existing item names'
-        )
-        return
-      }
-
-      const duplicate: ItemFormData = {
-        service_id: item.service_id,
-        category_id: item.category_id,
-        name: buildCatalogDuplicateName(
-          item.name,
-          existingItems.map((existingItem) => existingItem.name)
-        ),
-        description: item.description || '',
-        base_price: item.base_price,
-        unit_type: item.unit_type,
-        source_tier: item.source_tier,
-        image_url: item.image_url || '',
-        popular: item.popular,
-        is_active: item.is_active,
-        quantity_rule: item.quantity_rule || 'fixed',
-        max_capacity: item.max_capacity || 0,
-        default_auto_calculate: item.default_auto_calculate !== false,
-      }
-      const { error: insertError } = await supabase.from('items').insert([duplicate])
-
-      if (insertError) {
-        toast.error(`Could not duplicate item: ${insertError.message}`)
-        return
-      }
-
-      toast.success(`Item duplicated as "${duplicate.name}"`)
-      setPage(1)
-      await fetchItems()
-    } finally {
-      duplicateItemInProgressRef.current = false
-      setDuplicatingItemId(null)
     }
   }
 
@@ -522,6 +390,26 @@ export default function AdminItemsPage() {
     setFilterPackage('all')
   }
 
+  async function exportItemsPdf() {
+    setExporting(true)
+    try {
+      const response = await adminFetch('/api/admin/items/export')
+      if (!response.ok) throw new Error('Export failed')
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `eventsdistrict-items-${new Date().toISOString().slice(0, 10)}.pdf`
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.success('Items PDF downloaded')
+    } catch {
+      toast.error('Could not download the items PDF')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   if (loading) {
     return <ItemsSkeleton />
   }
@@ -558,7 +446,15 @@ export default function AdminItemsPage() {
               </button>
             </div>
           )}
-          <AdminDocumentExports data={itemExportData} />
+          <button
+            onClick={exportItemsPdf}
+            disabled={exporting}
+            className="flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-medium border shrink-0 disabled:opacity-50"
+            style={{ borderColor: gold.colors.border }}
+            title="Download the complete catalog without photos"
+          >
+            <FileText size={14} /> {exporting ? 'Preparing PDF...' : 'Download PDF'}
+          </button>
           <button
             onClick={openCreateModal}
             className="flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[10px] uppercase tracking-wider font-bold text-black shrink-0"
@@ -701,23 +597,19 @@ export default function AdminItemsPage() {
               <ItemCard
                 key={item.id}
                 item={item}
-                duplicatingItemId={duplicatingItemId}
                 onToggleActive={toggleActive}
-                onDuplicate={duplicateItem}
                 onEdit={openEditModal}
                 onDelete={deleteItem}
-                onView={openItemDetails}
+                onView={setViewingItem}
               />
             ))}
           </div>
           <ItemsTable
             items={pagedItems}
-            duplicatingItemId={duplicatingItemId}
             onToggleActive={toggleActive}
-            onDuplicate={duplicateItem}
             onEdit={openEditModal}
             onDelete={deleteItem}
-            onView={openItemDetails}
+            onView={setViewingItem}
           />
 
           <Pagination
@@ -743,8 +635,6 @@ export default function AdminItemsPage() {
 
       <ItemDetailsModal
         item={viewingItem}
-        history={itemHistory}
-        historyLoading={itemHistoryLoading}
         onClose={() => setViewingItem(null)}
         onEdit={(item) => {
           setViewingItem(null)

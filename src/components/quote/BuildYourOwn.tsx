@@ -27,6 +27,7 @@ import {
   AlertCircle,
   Search,
   MessageCircle,
+  Flame,
 } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { BuildableItem, CartItem, SavedQuote } from '@/types/quote'
@@ -497,7 +498,7 @@ export function BuildYourOwn({
         const size = await getTableSize()
         if (size) {
           setTableSize(size)
-          console.log(`📊 BuildYourOwn table size set to: ${size} guests per table`)
+          console.log(`[BuildYourOwn] Table size set to ${size} guests per table`)
         }
       } catch (error) {
         console.error('Error fetching table size:', error)
@@ -1107,8 +1108,8 @@ export function BuildYourOwn({
           </div>
           <p className="text-[9px] text-foreground/30 text-center mt-2">
             {localSetupType === 'theater'
-              ? '🎭 Theater setup: Chairs only arranged in rows'
-              : '🍽️ Restaurant setup: Tables with chairs for dining'}
+              ? 'Theater setup: Chairs only arranged in rows'
+              : 'Restaurant setup: Tables with chairs for dining'}
           </p>
         </div>
       )}
@@ -1287,7 +1288,10 @@ export function BuildYourOwn({
                               className="text-[8px] px-2 py-0.5 rounded-full font-medium flex-shrink-0"
                               style={{ background: gold.light + '20', color: gold.light }}
                             >
-                              🔥 Popular
+                              <span className="inline-flex items-center gap-1">
+                                <Flame size={10} aria-hidden="true" />
+                                Popular
+                              </span>
                             </span>
                           )}
                           {isAutoCalculatedItem(item) && (
@@ -1518,7 +1522,7 @@ export function BuildYourOwn({
 
                         {followsItemRule && !isCorrect && (
                           <div className="text-[9px] text-amber-500/80 pl-12 mt-1 w-full">
-                            ⚠️ Should be {correctQuantity} for {guestCount} guests.
+                            Should be {correctQuantity} for {guestCount} guests.
                             <button
                               onClick={() => {
                                 if (originalItem) {
@@ -1694,10 +1698,14 @@ export function BuildYourOwn({
                       <span>{cart.length} items</span>
                       <span style={{ color: gold.light }}>KES {cartTotal.toLocaleString()}</span>
                     </div>
-                    <p className="text-[9px] text-foreground/30 mt-2">
-                      ✓ Private link sent to your email
+                    <p className="flex items-center gap-1 text-[9px] text-foreground/30 mt-2">
+                      <CheckCircle2 size={11} aria-hidden="true" />
+                      Private link sent to your email
                     </p>
-                    <p className="text-[9px] text-foreground/30">✓ Valid for 15 days</p>
+                    <p className="flex items-center gap-1 text-[9px] text-foreground/30">
+                      <CheckCircle2 size={11} aria-hidden="true" />
+                      Valid for 15 days
+                    </p>
                   </div>
 
                   <button

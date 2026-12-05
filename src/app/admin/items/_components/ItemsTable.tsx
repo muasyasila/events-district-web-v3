@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Copy, Edit2, Eye, EyeOff, Loader2, Trash2 } from 'lucide-react'
+import { Copy, Edit2, Eye, EyeOff, Flame, Loader2, Trash2 } from 'lucide-react'
 import { useGold } from '@/hooks/useGold'
 import { formatCatalogPrice, formatNairobiDateTime } from '@/lib/catalogAuditHistory'
 import { EnrichedItem } from './types'
@@ -142,7 +142,7 @@ export function ItemsTable({
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {item.popular && (
                     <span className="text-[9px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-500">
-                      🔥
+                      <Flame size={12} aria-hidden="true" />
                     </span>
                   )}
                   <span className="text-[9px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-500">

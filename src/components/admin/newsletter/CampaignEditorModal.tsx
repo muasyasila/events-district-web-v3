@@ -37,7 +37,7 @@ import {
 const EMAIL_EXAMPLES: Record<string, { name: string; subject: string; html: string }> = {
   welcome: {
     name: 'Welcome Email',
-    subject: 'Welcome to Events District! 🎉',
+    subject: 'Welcome to Events District!',
     html: `<h1>Welcome to Events District!</h1><p>Hi {{name}},</p><p>Thank you for joining our community of event lovers.</p><p>Here's what you can expect:</p><ul><li>Monthly design inspiration</li><li>Expert planning tips</li><li>Exclusive offers</li></ul><p>Check out our <a href="https://eventsdistrict.co.ke/portfolio">portfolio</a> to see our work.</p><p>- The Events District Team</p>`,
   },
   monthly_inspiration: {
@@ -47,7 +47,7 @@ const EMAIL_EXAMPLES: Record<string, { name: string; subject: string; html: stri
   },
   promotion: {
     name: 'Special Offer',
-    subject: '🎁 Exclusive Offer for You',
+    subject: 'Exclusive Offer for You',
     html: `<h1>Special Offer</h1><p>Hi {{name}},</p><p>We're offering <strong>10% off</strong> all wedding packages for our newsletter subscribers!</p><p>Use code: <strong>NEWSLETTER10</strong></p><p><a href="https://eventsdistrict.co.ke/quote">Get Your Quote Now</a></p><p>Valid until {{expires_at}}</p><p>- The Events District Team</p>`,
   },
 }

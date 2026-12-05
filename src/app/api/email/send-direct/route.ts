@@ -62,7 +62,7 @@ export async function POST(request: Request) {
       const scheduledForISO = scheduleDate.toISOString()
 
       console.log(
-        `[SendDirect] 📅 Scheduling email for ${scheduledForISO} (local: ${schedule}) to ${formattedEmail}`
+        `[SendDirect] Scheduling email for ${scheduledForISO} (local: ${schedule}) to ${formattedEmail}`
       )
 
       const { data: queueData, error: queueError } = await supabase
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
         .single()
 
       if (queueError) {
-        console.error('[SendDirect] ❌ Queue insert error:', queueError)
+        console.error('[SendDirect] Queue insert error:', queueError)
         return NextResponse.json(
           {
             success: false,
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
         p_status: 'queued',
       })
 
-      console.log(`[SendDirect] ✅ Email scheduled with ID: ${queueData.id}`)
+      console.log(`[SendDirect] Email scheduled with ID: ${queueData.id}`)
 
       return NextResponse.json({
         success: true,
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     }
 
     // ─── Send immediately ──────────────────────────────────────────────────
-    console.log(`[SendDirect] 📧 Sending immediately to ${formattedEmail}`)
+    console.log(`[SendDirect] Sending immediately to ${formattedEmail}`)
 
     // Wrap the email in the unified template
     const wrappedHtml = wrapInEmailTemplate(processedHtml, processedSubject)
@@ -122,7 +122,7 @@ export async function POST(request: Request) {
     const result = await sendEmail(formattedEmail, processedSubject, wrappedHtml)
 
     if (!result.success) {
-      console.error('[SendDirect] ❌ Send error:', result.error)
+      console.error('[SendDirect] Send error:', result.error)
       return NextResponse.json(
         {
           success: false,
@@ -168,7 +168,7 @@ export async function POST(request: Request) {
       data: result.data,
     })
   } catch (error) {
-    console.error('[SendDirect] ❌ Error:', error)
+    console.error('[SendDirect] Error:', error)
     return NextResponse.json(
       {
         success: false,

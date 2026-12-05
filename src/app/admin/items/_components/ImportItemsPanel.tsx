@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowRight, ChevronDown, ChevronUp, Download, Loader2, Search, X } from 'lucide-react'
+import { ArrowRight, ChevronDown, ChevronUp, Download, Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { useGold } from '@/hooks/useGold'
@@ -130,10 +130,8 @@ export function ImportItemsPanel({
   const [expandedItems, setExpandedItems] = useState<Record<number, boolean>>({})
   const [loading, setLoading] = useState(false)
   const [importing, setImporting] = useState(false)
-  const [searchTerm, setSearchTerm] = useState('')
 
   const loadComparison = useCallback(async () => {
-    setSearchTerm('')
     setLoading(true)
     const [
       { data: sourceCategories, error: sourceCategoryError },
@@ -260,28 +258,13 @@ export function ImportItemsPanel({
   function toggleCategory(categoryName: string, checked: boolean) {
     setSelectedItems((current) => {
       const next = { ...current }
-      filteredComparisons
+      comparisons
         .filter((comparison) => comparison.categoryName === categoryName && !comparison.destination)
         .forEach((comparison) => {
           next[comparison.source.id] = checked
         })
       return next
     })
-  }
-
-  function selectAllNewItems() {
-    setSelectedItems((current) => {
-      const next = { ...current }
-      comparisons.forEach((comparison) => {
-        if (!comparison.destination) next[comparison.source.id] = true
-      })
-      return next
-    })
-  }
-
-  function deselectAllItems() {
-    setSelectedItems({})
-    setUpdateFields({})
   }
 
   async function handleImport() {
@@ -326,20 +309,7 @@ export function ImportItemsPanel({
     onClose()
   }
 
-  const normalizedSearchTerm = searchTerm.trim().toLowerCase()
-  const filteredComparisons = normalizedSearchTerm
-    ? comparisons.filter((comparison) =>
-        [
-          comparison.importName,
-          comparison.source.name,
-          comparison.source.description || '',
-          comparison.categoryName,
-          comparison.source.source_tier,
-        ].some((value) => value.toLowerCase().includes(normalizedSearchTerm))
-      )
-    : comparisons
-  const categories = [...new Set(filteredComparisons.map((comparison) => comparison.categoryName))]
-  const newItemCount = comparisons.filter((comparison) => !comparison.destination).length
+  const categories = [...new Set(comparisons.map((comparison) => comparison.categoryName))]
   const selectedCount = comparisons.filter(
     (comparison) =>
       selectedItems[comparison.source.id] &&
@@ -389,70 +359,15 @@ export function ImportItemsPanel({
           </div>
         ) : (
           <div className="py-5 space-y-5">
-            <div className="relative">
-              <Search
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30"
-              />
-              <input
-                type="search"
-                aria-label="Search imported items"
-                placeholder="Search items, categories, or descriptions..."
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                className="w-full rounded-full border bg-transparent py-2 pl-10 pr-10 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:ring-1"
-                style={{ borderColor: gold.colors.border }}
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  aria-label="Clear item search"
-                  onClick={() => setSearchTerm('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-foreground/40 hover:text-foreground"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[10px] text-foreground/40">
-                Bulk actions apply across all categories, regardless of search.
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={selectAllNewItems}
-                  disabled={importing || newItemCount === 0}
-                  className="rounded-full border px-3 py-2 text-[9px] font-medium uppercase tracking-wider disabled:opacity-40"
-                  style={{ borderColor: gold.colors.border }}
-                >
-                  Select new all
-                </button>
-                <button
-                  type="button"
-                  onClick={deselectAllItems}
-                  disabled={importing || selectedCount === 0}
-                  className="rounded-full border px-3 py-2 text-[9px] font-medium uppercase tracking-wider disabled:opacity-40"
-                  style={{ borderColor: gold.colors.border }}
-                >
-                  Deselect all
-                </button>
-              </div>
-            </div>
-
             <div className="flex items-center justify-between text-xs text-foreground/50">
               <span>
-                {filteredComparisons.length === comparisons.length
-                  ? `${comparisons.length} source items`
-                  : `${filteredComparisons.length} of ${comparisons.length} items shown`}{' '}
-                · {changedCount} with differences
+                {comparisons.length} source items · {changedCount} with differences
               </span>
               <span>{selectedCount} selected</span>
             </div>
 
             {categories.map((categoryName) => {
-              const categoryComparisons = filteredComparisons.filter(
+              const categoryComparisons = comparisons.filter(
                 (comparison) => comparison.categoryName === categoryName
               )
               const importable = categoryComparisons.filter((comparison) => !comparison.destination)
@@ -591,12 +506,8 @@ export function ImportItemsPanel({
               )
             })}
 
-            {filteredComparisons.length === 0 && (
-              <p className="text-center py-12 text-sm text-foreground/50">
-                {comparisons.length === 0
-                  ? 'No source items found.'
-                  : 'No items match your search.'}
-              </p>
+            {comparisons.length === 0 && (
+              <p className="text-center py-12 text-sm text-foreground/50">No source items found.</p>
             )}
           </div>
         )}

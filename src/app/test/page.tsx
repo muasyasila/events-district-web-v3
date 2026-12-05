@@ -53,8 +53,8 @@ export default function TestPage() {
       )}
 
       <div className="bg-green-500/20 border border-green-500 p-4 rounded mb-4">
-        <p>✅ Supabase URL: {process.env.NEXT_PUBLIC_SUPABASE_URL ? 'Set' : 'Missing'}</p>
-        <p>✅ Services found: {services.length}</p>
+        <p>Supabase URL: {process.env.NEXT_PUBLIC_SUPABASE_URL ? 'Set' : 'Missing'}</p>
+        <p>Services found: {services.length}</p>
       </div>
 
       {services.length > 0 && (

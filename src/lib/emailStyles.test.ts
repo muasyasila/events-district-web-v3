@@ -36,8 +36,8 @@ describe('email CTA styling', () => {
   })
 
   it('strips emoji from email copy while preserving copyright symbols', () => {
-    expect(stripEmailEmoji('Hello 👋, your quote expires ⚠️ soon. © 2026')).toBe(
-      'Hello, your quote expires soon. © 2026'
-    )
+    expect(
+      stripEmailEmoji(`Hello \u{1F44B}, your quote expires \u{26A0}\u{FE0F} soon. © 2026`)
+    ).toBe('Hello, your quote expires soon. © 2026')
   })
 })

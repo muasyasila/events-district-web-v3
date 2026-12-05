@@ -22,6 +22,7 @@ import {
   Send as SendIcon,
   ChevronLeft,
   ChevronRight,
+  BarChart3,
 } from 'lucide-react'
 
 const gold = {
@@ -305,7 +306,7 @@ export default function AdminEmailTemplatesPage() {
           const result = await response.json()
 
           if (result.success) {
-            alert(`✅ Email sent to ${result.recipient || recipients[0]}!`)
+            alert(`Email sent to ${result.recipient || recipients[0]}!`)
             setShowComposeModal(false)
             setComposeForm({
               to: 'all',
@@ -359,7 +360,7 @@ export default function AdminEmailTemplatesPage() {
       // A scheduled campaign is picked up automatically by the cron-driven
       // queue processor when its time arrives - nothing more to do here.
       if (campaign.status === 'scheduled') {
-        alert(`✅ Campaign scheduled for ${new Date(composeForm.schedule).toLocaleString()}`)
+        alert(`Campaign scheduled for ${new Date(composeForm.schedule).toLocaleString()}`)
         setShowComposeModal(false)
         setComposeForm({
           to: 'all',
@@ -388,7 +389,7 @@ export default function AdminEmailTemplatesPage() {
 
       if (sendResult.success) {
         alert(
-          `✅ Queued for ${sendResult.queued ?? recipients.length} recipient(s). Delivery happens in the background as the email queue processes.`
+          `Queued for ${sendResult.queued ?? recipients.length} recipient(s). Delivery happens in the background as the email queue processes.`
         )
         setShowComposeModal(false)
         setComposeForm({
@@ -556,7 +557,8 @@ export default function AdminEmailTemplatesPage() {
             activeTab === 'templates' ? 'text-foreground' : 'text-foreground/40'
           }`}
         >
-          📝 Templates ({templates.length})
+          <FileText size={14} className="mr-1 inline" aria-hidden="true" />
+          Templates ({templates.length})
           {activeTab === 'templates' && (
             <motion.div
               layoutId="tab-indicator"
@@ -571,7 +573,8 @@ export default function AdminEmailTemplatesPage() {
             activeTab === 'history' ? 'text-foreground' : 'text-foreground/40'
           }`}
         >
-          📨 History ({emailHistory.length})
+          <Inbox size={14} className="mr-1 inline" aria-hidden="true" />
+          History ({emailHistory.length})
           {activeTab === 'history' && (
             <motion.div
               layoutId="tab-indicator"
@@ -586,7 +589,8 @@ export default function AdminEmailTemplatesPage() {
             activeTab === 'analytics' ? 'text-foreground' : 'text-foreground/40'
           }`}
         >
-          📊 Analytics
+          <BarChart3 size={14} className="mr-1 inline" aria-hidden="true" />
+          Analytics
           {activeTab === 'analytics' && (
             <motion.div
               layoutId="tab-indicator"
@@ -739,13 +743,13 @@ export default function AdminEmailTemplatesPage() {
                 All Status
               </option>
               <option value="sent" className="bg-background">
-                ✅ Sent
+                Sent
               </option>
               <option value="pending" className="bg-background">
-                ⏳ Pending
+                Pending
               </option>
               <option value="failed" className="bg-background">
-                ❌ Failed
+                Failed
               </option>
             </select>
             <button
@@ -753,10 +757,10 @@ export default function AdminEmailTemplatesPage() {
                 try {
                   const res = await fetch('/api/process-emails')
                   const data = await res.json()
-                  alert(`✅ Processed ${data.processed || 0} emails`)
+                  alert(`Processed ${data.processed || 0} emails`)
                   fetchAllData()
                 } catch {
-                  alert('❌ Error processing queue')
+                  alert('Error processing queue')
                 }
               }}
               className="px-4 py-2 rounded-full text-[9px] uppercase tracking-wider font-bold text-black"
@@ -895,7 +899,8 @@ export default function AdminEmailTemplatesPage() {
               style={{ borderColor: gold.border, background: gold.glow }}
             >
               <h4 className="text-xs uppercase tracking-wider text-foreground/40 mb-3">
-                📊 Email Type Breakdown
+                <BarChart3 size={13} className="mr-1 inline" aria-hidden="true" />
+                Email Type Breakdown
               </h4>
               <div className="space-y-2">
                 {Object.entries(
@@ -939,7 +944,8 @@ export default function AdminEmailTemplatesPage() {
               style={{ borderColor: gold.border, background: gold.glow }}
             >
               <h4 className="text-xs uppercase tracking-wider text-foreground/40 mb-3">
-                📈 Campaign Performance
+                <BarChart3 size={13} className="mr-1 inline" aria-hidden="true" />
+                Campaign Performance
               </h4>
               <div className="space-y-3">
                 {campaigns
@@ -976,7 +982,8 @@ export default function AdminEmailTemplatesPage() {
             style={{ borderColor: gold.border, background: gold.glow }}
           >
             <h4 className="text-xs uppercase tracking-wider text-foreground/40 mb-3">
-              📋 Subscribers
+              <Users size={13} className="mr-1 inline" aria-hidden="true" />
+              Subscribers
             </h4>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div className="p-3 rounded-lg bg-green-500/5 border border-green-500/20 text-center">
@@ -1232,7 +1239,8 @@ export default function AdminEmailTemplatesPage() {
                           : { borderColor: gold.border }
                       }
                     >
-                      📧 All Subscribers ({stats.subscribers})
+                      <Mail size={12} className="mr-1 inline" aria-hidden="true" />
+                      All Subscribers ({stats.subscribers})
                     </button>
                     <button
                       type="button"
@@ -1246,7 +1254,8 @@ export default function AdminEmailTemplatesPage() {
                           : { borderColor: gold.border }
                       }
                     >
-                      ✉️ Specific Email
+                      <Mail size={12} className="mr-1 inline" aria-hidden="true" />
+                      Specific Email
                     </button>
                   </div>
                 </div>

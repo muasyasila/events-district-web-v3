@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Mail, Phone, MapPin, Send, Heart, ArrowRight, CheckCircle, User } from 'lucide-react'
+import { Mail, Phone, MapPin, Send, Heart, ArrowRight, CheckCircle, User, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import BrandLogo from './BrandLogo'
 
@@ -115,6 +115,7 @@ const SERVICE_LINKS = [
   { name: 'Birthday Celebrations', href: '/quote/birthday' },
   { name: 'Graduation Parties', href: '/quote/graduation' },
   { name: 'Picnic Dates', href: '/quote/picnic' },
+  { name: 'Traditional Ceremony', href: '/quote/traditional-ceremony' },
   { name: 'Corporate Galas', href: '/contact' },
   { name: 'Baby Showers', href: '/contact' },
   { name: 'Product Launches', href: '/contact' },
@@ -127,7 +128,7 @@ const SERVICE_LINKS = [
 const QUICK_LINKS = [
   { name: 'Portfolio', href: '/portfolio' },
   { name: 'Wedding Quote', href: '/quote' },
-  { name: 'Blogs', href: '/blog' },
+  { name: 'The Journal', href: '/blog' },
   { name: 'About Us', href: '/about' },
   { name: 'Contact', href: '/contact' },
   { name: 'Privacy Policy', href: '/privacy' },
@@ -385,7 +386,7 @@ export default function LuxuryFooter() {
                     style={{ color: gold.light }}
                   >
                     <CheckCircle size={16} />
-                    <span>Welcome to the inner circle! 🎉</span>
+                    <span>Welcome to the inner circle!</span>
                   </motion.div>
                 ) : subState === 'error' ? (
                   <motion.div
@@ -395,7 +396,8 @@ export default function LuxuryFooter() {
                     exit={{ opacity: 0 }}
                     className="flex items-center gap-2 text-sm text-red-500"
                   >
-                    <span>❌ {errorMessage}</span>
+                    <X size={14} aria-hidden="true" />
+                    <span>{errorMessage}</span>
                   </motion.div>
                 ) : (
                   <motion.form
