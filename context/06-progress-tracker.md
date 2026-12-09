@@ -27,6 +27,12 @@ Mirrors `context/01-project-overview.md`'s Product Evolution phases.
 3. **Start Phase 2 with a written specification** — inspect Supabase for an existing bookings-shaped table, then define the minimal booking model and admin status workflow before implementing `/admin/bookings`.
 4. **Defer Phase 3 until Phase 2 has a reliable booking record** — post-event follow-up, reviews, referrals, win-back, and repeat-client history depend on that foundation.
 
+### Admin Items deployment type-check — 2026-12-09
+
+- [x] Connected the item card and table duplication controls to the admin page; duplicates are created as inactive drafts with collision-safe names.
+- [x] Connected the item details modal to the existing catalog audit-history RPC, including loading and stale-request handling.
+- [x] Resolved the missing required component props that were blocking the Vercel production build.
+
 ### Quote and application icon cleanup - 2026-12-05
 
 - [x] Replaced emoji characters across `src/` with Lucide icons or plain text.

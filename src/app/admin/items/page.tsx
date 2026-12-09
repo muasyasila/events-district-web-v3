@@ -1,12 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminFetch'
 import { Download, FileText, Plus, Package as PackageIcon, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useGold } from '@/hooks/useGold'
 import { useConfirm } from '@/hooks/useConfirm'
+import type { CatalogAuditEntry } from '@/lib/catalogAuditHistory'
+import { buildCatalogDuplicateName } from '@/lib/catalogDuplicateNames'
 import { getTableSize } from '@/lib/settings'
 import {
   calculatePackageTierTotal,
@@ -53,6 +55,10 @@ export default function AdminItemsPage() {
   const [showImportPanel, setShowImportPanel] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | null>(null)
   const [viewingItem, setViewingItem] = useState<EnrichedItem | null>(null)
+  const [duplicatingItemId, setDuplicatingItemId] = useState<number | null>(null)
+  const [itemHistory, setItemHistory] = useState<CatalogAuditEntry[]>([])
+  const [itemHistoryLoading, setItemHistoryLoading] = useState(false)
+  const itemHistoryRequestId = useRef(0)
   const [page, setPage] = useState(1)
   const [exporting, setExporting] = useState(false)
   const [tableSize, setTableSize] = useState(9)
@@ -321,6 +327,75 @@ export default function AdminItemsPage() {
       toast.success(`Item ${!item.is_active ? 'activated' : 'deactivated'}`)
       fetchItems()
     }
+  }
+
+  async function duplicateItem(item: EnrichedItem) {
+    setDuplicatingItemId(item.id)
+
+    const duplicateData: ItemFormData = {
+      service_id: item.service_id,
+      category_id: item.category_id,
+      name: buildCatalogDuplicateName(
+        item.name,
+        items
+          .filter((existingItem) => existingItem.service_id === item.service_id)
+          .map(({ name }) => name)
+      ),
+      description: item.description || '',
+      base_price: item.base_price,
+      unit_type: item.unit_type,
+      source_tier: item.source_tier,
+      image_url: item.image_url || '',
+      popular: item.popular,
+      is_active: false,
+      quantity_rule: item.quantity_rule || 'fixed',
+      max_capacity: item.max_capacity || 0,
+      default_auto_calculate: item.default_auto_calculate !== false,
+    }
+
+    try {
+      const { error } = await supabase.from('items').insert([duplicateData])
+
+      if (error) {
+        toast.error(`Error duplicating item: ${error.message}`)
+        return
+      }
+
+      toast.success('Item duplicated as an inactive draft')
+      await fetchItems()
+    } finally {
+      setDuplicatingItemId(null)
+    }
+  }
+
+  async function openItemDetails(item: EnrichedItem) {
+    const requestId = ++itemHistoryRequestId.current
+    setViewingItem(item)
+    setItemHistory([])
+    setItemHistoryLoading(true)
+
+    const { data, error } = await supabase.rpc('get_catalog_audit_history', {
+      p_record_type: 'item',
+      p_record_id: item.id,
+    })
+
+    if (requestId !== itemHistoryRequestId.current) return
+
+    if (error) {
+      toast.error('Unable to load item change history')
+      setItemHistory([])
+    } else {
+      setItemHistory(data ?? [])
+    }
+
+    setItemHistoryLoading(false)
+  }
+
+  function closeItemDetails() {
+    itemHistoryRequestId.current += 1
+    setViewingItem(null)
+    setItemHistory([])
+    setItemHistoryLoading(false)
   }
 
   async function deleteItem(item: Item) {
@@ -597,19 +672,23 @@ export default function AdminItemsPage() {
               <ItemCard
                 key={item.id}
                 item={item}
+                duplicatingItemId={duplicatingItemId}
                 onToggleActive={toggleActive}
+                onDuplicate={duplicateItem}
                 onEdit={openEditModal}
                 onDelete={deleteItem}
-                onView={setViewingItem}
+                onView={openItemDetails}
               />
             ))}
           </div>
           <ItemsTable
             items={pagedItems}
+            duplicatingItemId={duplicatingItemId}
             onToggleActive={toggleActive}
+            onDuplicate={duplicateItem}
             onEdit={openEditModal}
             onDelete={deleteItem}
-            onView={setViewingItem}
+            onView={openItemDetails}
           />
 
           <Pagination
@@ -635,9 +714,11 @@ export default function AdminItemsPage() {
 
       <ItemDetailsModal
         item={viewingItem}
-        onClose={() => setViewingItem(null)}
+        history={itemHistory}
+        historyLoading={itemHistoryLoading}
+        onClose={closeItemDetails}
         onEdit={(item) => {
-          setViewingItem(null)
+          closeItemDetails()
           openEditModal(item)
         }}
       />
